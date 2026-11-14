@@ -14,7 +14,7 @@ def test_admin_payment_notifications_stay_in_admin(page, mail):
     page.locator("input[type=checkbox]").check()
     page.get_by_test_id("pay-submit").click()
     expect(page.locator("main").get_by_test_id("account-email")).to_have_text(mail)
-    page.get_by_test_id("logout").click()
+    page.locator("[data-testid=logout]:visible").click()
     expect(page.get_by_test_id("nav-login")).to_be_visible()
     page.wait_for_url(re.compile(r"/(?:(?:ru|en)/?)?$"))
 

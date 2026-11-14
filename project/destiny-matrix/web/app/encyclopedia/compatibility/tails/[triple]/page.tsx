@@ -3,6 +3,8 @@ import Sections, { Paragraphs } from "@/components/enc/Sections";
 import ArcanumCard from "@/components/matrix/ArcanumCard";
 import CrumbsLd from "@/components/ui/CrumbsLd";
 import Faq from "@/components/ui/Faq";
+import { Panel } from "@/components/enc/Related";
+import { pairTailPage } from "@/app/_lib/encPages";
 import JsonLd from "@/components/ui/JsonLd";
 import { forLocale as localizedArcana } from "@/lib/arcana";
 import { articleContentForLocale as localizedContent } from "@/app/_lib/article";
@@ -28,13 +30,13 @@ const ROLES = ["taskIn", "taskMid", "task"] as const;
 
 const forLocale = localized((L: Locale, site) => {
   const { arcanumTitle } = localizedArcana(L);
-  const { pairTail, pairTailKeys, karmicTail } = localizedContent(L);
-  const { PAIR_TAIL_HUB, arcanumHref, pairTailHref, karmicTailHref } = localizedEncyclopedia(L);
+  const { pairTail, pairTailKeys } = localizedContent(L);
+  const { PAIR_TAIL_HUB, arcanumHref, pairTailHref } = localizedEncyclopedia(L);
   const { articleLd } = localizedSchema(L, site);
   const { NOT_FOUND_META } = localizedSeo(L, site);
   const { pageMeta } = localizedSite(L, site);
   const { encyclopediaSectionCrumb } = localizedEncyclopediaNavigation(L);
-  return { arcanumTitle, pairTail, pairTailKeys, karmicTail, PAIR_TAIL_HUB, arcanumHref, pairTailHref, karmicTailHref, articleLd, NOT_FOUND_META, pageMeta, encyclopediaSectionCrumb };
+  return { arcanumTitle, pairTail, pairTailKeys, PAIR_TAIL_HUB, arcanumHref, pairTailHref, articleLd, NOT_FOUND_META, pageMeta, encyclopediaSectionCrumb };
 });
 
 export function generateStaticParams(): Params[] {
@@ -58,14 +60,10 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 
 export default async function PairTailPage({ params }: { params: Promise<Params> }) {
   const L = await requestLocale();
-  const { arcanumTitle, pairTail, pairTailKeys, karmicTail, PAIR_TAIL_HUB, arcanumHref, pairTailHref, karmicTailHref, articleLd, encyclopediaSectionCrumb } = forLocale(L, await requestSite());
+  const { arcanumTitle, pairTail, PAIR_TAIL_HUB, arcanumHref, pairTailHref, articleLd, encyclopediaSectionCrumb } = forLocale(L, await requestSite());
   const item = pairTail((await params).triple);
   if (!item) notFound();
   const arcana = item.key.split("-").map(Number);
-  const sorted = (key: string) => key.split("-").map(Number).sort((x, y) => x - y).join("-");
-  const siblings = pairTailKeys().filter((key) => key !== item.key && sorted(key) === sorted(item.key));
-  const personal = karmicTail(item.key);
-
   return (
     <>
       <CrumbsLd locale={L}
@@ -102,14 +100,7 @@ export default async function PairTailPage({ params }: { params: Promise<Params>
 
       <Faq locale={L} items={item.faq} />
 
-      <div className="panel section-gap">
-        <h3>{DP.encPairTail.whereNext[L]}</h3>
-        <div className="taglist">
-          {siblings.map((key) => <Link key={key} href={pairTailHref(key)}>{DP.encPairTail.sibling[L](key)}</Link>)}
-          {personal ? <Link href={karmicTailHref(item.key)}>{DP.encPairTail.personal[L](item.key)}</Link> : null}
-          <Link href={PAIR_TAIL_HUB}>{DP.encPairTail.all[L]}</Link>
-        </div>
-      </div>
+      <Panel panel={pairTailPage(L, item.key)} />
     </>
   );
 }

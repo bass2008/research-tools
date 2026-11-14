@@ -87,7 +87,9 @@ def test_header_navigation_survives_narrow_screens(page: Page):
     page.wait_for_timeout(600)
     links = page.locator(".hnav a").count()
     visible = page.locator(".hnav a:visible").count()
-    assert links and visible == links, f"видно {visible} из {links} ссылок шапки"
+    # narrow screens move the sections into the bottom panel, as in the app
+    bottom = page.locator(".bottomnav a:visible").count()
+    assert links and (visible == links or bottom == links), f"видно {visible} из {links} ссылок шапки и {bottom} в нижней панели"
 
 
 @pytest.mark.parametrize(

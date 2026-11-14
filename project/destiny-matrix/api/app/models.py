@@ -3,7 +3,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 
-from sqlalchemy import (Boolean, DateTime, ForeignKey, Index, Integer, String, Text, event,
+from sqlalchemy import (Boolean, Date, DateTime, ForeignKey, Index, Integer, String, Text, event,
                         func, text)
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -201,6 +201,8 @@ class Reading(Base):
     title: Mapped[str | None] = mapped_column(String(200))
     saved_via: Mapped[str | None] = mapped_column(String(24))
     removed_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
+    # a saved pair shows its other person on «Сегодня» unless the owner hid it there
+    today_hidden: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("0"))
     created_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), nullable=False,
                                                     default=utcnow, server_default=func.now())
 
@@ -225,7 +227,8 @@ class Reading(Base):
 
     def item(self) -> dict:
         out = {"id": self.id, "product": self.product, "inputs": self.data(),
-               "title": self.label(), "created_at": iso(self.created_at)}
+               "title": self.label(), "renamed": self.title is not None, "created_at": iso(self.created_at),
+               "today_hidden": bool(self.today_hidden)}
         if self.product == "personal":
             out |= {"birth": self.data()["birth"], "sex": self.data()["sex"]}
         return out
@@ -652,3 +655,19 @@ class IndividualReading(Base):
     # the paid order that created the request; admin requests have none
     purchase_id: Mapped[int | None] = mapped_column(ForeignKey("purchases.id", ondelete="SET NULL"), nullable=True, index=True)
     user: Mapped[User] = relationship()
+
+
+class TodayPerson(Base):
+    # a date added by hand on «Сегодня»; the same list on the site and in the app. The id is the client's own
+    __tablename__ = "today_person"
+    __table_args__ = (Index("ux_today_person_client", "user_id", "client_id", unique=True),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    client_id: Mapped[str] = mapped_column(String(40), nullable=False)
+    name: Mapped[str] = mapped_column(String(40), nullable=False, default="", server_default="")
+    birth: Mapped[dt.date] = mapped_column(Date, nullable=False)
+    position: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    created_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+    def public(self) -> dict:
+        return {"id": self.client_id, "name": self.name, "birth": self.birth.isoformat()}

@@ -146,6 +146,26 @@ export const individualSale = {
     ru: (label: string) => `Пример индивидуального разбора матрицы судьбы — ${label.toLowerCase()}`,
     en: (label: string) => `Example of an individual destiny matrix reading — ${label.toLowerCase()}`,
   } satisfies PhraseFn<[string]>,
+  // each example aims at its own search phrase; the year keeps the generic title it is already found by
+  exampleSeo: {
+    personal: {
+      title: { ru: "Пример матрицы судьбы с индивидуальным разбором", en: "Destiny matrix example with an individual reading" },
+      about: { ru: "матрицы судьбы с индивидуальным разбором", en: "a destiny matrix with an individual reading" },
+    },
+    pair: {
+      title: { ru: "Пример разбора совместимости пары по матрице судьбы", en: "Example of a couple compatibility reading by the destiny matrix" },
+      about: { ru: "разбора совместимости пары по матрице судьбы", en: "a couple compatibility reading by the destiny matrix" },
+    },
+    year: {
+      title: null,
+      about: { ru: "индивидуального разбора матрицы судьбы на год", en: "an individual destiny matrix reading for the year" },
+    },
+    child: {
+      title: { ru: "Пример детской матрицы судьбы с разбором для родителей", en: "Example of a child’s destiny matrix with a reading for parents" },
+      about: { ru: "детской матрицы судьбы с разбором для родителей", en: "a child’s destiny matrix with a reading for parents" },
+    },
+  } satisfies Record<string, { title: Phrase | null; about: Phrase }>,
+  exampleSampleDate: { ru: " на условную дату", en: ", made for a sample date" } satisfies Phrase,
   exampleDescription: {
     ru: (label: string, lead: string) => `Пример индивидуального разбора матрицы судьбы — ${label.toLowerCase()} на условную дату. ${lead}`,
     en: (label: string, lead: string) => `Example of an individual destiny matrix reading — ${label.toLowerCase()} for a sample date. ${lead}`,

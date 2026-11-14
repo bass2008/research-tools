@@ -3,10 +3,10 @@ appId: com.arcanasense.app
 - openLink: 'arcanasense://settings'
 - scrollUntilVisible:
     element:
-      id: current-password
+      id: email-current-password
     direction: DOWN
 - tapOn:
-    id: current-password
+    id: email-current-password
 - eraseText
 - inputText: '${PASSWORD}'
 - hideKeyboard

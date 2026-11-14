@@ -26,3 +26,15 @@ export function yearMatrix(birth: { y: number; m: number; d: number }, year: num
   const p = yearPoints(birth, year);
   return { centre: p.E, periods: [p.P1, p.P2, p.P3] as [number, number, number] };
 }
+
+/** A personal day ("Prognostics", forecast for a day): the date added to the birth date part by part, no 12-month rule; E is the energy of the day. */
+export function dayPoints(birth: { y: number; m: number; d: number }, date: { y: number; m: number; d: number }): Pick<Record<YearKey, number>, "A" | "B" | "C" | "D" | "E"> {
+  const a = fold(date.d + birth.d), b = fold(date.m + birth.m), c = fold(digits(date.y + birth.y));
+  const d = fold(a + b + c);
+  return { A: a, B: b, C: c, D: d, E: fold(a + b + c + d) };
+}
+
+/** The general energy of a date, one for everyone: the centre of the chart built from the date alone. Days ahead count too. */
+export function generalDay(date: { y: number; m: number; d: number }): number {
+  return dayPoints({ y: 0, m: 0, d: 0 }, date).E;
+}

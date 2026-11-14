@@ -51,6 +51,8 @@ export default function ReportView({ locale: requestedLocale, ...localeProps }: 
   texts?: PositionTexts;
   articles?: PositionArticles;
   saved?: SavedMatrix[];
+  /** the account's matrix the server picked: shown when this browser has no date yet */
+  fallback?: SavedMatrix | null;
 }) & { locale?: Locale }) {
   const activeLocale = useLocale();
   const L = requestedLocale ?? activeLocale;
@@ -59,13 +61,15 @@ export default function ReportView({ locale: requestedLocale, ...localeProps }: 
     texts,
     articles,
     saved = [],
+    fallback = null,
   } = localeProps;
   const { calculate, priceLabel, birthLabel, buildFree } = forLocale(L);
 
   const lead = useLead();
   const priceKnown = usePriceKnown();
   const session = useSession();
-  const birth = useBirth();
+  const stored = useBirth();
+  const birth = stored ?? (fallback ? { birth: fallback.birth, sex: fallback.sex } : null);
   const hydrated = useHydrated();
 
   // дата приходит хуком: он же перечитывает её при возврате во вкладку
@@ -76,7 +80,7 @@ export default function ReportView({ locale: requestedLocale, ...localeProps }: 
     } catch {
       return null;
     }
-  }, [birth, L]);
+  }, [birth?.birth, birth?.sex, L]);
   // на витрине без оплаты и подписчику сервер досылает толкования всех разделов по слагу карты
   const mode = useOfferMode();
   const open = mode !== "sell";

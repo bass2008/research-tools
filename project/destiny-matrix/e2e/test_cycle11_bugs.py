@@ -39,7 +39,7 @@ def test_failed_logout_says_so(page: Page):
     mail = f"agent-out-{uuid.uuid4().hex[:8]}@example.com"
     flows.register(page, mail)
     page.route("**/api/auth/logout", lambda route: route.abort())
-    page.get_by_test_id("logout").click()
+    page.locator("[data-testid=logout]:visible").click()
     page.wait_for_timeout(2500)
     assert page.get_by_test_id("logout-error").count(), "о неудачном выходе не сказано"
     assert "/account" in page.url, f"ушли на {page.url}, хотя выход не состоялся"

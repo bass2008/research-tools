@@ -12,7 +12,8 @@ import { articleContentForLocale as localizedContent } from "@/app/_lib/article"
 import { forLocale as localizedEncyclopedia } from "@/lib/encyclopedia";
 import { forLocale as localizedEncyclopediaNavigation } from "@/lib/encyclopediaNavigation";
 import { D } from "@/lib/i18n";
-import { karmicTailNumberIndex } from "@/lib/karmicTailIndex";
+import { Panel } from "@/components/enc/Related";
+import { karmicTailHubPage } from "@/app/_lib/encPages";
 import { type Lang as Locale } from "@/lib/i18n/lang";
 import { localized } from "@/lib/i18n/localized";
 import { requestLocale, publicLocale } from "@/lib/i18n/request";
@@ -23,8 +24,8 @@ import Link from "@/components/ui/LocalizedLink";
 
 const forLocale = localized((L: Locale, site) => {
   const { arcanumTitle } = localizedArcana(L);
-  const { categoryHub, karmicTails } = localizedContent(L);
-  const { KARMIC_TAIL_HUB, arcanumHref, karmicTailHref, parseTail } = localizedEncyclopedia(L);
+  const { categoryHub } = localizedContent(L);
+  const { KARMIC_TAIL_HUB, karmicTailHref, parseTail } = localizedEncyclopedia(L);
   const { articleLd, itemListLd } = localizedSchema(L, site);
   const { pageMeta } = localizedSite(L, site);
   const { encyclopediaSection } = localizedEncyclopediaNavigation(L);
@@ -42,24 +43,16 @@ const forLocale = localized((L: Locale, site) => {
     article: true,
   });
 
-  /** Тройки по числам, а не по строке: localeCompare ставил 11-11-4 после 11-11-22. */
-  function byTriple(a: string, b: string): number {
-    const x = a.split("-").map(Number);
-    const y = b.split("-").map(Number);
-    for (let i = 0; i < 3; i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) - (y[i] ?? 0);
-    return 0;
-  }
-  return { arcanumTitle, categoryHub, karmicTails, KARMIC_TAIL_HUB, arcanumHref, karmicTailHref, parseTail, articleLd, itemListLd, pageMeta, encyclopediaSection, KEY, HUB, metadata, byTriple };
+  return { arcanumTitle, KARMIC_TAIL_HUB, karmicTailHref, parseTail, articleLd, itemListLd, encyclopediaSection, HUB, metadata };
 });
 
 export default async function KarmicTailHubPage() {
   const L = await requestLocale();
-  const { arcanumTitle, karmicTails, KARMIC_TAIL_HUB, arcanumHref, karmicTailHref, parseTail, articleLd, itemListLd, encyclopediaSection, HUB, byTriple } = forLocale(L, await requestSite());
+  const { arcanumTitle, KARMIC_TAIL_HUB, karmicTailHref, parseTail, articleLd, itemListLd, encyclopediaSection, HUB } = forLocale(L, await requestSite());
 
   const hub = HUB!;
-  const items = karmicTails().filter((item) => item.publication.index).sort((a, b) => byTriple(a.key, b.key));
-  const numberIndex = karmicTailNumberIndex(items.map((item) => item.key));
-  const placeNames = { M: D.enc.tailPlaceM[L], N: D.enc.tailPlaceN[L], D: D.enc.tailPlaceD[L] };
+  const page = karmicTailHubPage(L);
+  const items = page.items;
 
   return (
     <>
@@ -109,13 +102,13 @@ export default async function KarmicTailHubPage() {
 
       <div className="panel section-gap">
         <Sections items={hub.sections.slice(0, 1)} locale={L} />
-        {numberIndex.map(({ arcanum, tails }) => (
-          <div className="section-gap" key={arcanum}>
-            <h3>{arcanum} · {arcanumTitle(arcanum)}</h3>
+        {page.index.map((group) => (
+          <div className="section-gap" key={group.arcanum}>
+            <h3>{group.title}</h3>
             <div className="taglist">
-              {tails.map(({ key, places }) => (
-                <Link key={key} href={karmicTailHref(key)} prefetch={false}>
-                  {key} · {places.map((place) => placeNames[place]).join(", ")}
+              {group.links.map((l) => (
+                <Link key={l.href} href={l.href} prefetch={false}>
+                  {l.title}
                 </Link>
               ))}
             </div>
@@ -125,17 +118,7 @@ export default async function KarmicTailHubPage() {
 
       <Related locale={L} path={KARMIC_TAIL_HUB} refs={hub.related} />
 
-      <div className="panel section-gap">
-        <h3>{D.enc.tailArcana[L]}</h3>
-        <div className="cap">{D.enc.tailArcanaHint[L]}</div>
-        <div className="taglist">
-          {Array.from({ length: 22 }, (_, i) => i + 1).map((n) => (
-            <Link key={n} href={arcanumHref(n)}>
-              {n} · {arcanumTitle(n)}
-            </Link>
-          ))}
-        </div>
-      </div>
+      <Panel panel={page.arcana} />
 
       <div className="allbox">
         <h3>{D.enc.buildYourChart[L]}</h3>

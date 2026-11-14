@@ -22,13 +22,14 @@ jest.mock('expo-router', () => ({
     navigate: (...args: unknown[]) => mockNavigate(...args),
     replace: (...args: unknown[]) => mockNavigate(...args) },
   useFocusEffect: jest.fn(),
+  useLocalSearchParams: () => ({}),
 }));
 jest.mock('../../state/Me', () => ({ useMe: () => ({ me: mockMe, saveMe: mockSave }) }));
 jest.mock('../../state/useMyReading', () => ({ useMyReading: () => ({
   me: mockMe, sections: mockSections, readerKey: 'test',
   points: mockMe ? mockPointsOf(mockMatrixForLocale(mockLocale).calculate(mockMe.birth, mockMe.sex)) : {},
 }) }));
-jest.mock('../../state/AppState', () => ({ useApp: () => ({ locale: mockLocale,
+jest.mock('../../state/AppState', () => ({ useApp: () => ({ locale: mockLocale, api: async () => null,
   t: (ru: string, en: string) => mockLocale === 'ru' ? ru : en, session: null,
 }) }));
 jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn() }));
@@ -40,7 +41,7 @@ beforeEach(() => {
 });
 afterEach(async () => { await cleanup(); jest.useRealTimers(); });
 
-it('starts with one form and saves my date before opening the matrix', async () => {
+it('starts with one form without sex and opens my day right here', async () => {
   await render(<DailyProvider><Home /></DailyProvider>);
   expect(screen.queryByTestId('daily-theme')).toBeNull();
   expect(screen.queryByTestId('home-appearance')).toBeNull();
@@ -48,8 +49,9 @@ it('starts with one form and saves my date before opening the matrix', async () 
     await fireEvent.changeText(screen.getByTestId(`birth-${field}`), value);
   }
   await fireEvent.press(screen.getByTestId('calculate'));
+  expect(screen.queryByTestId('sex-f')).toBeNull();
   expect(mockSave).toHaveBeenCalledWith({ birth: '1987-06-14', sex: 'f' });
-  expect(mockNavigate).toHaveBeenCalledWith({ pathname: '/matrix', params: { point: '', chapter: '', selection: expect.any(String) } });
+  expect(mockNavigate).not.toHaveBeenCalled();
 });
 
 it.each(['ru', 'en'] as const)('shows my month and year and keeps the daily material in %s', async locale => {
@@ -59,8 +61,9 @@ it.each(['ru', 'en'] as const)('shows my month and year and keeps the daily mate
   expect(theme.getByText(dailyContent(locale, selected.arcanum).question)).toBeTruthy();
   const monthly = monthPoints({ y: 1987, m: 6, d: 14 }, 2026, 11).E;
   expect(within(screen.getByTestId('today-month')).getByTestId(`arcanum-image-${monthly}`)).toBeTruthy();
-  await fireEvent.press(screen.getByTestId('today-year'));
-  expect(mockNavigate).toHaveBeenLastCalledWith(`/article?path=${encodeURIComponent(`/year/${yearMatrix({ y: 1987, m: 6, d: 14 }, 2026).centre}`)}`);
+  await fireEvent.press(screen.getByTestId('today-year-toggle'));
+  await fireEvent.press(screen.getByTestId('today-year-about'));
+  expect(mockNavigate).toHaveBeenLastCalledWith(`/encyclopedia/year/${yearMatrix({ y: 1987, m: 6, d: 14 }, 2026).centre}`);
   await fireEvent.press(screen.getByTestId('open-daily-theme'));
   expect(mockNavigate).toHaveBeenLastCalledWith('/encyclopedia/today');
   await view.rerender(<DailyProvider><Today /></DailyProvider>);

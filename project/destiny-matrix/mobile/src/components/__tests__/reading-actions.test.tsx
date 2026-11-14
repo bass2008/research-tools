@@ -8,7 +8,7 @@ import { ApiError, isRecord } from '../../native/http';
 
 const mockApi = jest.fn<(...args: unknown[]) => Promise<{ url: string }>>();
 jest.mock('../../state/AppState', () => ({ useApp: () => ({
-  api: mockApi, base: 'https://arcana-sense.com', locale: 'en',
+  api: mockApi, base: 'https://arcana-sense.com', locale: 'en', connection: { base: 'https://arcana-sense.com', locale: 'en' },
   session: { user: { id: 7 }, token: 'account-token-must-not-reach-storage' },
   t: (_ru: string, en: string) => en,
 }) }));

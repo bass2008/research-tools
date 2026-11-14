@@ -39,15 +39,15 @@
     {
       "h2": "How M, N and D are calculated",
       "paragraphs": [
-        "Every sum is reduced by adding its decimal digits again whenever the value is greater than 22. The number 22 is kept: 22 stays 22, 23 becomes 5, 31 becomes 4, 44 becomes 8. First D is the reduced sum A+B+C, the centre E is the sum A+B+C+D, then M is the sum D+E and N is the sum D+M. Subtracting 22 and taking a remainder are not used in this implementation.",
-        "For 31.03.1993, say, you get A=4, B=3, C=22, D=11 and E=4. Then M=15, N=8, and the tail is 15–8–11. The automated contract holds real dates for all 26 reachable tails and checks them across the whole calendar range from 1900 onward. Gender does not change the numbers; it is stored as part of a separate user chart."
+        "Every sum is reduced by adding its decimal digits again whenever the value is greater than 22. The number 22 is kept: 22 stays 22, 23 becomes 5, 31 becomes 4, 44 becomes 8. First D is the reduced sum A+B+C, the centre E is the sum A+B+C+D, then M is the sum D+E and N is the sum D+M. Nothing is subtracted from the sum and no remainder is taken: it is only reduced by its digits.",
+        "For 31.03.1993, say, you get A=4, B=3, C=22, D=11 and E=4. Then M=15, N=8, and the tail is 15–8–11. All 26 tails the calculation can produce have been checked against real dates from 1900 onward. Gender does not change the numbers of the tail."
       ]
     },
     {
       "h2": "Why search shows more triples than the calculator produces",
       "paragraphs": [
-        "Search mixes several different things together: tails from different schools, programs from other places in the chart, combinations with no position at all, and various reorderings of one set. A popular query on its own is therefore no proof that such a triple can appear on the lower ray in Arcana Sense. Our closed list comes not from an SEO table but from running real dates through the M–N–D formula. Some triples in search are couple tails: a compatibility matrix has 97 of them, and 71 never occur in one person. They are covered in the section [“Couple karmic tails”](/encyclopedia/compatibility/tails).",
-        "That is why the Arcana Sense encyclopedia publishes only the 26 sequences the current formula really produces. A wider list of keywords does not automatically become a list of pages in the product. If a similar triple belongs to another position or another system of calculation, it cannot be offered to a person as a result of this matrix, or called an alternative way of writing their tail."
+        "Search mixes several different things together: tails from different schools, programs from other places in the chart, combinations with no position at all, and various reorderings of one set. A popular query on its own is therefore no proof that such a triple can appear on the lower ray in Arcana Sense. Our list of tails comes not from what people search for most but from running real dates through the M–N–D formula. Some triples in search are couple tails: a compatibility matrix has 97 of them, and 71 never occur in one person. They are covered in the section [“Couple karmic tails”](/encyclopedia/compatibility/tails).",
+        "That is why the Arcana Sense encyclopedia publishes only the 26 sequences the current formula really produces. If a similar triple belongs to another position or another system of calculation, it cannot be offered to a person as a result of this matrix, or called an alternative way of writing their tail."
       ]
     },
     {
@@ -78,11 +78,11 @@
   "faq": [
     {
       "q": "How is the karmic tail calculated?",
-      "a": "First D and the centre E are calculated, then M=reduce(D+E) and N=reduce(D+M). In the report the tail is written M–N–D, with no sorting and no reordering of the numbers."
+      "a": "First D and the centre E are calculated, then M is the reduced sum D+E and N is the reduced sum D+M. In the report the tail is written M–N–D, with no sorting and no reordering of the numbers."
     },
     {
       "q": "How many tails can the Arcana Sense calculator produce?",
-      "a": "For real dates from 1900 onward the chosen formula gives exactly 26 ordered variants. An automated test walks through every supported date and checks the closed list against them."
+      "a": "For real dates from 1900 onward the chosen formula gives exactly 26 ordered variants. We went through all of these dates: no other triples appear on the lower ray."
     },
     {
       "q": "Why does search turn up more triples than the calculator?",

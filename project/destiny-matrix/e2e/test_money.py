@@ -114,17 +114,17 @@ def test_broken_email_is_refused(page):
     assert page.evaluate("() => document.querySelector('[data-testid=pay-email]').checkValidity()") is False
 
 
-def test_storage_limit_is_explained(page, mail):
-    """Бесплатная дата одна: вторая без покупки не сохраняется, и об этом говорят словами."""
+def test_second_date_is_saved_without_purchase(page, mail):
+    """Кабинет хранит сколько угодно дат (Decision 36): вторая сохраняется без покупки."""
     flows.register(page, mail)
     flows.calculate(page, 19, 7, 1995)
     flows.save_current(page)
     flows.calculate(page, 20, 8, 1996)
     page.locator(".save-reading-summary").get_by_test_id("save-matrix").click()
     page.wait_for_timeout(1500)
-    expect(page.get_by_test_id("limit-message")).to_be_visible()
+    expect(page.get_by_test_id("limit-message")).to_have_count(0)
     flows.account(page)
-    assert flows.matrix_cards(page).count() == 1
+    assert flows.matrix_cards(page).count() == 2
 
 
 def test_after_refund_the_report_is_closed_again(page, mail):

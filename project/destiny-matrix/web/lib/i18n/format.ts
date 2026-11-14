@@ -98,3 +98,5 @@ export const forLocale = localized((L: Locale) => {
 
 // Compatibility for callers that explicitly use the deployment default.
 export const { pluralize, counted, monthName, monthInDate, dateLabel, dateTimeLabel, dayLabel, groupNumber } = forLocale(defaultLocale);
+
+export const ruPlural = (n: number, one: string, few: string, many: string) => pluralize(n, { one, few, many }, "ru");

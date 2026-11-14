@@ -4,7 +4,7 @@ import { readAdminReading } from "@/app/_lib/access";
 import { forLocale as reportLocale, Sheet } from "@/app/_lib/report";
 import ReportSheet from "@/components/matrix/ReportSheet";
 import PairReport from "@/components/pair/PairReport";
-import { pairView } from "@/components/pair/pairView";
+import { pairView } from "@/lib/pair/view";
 import Link from "@/components/ui/LocalizedLink";
 import { requestLocale } from "@/lib/i18n/request";
 import { pairUnits } from "@/lib/pair/corpus";

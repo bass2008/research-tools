@@ -5,6 +5,7 @@ interface DailyNative {
   getState(): Promise<ReminderState>;
   configure(locale: 'ru' | 'en', titles: string[]): Promise<ReminderState>;
   setReminder(enabled: boolean, hour: number, minute: number): Promise<ReminderState>;
+  setBirth?(birth: string): Promise<ReminderState>;
   schedule(): Promise<void>;
 }
 

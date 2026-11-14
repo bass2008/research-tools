@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, jest } from '@jest/globals';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import Compatibility from '../../app/(tabs)/compatibility';
 
 let mockMe: { birth: string; sex: 'f' } | null = null;
@@ -9,6 +9,12 @@ let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({ useLocalSearchParams: () => mockParams, useFocusEffect: jest.fn() }));
 jest.mock('../../state/AppState', () => ({ useApp: () => ({ locale: 'ru', session: null, t: (ru: string) => ru }) }));
 jest.mock('../AppLink', () => ({ useNavigate: () => jest.fn() }));
+jest.mock('../../native/cache', () => ({
+  ...jest.requireActual<object>('../../native/cache'),
+  readDeviceData: async (key: string) => key === 'arcana.people.v1'
+    ? { version: 1, people: [{ id: 'pmama', name: 'Мама', birth: '1963-11-23' }, { id: 'pdate', name: '', birth: '1988-11-28' }] } : null,
+  writeDeviceData: async () => {},
+}));
 jest.mock('../PairReading', () => ({ PairReading: ({ dates }: { dates: { a: string; b: string } }) => {
   const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
   return <Text testID="pair-dates">{`${dates.a} / ${dates.b}`}</Text>;
@@ -61,4 +67,17 @@ it('prefills my date as the first partner and keeps both dates editable', async 
   await fireEvent.press(screen.getByTestId('calculate-pair'));
   expect(screen.getByText('1987-06-15 / 1999-05-27')).toBeTruthy();
   expect(mockMe.birth).toBe('1987-06-14');
+});
+
+it('fills the second date from someone close saved on this device', async () => {
+  mockMe = { birth: '1987-06-14', sex: 'f' };
+  await render(<Compatibility />);
+  await act(async () => {});
+  expect(screen.getByTestId('partner-b-close-pdate')).toHaveTextContent('28.11.1988');
+  await fireEvent.press(screen.getByTestId('partner-b-close-pmama'));
+  expect(screen.getByTestId('partner-b-day').props.value).toBe('23');
+  expect(screen.getByTestId('partner-b-year').props.value).toBe('1963');
+  expect(screen.getByTestId('partner-b-close-pmama')).toBeSelected();
+  await fireEvent.press(screen.getByTestId('calculate-pair'));
+  expect(screen.getByText('1987-06-14 / 1963-11-23')).toBeTruthy();
 });

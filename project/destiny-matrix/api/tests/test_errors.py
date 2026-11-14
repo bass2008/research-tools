@@ -22,7 +22,9 @@ def test_detail_is_always_a_string(client, auth):
         assert isinstance(detail, str) and detail, (url, detail)
 
 
-def test_limit_402_detail_is_a_string(client, auth):
+def test_limit_402_detail_is_a_string(client, auth, monkeypatch):
+    from app.config import settings
+    monkeypatch.setattr(settings, "matrices_hard_cap", 1)
     headers = auth()
     client.post("/api/matrices", json={"birth": "1987-06-14", "sex": "m"}, headers=headers)
     r = client.post("/api/matrices", json={"birth": "1990-02-02", "sex": "f"}, headers=headers)

@@ -41,15 +41,13 @@ def test_missing_matrix_is_404(client, auth):
     assert client.get("/api/matrices/9999", headers=auth("m@example.ru")).status_code == 404
 
 
-def test_second_matrix_needs_storage_right(client, auth):
-    """Бесплатный слот один: вторая дата требует покупки, и в отказе назван продаваемый тариф."""
+def test_cabinet_keeps_any_number_of_matrices(client, auth):
+    """Хранение без ограничения (Decision 36): сохранять можно без покупки, разбор остаётся закрытым."""
     headers = auth("one@example.ru")
-    assert client.post("/api/matrices", json=BIRTH, headers=headers).status_code == 200
-    refused = client.post("/api/matrices", json={"birth": "1990-01-01", "sex": "f"},
-                          headers=headers)
-    assert refused.status_code == 402
-    detail = refused.json()["detail"]
-    assert "Полный разбор одной даты" in detail and isinstance(detail, str)
+    for day in range(1, 5):
+        row = client.post("/api/matrices", json={"birth": f"1990-01-0{day}", "sex": "f"}, headers=headers)
+        assert row.status_code == 200 and row.json()["unlocked"] is False, row.text
+    assert len(client.get("/api/readings?product=personal", headers=headers).json()["items"]) == 4
 
 
 def test_month_right_allows_many(client, paid):
@@ -76,17 +74,10 @@ def test_single_right_unlocks_only_its_matrix(client, db):
     bought = client.get(f"/api/matrices/{paid['matrix_id']}", headers=headers).json()
     assert bought["unlocked"] is True
 
-    # вторую дату сохранить можно — бесплатный слот, — но разбор по ней закрыт: за неё не платили
-    other = client.post("/api/matrices", json={"birth": "1990-01-01", "sex": "f"},
-                        headers=headers)
-    assert other.status_code == 200 and other.json()["unlocked"] is False
-
-    # третью не даём: слоты кончились, покупать надо ещё раз
-    third = client.post("/api/matrices", json={"birth": "1989-03-03", "sex": "f"},
-                        headers=headers)
-    assert third.status_code == 402
-    detail = third.json()["detail"]
-    assert "Мест для хранения дат больше нет" in detail and "занято 2" in detail
+    # другие даты сохраняются, но разбор по ним закрыт: за них не платили
+    for birth in ("1990-01-01", "1989-03-03"):
+        other = client.post("/api/matrices", json={"birth": birth, "sex": "f"}, headers=headers)
+        assert other.status_code == 200 and other.json()["unlocked"] is False
 
 
 def test_future_date_is_400_and_saves_nothing(client, auth, db):

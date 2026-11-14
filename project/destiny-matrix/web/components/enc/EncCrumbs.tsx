@@ -48,10 +48,10 @@ export default function EncCrumbs({ locale: requestedLocale, ...localeProps }: (
     const section = encyclopediaSection("art");
     trail.push({ name: section.title, href: encyclopediaSectionHref(section.key) });
     trail.push({ name: articles[path] });
-  } else if (parts[1] === "year" && parts[2]) {
+  } else if (parts[1] === "year") {
     const section = encyclopediaSection("yer");
     trail.push({ name: section.title, href: encyclopediaSectionHref(section.key) });
-    trail.push({
+    if (parts[2]) trail.push({
       name: /^\d{4}$/.test(parts[2])
         ? D.encYear.matrixForYear[L](parts[2])
         : D.encYear.yearOf[L](parts[2]),

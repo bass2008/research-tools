@@ -175,7 +175,7 @@ def test_second_form_on_article_follows_the_date_already_calculated(page: Page):
     page.get_by_test_id("calc-submit").click()
     page.wait_for_url(f"{BASE}/#result")
 
-    stored = page.evaluate("() => sessionStorage.getItem('destiny.birth')")
+    stored = page.evaluate("() => localStorage.getItem('destiny.birth')")
     assert stored and "1970-05-05" in stored, f"первая форма не сохранила дату: {stored}"
 
     # Возвращаемся в статью: обе формы должны прочитать сохранённую дату, а не свои значения
@@ -194,7 +194,7 @@ def test_second_form_on_article_follows_the_date_already_calculated(page: Page):
 
     promo.get_by_test_id("promo-submit").click()
     page.wait_for_timeout(900)
-    after = page.evaluate("() => sessionStorage.getItem('destiny.birth')")
+    after = page.evaluate("() => localStorage.getItem('destiny.birth')")
     assert after and "1970-05-05" in after, f"вторая форма перетёрла дату: {after}"
 
 

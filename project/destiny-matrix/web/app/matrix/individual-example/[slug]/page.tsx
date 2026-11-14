@@ -25,8 +25,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!row?.article) return { robots: { index: false, follow: true } };
   const everywhere = EXAMPLE_LANGS.every((lang) => individualExample(slug, lang)?.locale === lang);
   const label = EXAMPLE_LABEL[slug as ExampleSlug][en ? 1 : 0];
+  const T = D.individualSale, own = T.exampleSeo[slug as ExampleSlug].title?.[L];
   const meta = localizedSite(L, await requestSite()).pageMeta({
-    title: D.individualSale.exampleTitle[L](label), description: D.individualSale.exampleDescription[L](label, leadSentence(row.article.lead)),
+    title: own ?? T.exampleTitle[L](label),
+    description: own ? `${own}${T.exampleSampleDate[L]}. ${leadSentence(row.article.lead)}` : T.exampleDescription[L](label, leadSentence(row.article.lead)),
     path: `/matrix/individual-example/${slug}`, noindex: row.locale !== L, follow: true,
   });
   // the language pair only when the other language's example is translated and open to search
@@ -54,8 +56,8 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
     </nav>
     <div className="wrap">
     <p className="ir-example-note" data-testid="individual-example-note">{en
-      ? "This is an example of an individual reading for a sample date. Your reading is written for your date and your question."
-      : "Это пример индивидуального разбора на условную дату. Ваш разбор пишется по вашей дате и вашему вопросу."}</p>
+      ? `This is an example of ${T.exampleSeo[slug as ExampleSlug].about.en}, made for a sample date. Your reading is written for your date and your question.`
+      : `Это пример ${T.exampleSeo[slug as ExampleSlug].about.ru}, дата условная. Ваш разбор пишется по вашей дате и вашему вопросу.`}</p>
     <EncFrame locale={L} tocOnly mobileToc><IndividualArticleView row={{ ...row, example: slug }} links={individualCardLinks(L)} /></EncFrame>
   </div></main>;
 }

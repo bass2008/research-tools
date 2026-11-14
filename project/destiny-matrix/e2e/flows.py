@@ -169,9 +169,11 @@ def matrix_ids(page: Page) -> list[int]:
 def logout(page: Page) -> None:
     # Шапка узнаёт сессию запросом после отрисовки: без ожидания кнопки ещё нет, и выход молча
     # пропускался сразу после покупки.
-    page.locator("[data-testid=logout], [data-testid=nav-login]").first.wait_for(timeout=10_000)
-    if page.get_by_test_id("logout").count():
-        page.get_by_test_id("logout").click()
+    page.locator("[data-testid=logout]:visible, [data-testid=nav-login]:visible").first.wait_for(timeout=10_000)
+    # the cabinet has its own «Выйти» for the phone layout, hidden on a wide screen
+    button = page.locator("[data-testid=logout]:visible")
+    if button.count():
+        button.first.click()
         page.wait_for_timeout(700)
 
 

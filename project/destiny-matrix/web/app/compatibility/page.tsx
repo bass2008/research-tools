@@ -1,6 +1,6 @@
 import { requestSite } from "@/lib/siteProfile.server";
 import PairCalculator, { type MinePair } from "@/components/pair/PairCalculator";
-import { pairView } from "@/components/pair/pairView";
+import { pairView } from "@/lib/pair/view";
 import Crumbs from "@/components/ui/Crumbs";
 import Faq from "@/components/ui/Faq";
 import { D } from "@/lib/i18n";
@@ -60,6 +60,7 @@ export default async function CompatibilityPage() {
   const mine: MinePair | null = chosen && view ? {
     id: chosen.id,
     pair: { a: { birth: view.dates.a, name: name(inputs?.a?.name) }, b: { birth: view.dates.b, name: name(inputs?.b?.name) } },
+    label: { title: chosen.title, renamed: chosen.renamed },
     unlocked: chosen.access !== "locked",
     units: pairUnits(L, view.result, view.dates, chosen.access !== "locked"),
   } : null;

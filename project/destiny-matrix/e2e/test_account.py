@@ -46,7 +46,7 @@ def test_payment_appears_in_history(page, mail):
 
 def test_access_survives_logout_and_login(page, mail):
     flows.buy(page, mail, 7, 7, 1997)
-    page.get_by_test_id("logout").click()
+    page.locator("[data-testid=logout]:visible").click()
     page.wait_for_timeout(700)
     flows.login(page, mail)
     flows.account(page)
@@ -55,7 +55,7 @@ def test_access_survives_logout_and_login(page, mail):
 
 def test_password_reset_lets_you_in(page, mail, api_log):
     flows.register(page, mail, "1234")
-    page.get_by_test_id("logout").click()
+    page.locator("[data-testid=logout]:visible").click()
     page.wait_for_timeout(600)
 
     page.goto(f"{BASE}/forgot", wait_until="domcontentloaded")

@@ -1,5 +1,6 @@
 import { requestSite } from "@/lib/siteProfile.server";
-import Related from "@/components/enc/Related";
+import Related, { Panel } from "@/components/enc/Related";
+import { hubWhereNext } from "@/lib/encyclopediaPanels";
 import Sections from "@/components/enc/Sections";
 import CalcPromo from "@/components/matrix/CalcPromo";
 import { PriceOrFree } from "@/components/pay/Price";
@@ -104,24 +105,7 @@ export default async function HubArticle({ locale: requestedLocale, ...localePro
 
       <Related locale={L} path={path} refs={item.related} />
 
-      <div className="panel section-gap">
-        <h3>{D.octagram.hubWhereNext[L]}</h3>
-        <div className="cap">{D.octagram.hubWhereNextHint[L]}</div>
-        <div className="taglist">
-          {pair && <Link href="/compatibility">{DP.encCompat.calcLink[L]}</Link>}
-          {pair && <Link href="/encyclopedia/compatibility">{DP.encCompat.all[L]}</Link>}
-          <Link href="/encyclopedia">{D.octagram.encTitle[L]}</Link>
-          <Link href="/encyclopedia/karmic-tail">{D.octagram.karmicTail[L]}</Link>
-          <Link href={YEAR_HUB}>{D.octagram.matrixForYear[L]}</Link>
-          {hubKeys()
-            .filter((key) => key !== item.key)
-            .map((key) => (
-              <Link key={key} href={hubHref(key)}>
-                {hub(key)!.title}
-              </Link>
-            ))}
-        </div>
-      </div>
+      <Panel panel={hubWhereNext(L, item.key)} />
 
       {!pair && <div className="allbox">
         <h3>{D.enc.buildYourChart[L]}</h3>

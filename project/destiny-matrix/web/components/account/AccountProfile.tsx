@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useLocale } from "@/components/ui/LocaleProvider";
 import Link from "@/components/ui/LocalizedLink";
 import { ApiError, forLocale, type MeResponse } from "@/lib/api";
+import { D } from "@/lib/i18n";
 import { useMessage } from "@/lib/i18n/useMessage";
 import { operationText, profileNotices } from "@/lib/i18n/dict/accountOperations";
 import { useSession } from "./useSession";
@@ -226,9 +227,7 @@ export default function AccountProfile() {
         <h2>{en ? "Delete account" : "Удаление аккаунта"}</h2>
         <div className="profile-row">
           <div>
-            <p className="small">{en
-              ? "Saved dates, pairs and readings are deleted after 30 days. Until then the account can be restored."
-              : "Через 30 дней удалятся сохранённые даты, пары и разборы. До этого аккаунт можно восстановить."}</p>
+            <p className="small">{D.account.deleteShared[en ? "en" : "ru"]}. {D.account.deleteTerms[en ? "en" : "ru"]}</p>
           </div>
           <Link className="btn ghost sm" href="/account/delete" data-testid="profile-delete-account">{en ? "Delete" : "Удалить"}</Link>
         </div>

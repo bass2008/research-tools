@@ -381,7 +381,7 @@ def check_chakra_article(item: dict, where: str, base_keys: set, key: str, probl
 def known_paths(lang: str) -> set[str]:
     dst = DST_ROOT / lang
     paths = {"/encyclopedia", "/encyclopedia/arcanum", "/encyclopedia/karmic-tail", "/encyclopedia/combination",
-             "/encyclopedia/position", "/encyclopedia/chakra", "/encyclopedia/chakra/energy-field", "/encyclopedia/month", "/encyclopedia/year",
+             "/encyclopedia/position", "/encyclopedia/chakra", "/encyclopedia/chakra/energy-field", "/encyclopedia/month", "/encyclopedia/day", "/encyclopedia/year",
              "/encyclopedia/compatibility", "/compatibility"}
     paths |= {f"/encyclopedia/compatibility/{x['n']}" for x in base_items(dst, "compatibility-arcana.json")}
     paths |= {f"/encyclopedia/arcanum/{x['n']}" for x in base_items(dst, "arcana.json")}

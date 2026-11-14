@@ -98,7 +98,6 @@ def me(user: User = Depends(current_user), db: Session = Depends(get_db)) -> dic
         "pending_email_change": operations.pending(db, user.id),
         "access": rights,
         "matrices_used": int(used),
-        # сколько дат можно держать: None — без ограничения, иначе бесплатная плюс купленные
         "matrices_limit": rights["matrices_limit"],
         # сколько дат куплено бессрочно — показывается рядом с подпиской, а не вместо неё
         "owned": rights["owned"],

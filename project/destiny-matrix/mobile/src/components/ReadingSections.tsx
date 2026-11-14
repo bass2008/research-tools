@@ -10,6 +10,9 @@ import { Body, Card, Heading, RichText, colors, fonts } from './ui';
 import { AppLink } from './AppLink';
 import { ArcanumImage } from './ArcanumImage';
 import { ArcanumCards } from './ArcanumCards';
+import { GoldText, Ornament, TarotCard } from './lux';
+import { themed } from '../theme/scheme';
+import { CARD } from './cardSize';
 
 function ReadingLabel({ style, ...props }: TextProps) {
   const palette = usePalette();
@@ -83,7 +86,7 @@ export function ReadingSectionBody({ section }: { section: SectionOut }) {
   if (section.locked) return null;
   const positions = section.positions.filter(position => !position.role);
   return <View style={{ gap: 20 }}>
-      {!!section.lead && <RichText text={section.lead} />}
+      {!!section.lead && <RichText initial text={section.lead} />}
       {section.longform ? <Longform value={section.longform} hideLead={section.lead === section.longform.lead} /> : <>
         {positions.length > 0 && <ArcanumCards cards={positions.map(p => ({ arcanum: p.arcanum, label: p.label, href: p.href }))} />}
         {section.positions.map((p, i) => <View key={i} style={{ gap: 10 }}>
@@ -98,16 +101,16 @@ export function ReadingSectionBody({ section }: { section: SectionOut }) {
   </View>;
 }
 
-export function ReadingSection({ section, number, open: controlledOpen, onOpenChange, footer }: {
-  section: SectionOut; number?: number; open?: boolean; onOpenChange?: (open: boolean) => void; footer?: ReactNode;
+export function ReadingSection({ section, number, open: controlledOpen, onOpenChange, footer, luxury = false }: {
+  section: SectionOut; luxury?: boolean; number?: number; open?: boolean; onOpenChange?: (open: boolean) => void; footer?: ReactNode;
 }) {
   const { t } = useApp();
   const { design } = useDesign();
   const [localOpen, setLocalOpen] = useState(false);
   const open = controlledOpen ?? localOpen;
-  const chapter = `${t('Глава', 'Chapter')}${number ? ` ${String(number).padStart(2, '0')}` : ''}`;
+  const chapter = `${t('Раздел', 'Section')}${number ? ` ${String(number).padStart(2, '0')}` : ''}`;
   const mark = <ReadingLabel style={s.toggleMark} accessible={false}>{open ? '−' : '+'}</ReadingLabel>;
-  const heading = <View style={{ gap: 3 }}><Heading>{section.title}</Heading>{section.locked && <Text style={s.lockLabel}>{t('закрыто', 'locked')}</Text>}</View>;
+  const heading = <View style={{ gap: 3 }}>{luxury ? <GoldText style={{ fontSize: 29, lineHeight: 35 }}>{section.title}</GoldText> : <Heading>{section.title}</Heading>}{section.locked && <Text style={s.lockLabel}>{t('закрыто', 'locked')}</Text>}</View>;
   const cards = section.positions.slice(0, 3);
   return <Card style={{ gap: open ? 18 : 10, padding: 18 }}><Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} testID={`section-${section.key}`} onPress={() => {
     if (controlledOpen === undefined) setLocalOpen(!open);
@@ -116,11 +119,12 @@ export function ReadingSection({ section, number, open: controlledOpen, onOpenCh
     <>
       <View style={[s.chapterRail, { borderBottomWidth: 1, borderColor: design.border, paddingBottom: 8 }]}>
         <ReadingLabel style={s.chapterLabel}>{chapter}</ReadingLabel>
-        {cards[0] && <ArcanumImage n={cards[0].arcanum} width={26} decorative />}{mark}
+        {cards[0] && (luxury ? <TarotCard n={cards[0].arcanum} width={CARD.s} shine={false} />
+          : <ArcanumImage n={cards[0].arcanum} width={CARD.s} decorative />)}{mark}
       </View>
       {heading}
     </>
-  </Pressable>{open && <>
+  </Pressable>{luxury && <Ornament />}{open && <>
     {section.locked ? <><ArcanumCards cards={section.positions.map(p => ({ arcanum: p.arcanum, label: p.label, href: p.href }))} maxWidth={104} />
       <View style={s.locked}><Body muted>{t('Полный разбор доступен владельцу покупки или подписки. Ранее купленные разборы находятся в кабинете.', 'The full reading is available with a purchase or subscription. Find your existing readings in your account.')}</Body></View></> : <>
       <ReadingSectionBody section={section} />
@@ -128,7 +132,7 @@ export function ReadingSection({ section, number, open: controlledOpen, onOpenCh
   </>}</Card>;
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   longform: { gap: 20 },
   panel: { gap: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper, borderRadius: 12, padding: 16 },
   eyebrow: { fontFamily: fonts.bold, fontSize: 11, lineHeight: 17, letterSpacing: 0.8, textTransform: 'uppercase', color: colors.muted, textAlign: 'center' },
@@ -139,15 +143,15 @@ const s = StyleSheet.create({
   summary: { borderLeftWidth: 3, borderLeftColor: colors.gold, backgroundColor: colors.card2 },
   chakra: { gap: 16, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 18 },
   chakraHeading: { gap: 5 },
-  numbers: { fontFamily: fonts.display, fontSize: 25, lineHeight: 29 },
+  numbers: { fontFamily: fonts.display, fontVariant: ['lining-nums'], fontSize: 25, lineHeight: 29 },
   cellCaption: { gap: 6, paddingLeft: 12, borderLeftWidth: 2, borderLeftColor: colors.border },
   sectionToggle: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12 },
   chapterRail: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   chapterLabel: { flex: 1, fontFamily: fonts.bold, fontSize: 10, lineHeight: 17, letterSpacing: 1.1, textTransform: 'uppercase' },
   chapterNumber: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 23 },
-  toggleMark: { fontFamily: fonts.display, fontSize: 27, lineHeight: 32, width: 20, textAlign: 'center' },
+  toggleMark: { fontFamily: fonts.display, fontVariant: ['lining-nums'], fontSize: 27, lineHeight: 32, width: 20, textAlign: 'center' },
   lockLabel: { fontFamily: fonts.body, fontSize: 11, lineHeight: 16, color: colors.muted },
   locked: { padding: 14, backgroundColor: colors.card2, borderRadius: 10 },
   positionText: { gap: 6 },
   more: { borderTopWidth: 1, borderTopColor: colors.border, marginTop: 6, paddingTop: 8 },
-});
+}));

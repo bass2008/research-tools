@@ -5,7 +5,8 @@ from app.config import settings
 from app.i18n import PHRASES, current_locale, negotiate_locale, using_locale
 
 
-def test_error_response_keeps_translations_for_an_open_form(client, auth):
+def test_error_response_keeps_translations_for_an_open_form(client, auth, monkeypatch):
+    from app.config import settings
     for locale in ("ru", "en"):
         response = client.post("/api/auth/login", json={"email": "missing@example.ru", "password": "123"},
                                headers={"Accept-Language": locale})
@@ -13,14 +14,14 @@ def test_error_response_keeps_translations_for_an_open_form(client, auth):
         assert response.json()["detail"] == PHRASES["auth.bad_credentials"][locale]
         assert response.json()["messages"] == PHRASES["auth.bad_credentials"]
 
+    monkeypatch.setattr(settings, "matrices_hard_cap", 1)
     headers = auth("slots-locale@example.ru")
     client.post("/api/matrices", headers=headers, json={"birth": "1993-03-31", "sex": "f"})
     response = client.post("/api/matrices", headers={**headers, "Accept-Language": "en"},
                            json={"birth": "1990-01-01", "sex": "f"})
     assert response.status_code == 402
     messages = response.json()["messages"]
-    assert "Full reading for one date" in messages["en"]
-    assert "Полный разбор одной даты" in messages["ru"]
+    assert messages == {locale: PHRASES["matrix.hard_cap"][locale].format(cap=1) for locale in ("ru", "en")}
     assert response.json()["detail"] == messages["en"]
 
 

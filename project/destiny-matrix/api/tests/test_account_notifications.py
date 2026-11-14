@@ -206,6 +206,18 @@ def test_paid_cannot_be_removed_even_after_refund(client, paid, db):
     assert client.get(f'/api/readings/{row.id}', headers=h).json()['can_delete'] is False
     assert client.delete(f'/api/readings/{row.id}', headers=h).status_code == 409
 
+def test_free_saved_pair_and_matrix_can_be_removed(client, auth):
+    h = auth()
+    pair = client.post('/api/readings', headers=h, json={'product': 'pair', 'inputs': {
+        'a': {'birth': '1993-03-31', 'sex': 'm'}, 'b': {'birth': '1994-12-24', 'sex': 'f'}}})
+    assert pair.status_code == 200 and pair.json()['can_delete'] is True, pair.text
+    matrix = client.post('/api/readings', headers=h, json={'product': 'personal', 'inputs': {'birth': '1996-04-01', 'sex': 'f'}})
+    assert matrix.status_code == 200 and matrix.json()['can_delete'] is True, matrix.text
+    assert client.delete(f"/api/readings/{pair.json()['id']}", headers=h).status_code == 204
+    assert [r['product'] for r in client.get('/api/readings', headers=h).json()['items']] == ['personal']
+    assert client.delete(f"/api/readings/{matrix.json()['id']}", headers=h).status_code == 204
+    assert client.get('/api/readings', headers=h).json()['items'] == []
+
 def test_legacy_subscription_purchase_does_not_make_reading_individually_paid(client, paid, db):
     h = paid('month')
     result = client.post('/api/readings', headers=h, json={

@@ -1,7 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { AppState, PermissionsAndroid, Platform } from 'react-native';
 import { dailyNative, defaultReminder } from '../native/dailyNative';
+import { forLocale as arcanaForLocale } from '@/lib/arcana';
 import { dailyContent } from '../daily/content';
+import { arcanumTitle } from '../daily/arcanumTitles';
+import { parseBirth } from '@/lib/today/model';
 import { useDailySelection } from '../daily/DailyProvider';
 import { updateDailyWidget } from '../daily/DailyWidget';
 import { useApp } from './AppState';
@@ -16,13 +19,18 @@ export function ReminderProvider({ children }: { children: ReactNode }) {
   const { dateKey } = useDailySelection();
   const [state, setState] = useState(defaultReminder);
   const [ready, setReady] = useState(false);
+  const myBirth = me?.birth;
   useEffect(() => {
     if (!appReady || !meReady || !dailyNative) return;
     const native = dailyNative;
     let live = true;
     const refresh = async () => {
-      const next = await native.configure(locale,
-        Array.from({ length: 22 }, (_, index) => dailyContent(locale, index + 1).title));
+      const birth = parseBirth(myBirth) ? myBirth! : '';
+      const arcana = arcanaForLocale(locale);
+      await native.setBirth?.(birth);
+      const next = await native.configure(locale, Array.from({ length: 22 }, (_, index) => birth
+        ? `${index + 1} · ${arcanumTitle(locale, index + 1)}. ${arcana.arcanumShort(index + 1)}`
+        : dailyContent(locale, index + 1).title));
       if (live) { setState(next); setReady(true); }
       await updateDailyWidget();
     };
@@ -31,7 +39,7 @@ export function ReminderProvider({ children }: { children: ReactNode }) {
       if (value === 'active') void refresh().catch(() => {});
     });
     return () => { live = false; subscription.remove(); };
-  }, [locale, appReady, meReady, me?.birth, dateKey]);
+  }, [locale, appReady, meReady, myBirth, dateKey]);
   const change = useCallback(async (enabled: boolean, hour = state.hour, minute = state.minute) => {
     if (!dailyNative) return false;
     if (enabled && Platform.OS === 'android' && Number(Platform.Version) >= 33) {

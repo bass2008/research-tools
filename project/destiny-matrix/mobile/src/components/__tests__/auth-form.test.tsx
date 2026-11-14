@@ -51,6 +51,7 @@ it.each(['login', 'register'] as const)('returns from %s to the selected pair af
   await render(<AuthForm mode={mode} />);
   await fireEvent.changeText(screen.getByTestId('auth-email'), 'member@gmail.com');
   await fireEvent.changeText(screen.getByTestId('auth-password'), 'correct-password');
+  if (mode === 'register') await fireEvent.press(screen.getByTestId('auth-consent'));
   await fireEvent.press(screen.getByTestId('auth-submit'));
   expect(mockApi).toHaveBeenCalledWith(`/mobile/auth/${mode}`, expect.any(Function), {
     method: 'POST', anonymous: true, body: { email: 'member@gmail.com', password: 'correct-password' },
@@ -99,4 +100,11 @@ it('accepts existing sessions and validates the Google-only password capability'
   expect(isSession({ ...signedIn, user: { ...signedIn.user, has_password: false } })).toBe(true);
   expect(isSession({ ...signedIn, user: { ...signedIn.user, has_password: 'false' } })).toBe(false);
   expect(isUser({ user: { ...signedIn.user, has_password: 'false' }, access: {} })).toBe(false);
+});
+
+it('asks for consent before creating an account', async () => {
+  await render(<AuthForm mode="register" />);
+  await fireEvent.press(screen.getByTestId('auth-submit'));
+  expect(await screen.findByText('Нужно согласие на обработку персональных данных.')).toBeTruthy();
+  expect(mockApi).not.toHaveBeenCalled();
 });

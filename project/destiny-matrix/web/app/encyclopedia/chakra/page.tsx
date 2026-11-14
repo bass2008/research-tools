@@ -5,6 +5,7 @@ import { ChakraList } from "@/components/enc/lists";
 import ChakraAtlasExample from "@/components/matrix/ChakraAtlasExample";
 import CrumbsLd from "@/components/ui/CrumbsLd";
 import Faq from "@/components/ui/Faq";
+import { hubList } from "@/app/_lib/encPages";
 import JsonLd from "@/components/ui/JsonLd";
 import { articleContentForLocale as localizedContent } from "@/app/_lib/article";
 import { forLocale as localizedEncyclopedia } from "@/lib/encyclopedia";
@@ -38,7 +39,7 @@ const forLocale = localized((L: Locale, site) => {
     path: CHAKRA_HUB,
     article: true,
   });
-  return { categoryHub, CHAKRA_HUB, CHAKRA_PAGES, chakraHref, encyclopediaSection, articleLd, itemListLd, pageMeta, KEY, HUB, metadata };
+  return { categoryHub, CHAKRA_HUB, CHAKRA_PAGES, chakraHref, encyclopediaSection, articleLd, itemListLd, HUB, metadata };
 });
 
 export default async function ChakraHubPage() {
@@ -50,6 +51,7 @@ export default async function ChakraHubPage() {
   const example = calculate(toIso({ ...seed, year: seed.year - 30 }), "f");
 
   const hub = HUB!;
+  const list = hubList(L, "chakra");
 
   return (
     <>
@@ -78,8 +80,8 @@ export default async function ChakraHubPage() {
         place="chakra-hub" />
 
       <div className="panel section-gap">
-        <h2>{D.enc.sevenLevels[L]}</h2>
-        <div className="cap">{encyclopediaSection("chk").hint} · {CHAKRA_PAGES.length}</div>
+        <h2>{list.title}</h2>
+        <div className="cap">{list.hint}</div>
         <ChakraList locale={L} field={!!categoryHub("energy-field")} />
       </div>
 

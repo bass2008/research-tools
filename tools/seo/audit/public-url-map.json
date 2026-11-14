@@ -6401,6 +6401,22 @@
       "release": "unified"
     },
     {
+      "old_url": "/encyclopedia/day",
+      "entity_type": "day_article",
+      "index_now": true,
+      "impressions": null,
+      "clicks": null,
+      "backlinks": null,
+      "decision": "keep",
+      "new_url": null,
+      "status_code": 200,
+      "canonical": "/encyclopedia/day",
+      "sitemap": true,
+      "reason": "каноническая публичная страница",
+      "owner": "seo+product",
+      "release": "unified"
+    },
+    {
       "old_url": "/encyclopedia/decoding",
       "entity_type": "concept",
       "index_now": true,

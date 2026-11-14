@@ -10,6 +10,7 @@ import { Page, colors, fonts, type PageProps } from './ui';
 import { ReadingNavigation } from './ReadingNavigation';
 import type { ContentsItem } from './ChapterContents';
 import { useReadingProgress } from '../state/useReadingProgress';
+import { c, themed } from '../theme/scheme';
 
 export type ReaderItem = ContentsItem;
 interface Anchor { y: number; height: number }
@@ -193,13 +194,13 @@ export function ReaderSectionEnd({ sectionKey }: { sectionKey: string }) {
     </Pressable>}
   </View>;
 }
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   contentsButton: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.border, borderRadius: 12 },
-  buttonLabel: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 20, color: '#087c76' },
+  buttonLabel: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 20, color: c('#087c76') },
   hint: { fontFamily: fonts.body, fontSize: 11, lineHeight: 17, color: colors.muted },
   progress: { fontFamily: fonts.body, fontSize: 10, lineHeight: 15, color: colors.muted },
   itemTitle: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 21, color: colors.ink },
   sectionEnd: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 12, gap: 8 },
   endContents: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
   endNext: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 13, backgroundColor: colors.card2, borderRadius: 10 },
-});
+}));

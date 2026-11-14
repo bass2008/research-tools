@@ -66,6 +66,7 @@ export interface MatrixListItem {
   sex: Sex;
   created_at: string;
   title: string | null;
+  renamed?: boolean;
   access: MatrixAccess;
   /** до какого числа открыта по подписке; null — бессрочно или закрыта */
   access_until: string | null;
@@ -83,11 +84,14 @@ export interface ReadingItem {
   birth?: string;
   sex?: Sex;
   title: string | null;
+  /** the title was given by the owner, not made from the dates */
+  renamed?: boolean;
   created_at: string;
   access: MatrixAccess;
   access_until: string | null;
   access_granted?: boolean;
   unlocked?: boolean;
+  today_hidden?: boolean;
 }
 
 /** Карточка сохранённой матрицы. Разделов здесь нет: разбор считает фронт. */
@@ -478,6 +482,7 @@ export const forLocale = localized((L: Locale) => {
     individualPdf: (id: number) => request<{ url: string }>(`/individual-readings/${id}/pdf`, { method: "POST", body: "{}" }),
     examplePdf: (slug: string) => request<{ url: string }>(`/individual-examples/${encodeURIComponent(slug)}/pdf`, { method: "POST", body: "{}" }),
     shareReading: (id: number) => request<{ token: string }>(`/readings/${id}/share`, { method: "POST", body: "{}" }),
+    showOnToday: (id: number, shown: boolean) => request<{ id: number; today_hidden: boolean }>(`/readings/${id}/today`, { method: "POST", body: JSON.stringify({ shown }) }),
     shareIndividual: (id: number) => request<{ token: string }>(`/individual-readings/${id}/share`, { method: "POST", body: "{}" }),
     individualTerms: () => request<IndividualTerms>("/individual-orders/terms"),
     /** Order of individual readings: the price is counted by the server from the order. */

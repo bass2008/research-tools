@@ -6,6 +6,8 @@ import CalcPromo from "@/components/matrix/CalcPromo";
 import { PriceOrFree } from "@/components/pay/Price";
 import CrumbsLd from "@/components/ui/CrumbsLd";
 import Faq from "@/components/ui/Faq";
+import { Panel } from "@/components/enc/Related";
+import { yearPage } from "@/app/_lib/encPages";
 import JsonLd from "@/components/ui/JsonLd";
 import { forLocale as localizedArcana } from "@/lib/arcana";
 import { articleContentForLocale as localizedContent } from "@/app/_lib/article";
@@ -29,21 +31,15 @@ type Params = { key: string };
 export const dynamicParams = false;
 
 const forLocale = localized((L: Locale, site) => {
-  const { arcanumShort, arcanumTitle } = localizedArcana(L);
+  const { arcanumTitle } = localizedArcana(L);
   const { yearArcanum, yearKeys } = localizedContent(L);
-  const { YEAR_HUB, arcanumHref, yearHref } = localizedEncyclopedia(L);
+  const { yearHref } = localizedEncyclopedia(L);
   const { articleLd } = localizedSchema(L, site);
   const { NOT_FOUND_META } = localizedSeo(L, site);
   const { pageMeta } = localizedSite(L, site);
   const { encyclopediaSectionCrumb } = localizedEncyclopediaNavigation(L);
 
-  /** Аркан (1…22) или год-штамп (2026): от этого зависит, показывать карту аркана или нет. */
-  function arcanumOf(key: string): number | null {
-    if (!/^\d{1,2}$/.test(key)) return null;
-    const n = Number(key);
-    return n >= 1 && n <= 22 ? n : null;
-  }
-  return { arcanumShort, arcanumTitle, yearArcanum, yearKeys, YEAR_HUB, arcanumHref, yearHref, articleLd, NOT_FOUND_META, pageMeta, encyclopediaSectionCrumb, arcanumOf };
+  return { arcanumTitle, yearArcanum, yearKeys, yearHref, articleLd, NOT_FOUND_META, pageMeta, encyclopediaSectionCrumb };
 });
 
 export function generateStaticParams(): Params[] {
@@ -69,19 +65,15 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 
 export default async function YearPage({ params }: { params: Promise<Params> }) {
   const L = await requestLocale();
-  const { arcanumShort, arcanumTitle, yearArcanum, yearKeys, YEAR_HUB, arcanumHref, yearHref, articleLd, encyclopediaSectionCrumb, arcanumOf } = forLocale(L, await requestSite());
+  const { arcanumTitle, yearArcanum, yearHref, articleLd, encyclopediaSectionCrumb } = forLocale(L, await requestSite());
 
   const key = (await params).key;
   const item = yearArcanum(key);
   if (!item) notFound();
-  const n = arcanumOf(item.key);
+  const page = yearPage(L, item.key);
+  const n = page.n;
   // Ключи — строки, и сортировка по ним ставила «2» после «19»; обрезка на двенадцати выбрасывала
   // арканы 3–8 из блока вовсе. Сортируем числом и показываем все.
-  const siblings = yearKeys()
-    .map((k) => ({ key: k, n: arcanumOf(k) }))
-    .filter((x) => x.n !== null && x.key !== item.key)
-    .sort((a, b) => (a.n as number) - (b.n as number));
-
   return (
     <>
       <JsonLd
@@ -111,7 +103,7 @@ export default async function YearPage({ params }: { params: Promise<Params> }) 
           </figure>
           <div className="arc-body">
             <h1>{item.title}</h1>
-            <p className="hero-lead">{arcanumShort(n)}</p>
+            <p className="hero-lead">{page.short}</p>
           </div>
         </div>
       ) : (
@@ -133,13 +125,13 @@ export default async function YearPage({ params }: { params: Promise<Params> }) 
 
       <Faq locale={L} items={item.faq} />
 
-      {n ? (
+      {page.same ? (
         <div className="panel section-gap">
-          <h3>{D.encYear.sameArcanumInChart[L]}</h3>
-          <div className="cap">{D.encYear.sameArcanumHint[L]}</div>
+          <h3>{page.same.title}</h3>
+          <div className="cap">{page.same.hint}</div>
           <p className="small" style={{ margin: 0 }}>
-            <Link href={arcanumHref(n)}>
-              {D.encYear.inMatrix[L](n, arcanumTitle(n))}
+            <Link href={page.same.link.href}>
+              {page.same.link.title}
             </Link>
           </p>
         </div>
@@ -147,20 +139,7 @@ export default async function YearPage({ params }: { params: Promise<Params> }) 
 
       <Related locale={L} path={yearHref(item.key)} refs={item.related} />
 
-      {siblings.length ? (
-        <div className="panel section-gap">
-          <h3>{D.encYear.otherYearArcana[L]}</h3>
-          <div className="cap">{D.encYear.otherYearArcanaHint[L]}</div>
-          <div className="taglist">
-            {siblings.map((s) => (
-              <Link key={s.key} href={yearHref(s.key)}>
-                {s.key} · {arcanumTitle(s.n as number)}
-              </Link>
-            ))}
-            <Link href={YEAR_HUB}>{D.encYear.allYearArcana[L]}</Link>
-          </div>
-        </div>
-      ) : null}
+      <Panel panel={page.others} />
 
       <div className="allbox">
         <h3>{D.encYear.buildBirthChart[L]}</h3>

@@ -35,7 +35,7 @@ export const forLocale = localized((L: Locale) => {
   return { ROW, BTN };
 });
 
-export default function SessionBadge({ locale: requestedLocale, ...localeProps }: ({ plain?: boolean }) & { locale?: Locale }) {
+export default function SessionBadge({ locale: requestedLocale, email = true, ...localeProps }: ({ plain?: boolean; email?: boolean }) & { locale?: Locale }) {
   const site = useSite();
   const activeLocale = useLocale();
   const L = requestedLocale ?? activeLocale;
@@ -52,9 +52,20 @@ export default function SessionBadge({ locale: requestedLocale, ...localeProps }
     if (session.status === "loading") {
       // На 320–390 px полная надпись обрезалась посреди слова и заезжала под «Кабинет»:
       // короткое слово влезает, а смысл тот же — сверка ещё идёт.
+      // Место гостевых ссылок занято сразу: иначе шапка выбирала вид по узкой надписи
+      // и перестраивалась, когда приходили «Войти · Регистрация».
       return (
-        <span style={{ ...ROW, color: "var(--dim2)" }} className="checking">
-          {D.auth.checking[L]}
+        <span style={{ ...ROW, position: "relative" }} className="checking">
+          <span aria-hidden="true" className="ghost-guest" style={{ ...ROW, visibility: "hidden" }}>
+            <span>{D.auth.signIn[L]}</span>
+            <span className="ghost-register">{D.auth.registerTitle[L]}</span>
+          </span>
+          <span aria-hidden="true" className="ghost-user" style={{ ...ROW, visibility: "hidden" }}>
+            <span>{D.auth.signOut[L]}</span>
+          </span>
+          <span style={{ position: "absolute", inset: 0, overflow: "hidden", textOverflow: "ellipsis", lineHeight: "inherit", color: "var(--dim2)", whiteSpace: "nowrap", alignSelf: "center" }}>
+            {D.auth.checking[L]}
+          </span>
         </span>
       );
     }
@@ -72,9 +83,7 @@ export default function SessionBadge({ locale: requestedLocale, ...localeProps }
 
   return (
     <span style={ROW}>
-      <SiteLink plain={plain} data-testid="account-email" className="user-email" href="/account">
-        {session.email}
-      </SiteLink>
+      {email && <span data-testid="account-email" className="user-email">{session.email}</span>}
       <button
         type="button"
         data-testid="logout"

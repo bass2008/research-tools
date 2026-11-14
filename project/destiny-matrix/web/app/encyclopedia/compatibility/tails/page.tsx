@@ -4,8 +4,8 @@ import Related from "@/components/enc/Related";
 import Sections from "@/components/enc/Sections";
 import CrumbsLd from "@/components/ui/CrumbsLd";
 import Faq from "@/components/ui/Faq";
+import { pairTailHubPage } from "@/app/_lib/encPages";
 import JsonLd from "@/components/ui/JsonLd";
-import { forLocale as localizedArcana } from "@/lib/arcana";
 import { articleContentForLocale as localizedContent } from "@/app/_lib/article";
 import { forLocale as localizedEncyclopedia } from "@/lib/encyclopedia";
 import { forLocale as localizedEncyclopediaNavigation } from "@/lib/encyclopediaNavigation";
@@ -21,14 +21,13 @@ import Link from "@/components/ui/LocalizedLink";
 import { notFound } from "next/navigation";
 
 const forLocale = localized((L: Locale, site) => {
-  const { arcanumTitle } = localizedArcana(L);
-  const { categoryHub, pairTail, pairTailKeys } = localizedContent(L);
+  const { categoryHub } = localizedContent(L);
   const { PAIR_TAIL_HUB, pairTailHref } = localizedEncyclopedia(L);
   const { articleLd, itemListLd } = localizedSchema(L, site);
   const { pageMeta } = localizedSite(L, site);
   const { encyclopediaSectionCrumb } = localizedEncyclopediaNavigation(L);
   const KEY = "compatibility-tails";
-  return { KEY, categoryHub, arcanumTitle, pairTail, pairTailKeys, PAIR_TAIL_HUB, pairTailHref, articleLd, itemListLd, pageMeta, encyclopediaSectionCrumb };
+  return { KEY, categoryHub, PAIR_TAIL_HUB, pairTailHref, articleLd, itemListLd, pageMeta, encyclopediaSectionCrumb };
 });
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -41,23 +40,10 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function PairTailHubPage() {
   const L = await requestLocale();
-  const { KEY, categoryHub, arcanumTitle, pairTail, pairTailKeys, PAIR_TAIL_HUB, pairTailHref, articleLd, itemListLd, encyclopediaSectionCrumb } = forLocale(L, await requestSite());
+  const { KEY, categoryHub, PAIR_TAIL_HUB, pairTailHref, articleLd, itemListLd, encyclopediaSectionCrumb } = forLocale(L, await requestSite());
 
-  const nums = (key: string) => key.split("-").map(Number);
-  const names = (key: string) => nums(key).map((n) => arcanumTitle(n)).join(" · ");
-  const items = pairTailKeys()
-    .map((key) => pairTail(key)!)
-    .filter((item) => item.publication.index)
-    .sort((a, b) => {
-      const [x, y] = [nums(a.key), nums(b.key)];
-      return x[2] - y[2] || x[0] - y[0] || x[1] - y[1];
-    });
-  const groups = new Map<number, typeof items>();
-  for (const item of items) {
-    const d = nums(item.key)[2];
-    groups.set(d, [...(groups.get(d) ?? []), item]);
-  }
-  const order = [...groups.keys()];
+  const page = pairTailHubPage(L);
+  const { items, names } = page;
   const hub = categoryHub(KEY);
   if (!items.length || !hub) notFound();
 
@@ -94,14 +80,14 @@ export default async function PairTailHubPage() {
       <Faq locale={L} items={hub.faq} />
 
       <div className="panel section-gap" data-testid="pair-tail-catalog">
-        <h2>{DP.encPairTail.listTitle[L]}</h2>
-        <div className="cap">{DP.encPairTail.listHint[L](items.length)}</div>
-        {order.map((d) => (
-          <div className="section-gap" key={d}>
-            <h3>{DP.encPairTail.groupTitle[L](d, arcanumTitle(d))}</h3>
+        <h2>{page.list.title}</h2>
+        <div className="cap">{page.list.hint}</div>
+        {page.list.groups.map((group) => (
+          <div className="section-gap" key={group.d}>
+            <h3>{group.title}</h3>
             <div className="taglist">
-              {groups.get(d)!.map((t) => (
-                <Link key={t.key} href={pairTailHref(t.key)} title={names(t.key)} prefetch={false}>{t.key}</Link>
+              {group.links.map((l) => (
+                <Link key={l.href} href={l.href} title={names(l.title)} prefetch={false}>{l.title}</Link>
               ))}
             </div>
           </div>

@@ -4,10 +4,11 @@ import Sections from "@/components/enc/Sections";
 import ArcanumCard from "@/components/matrix/ArcanumCard";
 import CrumbsLd from "@/components/ui/CrumbsLd";
 import Faq from "@/components/ui/Faq";
+import { Panel } from "@/components/enc/Related";
+import { compatibilityPage } from "@/app/_lib/encPages";
 import JsonLd from "@/components/ui/JsonLd";
 import { forLocale as localizedArcana } from "@/lib/arcana";
 import { articleContentForLocale as localizedContent } from "@/app/_lib/article";
-import { COMPATIBILITY_HUBS } from "@/lib/contentReader";
 import { forLocale as localizedEncyclopedia } from "@/lib/encyclopedia";
 import { forLocale as localizedEncyclopediaNavigation } from "@/lib/encyclopediaNavigation";
 import { D } from "@/lib/i18n";
@@ -29,12 +30,12 @@ export const dynamicParams = false;
 const forLocale = localized((L: Locale, site) => {
   const { arcanumTitle } = localizedArcana(L);
   const { compatibilityArcanum, compatibilityKeys } = localizedContent(L);
-  const { COMPATIBILITY_HUB, arcanumHref, compatibilityHref } = localizedEncyclopedia(L);
+  const { compatibilityHref } = localizedEncyclopedia(L);
   const { articleLd } = localizedSchema(L, site);
   const { NOT_FOUND_META } = localizedSeo(L, site);
   const { pageMeta } = localizedSite(L, site);
   const { encyclopediaSectionCrumb } = localizedEncyclopediaNavigation(L);
-  return { arcanumTitle, compatibilityArcanum, compatibilityKeys, COMPATIBILITY_HUB, arcanumHref, compatibilityHref, articleLd, NOT_FOUND_META, pageMeta, encyclopediaSectionCrumb };
+  return { arcanumTitle, compatibilityArcanum, compatibilityKeys, compatibilityHref, articleLd, NOT_FOUND_META, pageMeta, encyclopediaSectionCrumb };
 });
 
 export function generateStaticParams(): Params[] {
@@ -51,13 +52,12 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 
 export default async function CompatibilityArcanumPage({ params }: { params: Promise<Params> }) {
   const L = await requestLocale();
-  const { arcanumTitle, compatibilityArcanum, compatibilityKeys, COMPATIBILITY_HUB, arcanumHref, compatibilityHref, articleLd, encyclopediaSectionCrumb } = forLocale(L, await requestSite());
+  const { arcanumTitle, compatibilityArcanum, compatibilityHref, articleLd, encyclopediaSectionCrumb } = forLocale(L, await requestSite());
 
   const item = compatibilityArcanum((await params).n);
   if (!item) notFound();
   const n = Number(item.key);
-  const siblings = compatibilityKeys().map(Number).filter((k) => k !== n);
-
+  const page = compatibilityPage(L, n, item.related);
   return (
     <>
       <JsonLd data={articleLd({ headline: item.seo.title, description: item.seo.description, path: compatibilityHref(n), keywords: item.seo.queries })} />
@@ -92,23 +92,15 @@ export default async function CompatibilityArcanumPage({ params }: { params: Pro
       <Faq locale={L} items={item.faq} />
 
       <div className="panel section-gap">
-        <h3>{DP.encCompat.inPersonalHint[L]}</h3>
+        <h3>{page.inPersonal.title}</h3>
         <p className="small" style={{ margin: 0 }}>
-          <Link href={arcanumHref(n)}>{DP.encCompat.inPersonal[L](n, arcanumTitle(n))}</Link>
+          <Link href={page.inPersonal.link.href}>{page.inPersonal.link.title}</Link>
         </p>
       </div>
 
-      <Related locale={L} path={compatibilityHref(n)} refs={[...item.related, ...COMPATIBILITY_HUBS, "compatibility-tails"]} />
+      <Related locale={L} path={compatibilityHref(n)} refs={page.relatedRefs} />
 
-      {siblings.length ? (
-        <div className="panel section-gap">
-          <h3>{DP.encCompat.others[L]}</h3>
-          <div className="taglist">
-            {siblings.map((k) => <Link key={k} href={compatibilityHref(k)}>{k} · {arcanumTitle(k)}</Link>)}
-            <Link href={COMPATIBILITY_HUB}>{DP.encCompat.all[L]}</Link>
-          </div>
-        </div>
-      ) : null}
+      <Panel panel={page.others} />
     </>
   );
 }

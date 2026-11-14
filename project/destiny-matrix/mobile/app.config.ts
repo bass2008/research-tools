@@ -4,6 +4,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   const local = process.env.ARCANA_MOBILE_LOCAL === '1';
   const base = process.env.EXPO_PUBLIC_API_BASE ?? 'https://arcana-sense.com';
   const errorsDsn = process.env.EXPO_PUBLIC_ERRORS_DSN ?? '';
+  const basic = process.env.EXPO_PUBLIC_API_BASIC ?? '';
   const release = process.env.ARCANA_MOBILE_RELEASE ?? 'mobile@0.1.0';
   if (!local && !base.startsWith('https://')) throw new Error('Release API requires HTTPS');
   return {
@@ -23,14 +24,14 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       ? ['expo-build-properties', { android: { usesCleartextTraffic: local } }]
       : plugin), 'expo-web-browser', 'expo-iap', ['@sentry/react-native', { disableAutoUpload: true }],
       ['./plugins/withNativeErrors', { dsn: errorsDsn, release, local }], './plugins/withBrandFonts',
-      '@react-native-community/datetimepicker', './plugins/withDailyScheduler',
+      '@react-native-community/datetimepicker', './plugins/withDailyScheduler', './plugins/withFontScale',
       ['react-native-android-widget', { widgets: [{
-        name: 'DailyTheme', label: 'Arcana Sense', description: 'Тема дня · Today’s theme',
+        name: 'DailyTheme', label: 'Arcana Sense', description: 'Мой день · My day',
         minWidth: '250dp', minHeight: '140dp', targetCellWidth: 4, targetCellHeight: 2,
         resizeMode: 'horizontal|vertical', updatePeriodMillis: 1800000,
       }] }]] as ExpoConfig['plugins'],
     extra: { ...config.extra, apiBase: base.replace(/\/+$/, ''), local,
-      errorsDsn, release,
+      errorsDsn, release, basic,
     },
   };
 };

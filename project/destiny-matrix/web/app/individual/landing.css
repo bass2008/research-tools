@@ -551,3 +551,5 @@ p.lm-h1 { font-family: var(--ser); font-weight: 600; }
 .ilp .lp-done p { margin: 0; color: var(--ink2); }
 .ilp .paybirth label { display: block; margin-bottom: 6px; font: 700 10.5px var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--dim2); }
 .ilp .lp-opt input, .ilp .lp-check input { appearance: auto; -webkit-appearance: auto; min-height: 0; padding: 0; border: 0; box-shadow: none; background: none; }
+html[data-bnav] .ilp .lp-bar { bottom: var(--bnav); padding-bottom: 7px; }
+@media (min-width: 720px) { html[data-bnav] .ilp .lp-bar { bottom: calc(var(--bnav) + 12px); padding-bottom: 8px; } }

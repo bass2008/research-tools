@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, jest } from '@jest/globals';
 import type { ComponentType } from 'react';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import Purchase from '../../app/purchase';
 import Report from '../../app/report';
 import Reading from '../../app/reading/[id]';
@@ -13,7 +13,7 @@ const mockReload = jest.fn(), mockInvalidate = jest.fn();
 let mockParams: Record<string, string | string[]> = {};
 let mockSession: { user: { id: number } } | null = null;
 jest.mock('expo-router', () => ({
-  router: { push: (...args: unknown[]) => mockPush(...args), replace: (...args: unknown[]) => mockReplace(...args) },
+  router: { push: (...args: unknown[]) => mockPush(...args), replace: (...args: unknown[]) => mockReplace(...args), setParams: jest.fn() },
   useLocalSearchParams: () => mockParams, useFocusEffect: jest.fn(), Redirect: () => null,
 }));
 jest.mock('../../state/AppState', () => ({ useApp: () => ({
@@ -49,7 +49,7 @@ function returnFromLastLink() {
   return safeAuthReturn(url.searchParams.get('returnTo'));
 }
 
-it('lets a guest calculate a couple, then restores both dates after login and waits for explicit Save', async () => {
+it('lets a guest calculate a couple, then saves it right after the login the save link asked for', async () => {
   const guest = await render(<Compatibility />);
   for (const [prefix, day, month, year] of [['partner-a', '14', '06', '1987'], ['partner-b', '27', '05', '1999']]) {
     await fireEvent.changeText(screen.getByTestId(`${prefix}-day`), day);
@@ -61,14 +61,14 @@ it('lets a guest calculate a couple, then restores both dates after login and wa
   expect(mockPush).not.toHaveBeenCalled(); expect(mockApi).not.toHaveBeenCalled();
   await fireEvent.press(screen.getByTestId('save-pair-auth'));
   const target = returnFromLastLink();
-  expect(target).toBe('/compatibility?a=1987-06-14&b=1999-05-27');
+  expect(target).toBe('/compatibility?a=1987-06-14&b=1999-05-27&save=1');
   await guest.unmount();
   mockSession = { user: { id: 1 } };
   mockParams = Object.fromEntries(new URL(target, 'https://native.invalid').searchParams);
   await render(<Compatibility />);
   expect(screen.getByTestId('chart-dates').props.children).toBe(datesBeforeLogin);
-  expect(mockApi).not.toHaveBeenCalled(); expect(mockPurchase).not.toHaveBeenCalled();
-  await fireEvent.press(screen.getByTestId('save-pair'));
+  expect(mockPurchase).not.toHaveBeenCalled();
+  await waitFor(() => expect(mockApi).toHaveBeenCalledTimes(1));
   expect(mockApi).toHaveBeenCalledWith('/readings', expect.any(Function), { method: 'POST', body: {
     product: 'pair', inputs: { a: { birth: '1987-06-14' }, b: { birth: '1999-05-27' } }, title: '',
   } });

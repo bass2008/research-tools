@@ -62,7 +62,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const site = await requestSite();
 
   return (
-    <html lang={D.meta.htmlLang[L]} className={FONT_CLASS} data-metrika-id={site.metrikaId ?? 0}>
+    // the header fitter marks <html data-bnav> before hydration; that attribute is not React's
+    <html lang={D.meta.htmlLang[L]} className={FONT_CLASS} data-metrika-id={site.metrikaId ?? 0} suppressHydrationWarning>
       <head>
         <style dangerouslySetInnerHTML={{ __html: FONT_VARS }} />
       </head>

@@ -128,6 +128,7 @@ export default async function ReportSheet({ locale: requestedLocale, ...localePr
           <UnlockCta locale={L} place="report_upgrade" matrixId={currentId}>
             {D.nav.buy[L]}
           </UnlockCta>
+          <p className="small"><Link href="/matrix/example" data-testid="report-example-link">{D.report.exampleLink[L]}</Link></p>
         </div>
       ) : null}
 

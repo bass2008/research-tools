@@ -17,7 +17,7 @@ def test_admin_opens_customer_reading_from_notification(page, mail, locale, prod
     page.locator("input[type=checkbox]").check()
     page.get_by_test_id("auth-submit").click()
     expect(page.locator(".cabinet-heading")).to_be_visible()
-    page.get_by_test_id("logout").click()
+    page.locator("[data-testid=logout]:visible").click()
     expect(page.get_by_test_id("nav-login")).to_be_visible()
     page.get_by_test_id("nav-login").click()
     page.get_by_test_id("auth-email").fill(ADMIN[0])

@@ -4,10 +4,34 @@ appId: com.arcanasense.app
     id: tab-today
 - extendedWaitUntil:
     visible:
-      id: daily-theme
+      id: my-day-0
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: 10-today
+- scrollUntilVisible:
+    element:
+      id: my-day-1
+    direction: DOWN
+- tapOn:
+    id: my-day-1
+- scrollUntilVisible:
+    element:
+      text: 'Завтра · .*|Tomorrow · .*'
+    direction: DOWN
+- scrollUntilVisible:
+    element:
+      id: my-day-0
+    direction: UP
+- tapOn:
+    id: my-day-0
+- scrollUntilVisible:
+    element:
+      id: my-day-label
+    direction: DOWN
+- scrollUntilVisible:
+    element:
+      id: daily-theme
+    direction: DOWN
 - scrollUntilVisible:
     element:
       id: open-daily-theme

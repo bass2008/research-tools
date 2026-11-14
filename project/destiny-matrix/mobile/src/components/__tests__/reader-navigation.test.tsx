@@ -89,7 +89,7 @@ it.each(['ru', 'en'] as const)('opens a complete %s contents list and labels loc
   expect(screen.queryByText('Complete character lead')).toBeNull();
   await fireEvent.press(screen.getByTestId('reader-contents'));
   expect(screen.getAllByTestId(/^contents-/)).toHaveLength(3);
-  expect(screen.getByTestId('contents-years').props.accessibilityLabel).toContain(locale === 'ru' ? 'Закрыта' : 'Locked');
+  expect(screen.getByTestId('contents-years').props.accessibilityLabel).toContain(locale === 'ru' ? 'Закрыт' : 'Locked');
   expect(screen.getByTestId('contents-years').props.accessibilityLabel).toContain('The full long title of the age periods section');
   await fireEvent.press(screen.getByTestId('reader-close-contents'));
   expect(screen.queryByTestId('reader-contents-sheet')).toBeNull();
@@ -116,6 +116,19 @@ it('waits for the new layout before jumping past a previously expanded long sect
   expect(mockScrollTo).toHaveBeenLastCalledWith({ y: 828, animated: false });
   expect(screen.getByTestId('reader-current-title')).toHaveTextContent('The full long title of the age periods section');
   expect(screen.queryByTestId('reader-next')).toBeNull();
+});
+
+it('steps back one section from the toolbar and has no Back on the first section', async () => {
+  await render(reading());
+  await layout('character', 600); await layout('comfort', 720); await layout('years', 840);
+  await fireEvent.press(screen.getByTestId('reader-next'));
+  expect(screen.queryByTestId('reader-previous')).toBeNull();
+  await fireEvent.press(screen.getByTestId('reader-next'));
+  expect(screen.getByText('Complete comfort lead')).toBeTruthy();
+  await fireEvent.press(screen.getByTestId('reader-previous'));
+  expect(screen.getByText('Complete character interpretation')).toBeTruthy();
+  expect(screen.getByTestId('reader-current-title')).toHaveTextContent('Character and personal qualities');
+  expect(screen.queryByTestId('reader-previous')).toBeNull();
 });
 
 it('follows manual scrolling, opens the next section from its end, and returns to contents', async () => {
@@ -183,7 +196,7 @@ it('registers the actual couple spheres, charts, chakras and business sections w
   expect(screen.getByTestId('contents-business-map').props.accessibilityLabel).not.toContain('Locked');
   await fireEvent.press(screen.getByTestId('contents-pair-chakras'));
   expect(screen.getByTestId('section-pair-chakras').props.accessibilityState.expanded).toBe(true);
-  expect(screen.getByText('The full text is available with a purchase or subscription.')).toBeTruthy();
+  expect(screen.getByText('The full text is in the full couple reading.')).toBeTruthy();
   await fireEvent.press(screen.getByTestId('reader-next'));
   expect(screen.getByTestId('section-business-map').props.accessibilityState.expanded).toBe(true);
   expect(screen.getByTestId('section-pair-chakras').props.accessibilityState.expanded).toBe(false);

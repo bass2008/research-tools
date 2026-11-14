@@ -53,6 +53,7 @@ STATIC_INDEXED = {
     "/encyclopedia/chakra": "chakra_hub",
     "/encyclopedia/chakra/energy-field": "energy_field",
     "/encyclopedia/month": "month_article",
+    "/encyclopedia/day": "day_article",
     "/encyclopedia/karmic-tail": "tail_hub", "/encyclopedia/year": "year_hub",
     "/contacts": "legal", "/terms": "legal", "/privacy": "legal", "/refund": "legal",
 }

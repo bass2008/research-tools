@@ -162,7 +162,7 @@ def test_single_bought_twice_opens_two_dates(client, db):
     assert client.get(f"/api/matrices/{first['id']}", headers=headers).json()["unlocked"] is True
 
     me = client.get("/api/auth/me", headers=headers).json()
-    assert me["matrices_used"] == 2 and me["matrices_limit"] == 3
+    assert me["matrices_used"] == 2 and me["matrices_limit"] is None
 
 
 def test_repeated_save_of_same_date_does_not_spend_slot(client, db):

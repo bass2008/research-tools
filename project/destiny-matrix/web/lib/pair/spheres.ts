@@ -136,6 +136,15 @@ export function distinctCards(sphere: Sphere, p: Points): Array<[PointKey, RoleI
   });
 }
 
+// a tail keeps every point as a task of its own, other spheres show one card per arcanum
+export const shownCards = (sphere: Sphere, p: Points) => (sphere.id === "tasks" ? sphere.cards ?? [] : distinctCards(sphere, p));
+
+// The cards of a sphere, on the site and in the app, also when it is closed.
+export function sphereCards(sphere: Sphere, a: Points, b: Points, p: Points): { n: number; role: RoleId }[] {
+  if (sphere.kind !== "cards") return blocks(sphere, a, b, p).map((x) => ({ n: x.card, role: x.role as RoleId }));
+  return shownCards(sphere, p).map(([k, role]) => ({ n: p[k], role }));
+}
+
 /** Что нужно бесплатной части: тексты бесплатных сфер и подписи главных карт. По этим ключам
  *  дату не восстановить — в браузере остаются только числа. */
 export function previewKeys(a: Points, b: Points, p: Points): { units: string[]; captions: string[] } {

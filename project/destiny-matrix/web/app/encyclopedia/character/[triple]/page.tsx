@@ -3,7 +3,6 @@ import { articleSource } from "@/app/_lib/article";
 import CharacterReadingView from "@/components/matrix/CharacterReadingView";
 import CrumbsLd from "@/components/ui/CrumbsLd";
 import JsonLd from "@/components/ui/JsonLd";
-import { forLocale as localizedCharacter } from "@/lib/character";
 import { articleContentForLocale as localizedContent } from "@/app/_lib/article";
 import { forLocale as localizedEncyclopediaNavigation } from "@/lib/encyclopediaNavigation";
 import { D } from "@/lib/i18n";
@@ -26,7 +25,6 @@ export const dynamic = "force-dynamic";
 
 const forLocale = localized((L: Locale, site) => {
   const { sectionLabels } = localizedMethodLabels(L);
-  const { buildCharacterReading } = localizedCharacter(L);
   const { matrixItem } = localizedContent(L);
   const { encyclopediaSectionCrumb } = localizedEncyclopediaNavigation(L);
   const { positionHref } = localizedPublicSpec(L);
@@ -44,7 +42,7 @@ const forLocale = localized((L: Locale, site) => {
       D.encCharacter.description[L](triple);
     return { item, reading, path, description };
   }
-  return { sectionLabels, buildCharacterReading, matrixItem, encyclopediaSectionCrumb, positionHref, articleLd, NOT_FOUND_META, pageMeta, data };
+  return { sectionLabels, encyclopediaSectionCrumb, positionHref, articleLd, NOT_FOUND_META, pageMeta, data };
 });
 
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {

@@ -5,6 +5,7 @@ import { D } from "./i18n";
 import { SITE_LANG as defaultLocale, type Lang as Locale } from "./i18n/lang";
 import { localized } from "./i18n/localized";
 import { forLocale as localizedPositionArcanum } from "./positionArcanum";
+import { DAY_HREF, MONTH_HREF } from "./readingTypes";
 
 /**
  * Связи между статьями автор ставит односторонне и указателем, а не адресом: `arcanum/7`,
@@ -67,6 +68,11 @@ export const forLocale = localized((L: Locale) => {
         if (!item) throw new Error(`нет канонического материала хаба ${kind}`);
         return { href: hub, title: item.title };
       }
+    }
+
+    if ((kind === "month" || kind === "day") && !rest) {
+      const item = categoryHub(kind);
+      return item ? { href: kind === "month" ? MONTH_HREF : DAY_HREF, title: item.title } : null;
     }
 
     // Пересечение «аркан N в позиции X»: указатель `position/center/6`. Разбирается раньше
@@ -155,6 +161,8 @@ export const forLocale = localized((L: Locale) => {
     for (const [key, path] of [
       ["karmic-tail", KARMIC_TAIL_HUB],
       ["year", YEAR_HUB],
+      ["month", MONTH_HREF],
+      ["day", DAY_HREF],
     ] as const) {
       const item = categoryHub(key);
       if (item) out.push({ path, title: item.title, related: item.related });

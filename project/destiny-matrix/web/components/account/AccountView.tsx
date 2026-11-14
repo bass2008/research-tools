@@ -11,6 +11,7 @@ import { Pagination } from "./Notifications";
 import { INDIVIDUAL_KINDS, individualDates, type IndividualReading } from "@/lib/individualReading";
 import { useTariffs } from "@/components/pay/TariffsProvider";
 import AccessBadge from "@/components/account/AccessBadge";
+import SessionBadge from "@/components/account/SessionBadge";
 import { useLocale } from "@/components/ui/LocaleProvider";
 import { ApiError, forLocale as localizedApi, type ReadingItem } from "@/lib/api";
 import { DP } from "@/lib/i18n/dict/pair";
@@ -28,6 +29,10 @@ import { useLinkStatus } from "next/link";
 import { useSearchParams } from "next/navigation";
 import Link from "@/components/ui/LocalizedLink";
 import { useCallback, useEffect, useState } from "react";
+import SaveMatrixButton from "@/components/matrix/SaveMatrixButton";
+import { useBirth } from "@/lib/useBirth";
+import { pairOnToday } from "@/lib/today/close";
+import { todayPhrases } from "@/lib/today/phrases";
 
 function OpenReadingLabel({ locale }: { locale: Locale }) {
   const { pending } = useLinkStatus();
@@ -149,6 +154,7 @@ export default function AccountView({ locale: requestedLocale }: { locale?: Loca
   const { priceLabel, periodLabel } = localizedTariffs(L);
   const session = useSession(), mode = useOfferMode(), tariffs = useTariffs();
   const unread = useUnreadCount();
+  const known = useBirth();
   const params = useSearchParams(), selectedTab = params.get("tab"), selectedFilter = params.get("filter") ?? "";
   const tab = selectedTab === "profile" || selectedTab === "notifications" ? selectedTab : "readings";
   const [filter, setFilter] = useState(["personal", "pair", "individual"].includes(selectedFilter) ? selectedFilter : "all");
@@ -170,6 +176,10 @@ export default function AccountView({ locale: requestedLocale }: { locale?: Loca
   const rename = async (id: number, title: string): Promise<Message | null> => {
     try { const row = await api.renameReading(id, title); setItems(prev => prev?.map(x => x.id === id ? { ...x, title: row.title } : x) ?? prev); setNote(locale => D.account.renamed[locale]); return null; }
     catch (err) { return locale => err instanceof ApiError ? err.messageFor(locale) : D.account.renameFailed[locale]; }
+  };
+  const showOnToday = async (id: number, shown: boolean) => {
+    try { const row = await api.showOnToday(id, shown); setItems(prev => prev?.map(x => x.id === id ? { ...x, today_hidden: row.today_hidden } : x) ?? prev); }
+    catch (err) { setError(locale => err instanceof ApiError ? err.messageFor(locale) : D.account.unavailable[locale]); }
   };
   const remove = async (id: number) => {
     if (!window.confirm(en ? "Remove this reading from your account?" : "Удалить разбор из личного кабинета?")) return;
@@ -196,11 +206,16 @@ export default function AccountView({ locale: requestedLocale }: { locale?: Loca
   const readingCard = (it: ReadingItem) => {
     const pair = it.product === "pair", open = pair ? `/readings/${it.id}` : `/matrices/${it.id}`;
     const trio = readingTrio({ birth: it.birth, ...it.inputs });
+    const onToday = pairOnToday(it, known?.birth), toggle = todayPhrases(L).onToday(!!it.today_hidden);
     return <li className={`cabinet-reading ${it.access}`} key={`r${it.id}`} data-testid={pair ? "pair-card" : "matrix-card"} data-product={it.product} data-birth={it.birth} data-access={it.access}>
       <div className="cabinet-reading-kind">{symbol(trio, pair ? "∞" : "✧")}<span className="cabinet-reading-tags"><span>{pair ? DP.kind[L] : D.account.kindPersonal[L]}</span><AccessBadge locale={L} item={it} /></span></div>
       <div className="cabinet-reading-name"><MatrixName locale={L} item={it} fallback={dates(it)} onSave={title => rename(it.id, title)} /></div>
       <p className="small">{dates(it)}</p>
       <div className="cabinet-reading-bottom"><span className="small">{it.access === "locked" ? en ? "Free sections" : "Бесплатные разделы" : en ? "Full reading" : "Полный разбор"}</span><Link href={open}><OpenReadingLabel locale={L} /> →</Link></div>
+      {onToday && <div className="cabinet-reading-extra" data-testid="pair-today" data-hidden={it.today_hidden ? "" : undefined}>
+        <span className="small">{toggle.state}</span>
+        <button className="profile-text-button" onClick={() => void showOnToday(it.id, !!it.today_hidden)}>{toggle.act}</button>
+      </div>}
       {(it.can_delete || (it.access === "locked" && mode === "sell")) && <div className="cabinet-reading-extra">
         {it.can_delete && <button disabled={removing === it.id} className="profile-text-button" onClick={() => void remove(it.id)}>{en ? "Remove from account" : "Удалить из кабинета"}</button>}
         {it.access === "locked" && mode === "sell" && <Link href={buyHref(pair ? "pair" : "personal", it.id)}>{D.nav.buy[L]}</Link>}
@@ -224,6 +239,7 @@ export default function AccountView({ locale: requestedLocale }: { locale?: Loca
   };
   return <div className="cabinet">
     <header className="cabinet-heading"><div><h1>{D.pages.accountTitle[L]}</h1><p>{en ? "Your readings and discoveries" : "Ваши разборы и открытия"}</p>
+      <div className="cabinet-session" data-testid="cabinet-session"><SessionBadge locale={L} /></div>
       {session.admin && <Link className="btn ghost sm" style={{ marginTop: 12 }} href="/admin">{en ? "Go to administration" : "Перейти в админку"} →</Link>}</div>
       <div className="cabinet-subscription" data-testid="account-access">
         {mode === "free" ? <><strong>{en ? "All readings available" : "Все разборы доступны"}</strong><p>{D.account.allFreeAccess[L]}</p></> : subscription.length ? <>
@@ -252,7 +268,12 @@ export default function AccountView({ locale: requestedLocale }: { locale?: Loca
         if (loading && regular.length + extra.length === 0) return <li className="cabinet-empty">{error ? D.account.unavailable[L] : D.account.listLoading[L]}</li>;
         if (regular.length + extra.length === 0) return <li className="cabinet-empty">{filter === "individual"
           ? en ? "No individual readings yet" : "Индивидуальных разборов пока нет"
-          : en ? "No saved readings here yet" : "Здесь пока нет сохранённых разборов"}</li>;
+          : en ? "No saved readings here yet" : "Здесь пока нет сохранённых разборов"}
+          {/* the date the visitor already entered is one tap from the account, as in the app */}
+          {known && (filter === "all" || filter === "personal") ? <span className="cabinet-save" data-testid="cabinet-save-known">
+            <SaveMatrixButton birth={known.birth} sex={known.sex} openReport={false} onSaved={() => reload()}
+              label={`${en ? "Save my matrix" : "Сохранить мою матрицу"} · ${birthLabel(known.birth)}`} />
+          </span> : null}</li>;
         const cards = [
           ...regular.map(it => ({ at: Date.parse(it.created_at), card: readingCard(it) })),
           ...extra.map(row => ({ at: Date.parse(row.approved_at ?? row.created_at), card: individualCard(row) })),

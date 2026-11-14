@@ -130,6 +130,22 @@ export function CombinationMatrix({ locale: requestedLocale, ...localeProps }: (
   const { ARCANA, combinationHref } = forLocale(L);
 
   return (
+    <>
+    {/* on a phone the 22×22 table does not fit: pick the first arcanum, then its pairs, as in the app (Decision 33) */}
+    <div className="enc-pairs">
+      {ARCANA.map((a) => (
+        <details key={a.n}>
+          <summary>{a.n} · {a.title}</summary>
+          <ul>
+            {ARCANA.filter((b) => b.n !== a.n).map((b) => (
+              <li key={b.n}>
+                <Link href={combinationHref(a.n, b.n)} prefetch={false}>{`${a.n} + ${b.n} · ${a.title} — ${b.title}`}</Link>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ))}
+    </div>
     <div className="enc-matrix">
       <table className="mx">
         <thead>
@@ -164,5 +180,6 @@ export function CombinationMatrix({ locale: requestedLocale, ...localeProps }: (
         </tbody>
       </table>
     </div>
+    </>
   );
 }

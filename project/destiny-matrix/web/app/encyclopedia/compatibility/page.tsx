@@ -3,6 +3,7 @@ import Sections from "@/components/enc/Sections";
 import { ArcanaDeck } from "@/components/enc/lists";
 import CrumbsLd from "@/components/ui/CrumbsLd";
 import Faq from "@/components/ui/Faq";
+import { compatibilityHubPage } from "@/app/_lib/encPages";
 import JsonLd from "@/components/ui/JsonLd";
 import { forLocale as localizedArcana } from "@/lib/arcana";
 import { articleContentForLocale as localizedContent } from "@/app/_lib/article";
@@ -24,13 +25,13 @@ const KEY = "compatibility";
 
 const forLocale = localized((L: Locale, site) => {
   const { arcanumTitle } = localizedArcana(L);
-  const { categoryHub, compatibilityKeys, indexedPairTailKeys } = localizedContent(L);
-  const { COMPATIBILITY_HUB, PAIR_TAIL_HUB, compatibilityHref } = localizedEncyclopedia(L);
+  const { categoryHub } = localizedContent(L);
+  const { COMPATIBILITY_HUB, compatibilityHref } = localizedEncyclopedia(L);
   const { articleLd, itemListLd } = localizedSchema(L, site);
   const { NOT_FOUND_META } = localizedSeo(L, site);
   const { pageMeta } = localizedSite(L, site);
   const { encyclopediaSection } = localizedEncyclopediaNavigation(L);
-  return { arcanumTitle, categoryHub, compatibilityKeys, indexedPairTailKeys, COMPATIBILITY_HUB, PAIR_TAIL_HUB, compatibilityHref, articleLd, itemListLd, NOT_FOUND_META, pageMeta, encyclopediaSection };
+  return { arcanumTitle, categoryHub, COMPATIBILITY_HUB, compatibilityHref, articleLd, itemListLd, NOT_FOUND_META, pageMeta, encyclopediaSection };
 });
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -43,11 +44,12 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function CompatibilityHubPage() {
   const L = await requestLocale();
-  const { arcanumTitle, categoryHub, compatibilityKeys, indexedPairTailKeys, COMPATIBILITY_HUB, PAIR_TAIL_HUB, compatibilityHref, articleLd, itemListLd, encyclopediaSection } = forLocale(L, await requestSite());
+  const { arcanumTitle, categoryHub, COMPATIBILITY_HUB, compatibilityHref, articleLd, itemListLd, encyclopediaSection } = forLocale(L, await requestSite());
 
   const hub = categoryHub(KEY);
   if (!hub) notFound();
-  const items = compatibilityKeys().map(Number).map((n) => ({ n }));
+  const page = compatibilityHubPage(L);
+  const items = page.deck.numbers.map((n) => ({ n }));
 
   return (
     <>
@@ -64,16 +66,16 @@ export default async function CompatibilityHubPage() {
       <p className="dim prose">{hub.short}</p>
 
       <div className="panel section-gap" data-testid="compatibility-deck">
-        <h2>{DP.encCompat.listTitle[L]}</h2>
-        <div className="cap">{DP.encCompat.deckHint[L]} · {items.length}</div>
+        <h2>{page.deck.title}</h2>
+        <div className="cap">{page.deck.hint}</div>
         <ArcanaDeck locale={L} numbers={items.map(({ n }) => n)} href={compatibilityHref} />
       </div>
 
-      {indexedPairTailKeys().length ? (
+      {page.tails ? (
         <div className="panel section-gap" data-testid="compatibility-tails">
-          <h2>{DP.encPairTail.crumb[L]}</h2>
-          <p>{DP.encPairTail.short[L]}</p>
-          <p className="encref"><Link href={PAIR_TAIL_HUB}>{DP.encPairTail.all[L]} →</Link></p>
+          <h2>{page.tails.title}</h2>
+          <p>{page.tails.text}</p>
+          <p className="encref"><Link href={page.tails.link.href}>{page.tails.link.title} →</Link></p>
         </div>
       ) : null}
 

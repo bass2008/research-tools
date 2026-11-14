@@ -25,6 +25,11 @@ class ArcanaDailyModule : Module() {
       DailyScheduler.schedule(context)
       state()
     }
+    AsyncFunction("setBirth") { birth: String ->
+      require(birth.isEmpty() || DailyCalendar.parseBirth(birth) != null)
+      DailyScheduler.prefs(context).edit().putString("birth", birth).commit()
+      state()
+    }
     AsyncFunction("setReminder") { enabled: Boolean, hour: Int, minute: Int ->
       require(hour in 0..23 && minute in 0..59)
       val allowed = !enabled || DailyScheduler.permitted(context)

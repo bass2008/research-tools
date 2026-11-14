@@ -375,6 +375,18 @@ def google_sign_in(cur: sqlite3.Cursor) -> dict:
     return {"google_sign_in": "created"}
 
 
+def today_hidden(cur: sqlite3.Cursor) -> dict:
+    if "today_hidden" not in {r[1] for r in cur.execute("PRAGMA table_info(readings)")}:
+        cur.execute("ALTER TABLE readings ADD COLUMN today_hidden BOOLEAN NOT NULL DEFAULT 0")
+    return {"today_hidden": "added"}
+
+
+def today_person(cur: sqlite3.Cursor) -> dict:
+    if "today_person" not in _tables(cur):
+        _create(cur, "today_person")
+    return {"today_person": "created"}
+
+
 MIGRATIONS: list[tuple[str, Callable[[sqlite3.Cursor], dict]]] = [
     ("001_products", migrate_products),
     ("002_subscription_price", subscription_price),
@@ -389,6 +401,8 @@ MIGRATIONS: list[tuple[str, Callable[[sqlite3.Cursor], dict]]] = [
     ("013_individual_orders", individual_orders),
     ("014_mobile_accounts", mobile_accounts),
     ("015_google_sign_in", google_sign_in),
+    ("016_today_hidden", today_hidden),
+    ("017_today_person", today_person),
 ]
 
 

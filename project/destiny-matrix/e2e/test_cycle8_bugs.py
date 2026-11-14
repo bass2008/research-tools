@@ -161,7 +161,7 @@ def test_logout_goes_to_the_home_page(page: Page):
     flows.register(page, mail)
     page.goto(f"{BASE}/account", wait_until="domcontentloaded")
     page.wait_for_timeout(800)
-    page.get_by_test_id("logout").click()
+    page.locator("[data-testid=logout]:visible").click()
     page.wait_for_timeout(4000)
     assert re.fullmatch(r"https?://[^/]+/?", page.url), f"после выхода остались на {page.url}"
 

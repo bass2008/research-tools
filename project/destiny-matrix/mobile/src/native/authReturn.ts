@@ -32,7 +32,7 @@ export function safeAuthReturn(raw: unknown): string {
   let valid = false;
   if (path === '/account' || path === '/year') valid = keys.length === 0;
   else if (/^\/reading\/[1-9]\d*$/.test(path)) valid = keys.length === 0 && positiveId(path.slice('/reading/'.length));
-  else if (path === '/compatibility') valid = keys.length === 0 || only('a', 'b') && pair();
+  else if (path === '/compatibility') valid = keys.length === 0 || only('a', 'b') && pair() || only('a', 'b', 'save') && pair() && params.save === '1';
   else if (path === '/report') {
     valid = keys.length === 0 || only('id') && positiveId(params.id) || only('birth', 'sex') && personal() ||
       only('slug') && !!params.slug && /^[1-9]\d?-[1-9]\d?-[1-9]\d?$/.test(params.slug) && params.slug.split('-').every(n => Number(n) <= 22);

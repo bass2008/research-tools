@@ -155,34 +155,11 @@ def bind_unbound(db: Session, user: User, reading: Reading,
     return False
 
 
-def slots(rights: list[Entitlement], product: str) -> int:
-    """Сколько разборов продукта оплачено разовыми правами: одно право — один разбор."""
-    return sum(1 for r in rights if r.per_reading and r.covers(product))
-
-
 def saved_count(db: Session, user: User, product: str | None = None) -> int:
     query = select(func.count(Reading.id)).where(Reading.user_id == user.id, Reading.removed_at.is_(None))
     if product:
         query = query.where(Reading.product == product)
     return int(db.scalar(query) or 0)
-
-
-def storage_limit(db: Session, user: User, product: str,
-                  now: dt.datetime | None = None) -> int | None:
-    """Сколько разборов продукта можно держать в кабинете. None — без ограничения.
-
-    Один бесплатный, чтобы вход имел смысл, плюс по одному за каждое купленное разовое право:
-    иначе второй платёж не смог бы открыть второй разбор. Подписка с хранением снимает счёт.
-    """
-    rights = active_rights(db, user, now)
-    if settings.all_free_without_payment or any(r.store_unlimited for r in rights):
-        return None
-    return 1 + slots(rights, product)
-
-
-def can_save_more(db: Session, user: User, product: str, now: dt.datetime | None = None) -> bool:
-    limit = storage_limit(db, user, product, now)
-    return limit is None or saved_count(db, user, product) < limit
 
 
 def grant(db: Session, user: User, offer: dict, purchase: Purchase | None = None,
@@ -220,7 +197,7 @@ def product_summary(rights: list[Entitlement], product: str) -> dict:
         "owned": len(owned),
         "granted": len(given),
         "until": iso(max(ends, key=as_utc)) if ends else None,
-        "limit": None if free or any(r.store_unlimited for r in rights) else 1 + len({r.reading_id or -r.id for r in singles}),
+        "limit": None,
     }
 
 
@@ -332,17 +309,17 @@ def summary(db: Session, user: User | None, now: dt.datetime | None = None) -> d
     free = settings.all_free_without_payment
     return {
         "scopes": kinds,
-        # витрина без оплаты открывает любые даты и снимает счёт мест, но купленным это не
+        # витрина без оплаты открывает любые даты, но купленным это не
         # становится: `scopes` остаётся пустым, и в кабинете нет строки о покупке, которой не было
         "all_free": free,
         "unlimited_matrices": personal["unlimited"],
         "can_store": free or any(r.store_unlimited for r in rights),
-        # None — без ограничения; иначе бесплатная плюс по одной за каждое разовое право
+        # кабинет хранит без ограничения (Decision 36); поле осталось для старых клиентов
         "matrices_limit": personal["limit"],
         # сколько дат куплено бессрочно: покупка и подписка живут одновременно, и кабинет
         # обязан показывать обе. Выданные без денег сюда не входят
         "owned": personal["owned"],
-        # сколько открыто без оплаты (выдал админ, промо): слот они занимают наравне с купленными
+        # сколько открыто без оплаты (выдал админ, промо)
         "granted": personal["granted"],
         # только через iso(): голый isoformat() терял смещение, и браузер читал время как
         # местное — срок подписки показывался на три часа раньше, а у полуночи на сутки

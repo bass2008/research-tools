@@ -57,7 +57,7 @@ it('keeps chapter labels and expand controls legible on paper', async () => {
     key: 'character', title: 'Character', lead: '', access: 'free', locked: false,
     positions: [{ arcanum: 5, label: 'Position meaning', href: '/encyclopedia/arcanum/5', text: 'Interpretation body' }],
   }} /></DesignSurface>);
-  for (const label of ['Chapter 01', 'Position meaning · 5', '−']) {
+  for (const label of ['Section 01', 'Position meaning · 5', '−']) {
     const style = StyleSheet.flatten(screen.getByText(label).props.style);
     expect(contrast(style.color, theme.paper)).toBeGreaterThanOrEqual(4.5);
   }

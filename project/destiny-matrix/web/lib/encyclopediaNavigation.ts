@@ -23,14 +23,14 @@ export const forLocale = localized((L: Locale) => {
 
   const ENCYCLOPEDIA_SECTIONS = [
     { key: "arc", title: D.encSections.arc.title[L], hint: D.encSections.arc.hint[L], segment: "arcanum", hub: "/encyclopedia/arcanum" },
-    { key: "sec", title: D.encSections.sec.title[L], hint: D.encSections.sec.hint[L], hub: "/encyclopedia/position", anchor: "razdely" },
     { key: "pts", title: D.encSections.pts.title[L], hint: D.encSections.pts.hint[L], hub: "/encyclopedia/position", anchor: "tochki" },
+    { key: "sec", title: D.encSections.sec.title[L], hint: D.encSections.sec.hint[L], hub: "/encyclopedia/position", anchor: "razdely" },
     { key: "chk", title: D.encSections.chk.title[L], hint: D.encSections.chk.hint[L], segment: "chakra", hub: "/encyclopedia/chakra" },
-    { key: "tls", title: D.encSections.tls.title[L], hint: D.encSections.tls.hint[L], segment: "karmic-tail", hub: "/encyclopedia/karmic-tail" },
-    { key: "yer", title: D.encSections.yer.title[L], hint: D.encSections.yer.hint[L], segment: "year", hub: "/encyclopedia/year" },
-    { key: "cmp", title: D.encSections.cmp.title[L], hint: D.encSections.cmp.hint[L], segment: "compatibility", hub: "/encyclopedia/compatibility" },
-    { key: "ptl", title: D.encSections.ptl.title[L], hint: D.encSections.ptl.hint[L], hub: "/encyclopedia/compatibility/tails" },
     { key: "cmb", title: D.encSections.cmb.title[L], hint: D.encSections.cmb.hint[L], segment: "combination", hub: "/encyclopedia/combination" },
+    { key: "tls", title: D.encSections.tls.title[L], hint: D.encSections.tls.hint[L], segment: "karmic-tail", hub: "/encyclopedia/karmic-tail" },
+    { key: "ptl", title: D.encSections.ptl.title[L], hint: D.encSections.ptl.hint[L], hub: "/encyclopedia/compatibility/tails" },
+    { key: "cmp", title: D.encSections.cmp.title[L], hint: D.encSections.cmp.hint[L], segment: "compatibility", hub: "/encyclopedia/compatibility" },
+    { key: "yer", title: D.encSections.yer.title[L], hint: D.encSections.yer.hint[L], segment: "year", hub: "/encyclopedia/year" },
     { key: "art", title: D.encSections.art.title[L], hint: D.encSections.art.hint[L], anchor: "stati" },
   ] as const;
 

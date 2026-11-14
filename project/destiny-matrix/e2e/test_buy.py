@@ -42,7 +42,7 @@ def test_purchase_with_new_email_opens_the_report(page, mail):
 
 def test_purchase_with_known_email_and_right_password(page, mail):
     flows.register(page, mail)
-    page.get_by_test_id("logout").click()
+    page.locator("[data-testid=logout]:visible").click()
     page.wait_for_timeout(600)
     flows.buy(page, mail, 21, 3, 1993)
     expect(page.get_by_test_id("signed-into")).to_contain_text(mail)
@@ -50,7 +50,7 @@ def test_purchase_with_known_email_and_right_password(page, mail):
 
 def test_purchase_with_known_email_and_wrong_password(page, mail):
     flows.register(page, mail, "1234")
-    page.get_by_test_id("logout").click()
+    page.locator("[data-testid=logout]:visible").click()
     page.wait_for_timeout(600)
     flows.buy(page, mail, 22, 3, 1993, password="9999")
     expect(page.locator(".err")).to_contain_text("пароль")

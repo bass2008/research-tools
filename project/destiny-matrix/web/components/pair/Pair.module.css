@@ -8,13 +8,17 @@
 .head h1, .head h2 { font-size: clamp(28px, 3.4vw, 38px); margin: 0; }
 .rsub { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .rsub > p { margin: 0; flex: 1 1 auto; min-width: 0; }
-.pdfslot { flex: none; margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.pdfslot { flex: none; margin-left: auto; display: flex; flex-flow: row wrap; justify-content: flex-end; align-items: center; gap: 6px; }
+.pdfslot :global(.err) { order: 1; flex-basis: 100%; margin: 0; text-align: right; }
 
 .badge { flex: none; font: 700 11px var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent2); background: #faf3df; border-radius: 999px; padding: 4px 10px; }
 
 /* блок партнёра — поля формы главной: имя строкой, под ним число, месяц и год */
 .who + .who { margin-top: 16px; padding-top: 16px; border-top: 1px dashed var(--line2); }
 .whoT { margin: 0 0 10px; font: 700 12px var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text); }
+.close { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.closeBtn { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 6px 13px; border: 1px solid var(--line2); border-radius: 999px; background: var(--card); font: 600 13px var(--sans); color: var(--text); cursor: pointer; }
+.closeBtn[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: #fff; }
 .whoName { margin-bottom: 10px; }
 .opt { text-transform: none; letter-spacing: 0; font-weight: 600; }
 .addNames { display: inline-block; margin-top: 14px; font: 600 13.5px var(--sans); color: var(--gold2); text-underline-offset: 3px; }
@@ -169,7 +173,9 @@
 @media (max-width: 640px) {
   .card { padding: 16px; }
   .sec { padding: 14px 16px 18px; }
-  .pdfslot { flex: 1 1 100%; min-width: 0; align-items: stretch; margin-left: 0; }
+  .pdfslot { flex: 1 1 100%; min-width: 0; justify-content: flex-start; margin-left: 0; }
+  .pdfslot :global(.err) { text-align: left; }
+  .pdfslot :global(.pdfbtn) { justify-content: center; }
   .mc { flex-basis: calc((100% - 14px) / 2); }
   .read1 { grid-template-columns: minmax(0, 1fr); }
   .read1 .acs { justify-content: center; }

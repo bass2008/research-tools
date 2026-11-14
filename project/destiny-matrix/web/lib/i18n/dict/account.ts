@@ -91,6 +91,13 @@ export const auth = {
 };
 
 export const account = {
+  // one account for the site and the app: both say the same about what is deleted and what can be restored
+  deleteShared: { ru: "Удаляется общий аккаунт Arcana Sense — на сайте и в приложении", en: "The shared Arcana Sense account is deleted on the website and in the app" } satisfies Phrase,
+  deleteEmail: { ru: ": ", en: " — " } satisfies Phrase,
+  deleteTerms: {
+    ru: "Через 30 дней сохранённые даты, пары и разборы сотрутся, а до этого аккаунт можно восстановить, просто войдя в него. Оплаченный период не возвращается, продление Google Play отключается.",
+    en: "Saved dates, couples and readings are erased after 30 days; until then the account can be restored by signing in. The period already paid is not refunded, and Google Play renewal stops.",
+  } satisfies Phrase,
   signMatrix: { ru: "Подписать матрицу", en: "Name the matrix" } satisfies Phrase,
   save: { ru: "Сохранить", en: "Save" } satisfies Phrase,
   cancel: { ru: "Отменить", en: "Cancel" } satisfies Phrase,
@@ -103,7 +110,7 @@ export const account = {
     ru: (until: string) => `По подписке${until ? `\u00a0· до ${until}` : ""}`,
     en: (until: string) => `By subscription${until ? `\u00a0· until ${until}` : ""}`,
   } satisfies PhraseFn<[string]>,
-  badgeClosed: { ru: "Закрыта", en: "Closed" } satisfies Phrase,
+  badgeClosed: { ru: "Бесплатная часть", en: "Free preview" } satisfies Phrase,
   unavailable: { ru: "Кабинет недоступен.", en: "The account is unavailable." } satisfies Phrase,
   renamed: { ru: "Имя изменено", en: "The name has been changed" } satisfies Phrase,
   renameFailed: {
@@ -164,20 +171,6 @@ export const account = {
     en: " · two sections are open for free",
   } satisfies Phrase,
   matricesWord: { ru: "Матрицы", en: "Matrices" } satisfies Phrase,
-  storageUnlimited: {
-    ru: (used: number) => `${used} · хранение без ограничений`,
-    en: (used: number) => `${used} · unlimited storage`,
-  } satisfies PhraseFn<[number]>,
-  storageOver: {
-    ru: (used: number, limit: number) => `${used} сохранено, слотов ${limit} — новую дату добавить `
-      + "нельзя, пока не купите ещё один разбор; сохранённое никуда не делось",
-    en: (used: number, limit: number) => `${used} saved, ${limit} slots — a new date cannot be `
-      + "added until you buy another reading; what is saved stays where it is",
-  } satisfies PhraseFn<[number, number]>,
-  storageOf: {
-    ru: (used: number, limit: number) => `${used} из ${limit} · слот даёт каждый открытый разбор`,
-    en: (used: number, limit: number) => `${used} of ${limit} · every opened reading gives a slot`,
-  } satisfies PhraseFn<[number, number]>,
   reportLoading: { ru: "Мой разбор загружается…", en: "Your reading is loading…" } satisfies Phrase,
   grantedTail: { ru: " · выдана", en: " · granted" } satisfies Phrase,
   buyFullReading: { ru: "Купить полный разбор", en: "Buy the full reading" } satisfies Phrase,

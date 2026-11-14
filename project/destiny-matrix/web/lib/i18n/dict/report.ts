@@ -180,6 +180,12 @@ export const report = {
   },
   sharedNote: { ru: "С вами поделились разбором матрицы судьбы.", en: "Someone shared a destiny matrix reading with you." } satisfies Phrase,
   sharedOwn: { ru: "Посчитать свою матрицу →", en: "Calculate your own matrix →" } satisfies Phrase,
+  exampleTitle: { ru: "Пример полного разбора", en: "A sample full reading" } satisfies Phrase,
+  exampleNote: {
+    ru: "Разбор на условную дату 12 августа 1992 года: все 22 раздела, как в купленном разборе. В вашем разборе числа и тексты будут по вашей дате рождения.",
+    en: "A reading for a sample date, 12 August 1992: all 22 sections, as in a bought reading. In your reading the numbers and texts follow your date of birth.",
+  } satisfies Phrase,
+  exampleLink: { ru: "Пример полного разбора →", en: "A sample full reading →" } satisfies Phrase,
   sharedOwnPair: { ru: "Посчитать совместимость своей пары →", en: "Calculate your own couple →" } satisfies Phrase,
   sharedTitle: { ru: "Разбор матрицы судьбы", en: "Destiny matrix reading" } satisfies Phrase,
   sharedPairTitle: { ru: "Совместимость по матрице судьбы", en: "Destiny matrix compatibility" } satisfies Phrase,

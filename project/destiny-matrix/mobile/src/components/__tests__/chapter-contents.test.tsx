@@ -27,8 +27,8 @@ beforeEach(() => { mockAllowed = true; mockLocale = 'ru'; jest.clearAllMocks(); 
 it('keeps server order, position cards and read/locked states in compact contents', async () => {
   const select = jest.fn();
   await render(<ChapterContents sections={[free, locked]} readKeys={['character', 'purpose']} onSelect={select} />);
-  expect(screen.getByText('Прочитана')).toBeTruthy();
-  expect(screen.getByText('Закрыта')).toBeTruthy();
+  expect(screen.getByText('Прочитан')).toBeTruthy();
+  expect(screen.getByText('Закрыт')).toBeTruthy();
   expect(screen.getByTestId('arcanum-image-6')).toBeTruthy();
   expect(screen.queryByText(/PRIVATE/)).toBeNull();
   await fireEvent.press(screen.getByTestId('contents-purpose'));
@@ -39,7 +39,7 @@ it.each(['ru', 'en'] as const)('offers only the current date’s closed chapters
   await render(<LockedChapter section={locked} sections={[free, locked]} params={{ birth: '1989-09-21', sex: 'f' }} />);
   expect(screen.getByText('Server teaser')).toBeTruthy();
   expect(screen.queryByText(/PRIVATE/)).toBeNull();
-  expect(screen.getByText(locale === 'ru' ? 'Откроются все закрытые главы · 1' : 'Unlock every locked chapter · 1')).toBeTruthy();
+  expect(screen.getByText(locale === 'ru' ? 'Откроются все закрытые разделы · 1' : 'Unlock every locked section · 1')).toBeTruthy();
   await fireEvent.press(screen.getByTestId('chapter-purchase'));
   expect(mockPush).toHaveBeenCalledWith('/purchase?product=single&chapter=purpose&birth=1989-09-21&sex=f');
 });
@@ -92,7 +92,7 @@ it('uses the bottom navigation for the next locked chapter and the illustrated c
   expect(screen.queryByTestId('reader-next')).toBeNull();
   await fireEvent.press(screen.getByTestId('reader-contents'));
   expect(screen.getByTestId('contents-purpose').props.accessibilityState.selected).toBe(true);
-  expect(screen.getByTestId('contents-character').props.accessibilityLabel).toContain('Прочитана');
-  expect(screen.getByTestId('contents-purpose').props.accessibilityLabel).toContain('Закрыта');
+  expect(screen.getByTestId('contents-character').props.accessibilityLabel).toContain('Прочитан');
+  expect(screen.getByTestId('contents-purpose').props.accessibilityLabel).toContain('Закрыт');
   expect(screen.getByTestId('reader-contents-sheet')).toBeTruthy();
 });

@@ -32,7 +32,7 @@ export const dynamicParams = false;
 const forLocale = localized((L: Locale, site) => {
   const { arcanumTitle } = localizedArcana(L);
   const { arcanumHref, positionByKey } = localizedEncyclopedia(L);
-  const { buildPositionArcanum, positionArcanumHref, positionArcanumLabel, positionArcanumSiblings, registryItem, registryItems } = localizedPositionArcanum(L);
+  const { positionArcanumHref, positionArcanumLabel, positionArcanumSiblings, registryItem, registryItems } = localizedPositionArcanum(L);
   const { encyclopediaSectionCrumb } = localizedEncyclopediaNavigation(L);
   const { articleLd, faqLd } = localizedSchema(L, site);
   const { NOT_FOUND_META } = localizedSeo(L, site);
@@ -45,7 +45,7 @@ const forLocale = localized((L: Locale, site) => {
     if (!registryItem(params.key, arcanum)) return null;
     return articleSource(`/encyclopedia/position/${params.key}/${arcanum}`, { locale: L }, "intersection");
   }
-  return { arcanumTitle, arcanumHref, positionByKey, buildPositionArcanum, positionArcanumHref, positionArcanumLabel, positionArcanumSiblings, registryItem, registryItems, encyclopediaSectionCrumb, articleLd, faqLd, NOT_FOUND_META, mapPointsFor, pageMeta, data };
+  return { arcanumTitle, arcanumHref, positionByKey, positionArcanumHref, positionArcanumLabel, positionArcanumSiblings, registryItem, registryItems, encyclopediaSectionCrumb, articleLd, faqLd, NOT_FOUND_META, mapPointsFor, pageMeta, data };
 });
 
 export function generateStaticParams(): Params[] {

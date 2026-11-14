@@ -7,7 +7,7 @@ import CalcHero from "@/components/matrix/CalcHero";
 import { useOfferMode } from "@/components/pay/useOfferMode";
 import { useLocale } from "@/components/ui/LocaleProvider";
 import { track } from "@/lib/analytics";
-import { forLocale as localizedApi, type ReadingItem } from "@/lib/api";
+import { ApiError, forLocale as localizedApi, type ReadingItem } from "@/lib/api";
 import type { HeroSlide } from "@/lib/heroSlides";
 import { useHydrated } from "@/lib/hydrated";
 import { useMessage } from "@/lib/i18n/useMessage";
@@ -19,12 +19,15 @@ import { pairChakraKeys } from "@/lib/pair/chakraReading";
 import { computePair, personalPoints, type PairResult } from "@/lib/pair/engine";
 import { unitKeys, visible, type PairUnit } from "@/lib/pair/spheres";
 import { pairTitle } from "@/lib/pair/title";
+import { pairNames, type PairLabel } from "@/lib/pair/view";
 import { savePair, type StoredPair } from "@/lib/storage";
 import { forLocale as localizedTariffs, type Tariff } from "@/lib/tariffs";
 import { browserDay, exampleDay } from "@/lib/today";
 import { usePair } from "@/lib/usePair";
+import { useBirth } from "@/lib/useBirth";
+import { useTodayPeople } from "@/components/today/useToday";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import DateFields from "@/components/matrix/DateFields";
 import SavePdfButton from "@/components/matrix/SavePdfButton";
 import ShareButton from "@/components/ui/ShareButton";
@@ -53,6 +56,7 @@ export interface MinePair {
   pair: StoredPair;
   unlocked: boolean;
   units: Record<string, PairUnit | null>;
+  label?: PairLabel;
 }
 
 const datesKey = (a?: string, b?: string) => [a, b].sort().join("|");
@@ -75,8 +79,16 @@ export default function PairCalculator({ example, mine = null, top, lead, sells 
     b: { birth: example.b, name: DP.partnerB[L] },
   };
   const [draft, setDraft] = useState<FormState | null>(null);
+  const own = useBirth();
+  const { people: close, keeper } = useTodayPeople(own?.birth ?? null, L);
+  // the visitor's own date fills the first partner after load; the HTML keeps the sample dates
+  useEffect(() => {
+    if (!own?.birth || !isExample) return;
+    setDraft((d) => d ?? { a: fields(own.birth), b: fields(example.b) });
+  }, [own?.birth, isExample, example.b]);
   const [namesShown, setNamesShown] = useState(false);
   const [error, setError] = useMessage(L);
+  const [saveError, setSaveError] = useMessage(L);
   const [units, setUnits] = useState<Record<string, PairUnit | null>>({});
   const [price, setPrice] = useState<string | null>(null);
   const form: FormState = draft ?? {
@@ -240,6 +252,17 @@ export default function PairCalculator({ example, mine = null, top, lead, sells 
   const partner = (who: "a" | "b", title: string) => (
     <div className={styles.who}>
       <p className={styles.whoT}>{title}</p>
+      {who === "b" && keeper && close.current.length ? (
+        <div className={styles.close} data-testid="pair-b-close">
+          {close.current.map((p) => (
+            <button key={p.id} type="button" className={styles.closeBtn} disabled={!hydrated}
+              aria-pressed={toIso(form.b) === p.birth}
+              onClick={() => { setError(null); setDraft({ ...form, b: fields(p.birth, /^\d/.test(p.name) ? "" : p.name) }); }}>
+              {p.name}
+            </button>
+          ))}
+        </div>
+      ) : null}
       {namesOpen ? (
         <div className={styles.whoName}>
           <label htmlFor={`pair-${who}-name`}>{DP.name[L]} <span className={styles.opt}>· {DP.optional[L]}</span></label>
@@ -296,6 +319,11 @@ export default function PairCalculator({ example, mine = null, top, lead, sells 
 
   if (!result) return hero();
 
+  // a saved couple is called as in the account; one's own date is «Вы»
+  const savedLabel = mineHere?.label ?? (ownedRow ? { title: ownedRow.title, renamed: ownedRow.renamed } : {});
+  const label: PairLabel = isExample ? {} : { ...savedLabel, me: own?.birth };
+  const names = pairNames(pair.a, pair.b, L, label);
+
   const openSaved = async () => {
     setOpening(true);
     setError(null);
@@ -307,6 +335,38 @@ export default function PairCalculator({ example, mine = null, top, lead, sells 
       setError(DP.openFailed);
     }
   };
+  // Decision 31: any signed-in visitor saves the pair; without a subscription the buy offer stays
+  const saveFree = async () => {
+    setOpening(true);
+    setSaveError(null);
+    try {
+      const row = await localizedApi(L).api.saveReading("pair", pair);
+      router.push(publicPath(`/readings/${row.id}`, L));
+    } catch (e) {
+      setOpening(false);
+      setSaveError(e instanceof ApiError ? (locale) => e.messageFor(locale) : DP.openFailed);
+    }
+  };
+  // Decision 31: a guest is offered the sign-in; back from it, the couple is saved at once
+  const autoSave = hydrated && signedIn && !isExample && !savedId && new URLSearchParams(window.location.search).get("save") === "1";
+  const autoSaving = useRef(false);
+  useEffect(() => {
+    if (!autoSave) return;
+    history.replaceState(history.state, "", window.location.pathname);
+    autoSaving.current = true;
+    void (unlimited ? openSaved() : saveFree());
+  }, [autoSave]); // eslint-disable-line react-hooks/exhaustive-deps
+  // a refusal after the sign-in is shown where the person is looking, not below the fold
+  useEffect(() => {
+    if (!autoSaving.current || !(saveError || error)) return;
+    autoSaving.current = false;
+    document.querySelector('[data-testid="pair-save"], [data-testid="pair-open"]')?.scrollIntoView({ block: "center" });
+  }, [saveError, error]);
+  const save = isExample || unlimited || savedId ? undefined : signedIn ? <>
+    <button type="button" className="btn ghost sm" onClick={saveFree} disabled={opening} data-testid="pair-save">
+      {opening ? DP.opening[L] : DP.saveToAccount[L]}</button>
+    {saveError ? <span className="err" role="alert">{saveError}</span> : null}
+  </> : session.status === "guest" ? <a className="btn ghost sm" href={publicPath("/login?return=pair", L)} data-testid="pair-save-login">{DP.signInToSave[L]}</a> : undefined;
   const open = !signedIn || isExample || openId ? undefined : unlimited ? (
     <button type="button" className={`${styles.btn} ${styles.btnGold}`} onClick={openSaved} disabled={opening}
       data-testid="pair-open">{opening ? DP.opening[L] : fullUnits ? DP.saveToAccount[L] : DP.openFull[L]}</button>
@@ -317,17 +377,17 @@ export default function PairCalculator({ example, mine = null, top, lead, sells 
       <PairReport
       locale={L}
       result={result}
-      title={pairTitle(L, pair.a, pair.b)}
-      names={{ a: pair.a.name || DP.partnerA[L], b: pair.b.name || DP.partnerB[L] }}
+      title={label.renamed && label.title ? label.title : pairTitle(L, pair.a, pair.b)}
+      names={names}
       dates={{ a: pair.a.birth, b: pair.b.birth }}
       units={openUnits ?? fullUnits ?? (isExample ? example.units : mineHere ? mineHere.units : units)}
       mode={openUnits || fullUnits ? "full" : "free"}
       example={isExample}
       buyHref={isExample || !sells ? undefined : buyHref("pair", savedId)}
       open={open}
-      pdf={openId && openUnits ? <><SavePdfButton locale={L} readingId={openId} /><ShareButton kind="pair" id={openId} label={pairDates(L, pair.a.birth, pair.b.birth)} /></> : fullUnits ? open : undefined}
+      pdf={openId && openUnits ? <><SavePdfButton locale={L} readingId={openId} /><ShareButton kind="pair" id={openId} label={pairDates(L, pair.a.birth, pair.b.birth)} /></> : fullUnits ? open : save}
       price={price}
-      offer={isExample ? null : <IndividualLinksOffer pair={{ a: pair.a.birth, b: pair.b.birth, names: { a: pair.a.name || DP.partnerA[L], b: pair.b.name || DP.partnerB[L] } }} />}
+      offer={isExample ? null : <IndividualLinksOffer pair={{ a: pair.a.birth, b: pair.b.birth, names: pairNames(pair.a, pair.b, L, { title: label.title, renamed: label.renamed }) }} />}
       heading="h2"
       />
     </div>,

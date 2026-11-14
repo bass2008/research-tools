@@ -26,7 +26,7 @@ const forLocale = localized((L: Locale, site) => {
       D.enc.description[L],
     path: "/encyclopedia",
   });
-  return { articleList, encSections, itemListLd, pageMeta, clip, encyclopediaSectionHref, encyclopediaSectionHub, metadata };
+  return { articleList, encSections, itemListLd, clip, encyclopediaSectionHref, encyclopediaSectionHub, metadata };
 });
 
 // Оглавление, а не список всего. Раньше здесь лежали тела всех восьми разделов сразу, и страница

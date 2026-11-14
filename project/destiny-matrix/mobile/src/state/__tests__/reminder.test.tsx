@@ -9,11 +9,13 @@ jest.mock('../../native/dailyNative', () => {
   return { defaultReminder: defaults, dailyNative: {
     configure: jest.fn<() => Promise<typeof defaults>>().mockResolvedValue(defaults),
     setReminder: jest.fn(async (enabled: boolean, hour: number, minute: number) => ({ ...defaults, enabled, hour, minute })),
+    setBirth: jest.fn<() => Promise<typeof defaults>>().mockResolvedValue(defaults),
   } };
 });
 jest.mock('../../daily/DailyWidget', () => ({ updateDailyWidget: jest.fn<() => Promise<void>>().mockResolvedValue(undefined) }));
 jest.mock('../AppState', () => ({ useApp: () => ({ locale: 'ru', ready: true }) }));
-jest.mock('../Me', () => ({ useMe: () => ({ me: null, ready: true }) }));
+let mockMe: { birth: string } | null = null;
+jest.mock('../Me', () => ({ useMe: () => ({ me: mockMe, ready: true }) }));
 
 function Harness() {
   const { state, change, ready } = useReminder();
@@ -27,6 +29,7 @@ function Harness() {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockMe = null;
   Platform.OS = 'android';
   Object.defineProperty(Platform, 'Version', { get: () => 35, configurable: true });
   jest.spyOn(PermissionsAndroid, 'check').mockResolvedValue(false);
@@ -63,4 +66,20 @@ it('does not schedule a reminder when permission is denied', async () => {
   await fireEvent.press(screen.getByTestId('enable'));
   expect(dailyNative!.setReminder).not.toHaveBeenCalled();
   expect(screen.getByText('off')).toBeTruthy();
+});
+
+it('hands the native reminder my birth date and personal day texts', async () => {
+  mockMe = { birth: '1987-06-14' };
+  await render(<ReminderProvider><Harness /></ReminderProvider>);
+  await waitFor(() => expect(screen.getByText('ready')).toBeTruthy());
+  expect(dailyNative!.setBirth).toHaveBeenCalledWith('1987-06-14');
+  const titles = (jest.mocked(dailyNative!.configure).mock.calls.at(-1) as unknown as [string, string[]])[1];
+  expect(titles).toHaveLength(22);
+  expect(titles[5]).toMatch(/^6 · Влюблённые\. \S/);
+});
+
+it('clears the birth date in the native reminder without my date', async () => {
+  await render(<ReminderProvider><Harness /></ReminderProvider>);
+  await waitFor(() => expect(screen.getByText('ready')).toBeTruthy());
+  expect(dailyNative!.setBirth).toHaveBeenCalledWith('');
 });

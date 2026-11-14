@@ -9,7 +9,7 @@ from ..db import begin_write, get_db
 from ..deps import current_user, ghost_session, writable_user
 from ..http_errors import error
 from ..models import Reading, User, utcnow
-from ..schemas import MatrixTitleIn, ReadingIn
+from ..schemas import MatrixTitleIn, ReadingIn, TodayIn
 
 router = APIRouter(prefix="/readings", tags=["readings"])
 
@@ -55,6 +55,18 @@ def rename(reading_id: int, payload: MatrixTitleIn, user: User = Depends(current
     db.commit()
     db.refresh(row)
     return readings.card(db, user, row)
+
+
+@router.post("/{reading_id}/today")
+def show_today(reading_id: int, payload: TodayIn, user: User = Depends(current_user),
+               db: Session = Depends(get_db)) -> dict:
+    row = readings.own(db, user, reading_id)
+    if payload.shown and row.today_hidden and row.product == "pair" and readings.today_full(db, user, row.data(), skip=row.id):
+        raise error(409, "В «Сегодня» уже 5 близких. Скройте там кого-нибудь, чтобы показать эту пару",
+                    "“Today” already has 5 people close to you. Hide someone there to show this couple")
+    row.today_hidden = not payload.shown
+    db.commit()
+    return {"id": row.id, "today_hidden": row.today_hidden}
 
 
 @router.delete("/{reading_id}", status_code=204)

@@ -68,7 +68,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.pathname !== '/' || url.search || url.hash) throw new Error('Введите адрес сервера / Enter the server origin');
     await logout(); await persist(() => SecureStore.setItemAsync('arcana.base', url.origin)); changeBase(url.origin);
   }, [logout, persist]);
-  const connection = useMemo(() => ({ base, locale, token: session?.token }), [base, locale, session?.token]);
+  const connection = useMemo(() => ({ base, locale, token: session?.token,
+    basic: base === config.apiBase && config.basic ? config.basic : undefined }), [base, locale, session?.token]);
   const invalidateAccess = useCallback((readingId?: number | null) => {
     if (readingId !== undefined && sessionRef.current) revokePrivateAccess(sessionRef.current.user.id, readingId);
     setVersion(v => v + 1);

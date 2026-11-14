@@ -53,6 +53,9 @@ export const CHAKRA_HUB_HREF = "/encyclopedia/chakra";
 export const ENERGY_FIELD_HREF = `${CHAKRA_HUB_HREF}/energy-field`;
 /** Аркан на месяц: статья энциклопедии, шапка категории `month`. */
 export const MONTH_HREF = "/encyclopedia/month";
+export const DAY_HREF = "/encyclopedia/day";
+/** Id prefix of the 22 meanings on the day page: the calculator links to `#e-N`. */
+export const DAY_ANCHOR = "e-";
 
 export interface ChakraReadingRow {
   key: string;

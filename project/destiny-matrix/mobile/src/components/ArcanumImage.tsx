@@ -2,6 +2,7 @@ import { Image, View } from 'react-native';
 import { useApp } from '../state/AppState';
 
 import { deck } from '../native/deck';
+import { c } from '../theme/scheme';
 
 const waiteDeck = [
   null,
@@ -38,7 +39,7 @@ export function ArcanumImage({ n, width = 112, decorative = false, waite = false
   const asset = Image.resolveAssetSource(source);
   const height = waite ? width * (asset?.height ?? 780) / (asset?.width ?? 520) : width * 700 / 520;
   // Match .arccard on the website: hide the generated caption at the bottom, keep the entire top.
-  return <View testID={`arcanum-image-${n}${waite ? '-waite' : ''}`} style={{ width, height, overflow: 'hidden', borderRadius: 7, backgroundColor: '#faf7f0', borderWidth: 1, borderColor: '#d8c9a4' }}>
+  return <View testID={`arcanum-image-${n}${waite ? '-waite' : ''}`} style={{ width, height, overflow: 'hidden', borderRadius: 7, backgroundColor: c('#faf7f0'), borderWidth: 1, borderColor: c('#d8c9a4') }}>
     <Image testID={`arcanum-art-${n}`} onLoad={onLoad} source={source} resizeMode="stretch" accessible={!decorative}
       accessibilityLabel={decorative ? undefined : t(`Карта аркана ${n}`, `Arcanum ${n} card`)}
       style={{ width, height: waite ? height : width * 780 / 520 }} />

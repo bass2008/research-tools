@@ -2,29 +2,49 @@ import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { FlexWidget, ImageWidget, TextWidget, requestWidgetUpdate,
   type WidgetTaskHandlerProps } from 'react-native-android-widget';
-import { deck } from '../native/deck';
+import { widgetDeck } from './widgetDeck';
 import { dailyNative } from '../native/dailyNative';
 import { widgetModel } from './widgetModel';
+import { c } from '../theme/scheme';
+
+function CardImage({ arcanum, width }: { arcanum: number; width: number }) {
+  return <FlexWidget style={{ padding: 2, borderRadius: 7,
+    backgroundGradient: { from: c('#f3dc9b'), to: c('#a77a2a'), orientation: 'TOP_BOTTOM' } }}>
+    <FlexWidget style={{ width, height: width * 680 / 520, overflow: 'hidden', borderRadius: 5 }}>
+      <ImageWidget image={widgetDeck[arcanum]!} imageWidth={width} imageHeight={width * 680 / 520} />
+    </FlexWidget>
+  </FlexWidget>;
+}
 
 function DailyWidget({ model, width, height }: {
   model: ReturnType<typeof widgetModel>; width: number; height: number;
 }) {
-  const imageWidth = Math.min(80, Math.max(46, (height - 32) / 1.5));
+  const tall = height >= width * 0.85;
+  const align = tall ? 'center' as const : 'left' as const;
+  const imageWidth = tall ? Math.min(110, Math.max(54, (height - 190) / 1.35)) : Math.min(84, Math.max(46, (height - 36) / 1.5));
+  const text = <FlexWidget style={tall ? { width: 'match_parent', alignItems: 'center', marginTop: 10 }
+    : { flex: 1, marginLeft: 14, justifyContent: 'center' }}>
+    {!tall && <TextWidget text={model.label} maxLines={1} style={{ fontSize: 9, letterSpacing: 1.8, color: c('#d8b766'),
+      fontFamily: 'Manrope-Regular', marginBottom: 5 }} />}
+    <TextWidget text={model.cardTitle} maxLines={2} style={{ fontSize: tall ? 19 : 17, color: c('#f6e7bf'), textAlign: align,
+      fontFamily: 'CormorantGaramond-SemiBold', marginBottom: 4 }} />
+    <TextWidget text={model.title} maxLines={tall ? 3 : 2} truncate="END" style={{ fontSize: 11, color: c('#d6e2dc'),
+      textAlign: align, fontFamily: 'Manrope-Regular', marginBottom: 6 }} />
+    {!!model.month && <TextWidget text={model.month} maxLines={2} style={{ fontSize: 10, color: c('#7fc9bf'),
+      textAlign: align, fontFamily: 'Manrope-Regular', marginBottom: 6 }} />}
+    <TextWidget text="✦ Arcana Sense" style={{ fontSize: 12, color: c('#b89a5a'), fontFamily: 'CormorantGaramond-SemiBold' }} />
+  </FlexWidget>;
   return <FlexWidget clickAction="OPEN_URI" clickActionData={{ uri: model.uri }}
-    accessibilityLabel={`${model.label}. ${model.title}. ${model.month}`}
-    style={{ width, height, padding: 16, backgroundColor: '#f7f1e6', borderRadius: 22,
-      flexDirection: 'row', alignItems: 'center' }}>
-    <FlexWidget style={{ width: imageWidth, height: imageWidth * 700 / 520, overflow: 'hidden', borderRadius: 5 }}>
-      <ImageWidget image={deck[model.arcanum]!} imageWidth={imageWidth} imageHeight={imageWidth * 1.5} />
-    </FlexWidget>
-    <FlexWidget style={{ flex: 1, marginLeft: 16, justifyContent: 'center' }}>
-      <TextWidget text={model.label} style={{ fontSize: 10, letterSpacing: 1.6, color: '#967941',
-        fontFamily: 'Manrope-Regular', marginBottom: 6 }} />
-      <TextWidget text={model.cardTitle} maxLines={3} style={{ fontSize: 19, color: '#243632',
-        fontFamily: 'CormorantGaramond-SemiBold', marginBottom: 8 }} />
-      {!!model.month && <TextWidget text={model.month} maxLines={2}
-        style={{ fontSize: 11, color: '#087b75', fontFamily: 'Manrope-Regular', marginBottom: 8 }} />}
-      <TextWidget text="Arcana Sense" style={{ fontSize: 13, color: '#7b766b', fontFamily: 'CormorantGaramond-SemiBold' }} />
+    accessibilityLabel={`${model.label}. ${model.cardTitle}. ${model.title}. ${model.month}`}
+    style={{ width, height, padding: 3, borderRadius: 24,
+      backgroundGradient: { from: c('#e9cf8a'), to: c('#8a6420'), orientation: 'TL_BR' } }}>
+    <FlexWidget style={{ width: 'match_parent', height: 'match_parent', padding: 14, borderRadius: 21,
+      flexDirection: tall ? 'column' : 'row', alignItems: 'center', justifyContent: 'center',
+      backgroundGradient: { from: c('#0d3a3a'), to: c('#061a1d'), orientation: 'TL_BR' } }}>
+      {tall && <TextWidget text={model.label} maxLines={1} style={{ fontSize: 9, letterSpacing: 1.8, color: c('#d8b766'),
+        fontFamily: 'Manrope-Regular', marginBottom: 10 }} />}
+      <CardImage arcanum={model.arcanum} width={imageWidth} />
+      {text}
     </FlexWidget>
   </FlexWidget>;
 }

@@ -37,7 +37,7 @@ const forLocale = localized((L: Locale, site) => {
     path: POSITION_HUB,
     article: true,
   });
-  return { positionsOfKind, categoryHub, POSITION_HUB, POSITIONS, positionHref, encyclopediaSection, articleLd, itemListLd, pageMeta, KEY, HUB, metadata };
+  return { positionsOfKind, POSITION_HUB, POSITIONS, positionHref, encyclopediaSection, articleLd, itemListLd, HUB, metadata };
 });
 
 export default async function PositionHubPage() {

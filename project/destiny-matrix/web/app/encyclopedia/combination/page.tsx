@@ -5,6 +5,7 @@ import { CombinationMatrix } from "@/components/enc/lists";
 import CalcPromo from "@/components/matrix/CalcPromo";
 import CrumbsLd from "@/components/ui/CrumbsLd";
 import Faq from "@/components/ui/Faq";
+import { hubList } from "@/app/_lib/encPages";
 import JsonLd from "@/components/ui/JsonLd";
 import { articleContentForLocale as localizedContent } from "@/app/_lib/article";
 import { forLocale as localizedEncyclopedia } from "@/lib/encyclopedia";
@@ -19,9 +20,9 @@ import type { Metadata } from "next";
 
 const forLocale = localized((L: Locale, site) => {
   const { categoryHub } = localizedContent(L);
-  const { COMBINATION_HUB, allCombinationSlugs } = localizedEncyclopedia(L);
+  const { COMBINATION_HUB } = localizedEncyclopedia(L);
   const { encyclopediaSection } = localizedEncyclopediaNavigation(L);
-  const { articleLd, itemListLd } = localizedSchema(L, site);
+  const { articleLd } = localizedSchema(L, site);
   const { pageMeta } = localizedSite(L, site);
 
   const KEY = "combination";
@@ -38,15 +39,15 @@ const forLocale = localized((L: Locale, site) => {
     noindex: true,
     follow: true,
   });
-  return { categoryHub, COMBINATION_HUB, allCombinationSlugs, encyclopediaSection, articleLd, itemListLd, pageMeta, KEY, HUB, metadata };
+  return { COMBINATION_HUB, encyclopediaSection, articleLd, HUB, metadata };
 });
 
 export default async function CombinationHubPage() {
   const L = await requestLocale();
-  const { COMBINATION_HUB, allCombinationSlugs, encyclopediaSection, articleLd, HUB } = forLocale(L, await requestSite());
+  const { COMBINATION_HUB, encyclopediaSection, articleLd, HUB } = forLocale(L, await requestSite());
 
   const hub = HUB!;
-  const pairs = allCombinationSlugs();
+  const list = hubList(L, "combination");
 
   return (
     <>
@@ -65,10 +66,8 @@ export default async function CombinationHubPage() {
       <p className="dim prose">{hub.short}</p>
 
       <div className="panel section-gap">
-        <h2>{D.enc.allCombinations[L]}</h2>
-        <div className="cap">
-          {encyclopediaSection("cmb").hint} · {pairs.length}. {D.enc.combinationsLead[L]}
-        </div>
+        <h2>{list.title}</h2>
+        <div className="cap">{list.hint}</div>
         <CombinationMatrix locale={L} />
       </div>
 

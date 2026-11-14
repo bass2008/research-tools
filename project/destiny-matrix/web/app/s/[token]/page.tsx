@@ -4,7 +4,7 @@ import IndividualArticleView from "@/components/account/IndividualArticleView";
 import EncFrame from "@/components/enc/EncFrame";
 import ReportSheet from "@/components/matrix/ReportSheet";
 import PairReport from "@/components/pair/PairReport";
-import { pairView } from "@/components/pair/pairView";
+import { pairView } from "@/lib/pair/view";
 import Link from "@/components/ui/LocalizedLink";
 import { D } from "@/lib/i18n";
 import { requestLocale } from "@/lib/i18n/request";

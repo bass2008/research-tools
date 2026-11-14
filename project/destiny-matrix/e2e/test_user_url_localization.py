@@ -50,8 +50,9 @@ def test_private_switch_preserves_form_host_and_url_locale_across_tabs(page, wid
     page.reload()
     expect(page.locator("html")).to_have_attribute("lang", "ru")
     expect(page.get_by_test_id("nav-register")).to_have_attribute("href", "/ru/register")
-    page.locator('main a[href="/ru/register"]').click()
-    page.wait_for_url(BASE + "/ru/register")
+    # the form's link carries where to go after signing in
+    page.locator('main a[href^="/ru/register"]').click()
+    page.wait_for_url(re.compile(re.escape(BASE + "/ru/register") + r"(\?.*)?$"))
     expect(page.locator("html")).to_have_attribute("lang", "ru")
     other.close()
 

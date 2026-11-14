@@ -72,9 +72,8 @@ export default function DeleteAccount() {
       {deletion ? <div className="sub">{en
         ? <>The account <strong style={{ overflowWrap: "anywhere" }}>{email}</strong> will be deleted on {date}. Until then you can restore it: saved dates, couples and readings stay in place.</>
         : <>Аккаунт <strong style={{ overflowWrap: "anywhere" }}>{email}</strong> будет удалён {date}. До этой даты его можно восстановить — сохранённые даты, пары и разборы останутся.</>}
-      </div> : <div className="sub">{en
-        ? <>The shared Arcana Sense account is deleted on the website and in the app{signedIn && <> — <strong style={{ overflowWrap: "anywhere" }}>{email}</strong></>}. Saved dates, couples and readings are erased after 30 days; until then the account can be restored by signing in. The period already paid is not refunded, and Google Play renewal stops.</>
-        : <>Удаляется общий аккаунт Arcana Sense — на сайте и в приложении{signedIn && <>: <strong style={{ overflowWrap: "anywhere" }}>{email}</strong></>}. Через 30 дней сохранённые даты, пары и разборы сотрутся, а до этого аккаунт можно восстановить, просто войдя в него. Оплаченный период не возвращается, продление Google Play отключается.</>}
+      </div> : <div className="sub">
+        {D.account.deleteShared[en ? "en" : "ru"]}{signedIn && <>{D.account.deleteEmail[en ? "en" : "ru"]}<strong style={{ overflowWrap: "anywhere" }}>{email}</strong></>}. {D.account.deleteTerms[en ? "en" : "ru"]}
       </div>}
       {restored && <p className="okmsg" role="status">{en ? "Account restored. Google Play renewal remains disabled." : "Аккаунт восстановлен. Продление Google Play остаётся выключенным."}</p>}
       {deletion?.renewal_cancellation === "pending" && <p className="hint">{en ? "Cancelling future Google Play charges is still in progress. " : "Отключение будущих списаний Google Play ещё выполняется. "}

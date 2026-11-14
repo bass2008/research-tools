@@ -1,12 +1,9 @@
 import type { Phrase, PhraseFn } from "./index";
 import type { YearKey } from "../../yearMatrix";
+import { ruPlural } from "../format";
 
 type Pair<T> = Record<"ru" | "en", T>;
 
-const ruPlural = (n: number, one: string, few: string, many: string) => {
-  const m10 = n % 10, m100 = n % 100;
-  return m10 === 1 && m100 !== 11 ? one : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? few : many;
-};
 
 /** Links of the year matrix after Lisovskaya's "Prognostics": "How to read the forecast" and the purposes block by thirds. */
 export const yearLinks = {

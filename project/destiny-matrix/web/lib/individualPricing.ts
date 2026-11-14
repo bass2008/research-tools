@@ -111,5 +111,13 @@ export function workdaysFrom(today: { day: number; month: number; year: number }
   return d.toISOString().slice(0, 10);
 }
 
+/** The last day an order still arrives by `date` when it takes `days` working days. */
+export function lastOrderDay(date: { day: number; month: number; year: number }, days: number): { day: number; month: number; year: number } {
+  const target = new Date(Date.UTC(date.year, date.month - 1, date.day)).toISOString().slice(0, 10);
+  const d = new Date(Date.UTC(date.year, date.month - 1, date.day));
+  do d.setUTCDate(d.getUTCDate() - 1);
+  while (workdaysFrom({ day: d.getUTCDate(), month: d.getUTCMonth() + 1, year: d.getUTCFullYear() }, days) > target);
+  return { day: d.getUTCDate(), month: d.getUTCMonth() + 1, year: d.getUTCFullYear() };
+}
 /** Prices written out for the texts (`lib/individualMoney.ts`); `thirdStep` is what the third reading adds. */
 export interface PriceWords { first: string; second: string; third: string; next: string; after: string; thirdStep: string }

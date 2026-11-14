@@ -251,4 +251,22 @@ export const encYear = {
     en: "In the individual year reading every month is calculated for your date: its centre, its task and how the month carries on the year.",
   } satisfies Phrase,
   monthYearExample: { ru: "Пример разбора года", en: "Sample year reading" } satisfies Phrase,
+  // статья «Матрица дня»: расчёт над текстом
+  dayCalcTitle: { ru: "Энергия дня на любую дату", en: "Day energy for any date" } satisfies Phrase,
+  dayCalcLead: {
+    ru: "Общая энергия — одна на всех в этот день. Личная складывает дату дня с датой рождения. Считается в браузере, дата никуда не уходит.",
+    en: "The general energy is the same for everyone that day. The personal one adds the day to your date of birth. Calculated in your browser; the date goes nowhere.",
+  } satisfies Phrase,
+  dayCalcDay: { ru: "Дата дня", en: "Day" } satisfies Phrase,
+  dayCalcBirth: { ru: "Дата рождения — для личной энергии", en: "Date of birth — for the personal energy" } satisfies Phrase,
+  dayCalcGeneral: { ru: "Общая энергия дня", en: "General energy of the day" } satisfies Phrase,
+  dayCalcPersonal: { ru: "Ваша личная энергия дня", en: "Your personal energy of the day" } satisfies Phrase,
+  dayCalcNoBirth: {
+    ru: "Выберите дату рождения — посчитаем личную энергию этого дня.",
+    en: "Pick your date of birth to get your personal energy of this day.",
+  } satisfies Phrase,
+  dayCalcMeaning: {
+    ru: (n: number) => `Значение ${n} в прогнозе на день ↓`,
+    en: (n: number) => `Meaning of ${n} in the day forecast ↓`,
+  } satisfies PhraseFn<[number]>,
 };

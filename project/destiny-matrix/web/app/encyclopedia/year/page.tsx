@@ -5,6 +5,8 @@ import CalcPromo from "@/components/matrix/CalcPromo";
 import { PriceOrFree } from "@/components/pay/Price";
 import CrumbsLd from "@/components/ui/CrumbsLd";
 import Faq from "@/components/ui/Faq";
+import { Panel } from "@/components/enc/Related";
+import { yearHubPanels } from "@/app/_lib/encPages";
 import JsonLd from "@/components/ui/JsonLd";
 import { forLocale as localizedArcana } from "@/lib/arcana";
 import { articleContentForLocale as localizedContent } from "@/app/_lib/article";
@@ -14,20 +16,16 @@ import { D } from "@/lib/i18n";
 import { type Lang as Locale } from "@/lib/i18n/lang";
 import { localized } from "@/lib/i18n/localized";
 import { requestLocale, publicLocale } from "@/lib/i18n/request";
-import { forLocale as localizedPublicSpec } from "@/lib/publicSpec";
 import { forLocale as localizedSchema } from "@/lib/schema";
 import { forLocale as localizedSite } from "@/lib/site";
 import { forLocale as localizedText } from "@/lib/text";
-import { forLocale as localizedYearExample } from "@/lib/yearExample";
 import type { Metadata } from "next";
 import Link from "@/components/ui/LocalizedLink";
 
 const forLocale = localized((L: Locale, site) => {
-  const { positionHref } = localizedPublicSpec(L);
-  const { buildYear, calendarYear, decadeExample } = localizedYearExample(L);
   const { arcanumTitle } = localizedArcana(L);
   const { categoryHub, yearArcanum, yearKeys } = localizedContent(L);
-  const { YEAR_HUB, arcanumHref, yearHref } = localizedEncyclopedia(L);
+  const { YEAR_HUB, yearHref } = localizedEncyclopedia(L);
   const { articleLd, itemListLd } = localizedSchema(L, site);
   const { clip } = localizedText(L);
   const { pageMeta } = localizedSite(L, site);
@@ -45,18 +43,17 @@ const forLocale = localized((L: Locale, site) => {
     path: YEAR_HUB,
     article: true,
   });
-  return { positionHref, buildYear, calendarYear, decadeExample, arcanumTitle, categoryHub, yearArcanum, yearKeys, YEAR_HUB, arcanumHref, yearHref, articleLd, itemListLd, clip, pageMeta, encyclopediaSection, KEY, HUB, metadata };
+  return { arcanumTitle, yearArcanum, yearKeys, YEAR_HUB, yearHref, articleLd, itemListLd, clip, encyclopediaSection, HUB, metadata };
 });
 
 export default async function YearHubPage() {
   const L = await requestLocale();
-  const { positionHref, buildYear, calendarYear, decadeExample, arcanumTitle, yearArcanum, yearKeys, YEAR_HUB, arcanumHref, yearHref, articleLd, itemListLd, clip, encyclopediaSection, HUB } = forLocale(L, await requestSite());
+  const { arcanumTitle, yearArcanum, yearKeys, YEAR_HUB, yearHref, articleLd, itemListLd, clip, encyclopediaSection, HUB } = forLocale(L, await requestSite());
 
   const hub = HUB!;
   // Год берётся на сборке, а не от даты публикации корпуса: иначе с первого января хаб утверждал
   // бы прошлогодний аркан, пока кто-нибудь не сдвинет `CONTENT_PUBLISHED`.
-  const math = calendarYear(buildYear());
-  const example = decadeExample(math.arcanum);
+  const panels = yearHubPanels(L);
   const keys = yearKeys();
   const arcana = keys
     .map((key) => ({ key, n: /^\d{1,2}$/.test(key) ? Number(key) : null }))
@@ -103,33 +100,18 @@ export default async function YearHubPage() {
             сайта и единственный с полной индексацией. Здесь же он к месту — на сам хаб идёт
             отдельный спрос «матрица судьбы рассчитать на год», 905 показов в месяц. */}
       <div className="panel section-gap" id="raschet">
-        <h2>{D.encYear.howToCount[L]}</h2>
-        <div className="cap">{D.encYear.howToCountHint[L]}</div>
+        <h2>{panels.count.title}</h2>
+        <div className="cap">{panels.count.hint}</div>
         <p>
-          <b>{D.encYear.calendarArcanum[L]}</b>
-          {D.encYear.calendarText[L](
-            math.year,
-            math.digits,
-            math.sum,
-            math.sum === math.arcanum ? "" : D.encYear.thatIs[L](math.arcanum),
-            math.arcanum,
-            arcanumTitle(math.arcanum),
-          )}
+          <b>{panels.count.calendar.label}</b>
+          {panels.count.calendar.text}
         </p>
         <p>
-          <b>{D.encYear.personalArcanum[L]}</b>
-          {D.encYear.personalText[L]}
-          {example
-            ? D.encYear.exampleText[L](
-              example.birth,
-              D.encYear.yearsCount[L](example.age),
-              example.from,
-              example.to,
-              example.label,
-            )
-            : null}
+          <b>{panels.count.personal.label}</b>
+          {panels.count.personal.text}
+          {panels.count.personal.example}
         </p>
-        <p className="small" style={{ marginBottom: 0 }}>{D.encYear.sectorNote[L]}</p>
+        <p className="small" style={{ marginBottom: 0 }}>{panels.count.note}</p>
       </div>
 
       <div className="section-gap">
@@ -179,26 +161,16 @@ export default async function YearHubPage() {
       {/* Год и десятилетие отвечают на разные вопросы, и перелинковка между ними была
             односторонней: статья десятилетий сюда не вела, а отсюда — тем более. */}
       <div className="panel section-gap">
-        <h3>{D.encYear.decadeBackground[L]}</h3>
-        <div className="cap">{D.encYear.decadeBackgroundHint[L]}</div>
+        <h3>{panels.decade.title}</h3>
+        <div className="cap">{panels.decade.hint}</div>
         <p className="prose">
-          {D.encYear.decadeBackgroundLead[L]}{" "}
-          <Link href={positionHref("years")}>{D.encYear.decadeBackgroundLink[L]}</Link>{" "}
-          {D.encYear.decadeBackgroundTail[L]}
+          {panels.decade.lead}{" "}
+          <Link href={panels.decade.link.href}>{panels.decade.link.title}</Link>{" "}
+          {panels.decade.tail}
         </p>
       </div>
 
-      <div className="panel section-gap">
-        <h3>{D.encYear.outsideYearFrame[L]}</h3>
-        <div className="cap">{D.encYear.outsideYearFrameHint[L]}</div>
-        <div className="taglist">
-          {Array.from({ length: 22 }, (_, i) => i + 1).map((n) => (
-            <Link key={n} href={arcanumHref(n)}>
-              {n} · {arcanumTitle(n)}
-            </Link>
-          ))}
-        </div>
-      </div>
+      <Panel panel={panels.outside} />
 
       <div className="allbox">
         <h3>{D.encYear.buildYourChart[L]}</h3>

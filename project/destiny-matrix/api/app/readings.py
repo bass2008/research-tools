@@ -3,15 +3,15 @@ from __future__ import annotations
 
 import json
 
-from fastapi import HTTPException, status
+from fastapi import status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import access, offers, products
+from . import access, products
 from .config import settings
 from .http_errors import LocalizedHTTPException
 from .i18n import say, say_for, validation_message
-from .models import Reading, ReportJob, User, Purchase, Entitlement
+from .models import Entitlement, Purchase, Reading, ReportJob, TodayPerson, User
 
 
 def product_or_404(code: str | None) -> products.Product:
@@ -48,27 +48,33 @@ def _keep_names(db: Session, row: Reading, inputs: dict) -> None:
     db.flush()
 
 
-def _no_room(db: Session, product: products.Product, used: int) -> HTTPException:
-    """Места кончились: один разбор бесплатно плюс по одному за каждое купленное разовое право.
+# «Сегодня» shows at most this many close people: saved pairs and dates added by hand together
+TODAY_CLOSE = 5
 
-    Названия предложений берём из справочника: они живут в базе и меняются без правки кода.
-    """
-    single = next((o for o in offers.storefront(db, product.code) if o.per_reading), None)
-    # Про «оплаченные даты» говорить нельзя: чаще всего человек ещё ничего не покупал, и такой
-    # текст читается как отказ в том, за что он уже заплатил.
-    return LocalizedHTTPException(
-        status.HTTP_402_PAYMENT_REQUIRED,
-        detail=lambda: say("matrix.no_slots", used=used,
-                           offer=say("matrix.slots_offer", name=single.public_body()["name"]) if single else ""),
-    )
+
+def today_full(db: Session, user: User, inputs: dict, skip: int | None = None) -> bool:
+    """Would this pair be a sixth close person on «Сегодня»? Checked for either date as the one entered there."""
+    hand = [p.birth.isoformat() for p in db.scalars(select(TodayPerson).where(TodayPerson.user_id == user.id))]
+    pairs = [json.loads(r.inputs) for r in db.scalars(select(Reading).where(
+        Reading.user_id == user.id, Reading.product == products.PAIR, Reading.removed_at.is_(None),
+        Reading.today_hidden.is_(False), Reading.id != (skip or 0)))]
+    a, b = inputs["a"]["birth"], inputs["b"]["birth"]
+    for me, other in ((a, b), (b, a)):
+        shown = {p["b"]["birth"] if p["a"]["birth"] == me else p["a"]["birth"]
+                 for p in pairs if me in (p["a"]["birth"], p["b"]["birth"])}
+        if other in shown or other in hand:
+            continue
+        if len(shown) + sum(1 for birth in hand if birth not in shown) >= TODAY_CLOSE:
+            return True
+    return False
 
 
 def create(db: Session, user: User, product: products.Product, raw: dict,
            title: str | None = None, *, limited: bool = True, rename: bool = False) -> Reading:
     """Сохранить разбор или вернуть уже сохранённый с тем же вводом.
 
-    `limited=False` — сохранение ради оплаты или выдачи админом: место под оплаченный разбор
-    появляется вместе с правом, и отказывать в нём нельзя.
+    Кабинет хранит сколько угодно разборов (Decision 36). Пара, которой нет места в «Сегодня»,
+    сохраняется скрытой там. `limited=False` — сохранение ради оплаты или выдачи админом.
     """
     inputs = normalized(product, raw)
     row = find(db, user, product, inputs)
@@ -81,18 +87,18 @@ def create(db: Session, user: User, product: products.Product, raw: dict,
     if used >= settings.matrices_hard_cap:
         raise LocalizedHTTPException(status.HTTP_402_PAYMENT_REQUIRED,
                                      detail=lambda: say("matrix.hard_cap", cap=settings.matrices_hard_cap))
-    if limited and not access.can_save_more(db, user, product.code):
-        raise _no_room(db, product, access.saved_count(db, user, product.code))
     via = "subscription" if limited and any(not r.per_reading and r.covers(product.code)
         for r in access.active_rights(db, user)) else None
+    hidden = product.code == products.PAIR and today_full(db, user, inputs, skip=row.id if row else None)
     if row is not None:
         row.removed_at = None
         row.saved_via = row.saved_via or via
+        row.today_hidden = hidden
         db.flush()
         return row
     row = Reading(user_id=user.id, saved_via=via, product=product.code,
                   inputs=json.dumps(inputs, ensure_ascii=False),
-                  subject_key=product.subject_key(inputs), title=(title or None))
+                  subject_key=product.subject_key(inputs), title=(title or None), today_hidden=hidden)
     db.add(row)
     db.flush()
     return row
@@ -124,5 +130,9 @@ def can_delete(db: Session, row: Reading) -> bool:
         return False
     if row.saved_via in {"admin", "subscription"}:
         return True
-    return db.scalar(select(Entitlement.id).where(Entitlement.reading_id == row.id,
-        Entitlement.per_reading.is_(True), Entitlement.purchase_id.is_(None)).limit(1)) is not None
+    rights = db.scalars(select(Entitlement.purchase_id).where(Entitlement.reading_id == row.id,
+        Entitlement.per_reading.is_(True))).all()
+    if any(purchase is None for purchase in rights):
+        return True
+    # A reading saved without any purchase holds nothing paid (Decision 32).
+    return not rights

@@ -7,7 +7,8 @@ const Context = createContext<{
   me: MyDate | null;
   ready: boolean;
   saveMe: (value: MyDate) => Promise<void>;
-}>({ me: null, ready: true, saveMe: async () => {} });
+  forgetMe: () => Promise<void>;
+}>({ me: null, ready: true, saveMe: async () => {}, forgetMe: async () => {} });
 
 export function MeProvider({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<MyDate | null>(null);
@@ -28,7 +29,11 @@ export function MeProvider({ children }: { children: ReactNode }) {
     await SecureStore.setItemAsync('arcana.me', JSON.stringify(value));
     setMe(value);
   }, []);
-  return <Context.Provider value={{ me, ready, saveMe }}>{children}</Context.Provider>;
+  const forgetMe = useCallback(async () => {
+    await SecureStore.deleteItemAsync('arcana.me');
+    setMe(null);
+  }, []);
+  return <Context.Provider value={{ me, ready, saveMe, forgetMe }}>{children}</Context.Provider>;
 }
 
 export const useMe = () => useContext(Context);

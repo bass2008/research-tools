@@ -7,6 +7,8 @@ import ChakraAtlasExample from "@/components/matrix/ChakraAtlasExample";
 import Price, { OfferText } from "@/components/pay/Price";
 import CrumbsLd from "@/components/ui/CrumbsLd";
 import Faq from "@/components/ui/Faq";
+import { Panel } from "@/components/enc/Related";
+import { chakraPanels } from "@/app/_lib/encPages";
 import JsonLd from "@/components/ui/JsonLd";
 import { exampleDay } from "@/lib/today";
 import { forLocale as localizedArcana } from "@/lib/arcana";
@@ -34,7 +36,7 @@ export const dynamicParams = false;
 
 const forLocale = localized((L: Locale, site) => {
   const { ARCANA } = localizedArcana(L);
-  const { CHAKRA_PAGES, arcanumHref, chakraByKey, chakraHref, positionHref } = localizedEncyclopedia(L);
+  const { CHAKRA_PAGES, chakraByKey, chakraHref, positionHref } = localizedEncyclopedia(L);
   const { chakraContent } = localizedContent(L);
   const { mapPointsBySymbol } = localizedMatrixMap(L);
   const { pageMeta } = localizedSite(L, site);
@@ -42,7 +44,7 @@ const forLocale = localized((L: Locale, site) => {
   const { NOT_FOUND_META } = localizedSeo(L, site);
   const { encyclopediaSectionCrumb } = localizedEncyclopediaNavigation(L);
 
-  return { ARCANA, CHAKRA_PAGES, arcanumHref, chakraByKey, chakraHref, positionHref, chakraContent, mapPointsBySymbol, pageMeta, articleLd, NOT_FOUND_META, encyclopediaSectionCrumb };
+  return { ARCANA, CHAKRA_PAGES, chakraByKey, chakraHref, positionHref, chakraContent, mapPointsBySymbol, pageMeta, articleLd, NOT_FOUND_META, encyclopediaSectionCrumb };
 });
 
 export function generateStaticParams(): Params[] {
@@ -73,7 +75,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 
 export default async function ChakraPage({ params }: { params: Promise<Params> }) {
   const L = await requestLocale();
-  const { ARCANA, CHAKRA_PAGES, arcanumHref, chakraByKey, chakraHref, positionHref, chakraContent, mapPointsBySymbol, articleLd, encyclopediaSectionCrumb } = forLocale(L, await requestSite());
+  const { ARCANA, chakraByKey, chakraHref, positionHref, chakraContent, mapPointsBySymbol, articleLd, encyclopediaSectionCrumb } = forLocale(L, await requestSite());
 
   const c = chakraByKey((await params).key);
   if (!c) notFound();
@@ -82,6 +84,7 @@ export default async function ChakraPage({ params }: { params: Promise<Params> }
   if (extra.article) {
     return <ChakraArticlePage locale={L} chakraKey={c.key} />;
   }
+  const panels = chakraPanels(L, c.key);
   const paragraphs = extra.level;
   // Уровень — это горизонтальная пара точек карты, и «где находится свадхистана» спрашивают
   // ровно про место. Символы пары лежат в контракте метода.
@@ -219,29 +222,8 @@ export default async function ChakraPage({ params }: { params: Promise<Params> }
         />
       </div>
 
-      <div className="panel section-gap">
-        <h3>{D.encChakra.otherLevels[L]}</h3>
-        <div className="cap">{D.encChakra.otherLevelsHint[L]}</div>
-        <div className="taglist">
-          {CHAKRA_PAGES.filter((o) => o.key !== c.key).map((o) => (
-            <Link key={o.key} href={chakraHref(o.key)}>
-              {o.index}. {o.title}
-            </Link>
-          ))}
-        </div>
-      </div>
-
-      <div className="panel section-gap">
-        <h3>{D.encChakra.whichArcanum[L]}</h3>
-        <div className="cap">{D.encChakra.whichArcanumHint[L]}</div>
-        <div className="taglist">
-          {ARCANA.map((a) => (
-            <Link key={a.n} href={arcanumHref(a.n)}>
-              {a.n} · {a.title}
-            </Link>
-          ))}
-        </div>
-      </div>
+      <Panel panel={panels.others} />
+      <Panel panel={panels.arcana} />
 
       <div className="allbox">
         <h3>{D.encChakra.buildEnergyMap[L]}</h3>
@@ -261,9 +243,10 @@ export default async function ChakraPage({ params }: { params: Promise<Params> }
 
 async function ChakraArticlePage({ locale: L, chakraKey }: { locale: Locale; chakraKey: string }) {
   const site = await requestSite();
-  const { ARCANA, CHAKRA_PAGES, arcanumHref, chakraByKey, chakraHref, chakraContent, mapPointsBySymbol, articleLd, encyclopediaSectionCrumb } = forLocale(L, site);
+  const { chakraByKey, chakraHref, chakraContent, mapPointsBySymbol, articleLd, encyclopediaSectionCrumb } = forLocale(L, site);
   const { calculate, toIso } = localizedMatrix(L);
   const c = chakraByKey(chakraKey)!;
+  const panels = chakraPanels(L, c.key);
   const article = chakraContent(chakraKey)!.article!;
   // Match MatrixForm's initial date; its preview then follows the saved date and edits.
   const seed = exampleDay();
@@ -329,29 +312,8 @@ async function ChakraArticlePage({ locale: L, chakraKey }: { locale: Locale; cha
 
       {article.faq.length ? <div id="questions"><Faq locale={L} items={article.faq} /></div> : null}
 
-      <div className="panel section-gap">
-        <h3>{D.encChakra.otherLevels[L]}</h3>
-        <div className="cap">{D.encChakra.otherLevelsHint[L]}</div>
-        <div className="taglist">
-          {CHAKRA_PAGES.filter((o) => o.key !== c.key).map((o) => (
-            <Link key={o.key} href={chakraHref(o.key)}>
-              {o.index}. {o.title}
-            </Link>
-          ))}
-        </div>
-      </div>
-
-      <div className="panel section-gap">
-        <h3>{D.encChakra.whichArcanum[L]}</h3>
-        <div className="cap">{D.encChakra.whichArcanumHint[L]}</div>
-        <div className="taglist">
-          {ARCANA.map((a) => (
-            <Link key={a.n} href={arcanumHref(a.n)}>
-              {a.n} · {a.title}
-            </Link>
-          ))}
-        </div>
-      </div>
+      <Panel panel={panels.others} />
+      <Panel panel={panels.arcana} />
       {cta}
     </>
   );

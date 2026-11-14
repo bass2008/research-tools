@@ -158,3 +158,18 @@ def test_back_after_article_contents_link_shows_previous_page(page):
     page.wait_for_url("**/ru/encyclopedia/arcanum/9")
     page.go_back()
     expect(page.locator(".enc-panes h1")).to_contain_text("18-9-9")
+
+
+def test_header_keeps_its_view_with_the_pointer_over_a_section(page: Page) -> None:
+    # the pointer stays on the link just clicked; its hover tip once flipped the header between two views
+    for width in (800, 900):
+        page.set_viewport_size({"width": width, "height": 700})
+        page.goto(f"{BASE}/ru/encyclopedia", wait_until="networkidle")
+        page.locator(".hnav a[href='/ru/individual']").click()
+        page.wait_for_url("**/ru/individual")
+        page.wait_for_timeout(1500)
+        page.evaluate("""() => { window.__flips = 0; const row = document.querySelector('.site-header .hrow');
+          new MutationObserver(() => { if (!row.classList.contains('fitting')) window.__flips++; }).observe(row, { attributes: true, attributeFilter: ['class'] }); }""")
+        page.wait_for_timeout(1500)
+        assert page.evaluate("window.__flips") == 0, width
+        assert page.evaluate("document.documentElement.hasAttribute('data-bnav')") is False, width

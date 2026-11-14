@@ -98,6 +98,7 @@ export default function ReportSections({ site = DEFAULT_SITE, locale: requestedL
         return !s.locked ? (
           <details
             className="acc"
+            id={s.key}
             key={s.key}
             open={printing || i === 0}
             data-testid={`section-${s.key}`}
@@ -175,7 +176,7 @@ export default function ReportSections({ site = DEFAULT_SITE, locale: requestedL
             </div>
           </details>
         ) : (
-          <div className="acc lock" key={s.key} data-testid={`section-${s.key}`} data-locked="true">
+          <div className="acc lock" id={s.key} key={s.key} data-testid={`section-${s.key}`} data-locked="true">
             {checking || printing || ALL_FREE ? (
               <span className="head">
                 {s.title}

@@ -1,0 +1,605 @@
+{
+  "key": "day",
+  "crumb": "Day matrix",
+  "seo": {
+    "title": "Destiny matrix day energy: how to calculate it and what it means",
+    "description": "Destiny matrix day energy: the general one from the date and your personal one from your birth date, with worked examples, all 22 meanings and daily steps.",
+    "queries": [
+      "destiny matrix day energy",
+      "day matrix",
+      "personal day energy destiny matrix",
+      "destiny matrix for the day",
+      "daily energy destiny matrix",
+      "destiny matrix daily forecast",
+      "how to calculate day energy destiny matrix"
+    ]
+  },
+  "related": [
+    "year",
+    "month",
+    "arcanum",
+    "position/day",
+    "position/center",
+    "energies"
+  ],
+  "title": "The day matrix: general and personal day energy in the destiny matrix",
+  "short": "Day energy is the centre of a matrix built for a single calendar day, following Yuliana Lisovskaya’s book on forecasting. There are two kinds. The general energy is the same for everyone: the chart is built from the date itself, as if someone had been born that day. The personal energy is yours alone: you add the day’s date to your date of birth, part by part, and calculate the centre. Unlike your birth day arcanum, it changes every day: it usually goes up by two and returns to the same number nine days later. Below you will find how to calculate both energies in a couple of minutes, how to check your result and what each of the 22 means.",
+  "sections": [
+    {
+      "h2": "What is the day matrix: general and personal energy",
+      "paragraphs": [
+        "The day matrix is nine points calculated for one date. In ‘Prognostics Using the Destiny Matrix’, Lisovskaya builds forecasts for a year, a month and a day in this way: the period gets its own ‘date’, which can be added to your date of birth, and the points are then calculated in the usual way. The centre of this chart is the day’s backdrop, where both sides of the card can be seen: what comes easily and what you might stumble over. This is what we call day energy.",
+        "The book lists possible events for each energy, but the author immediately adds a caveat: this kind of forecast ‘has nothing to do with fortune-telling’, the meanings should not be taken categorically, and an event is the result of actions. We follow the same line: the centre suggests what the day is attuned to and what task it sets, and promises nothing. For a year or a month the date has to be constructed by rules; a day already has one, which makes it the quickest to calculate.",
+        {
+          "ul": [
+            "**The general energy** is the same for everyone. The chart is built from the date alone; in Lisovskaya’s book, this is the forecast for the day ‘in the general sense’. It describes the day itself.",
+            "**The personal energy** is different for everyone: you add the day’s date to your date of birth. It describes the same day as it applies to you. It matches the general energy on 9.7% of days in 2026, roughly one day in ten."
+          ]
+        },
+        "Your permanent matrix does not contain day energy: its points depend only on your date of birth. Both energies of the day are counted by the steps below: the general one from the date of the day alone, the personal one from the date of the day and your date of birth."
+      ]
+    },
+    {
+      "h2": "How to calculate the general energy of a day",
+      "paragraphs": [
+        "Anything greater than 22 is reduced by adding its digits: 32 → 3 + 2 = 5, 37 → 3 + 7 = 10. Do not subtract 22: that gives a different number.",
+        "An example — 11 November 2026:",
+        {
+          "ul": [
+            "**A** — the day of the month: 11. Days from the 23rd to the 31st are reduced: 25 → 7, 30 → 3.",
+            "**B** — the month number: 11.",
+            "**C** — the sum of the year’s digits: 2 + 0 + 2 + 6 = 10, the same for the whole of 2026.",
+            "**D** = 11 + 11 + 10 = 32 → 5.",
+            "**E** = 11 + 11 + 10 + 5 = 37 → 10. **The general energy of 11 November 2026 is 10, The Wheel of Fortune.**"
+          ]
+        },
+        "This is exactly the chart our site builds for a person born on 11 November 2026, so the free calculation with this date will show the same ten at the centre.",
+        "While the sum of the year’s digits is large, the general energy stays within a narrow range: from 2026 to 2029, every day gets a number from 3 to 13. In 2030 the sum of the year’s digits falls to 5, and in the first months 14, 16, 18, 20 and 22 appear again — for example, the general energy on 5 January 2030 will be 22, The Fool."
+      ]
+    },
+    {
+      "h2": "How to calculate your personal day energy from your date of birth",
+      "paragraphs": [
+        "Let’s take a sample date of birth, 28 June 1979, and the same day, 11 November 2026.",
+        "**Step 1. Three sums.** Add part by part: the day to your birth day, the month number to your birth month, the year to your birth year.",
+        {
+          "ul": [
+            "**A** = 11 + 28 = 39 → 12. Only the sum is reduced; the addends are taken in full, so the 28th stays 28.",
+            "**B** = 11 + 6 = 17. The rule that a month cannot exceed 12 does not apply here, so seventeen stays seventeen. You only reduce it if the sum of the months exceeds 22: in November, for someone born in December, 11 + 12 = 23 → 5.",
+            "**C** = 1979 + 2026 = 4,005 → 4 + 0 + 0 + 5 = 9. If the digit sum itself comes out greater than 22, reduce it again: 1973 + 2026 = 3,999, the digits give 30, and 30 gives three."
+          ]
+        },
+        "**Step 2. The bottom point:** D = 12 + 17 + 9 = 38 → 11.",
+        "**Step 3. The centre:** E = 12 + 17 + 9 + 11 = 49 → 13. **For 28.06.1979, the personal energy of 11 November 2026 is 13, Death.**",
+        {
+          "table": {
+            "head": [
+              "Point",
+              "What we add",
+              "28.06.1979 on 11.11.2026"
+            ],
+            "rows": [
+              [
+                "A",
+                "day + birth day",
+                "11 + 28 = 39 → 12"
+              ],
+              [
+                "B",
+                "month number + birth month",
+                "11 + 6 = 17"
+              ],
+              [
+                "C",
+                "digit sum (year + birth year)",
+                "4,005 → 9"
+              ],
+              [
+                "D",
+                "A + B + C",
+                "38 → 11"
+              ],
+              [
+                "**E — day energy**",
+                "A + B + C + D",
+                "**49 → 13 · Death**"
+              ]
+            ]
+          }
+        },
+        "The letters match our matrix diagram, but the forecast points have different meanings. Lisovskaya labels the points with Cyrillic letters, and her centre is Д: do not confuse it with our bottom D.",
+        "**Putting it to use.** Death at the centre frightens only by its name. This is a day when it is easier to let go of what no longer works: unsubscribe from a newsletter you have not read for a year, give away something that is gathering dust, say ‘I am no longer doing this’ about a duty you outgrew long ago. There is more in the meaning of 13 below.",
+        {
+          "h3": "A second example: months add up to more than 22"
+        },
+        "Date of birth 05.12.1990, the same day:",
+        {
+          "ul": [
+            "A = 11 + 5 = 16;",
+            "B = 11 + 12 = 23 → 5 — the months add up to more than 22, and only in that case is B reduced;",
+            "C = 1990 + 2026 = 4,016 → 11;",
+            "D = 16 + 5 + 11 = 32 → 5;",
+            "E = 16 + 5 + 11 + 5 = 37 → 10."
+          ]
+        },
+        "Here the personal energy is 10, The Wheel of Fortune, and on this day it matched the general one. For the first date, the same day gives Death: the calendar is shared, but the tasks differ.",
+        {
+          "h3": "Check: the rule of nine"
+        },
+        "Subtract twice the bottom point from the centre: the difference must be divisible by nine. Death for the first date: 13 − 2 × 11 = −9. The Wheel for the second: 10 − 2 × 5 = 0. The general energy of 11 November: also 10 − 2 × 5 = 0. If it is not divisible, look for the mistake in a reduction: the digit sum preserves the remainder when divided by nine, so the centre and twice D always keep in step.",
+        "The answer itself is also a check: **1, 2, 17, 19 and 21 never come up at the centre of a day for any date**, in either the general or the personal energy. The explanation is in the section on frequencies.",
+        "And a check against the book. Lisovskaya works through 20.09.2023 for a person born on 11.03.1978: A = 31 → 4, B = 12, C = 4,001 → 5, D = 21, centre 42 → 6. The site’s engine gives the same six, The Lovers."
+      ]
+    },
+    {
+      "h2": "Day energy and similar numbers: birth day arcanum, arcanum of the month, digit sum of the date",
+      "paragraphs": [
+        "Online, ‘day energy’ and ‘day arcanum’ cover different calculations. Let’s compare them using one example — 28.06.1979, 11 November 2026:",
+        {
+          "table": {
+            "head": [
+              "Number",
+              "Where it comes from",
+              "28.06.1979, 11.11.2026"
+            ],
+            "rows": [
+              [
+                "**Personal day energy**",
+                "day’s date + date of birth, the centre",
+                "**13 · Death**"
+              ],
+              [
+                "**General day energy**",
+                "the centre of the matrix of the date itself",
+                "10 · The Wheel of Fortune"
+              ],
+              [
+                "Birth day arcanum, point A",
+                "birth day, never changes",
+                "10 · The Wheel of Fortune"
+              ],
+              [
+                "Centre of the personal matrix",
+                "date of birth, never changes",
+                "3 · The Empress"
+              ],
+              [
+                "Arcanum for November 2026",
+                "the centre of the monthly matrix",
+                "6 · The Lovers"
+              ],
+              [
+                "Digit sum of the date",
+                "day + month + year, then the digits",
+                "14 · Temperance"
+              ]
+            ]
+          }
+        },
+        {
+          "ul": [
+            "**The birth day arcanum** lives in the permanent star chart, at the point labelled ‘Personality portrait’, and searchers call it the calling card. For anyone born on the 28th it is always ten: 2 + 8 = 10. It says nothing about the current day; the match with the general energy in this example is a coincidence. It has its own page: [the birth day arcanum](/encyclopedia/position/day).",
+            "**The centre of the personal matrix** is your permanent comfort zone. Your personal day energy lands on it on 9.5% of days: on such a day, a familiar quality comes to the fore.",
+            "**The arcanum of the month** sets the theme of November, and the days run within it. The calculation is in the article on the [arcanum of the month](/encyclopedia/month).",
+            "**The digit sum of the date** is presented by some authors as day energy: 11 + 11 + 2,048 → 14. It is the same for everyone, and it matches Lisovskaya’s general energy on only 39 days of 2026.",
+            "**The personal day number** in numerology runs from 1 to 9 and is read from its own table, without arcana."
+          ]
+        },
+        "Each of these numbers answers its own question. Confusion begins when the interpretation of one method is applied to a number from another, so when you meet someone else’s ‘day energy’, first find out how it was obtained."
+      ]
+    },
+    {
+      "h2": "Destiny matrix forecast for the day: what day energy shows",
+      "paragraphs": [
+        "In Lisovskaya’s book, the forecast points for a year, a month and a day mean the same thing. The centre covers the general backdrop: what to expect on the plus side and the minus side and what to look at more closely, so it names both sides at once. Points B and F carry only the plus, C and D only the minus, and the rest — A, G, H and I — are read by their roles.",
+        "You cannot do much in a day, so day energy is most useful read as a hint for a single action: the mood the day will take, what you can lean on, where it is easy to go astray and what to do about it. That is how the meanings below are written: each has a step for the day that ten minutes is enough for.",
+        "Day energy does not change your own matrix; it only lights it from one side. If the energy matches your centre, the day speaks a familiar language. If your star chart lacks that card, the day lets you try an unfamiliar tool."
+      ]
+    },
+    {
+      "h2": "The meanings of the 22 day energies in the destiny matrix",
+      "paragraphs": [
+        "All 22 energies in numerical order. They rest on the lists of positive and negative sides in chapter three of ‘Prognostics’: we retell the events in them as tendencies and tasks for the day, without predictions. The everyday scenes and steps are our adaptation. Each text has two sides: what the day lets you lean on and where it is easy to be carried off course — into unnecessary tasks, resentment, haste. Personal days most often go to the arcana from 5 to 11: together, that is three days out of four.",
+        "There are 22 meanings, even though The Magician, The High Priestess, The Star, The Sun and The World never come up at the centre of a day: these cards sit at other points of the day matrix, and other methods of calculation also give them.",
+        {
+          "h3": "1 · The Magician: the first step"
+        },
+        "No one gets The Magician as the centre of a day. The one appears at other points of the general matrix: at point A on the first of every month and at point B on every January day, where it stands for people and for the day’s plus.",
+        "The mind is geared to starting: ideas come one after another, and any task you begin goes more easily than usual. Let one of them actually move — a letter sent, a first page written, a call made. What holds this day together is order: a short plan and one main task. Without them, the Magician’s energy spreads across a dozen beginnings, and by evening you are left with a feeling of frantic activity and empty hands. The opposite also happens: freezing before the choice of where to start. Then take the smallest of the important tasks. **Step for the day:** pick a task that has long been waiting to start and spend ten minutes on its first action.",
+        {
+          "h3": "2 · The High Priestess: listen"
+        },
+        "The High Priestess does not reach the centre of a day. In the general matrix, two stands at point A on the second of any month and at point B on every February day.",
+        "A quiet energy. It does not hurry you; it invites you to observe: much becomes clear by itself if you do not rush a conversation and fall silent in time. A person from the past may get in touch, or advice may come from someone older and more experienced — it is worth listening to. Vague unease on such a day is easily mistaken for a sign, so it helps to check it against facts. The other extreme is to retreat into silence where a direct word is expected of you, or to put off a choice that is already ripe. **Step for the day:** before one important answer, write two lines: what you know for certain and what you only assume.",
+        {
+          "h3": "3 · The Empress: care and harvest"
+        },
+        "A day of gentle strength. Care comes most easily: feeding someone, calling your parents, making things cosy, helping someone who is growing something of their own. It is also easier to notice the fruits of earlier effort: what you invested in for a long time may begin to respond. There is no shame in accepting help on such a day, or in asking for it. You can go astray in two directions: giving and treating for the sake of recognition, then quietly resenting that no one appreciated it, or clamping everything in an austerity that chills both home and mood. **Step for the day:** call or write to someone you have long wanted to thank, and say it.",
+        {
+          "h3": "4 · The Emperor: take charge"
+        },
+        "An energy of order. On such a day it is easier to set deadlines, divide responsibilities and take on a question that has long hung without an owner. Situations may move fast, and someone with a plan copes more easily. A conversation with your boss or with whoever makes the decisions also comes more easily than usual. The difficulty is the wish to win at any cost: arguing for the last word, pressing where clarity would be enough. Power that does not listen usually turns into conflict by evening. **Step for the day:** write down three tasks in order of importance and start with the first, without being distracted by other people’s urgencies.",
+        {
+          "h3": "5 · The Hierophant: ask someone who knows"
+        },
+        "A day of teacher and pupil. Other people’s experience works better right now than your own trials: one hint from someone who has already walked this road saves a week. Whatever involves learning from others or passing on experience comes easily, as does anything where tradition matters, from a lecture to a family dinner. Where might you stumble? In trusting authority without checking, and in rules kept out of habit when the purpose has been forgotten. If you feel like lecturing, first ask whether advice is wanted. Formalities also need attention: a deadline, a signature, a required certificate. **Step for the day:** ask one question of a person who has already done what lies ahead of you.",
+        {
+          "h3": "6 · The Lovers: choose"
+        },
+        "There are many people and options around, and the day asks: with whom, and where? It is easier than usual to meet people, reach agreements, work in pairs and confirm what has already been agreed. Support may come from an unexpected quarter. An abundance of choice is treacherous: an endless ‘we’ll see’ is more tiring than any decision. On this day feelings are louder than arguments, so taking offence over a trifle or buying on a whim happens especially easily. A promise made in the heat of emotion is best rechecked in the morning. **Step for the day:** write to a person you want to do something with and make one concrete proposal: what, when, who is responsible for what.",
+        {
+          "h3": "7 · The Chariot: hold your course"
+        },
+        "You want to drive, launch, lead, and a big undertaking can be moved a noticeable step. The engine is powerful, but it needs a destination: without one it turns into bustle and irritation with everyone slower than you. One route for the day and people to whom you can hand part of the journey make it productive. The danger is the race: risk for the sake of speed, a fight over who goes first, a decision on the fly that you will regret. A raw idea is best not shown widely yet. **Step for the day:** write down one goal for the end of the day and hand one task from your list to someone else.",
+        {
+          "h3": "8 · Justice: balance the books"
+        },
+        "A day of clear accounts. It is convenient for clearing up money and agreements: who owes whom what, what has been done and what it cost. Work done honestly is easier to notice, for you and for others. Strictness is this day’s main tool and its main risk: judging people hastily, demanding more of others than of yourself, or digging in on your own rightness. If a quarrel with relatives is brewing over who owes whom, keep to facts and figures and leave old grievances aside. Sign only what you have read. **Step for the day:** close one small money loose end — pay a bill, return a debt or check the week’s spending.",
+        {
+          "h3": "9 · The Hermit: time for yourself"
+        },
+        "You need fewer people today and more thoughts, and that is fine. Such a day suits work without witnesses, study, thinking about what you really want, and an activity that has long been calling you. Concentration is a strength here: one question, one task, no switching. The flip side is shutting yourself off from everyone, running anxiety in circles within four walls and starting nothing until ‘everything becomes clear’. It is sensible to put off big promises. **Step for the day:** switch off your phone’s sound for ten minutes and write down what you want from the coming month.",
+        {
+          "h3": "10 · The Wheel of Fortune: spot the chance"
+        },
+        "A day when news and new acquaintances may arrive from something small — a chance call, a conversation in a queue, a link from a friend. There may be more opportunities than usual, and the winner is whoever is ready for them: keeps the right contacts to hand and knows their own yes and their own no. The wheel turns both ways. A familiar scenario may come back in new packaging, and an impulsive decision may take weeks to fix. A person from the past does not necessarily bring a chance, sometimes only a repeat. **Step for the day:** answer one invitation or message you have been putting off, and move any big decision to the morning.",
+        {
+          "h3": "11 · Strength: a calm hand"
+        },
+        "The load is above average: there is a lot to do, with exams, competitions, hard conversations or people you must lead nearby. What helps you hold out is calm, not pressure: an even pace, patience with other people’s slowness, a short rest scheduled in advance. When your strength runs out, it is easy to snap at those close to you, take everything on yourself or force your way through by cunning. If something is held up through no fault of yours, anger will not speed it up. Humour is the best way to ease awkward moments. **Step for the day:** put one ten-minute break in your calendar and do not cancel it, even if more work piles up.",
+        {
+          "h3": "12 · The Hanged Man: another angle"
+        },
+        "An energy of pause. Stopping is not weakness: it is worth reconsidering what really matters, clearing the clutter at home and on your phone, helping someone who truly needs it. Fresh ideas come when you stop pushing a door that opens towards you. It is also easy to get stuck — in ‘neither here nor there’, in helping everyone but yourself, in trying to start something new without letting go of the old. Delays are not unusual on such a day, so a time buffer will not hurt. **Step for the day:** in the busiest moment, stop, ask yourself what would happen if you did not do one task at all, and cross it off.",
+        {
+          "h3": "13 · Death: close a chapter"
+        },
+        "What comes easiest is whatever ends the old and makes room: handing in finished work, dropping an unnecessary duty, throwing out clutter. Tasks that stood still often move once what is not needed is let go. The card’s name frightens for no reason: this is a transition, not a loss. It will be hard if you cling to the past — returning to closed arguments, to exes, to a role you have outgrown. Unplanned turns are also possible, so leave a free window in your schedule. **Step for the day:** delete, give away or throw out one thing, conversation or subscription left over from a phase that has ended.",
+        {
+          "h3": "14 · Temperance: a little at a time"
+        },
+        "An uncommon energy: 0.78% of personal days. At least once in 2026 it comes to 41% of birth dates, most of all in October, November and December. It is never the general energy of a day in 2026–2029.",
+        "Everything goes better in a blend: work with rest, your plans with other people’s, spending with income — at least breaking even. Nature, creativity and people who think in the same direction help. It is easy to lose your sense of proportion after long restraint: a sudden expense, an extreme, too much trust. Another trap is the role of the eternal peacemaker, which takes more energy than your own affairs. If a trip falls through, treat it as a postponement. **Step for the day:** go outside for ten minutes without your phone and return to your tasks at an unhurried pace.",
+        {
+          "h3": "15 · The Devil: want it openly"
+        },
+        "The Devil never appears at the centre of a personal matrix, but it can be your personal day energy: 0.23% of days, and at least once in 2026 for one birth date in five. It requires the current month number plus your birth month to come to between 13 and 22. It never comes up as the general energy of a day.",
+        "Money, sales, price negotiations, a venture you take on with passion — all of this is in focus, and there is no need to be shy about your ‘I want’. There is a lot of attraction in relationships. What matters is who is holding whom: you the desire, or it you. When the engine becomes a chain, you get gambling excitement, debt for the sake of pleasure, relationships on a hook, a scheme that promises easy money. Whatever you do, do it so that you will not have to justify yourself later. **Step for the day:** call or write about one matter that brings you closer to money or a goal you want.",
+        {
+          "h3": "16 · The Tower: repair"
+        },
+        "One of the rarest: across all 46,000 birth dates in the whole of 2026, 34 days, almost all in January. The Tower returns as the general energy of a day in 2030.",
+        "An energy of rebuilding. It suits repairs, handiwork and renewing whatever is held together by a promise: a plan, a schedule, a way of doing things, a circle of friends. What stood on a shaky footing becomes more visible, and that is a reason to rebuild without panic. First work out what exactly has broken, then decide. It is dangerous to tear things down in the heat of the moment: breaking off relationships, cancelling plans, taking needless risks, making irreversible decisions on emotion. A broken agreement is a signal, not a catastrophe. **Step for the day:** pick one small thing that has long been faulty — a drawer, a file, a schedule — and fix it.",
+        {
+          "h3": "17 · The Star: show what you have made"
+        },
+        "The Star never appears at the centre of a day. In the general matrix it occupies point A on every 17th, and in the personal one it turns up among the plus and minus points.",
+        "It is the right time to show what you have made, ask for feedback, send your work where it can be appreciated and find allies. A chance meeting may prove fortunate, and a long-held dream may get its first real step. Take praise without embarrassment and criticism without offence: both say that you have been noticed. It is easy to be carried away by a pretty picture: expecting to be appreciated on your own, believing grand promises, investing in what only looks important. **Step for the day:** send one person what you have made and ask for honest feedback.",
+        {
+          "h3": "18 · The Moon: fact and guess"
+        },
+        "It almost never comes up: 162 days in 2026 across all birth dates, and only in January to March. The Moon returns as the general energy of a day in 2030.",
+        "A day of half-light. Much is seen only in part: a detail that was kept quiet may surface, or anxiety may fill in what is not there. Creativity, dreams on paper, work on yourself and an evening with those close to you go better than usual. The difficulty is telling fact from guess. A decision made out of fear or fantasy is the main risk: a conclusion from a hint, a purchase to calm yourself, a plan cancelled over a vague premonition. Anything big can wait until the facts appear. **Step for the day:** write down one worry and, next to it, three facts for and against it.",
+        {
+          "h3": "19 · The Sun: in the light"
+        },
+        "The Sun never appears at the centre of a day. In the general matrix it stands at point A on every 19th.",
+        "It is easy to go out to people, begin something in public, meet new people, put yourself forward and rest in a way that truly restores you. Something stuck may move once you finally say it aloud. Warmth and simplicity work better than any strategy, and it is fitting to be openly glad of your own success. The trap is overheating: taking on so much that nothing is left by evening, expecting applause or overshadowing those near you. Before a trip it is worth checking your passport and tickets. **Step for the day:** write about a small success of yours to someone who will be happy for you.",
+        {
+          "h3": "20 · Judgement: taking stock"
+        },
+        "A rare energy: in 2026, 461 birth dates get it, almost always in January to March. Judgement returns as the general energy of a day in 2030.",
+        "A day of results. You can clearly see what earlier efforts have yielded, and that is a reason to look back honestly: what worked, what did not, what is time to close. You may be drawn to relatives, to old questions, to looking for a new occupation if the old one has run its course. It helps to write the outcome as a list of facts, without passing sentence on yourself. The past is hardest: people and situations from it, an old family quarrel you finally want to win, a choice put off until the last moment. If changes have come fast, do not slow them out of stubbornness. **Step for the day:** pick one task abandoned halfway and decide its fate: finish it this week or cross it off.",
+        {
+          "h3": "21 · The World: wider"
+        },
+        "The World never reaches the centre of a day. In the general matrix it stands at point A on every 21st.",
+        "You are drawn beyond familiar borders: to a trip, a new part of town, another language, people from a different background, a project wider than your own yard. Scattered tasks may come together into a whole if you look at them from above. The freedom to choose how to act is this card’s main gift. What gets in the way are circumstances you do not control — a postponement, a restriction, someone else’s decision — and your own uncertainty, which is happy to hide behind them. **Step for the day:** take a new route or learn a couple of phrases in the language of a country you have long wanted to visit.",
+        {
+          "h3": "22 · The Fool: travel light"
+        },
+        "A rare energy: 2,432 days in 2026 across all birth dates, at least once for one date in forty, most often in January. The Fool returns as the general energy of a day in 2030: on 5 January 2030 it will come up for everyone.",
+        "You want to try what you have not done yet, change your surroundings, meet people, throw out what you do not need and start with a small stake. Lightness is a resource: a joke eases tension where seriousness has tangled things. It is best to try things in a way that makes a mistake cost nothing. The flip side is bustle, vague promises, agreeing without looking and company where you do not belong. The opposite also happens: refusing something new for fear of looking foolish. A clumsy first attempt is still a result. **Step for the day:** sign up, call or write to the place you have long wanted to but felt awkward about."
+      ]
+    },
+    {
+      "h2": "How to read day energy together with the other points",
+      "paragraphs": [
+        "Besides the centre, the day matrix has eight more points. The corner points are pairwise sums with reduction: F = A + B, G = B + C, H = C + D, I = D + A. The roles come from ‘Prognostics’:",
+        {
+          "table": {
+            "head": [
+              "Point",
+              "What it shows in the forecast",
+              "28.06.1979, 11.11.2026"
+            ],
+            "rows": [
+              [
+                "E, centre",
+                "the day’s general backdrop, both sides",
+                "13 · Death"
+              ],
+              [
+                "B, top",
+                "plus: what comes to the fore",
+                "17 · The Star"
+              ],
+              [
+                "F, upper left corner",
+                "plus: what inspires you and what to lean on",
+                "11 · Strength"
+              ],
+              [
+                "C, right",
+                "minus in material matters: money and its related risks",
+                "9 · The Hermit"
+              ],
+              [
+                "D, bottom",
+                "minus: the day’s trial",
+                "11 · Strength"
+              ],
+              [
+                "A, left",
+                "people: what is expected of you and what you can give",
+                "12 · The Hanged Man"
+              ],
+              [
+                "G, upper right corner",
+                "weak spot: what is best postponed",
+                "8 · Justice"
+              ],
+              [
+                "H and I, lower corners",
+                "what the day is good for and what to watch out for",
+                "20 · Judgement and 5 · The Hierophant"
+              ]
+            ]
+          }
+        },
+        "Here is how to bring them together:",
+        {
+          "ol": [
+            "**The theme.** Death: finish what has run its course.",
+            "**What to do it with.** The Star at the top suggests hope: while letting go of the old, keep in mind what the room is being freed for. Strength in the left corner is calm endurance, without sudden efforts.",
+            "**Where it is hard.** The Hermit at the material point is the urge to shut yourself off and cut back on money. At the bottom, Strength again, now on its difficult side: pushing through, putting up with it, hauling everything alone.",
+            "**The repeat.** Strength stands in both the plus and the minus. It is one trait with two faces: endurance helps until it turns into stubbornness.",
+            "**People and corners.** From those around you comes The Hanged Man: you are asked to wait or to look at their situation differently. The weak spot is Justice: final judgements and sorting out who is right are best postponed. The lower corners are Judgement and The Hierophant: the day suits taking stock, while caution is needed with rules that are followed out of inertia.",
+            "**One sentence.** For 28.06.1979, 11 November 2026 is a time to calmly close what has outlived itself, keeping in mind what for; the easiest places to stumble are the urge to endure everything alone and to hand out verdicts."
+          ]
+        },
+        "The meanings in the section above are written for the centre. At the plus points the card shows its strong side, at the minus points its difficult one. This is how we combine the roles from the book into a coherent reading; Lisovskaya has no ready-made analysis of this kind."
+      ]
+    },
+    {
+      "h2": "How many day energies are there and how often does each come up?",
+      "paragraphs": [
+        "To find out which energies come up at all, we used the site’s engine to calculate the personal energy of every day of 2026 for every date of birth from 1900 to 2025: 46,021 dates × 365 days, almost 16.8 million combinations. The general energy we calculated for every day of 2026 and, for comparison, every day from 2000 to 2050.",
+        {
+          "table": {
+            "head": [
+              "Energy",
+              "Share of personal days",
+              "At least once in 2026",
+              "General energy: days in 2026"
+            ],
+            "rows": [
+              [
+                "7 · The Chariot, 8 · Justice, 9 · The Hermit, 10 · The Wheel of Fortune, 11 · Strength",
+                "11.1% each",
+                "all dates",
+                "39 to 42 each"
+              ],
+              [
+                "6 · The Lovers",
+                "10.9%",
+                "all dates",
+                "41"
+              ],
+              [
+                "5 · The Hierophant",
+                "10.3%",
+                "all dates",
+                "40"
+              ],
+              [
+                "12 · The Hanged Man",
+                "8.3%",
+                "99.4% of dates",
+                "16"
+              ],
+              [
+                "13 · Death",
+                "5.9%",
+                "94.7% of dates",
+                "7"
+              ],
+              [
+                "4 · The Emperor",
+                "5.2%",
+                "86.7% of dates",
+                "32"
+              ],
+              [
+                "3 · The Empress",
+                "2.8%",
+                "66.9% of dates",
+                "26"
+              ],
+              [
+                "14 · Temperance",
+                "0.78%",
+                "40.6% of dates",
+                "0"
+              ],
+              [
+                "15 · The Devil",
+                "0.23%",
+                "20.5% of dates",
+                "never occurs"
+              ],
+              [
+                "22 · The Fool",
+                "2,432 days",
+                "2.6% of dates",
+                "0, returns in 2030"
+              ],
+              [
+                "20 · Judgement",
+                "750 days",
+                "1% of dates",
+                "0, returns in 2030"
+              ],
+              [
+                "18 · The Moon",
+                "162 days",
+                "100 dates",
+                "0, returns in 2030"
+              ],
+              [
+                "16 · The Tower",
+                "34 days",
+                "31 dates",
+                "0, returns in 2030"
+              ],
+              [
+                "1 · The Magician, 2 · The High Priestess, 17 · The Star, 19 · The Sun, 21 · The World",
+                "never occurs",
+                "no one",
+                "never occurs"
+              ]
+            ]
+          }
+        },
+        {
+          "ul": [
+            "**Ninety-nine days in a hundred are from 3 to 13.** From 5 to 11 covers three days in four, and the five cards from The Chariot to Strength share the days almost equally, about one in nine each. The general energy of 2026 is narrower still: all 365 days are from 3 to 13.",
+            "**Why 1, 2, 17, 19 and 21 never occur.** The centre is the sum A + B + C plus the same sum in reduced form. If the sum is small, up to 22, there is no reduction, and the centre comes out as double it — an even number, and if the double goes over 22, what remains after reduction is no more than 11. If the sum is greater than 22, even the largest case, 66 + 12 = 78, reduces to just 15. There is nowhere for the odd 17, 19 and 21 to come from, and the result never falls below three.",
+            "**The Tower, The Moon, Judgement and The Fool are rare visitors.** The even numbers 16, 18, 20 and 22 appear only when A + B + C is 8, 9, 10 or 11 with no reduction at all. A sum this small needs small months, so almost all such days fall in January to March, for people born early in the year themselves.",
+            "**The Devil appears only in personal day energy.** Fifteen can only come from sums of 57 and 66. Even with the largest A and C, 22 each, month B must give at least 13, and that is possible only in the day matrix, where months are added. In the birth matrix and the general day matrix, B is the number of a single month, up to 12.",
+            "**The years are alike.** Running 2025, 2027 and 2028 gave shares that differ from 2026 by less than a tenth of a percent; the list of impossible numbers does not change."
+          ]
+        }
+      ]
+    },
+    {
+      "h2": "The rhythm of day energy: plus two and a repeat after nine days",
+      "paragraphs": [
+        "Here is November 2026 for 28.06.1979, split into nine-day runs:",
+        {
+          "ul": [
+            "1–9 November: 11, 4, 6, 8, 10, 12, 5, 7, 9;",
+            "10–18 November: 11, 13, 6, 8, 10, 12, 5, 7, 9;",
+            "19–27 November: 11, 13, 6, 8, 10, 12, 5, 7, 9;",
+            "28–30 November: 11, 13, 6."
+          ]
+        },
+        "The rows repeat each other for a simple reason.",
+        {
+          "ul": [
+            "**Every day the centre goes up by two.** The day’s date adds one, so A rises with it, and so does the whole sum A + B + C; the centre, where it is counted twice, rises by two. On reaching the top, the centre drops by seven after reduction: 12 → 5, 13 → 6. Within a month there are practically no other transitions: in 99.97% of cases the energy is either two more than yesterday’s or seven less.",
+            "**After nine days the energy returns.** ‘Plus two’ and ‘minus seven’ shift the remainder on division by nine in the same way, so the energy goes round a cycle of nine steps. Within one month, the same energy comes up nine days later in 95% of cases. The exception is when two cards correspond to one remainder, as here with 4 and 13 on the second and the eleventh.",
+            "**At the turn of the month the rhythm shifts.** The day’s date drops from 30 or 31 to one, while the month number adds one: on 30 November this date has 6, on 1 December 13. Then it is plus two again.",
+            "**A week almost always brings seven different energies** — in five weeks out of six. A repeat within a week happens only if it spans a change of month."
+          ]
+        },
+        "Hence a simple technique: you can lay out the energy for a week ahead in a minute — calculate today’s centre, keep adding two and, once you pass the top, check against a full calculation. A theme that did not come off can be postponed until the day the same energy returns, usually nine days later."
+      ]
+    },
+    {
+      "h2": "Day energy within the month and the year",
+      "paragraphs": [
+        "Lisovskaya’s three forecasts — [for the year](/encyclopedia/year), [for the month](/encyclopedia/month) and for the day — are built in the same way and differ only in the period’s date; point C, the sum of the digits of two years, is the same for all three throughout the year. The personal year reading on the site calculates the year and twelve months, but not days: you calculate the day yourself using this page."
+      ]
+    },
+    {
+      "h2": "What day energy does not show",
+      "paragraphs": [
+        {
+          "ul": [
+            "**What exactly will happen.** The card sets a mood and a task, with no script in it: the same energy turns into different things for different people.",
+            "**A lucky or unlucky day.** The number is just the name of a card. A Tower day may turn out to be a day of useful repairs, a Wheel day an unremarkable Wednesday.",
+            "**Your body and wellbeing.** These numbers support no conclusions about them.",
+            "**Other people’s actions.** The day matrix describes your side; other people’s decisions cannot be read in it.",
+            "**Time within the day.** The calculation works on the calendar date; it does not tell morning from evening, or your time of birth.",
+            "**The whole day from one number.** The centre is one point of nine; the full picture comes from the plus and minus points together with it."
+          ]
+        }
+      ]
+    },
+    {
+      "h2": "How to test day energy on yourself",
+      "paragraphs": [
+        {
+          "ol": [
+            "**In the morning,** calculate your day energy and read its step.",
+            "**Do the step straight away** — ten minutes is enough.",
+            "**Before bed,** note in one line where the day’s theme showed itself, and in one where it got in the way.",
+            "**When the energy returns,** usually after nine days, reread the old line: what has changed the second time.",
+            "**After a month,** sum up: which energies you recognise and which pass you by. If all of them pass you by, that is also an answer — there is no need to bend your observations to fit the text."
+          ]
+        }
+      ]
+    },
+    {
+      "h2": "What this article is based on",
+      "paragraphs": [
+        {
+          "ul": [
+            "**Calculation** comes from Yuliana Lisovskaya’s book Matritsa Sudby: Prognoz. Prognostika po Matritse Sudby (Destiny Matrix: Forecast. Prognostics Using the Destiny Matrix) (2024), from the section on the forecast for a day. For a personal forecast, the day’s date is added to the date of birth part by part, with no limit of twelve on the month; for a general forecast, the chart of the date itself is built. The author’s example — 11.03.1978 on 20.09.2023, centre 6 — is reproduced by the site’s engine.",
+            "**The positive and negative sides of the energies** follow chapter three of the same book, retold. The everyday scenes, the ‘where it takes you off course’ parts and the steps for the day are our own.",
+            "**The statistics** were calculated by the site’s engine: all dates of birth from 1900 to 2025 for every day of 2026, with 2025, 2027 and 2028 as controls; the general energy — every day from 2000 to 2050.",
+            "**School.** The forecasts here follow Lisovskaya’s method; the site’s main matrix is calculated according to Natalia Ladini. Card numbers follow the Marseille order.",
+            "The destiny matrix has no scientific confirmation: it is a symbolic language for self-observation, not a forecast of events or medical advice."
+          ]
+        }
+      ]
+    }
+  ],
+  "faq": [
+    {
+      "q": "How do I calculate day energy from my date of birth?",
+      "a": "Add the day’s date to your date of birth part by part: the day to your birth day (A), the month number to your birth month (B), the year to your birth year, taking the digit sum (C). Then D = A + B + C, and day energy = A + B + C + D. Reduce numbers greater than 22 by adding their digits. For example, 28.06.1979 on 11.11.2026: A = 12, B = 17, C = 9, D = 11, energy 13, Death."
+    },
+    {
+      "q": "How do I find the general energy of today?",
+      "a": "Take the date itself: the day is A (reduce from the 23rd), the month number is B, the sum of the year’s digits is C, D = A + B + C, and the centre = A + B + C + D with reduction. 11.11.2026: 11, 11, 10, D = 5, centre 10, The Wheel of Fortune. For today’s date or a past one, the same number is at the centre of the free matrix calculation if you enter that date."
+    },
+    {
+      "q": "How is personal day energy different from general day energy?",
+      "a": "The general energy is calculated from the date alone and is the same for everyone — it is the character of the day itself. The personal energy takes your date of birth into account and shows how this day lies on you. They match on about one day in ten. For planning your own affairs, the personal one is handier."
+    },
+    {
+      "q": "Are day energy and birth day arcanum the same thing?",
+      "a": "No. The birth day arcanum, or calling card, is point A of your permanent matrix: your birth day number, reduced. It does not change for your whole life. Day energy is recalculated every day and sits at the centre of a separate matrix."
+    },
+    {
+      "q": "Why does another calculator show a different day energy?",
+      "a": "Most likely it uses a different method. Sometimes the day, month and year are added and the sum reduced: for 11.11.2026 that gives 14, not 10, and it matches Lisovskaya’s general energy on only 39 days of 2026. Sometimes day energy means the birth day number or a numerological number from 1 to 9. A reduction error is also possible: subtracting 22 instead of adding the digits turns 30 into 8 instead of 3."
+    },
+    {
+      "q": "Can day energy be 1, 2, 17, 19 or 21?",
+      "a": "At the centre, no — in neither the general nor the personal energy. The centre is made of the sum A + B + C and its own reduced copy, and these numbers do not come out of that. These cards do appear at other points of the day matrix: for example, in the general matrix of every 19th, The Sun stands at point A."
+    },
+    {
+      "q": "From what time does day energy apply?",
+      "a": "For the whole calendar date, from midnight to midnight. The method works with the date, not the hours: neither morning nor evening, nor your time of birth, affects the result."
+    },
+    {
+      "q": "Why does day energy repeat after nine days?",
+      "a": "The day’s date goes up by one each day, and the centre by two; when it passes the top, reduction takes it down by seven. In both cases the remainder on division by nine shifts in the same way, and after nine steps the cycle closes. Within a month this holds in 95% of cases; at the turn of the month the rhythm breaks."
+    },
+    {
+      "q": "Are there bad days in the destiny matrix?",
+      "a": "There are no bad numbers. Every card has a strong side and a difficult side, and the centre shows both. A Death day calls you to finish something, a Tower day to repair or rebuild; neither promises loss."
+    },
+    {
+      "q": "Is day energy different for men and women?",
+      "a": "No. Sex is not part of the formula: for the same date of birth, a man and a woman have the same personal energy, and the general energy is the same for everyone."
+    },
+    {
+      "q": "Why is 8 Justice and 11 Strength?",
+      "a": "The destiny matrix uses Marseille numbering: Justice is number 8, Strength 11, The Fool 22. In Waite’s deck and many Tarot books, the eighth and eleventh cards are the other way round, and The Fool is numbered 0. When checking interpretations from other sources, go by the card’s name."
+    }
+  ]
+}

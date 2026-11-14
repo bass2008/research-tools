@@ -28,7 +28,7 @@ const forLocale = localized((L: Locale, site) => {
   const { encyclopediaSectionCrumb } = localizedEncyclopediaNavigation(L);
   const { positionHref } = localizedPublicSpec(L);
   const { articleLd } = localizedSchema(L, site);
-  const { buildSectionReading, sectionReadingItem, sectionReadingSlugs } = localizedSectionReadings(L);
+  const { sectionReadingItem, sectionReadingSlugs } = localizedSectionReadings(L);
   const { NOT_FOUND_META } = localizedSeo(L, site);
   const { pageMeta } = localizedSite(L, site);
 
@@ -42,7 +42,7 @@ const forLocale = localized((L: Locale, site) => {
       D.encLinks.professionDescription[L](triple);
     return { reading, path, description };
   }
-  return { sectionLabels, encyclopediaSectionCrumb, positionHref, articleLd, buildSectionReading, sectionReadingItem, sectionReadingSlugs, NOT_FOUND_META, pageMeta, data };
+  return { sectionLabels, encyclopediaSectionCrumb, positionHref, articleLd, sectionReadingSlugs, NOT_FOUND_META, pageMeta, data };
 });
 
 export function generateStaticParams(): Params[] {

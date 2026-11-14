@@ -10,12 +10,16 @@ import org.junit.Test
 
 class DailyCalendarTest {
   @Test fun calendarMatchesTheApp() {
-    assertEquals(13, DailyCalendar.arcanum(LocalDate.of(1970, 1, 1)))
-    assertEquals(6, DailyCalendar.arcanum(LocalDate.of(1969, 12, 31)))
-    for (day in 0L..365L) {
-      val date = LocalDate.of(2026, 1, 1).plusDays(day)
-      assertEquals(DailyCalendar.arcanum(date), DailyCalendar.arcanum(date.plusDays(22)))
-    }
+    assertEquals(11, DailyCalendar.arcanum(LocalDate.of(1970, 1, 1)))
+    assertEquals(10, DailyCalendar.arcanum(LocalDate.of(1969, 12, 31)))
+    assertEquals(7, DailyCalendar.arcanum(LocalDate.of(2026, 11, 14)))
+    assertEquals(22, DailyCalendar.arcanum(LocalDate.of(2030, 1, 5)))
+  }
+
+  @Test fun personalDayMatchesTheBookExample() {
+    assertEquals(6, DailyCalendar.personal(LocalDate.of(2023, 9, 20), LocalDate.of(1978, 3, 11)))
+    assertEquals(null, DailyCalendar.parseBirth("14.06.1987"))
+    assertEquals(LocalDate.of(1987, 6, 14), DailyCalendar.parseBirth("1987-06-14"))
   }
 
   @Test fun dailyReminderFollowsLocalClockAcrossDaylightSaving() {

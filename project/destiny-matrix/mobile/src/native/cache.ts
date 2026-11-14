@@ -12,6 +12,26 @@ const publicDir = () => new Directory(Paths.document, 'public-v1');
 export const privateDir = () => new Directory(Paths.document, 'private-v1');
 let generation = 0;
 export function cacheGeneration() { return generation; }
+
+// Device-owned writing is permanent, independent of account caches and their eviction.
+function deviceFile(key: string) {
+  const dir = new Directory(Paths.document, 'device-v1');
+  dir.create({ idempotent: true, intermediates: true });
+  return new File(dir, `${encodeURIComponent(key)}.json`);
+}
+export async function readDeviceData<T>(key: string, guard: Guard<T>): Promise<T | null> {
+  const f = deviceFile(key);
+  if (!f.exists) return null;
+  const value: unknown = JSON.parse(await f.text());
+  if (!guard(value)) throw new Error('Invalid device data');
+  return value;
+}
+export async function writeDeviceData(key: string, value: unknown) {
+  const f = deviceFile(key);
+  const pending = new File(`${f.uri}.pending`);
+  await pending.write(JSON.stringify(value));
+  await pending.move(f, { overwrite: true });
+}
 function name(key: string) {
   let hash = 2166136261;
   for (let i = 0; i < key.length; i++) hash = Math.imul(hash ^ key.charCodeAt(i), 16777619);
@@ -43,11 +63,25 @@ export async function writeCache(key: string, value: unknown, grant?: Grant, epo
     await f.write(serialized);
     // Logout while a write was in flight cannot recreate another account's cache.
     if (grant && epoch !== generation && f.exists) f.delete();
-    const dir = grant ? privateDir() : publicDir();
-    const files = dir.list().filter((entry): entry is File => entry instanceof File)
-      .sort((a, b) => (b.modificationTime ?? 0) - (a.modificationTime ?? 0));
-    for (const old of files.slice(100)) old.delete();
+    schedulePrune(!!grant);
   } catch { /* No space or inaccessible storage: reading still works online. */ }
+}
+
+// Listing and stat-ing every cached file is synchronous; after each write it stalled screen pushes.
+const lastPrune = { private: 0, public: 0 };
+function schedulePrune(privateData: boolean) {
+  const kind = privateData ? 'private' : 'public';
+  if (Date.now() - lastPrune[kind] < 60_000) return;
+  lastPrune[kind] = Date.now();
+  setTimeout(() => {
+    try {
+      const dir = privateData ? privateDir() : publicDir();
+      if (!dir.exists) return;
+      const files = dir.list().filter((entry): entry is File => entry instanceof File)
+        .sort((a, b) => (b.modificationTime ?? 0) - (a.modificationTime ?? 0));
+      for (const old of files.slice(100)) old.delete();
+    } catch { /* Pruning is best effort. */ }
+  }, 2500);
 }
 export function dropCache(key: string) {
   for (const priv of [true, false]) { try { const f = file(key, priv); if (f.exists) f.delete(); } catch {} }

@@ -25,6 +25,40 @@ class MatrixTitleIn(BaseModel):
     title: str | None = Field(default=None, max_length=200)
 
 
+class PersonIn(BaseModel):
+    id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,40}$")
+    name: str = Field(default="", max_length=40)
+    birth: dt.date
+
+    @field_validator("name")
+    @classmethod
+    def _trim(cls, v: str) -> str:
+        return v.strip()
+
+    @field_validator("birth")
+    @classmethod
+    def _past(cls, v: dt.date) -> dt.date:
+        # a day of slack: «today» on a phone east of the server is still tomorrow here
+        if v.year < 1900 or v > dt.date.today() + dt.timedelta(days=1):
+            raise ValueError("birth out of range")
+        return v
+
+
+class PeopleIn(BaseModel):
+    items: list[PersonIn] = Field(max_length=50)
+
+    @field_validator("items")
+    @classmethod
+    def _unique(cls, v: list[PersonIn]) -> list[PersonIn]:
+        if len({p.id for p in v}) != len(v):
+            raise ValueError("duplicate id")
+        return v
+
+
+class TodayIn(BaseModel):
+    shown: bool
+
+
 class Credentials(BaseModel):
     email: EmailStr
     password: str = Field(min_length=3, max_length=200)

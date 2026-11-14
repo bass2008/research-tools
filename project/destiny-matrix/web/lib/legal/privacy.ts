@@ -36,6 +36,11 @@ export const PRIVACY: LegalDocs = {
             + "Имена необязательны и нужны только для подписи разбора. Указывая дату рождения "
             + "другого человека, вы подтверждаете, что вправе ею распоряжаться. Расчёт без "
             + "сохранения выполняется в браузере, на сервер уходят только числа матрицы пары."],
+          [{ b: "Даты рождения и имена близких во вкладке «Сегодня»" }, " — если вы вошли в "
+            + "аккаунт: они хранятся в аккаунте, чтобы список был одинаковым на сайте и в "
+            + "приложении. Без входа даты остаются на вашем устройстве. Имена необязательны. "
+            + "Указывая дату рождения другого человека, вы подтверждаете, что вправе ею "
+            + "распоряжаться. Даты удаляются кнопкой «Убрать» и вместе с аккаунтом."],
           [{ b: "Технические данные" }, " — IP-адрес, тип устройства и браузера, страницы "
             + "просмотра, источник перехода. Собираются обезличенно средствами Яндекс Метрики и "
             + "журналами сервера."],
@@ -163,6 +168,13 @@ export const PRIVACY: LegalDocs = {
           + "when you save the couple to your account or pay for its reading. Names are optional "
           + "and only title the reading. By entering another person's date of birth you confirm "
           + "you are entitled to share it."],
+      },
+      {
+        p: [{ b: "Dates of birth and names of people close to you" }, " — on the “Today” tab, when you "
+          + "are signed in: they are kept in your account so that the list is the same on the website "
+          + "and in the app. Without an account they stay on your device. Names are optional. By "
+          + "entering another person's date of birth you confirm you are entitled to share it. The "
+          + "dates are deleted with “Remove” and together with the account."],
       },
       {
         only: "paid",

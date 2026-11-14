@@ -15,15 +15,20 @@ import { ArcanumImage } from './ArcanumImage';
 import { Action, Body, Heading, fonts } from './ui';
 import { AppLink } from './AppLink';
 import { useReader } from './ReaderNavigation';
+import { GoldText, LuxButton, Ornament, TarotCard, useMotion } from './lux';
+import { LinearGradient } from 'expo-linear-gradient';
+import { c } from '../theme/scheme';
 
-export function PersonalChart({ points, sections = [], initialPoint, onReadChapter, birthLabel }: {
+export function PersonalChart({ points, sections = [], initialPoint, onReadChapter, birthLabel, luxury = false }: {
   birthLabel?: string; points: Record<string, number>; sections?: SectionOut[]; initialPoint?: string;
-  onReadChapter?: (key: string) => void;
+  onReadChapter?: (key: string) => void; luxury?: boolean;
 }) {
   const { locale, t } = useApp();
   const { design } = useDesign();
   const reader = useReader();
   const focused = useIsFocused();
+  const { reduced } = useMotion();
+  const Button = luxury ? LuxButton : Action;
   const [selected, setSelected] = useState<string | null>(initialPoint ?? null);
   const [open, setOpen] = useState(!!initialPoint);
   const [hint, setHint] = useState(false);
@@ -42,34 +47,40 @@ export function PersonalChart({ points, sections = [], initialPoint, onReadChapt
   return <>
     <ChartCover title={t('Личная матрица', 'Personal matrix')} dates={birthLabel ? [birthLabel] : []}
       caption={hint ? t('Нажмите на любую точку', 'Tap any point') : undefined}
-      points={points} selectedPoint={point?.symbol} showCaption={false}
+      points={points} selectedPoint={point?.symbol} showCaption={false} luxury={luxury}
         onSelectPoint={symbol => {
           setSelected(symbol); setOpen(true); setHint(false);
           void Haptics.selectionAsync().catch(() => {});
           void SecureStore.setItemAsync('arcana.point-tapped', '1').catch(() => {});
         }} />
-    <Modal visible={focused && open && !!arcanum} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
+    <Modal visible={focused && open && !!arcanum} transparent animationType={reduced ? 'none' : 'slide'} onRequestClose={() => setOpen(false)}>
       <SafeAreaView style={s.overlay}>
         <Pressable style={StyleSheet.absoluteFill} accessibilityRole="button"
           accessibilityLabel={t('Закрыть', 'Close')} onPress={() => setOpen(false)} />
         <DesignSurface kind="paper">
-          <View testID="point-sheet" accessibilityViewIsModal style={[s.sheet, { backgroundColor: design.paper }]}>
+          <View testID="point-sheet" accessibilityViewIsModal style={[s.sheet, { backgroundColor: design.paper },
+            luxury && { borderWidth: 1, borderColor: c('#c4a465'), boxShadow: c('0 -6px 28px #051e3560') }]}>
+            {luxury && <LinearGradient colors={[c('#fffdf6'), c('#fffaf0'), c('#eee0c1')]} style={StyleSheet.absoluteFill} />}
+            {luxury && <View style={{ alignSelf: 'center', width: 36, height: 3,
+              borderRadius: 2, backgroundColor: c('#c9ae74'), marginTop: 12 }} />}
             <View style={s.header}>
               <View style={{ flex: 1 }}><Heading>{point?.label}</Heading></View>
               <Pressable testID="close-point-sheet" accessibilityRole="button"
                 accessibilityLabel={t('Закрыть', 'Close')} onPress={() => setOpen(false)} style={s.close}>
-                <Text style={{ fontFamily: fonts.body, fontSize: 27, color: '#6b726b' }}>×</Text>
+                <Text style={{ fontFamily: fonts.body, fontSize: 27, color: c('#6b726b') }}>×</Text>
               </Pressable>
             </View>
             <ScrollView contentContainerStyle={s.content}>
               {arcanum && <>
                 <View style={{ alignItems: 'center', gap: 16 }}>
-                  <ArcanumImage n={arcanum.n} width={142} decorative />
-                  <Heading>{`${arcanum.n} · ${arcanum.title}`}</Heading>
+                  {luxury ? <TarotCard n={arcanum.n} width={154} /> : <ArcanumImage n={arcanum.n} width={142} decorative />}
+                  {luxury ? <GoldText style={{ fontSize: 32, lineHeight: 39, textAlign: 'center' }}>{`${arcanum.n} · ${arcanum.title}`}</GoldText>
+                    : <Heading>{`${arcanum.n} · ${arcanum.title}`}</Heading>}
                 </View>
+                {luxury && <Ornament />}
                 <Body>{arcanum.short}</Body>
-                {chapter && <Action testID="point-read-chapter"
-                  title={t(`Читать главу «${chapterTitle(chapter.title)}»`, `Read “${chapterTitle(chapter.title)}”`)}
+                {chapter && <Button testID="point-read-chapter"
+                  title={t(`Читать раздел «${chapterTitle(chapter.title)}»`, `Read “${chapterTitle(chapter.title)}”`)}
                   onPress={() => {
                     setOpen(false);
                     if (onReadChapter) onReadChapter(chapter.key);

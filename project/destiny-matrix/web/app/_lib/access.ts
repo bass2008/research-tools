@@ -211,6 +211,7 @@ export interface ReadingRow {
   product: string;
   inputs: Record<string, unknown>;
   title: string | null;
+  renamed?: boolean;
   unlocked: boolean;
   plan?: string;
 }
@@ -224,6 +225,7 @@ function readingRow(body: unknown): ReadingRow | null {
     product: row.product,
     inputs: row.inputs as Record<string, unknown>,
     title: typeof row.title === "string" ? row.title : null,
+    renamed: row.renamed === true,
     unlocked: row.unlocked === true,
     plan: typeof row.plan === "string" ? row.plan : undefined,
   };

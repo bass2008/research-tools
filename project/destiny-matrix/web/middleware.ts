@@ -81,7 +81,8 @@ export function middleware(request: NextRequest) {
       : NextResponse.next({ request: { headers: forward } });
   if (!site.indexable || interactive || (userPage && !publicPage)) response.headers.set("X-Robots-Tag", "noindex, nofollow");
   // Next renders these routes dynamically. Never share a personalized RSC response.
-  response.headers.set("Cache-Control", "private, no-store");
+  // /api/today is the public corpus of «Сегодня»: the same for everyone, so it keeps its own caching.
+  if (path !== "/api/today") response.headers.set("Cache-Control", "private, no-store");
   if (userPage && !publicPage && !missing) response.cookies.set(LOCALE_COOKIE, locale, {
     path: "/", maxAge: 31536000, sameSite: "lax", secure: request.nextUrl.protocol === "https:",
   });

@@ -36,6 +36,10 @@ export function matchingReading(rows: ReadingItem[], me: MyDate) {
     && (!row.access_until || Date.parse(row.access_until) > Date.now()));
 }
 
+export function savedMatrix(rows: ReadingItem[], birth: string, sex: string) {
+  return rows.find(row => row.product === 'personal' && (row.birth ?? row.inputs.birth) === birth && (row.sex ?? row.inputs.sex) === sex);
+}
+
 export function chapterForPoint(sections: SectionOut[], point: MapPoint, n: number) {
   const catalog = definitions as Record<string, { selector: string; position_key: string }[]>;
   return sections.find(section => section.positions.some((position, index) => {

@@ -82,7 +82,7 @@ def test_pair_purchase_opens_the_pair_and_nothing_else(client, db):
 
     me = client.get("/api/auth/me", headers=headers).json()
     assert me["access"]["scopes"] == [], "купленная пара не делает личный разбор оплаченным"
-    assert me["matrices_limit"] == 1 and me["owned"] == 0 and me["unlimited"] is False
+    assert me["matrices_limit"] is None and me["owned"] == 0 and me["unlimited"] is False
     assert me["access"]["products"]["pair"]["owned"] == 1
 
     date = client.post("/api/matrices", json={"birth": "1993-03-31", "sex": "m"}, headers=headers).json()
@@ -151,14 +151,46 @@ def test_single_right_does_not_open_unsaved_calculation(client, db):
     assert not access.can_open_unsaved(db, user, "pair")
 
 
-def test_pair_storage_is_counted_apart_from_dates(client, auth):
+def test_pairs_are_saved_without_a_limit(client, auth):
     headers = auth("room@example.ru")
     assert client.post("/api/matrices", json={"birth": "1990-01-01", "sex": "f"}, headers=headers).status_code == 200
-    first = client.post("/api/readings", json={"product": "pair", "inputs": PAIR}, headers=headers)
-    assert first.status_code == 200, "свободное место у каждого продукта своё"
-    other = {"a": {"birth": "1980-01-01"}, "b": {"birth": "1981-01-01"}}
-    second = client.post("/api/readings", json={"product": "pair", "inputs": other}, headers=headers)
-    assert second.status_code == 402 and "Совместимость пары" in second.json()["detail"]
+    for year in range(1980, 1984):
+        other = {"a": {"birth": "1993-03-31"}, "b": {"birth": f"{year}-01-01"}}
+        saved = client.post("/api/readings", json={"product": "pair", "inputs": other}, headers=headers)
+        assert saved.status_code == 200 and saved.json()["today_hidden"] is False, saved.text
+
+
+def _people(client, headers, births):
+    items = [{"id": f"p{i}", "name": "", "birth": b} for i, b in enumerate(births)]
+    assert client.put("/api/people", json={"items": items}, headers=headers).status_code == 200
+
+
+def test_pair_beyond_five_close_people_is_saved_hidden_on_today(client, auth):
+    """В «Сегодня» не больше 5 близких: пара сверх них сохраняется в кабинет скрытой там (Decision 36)."""
+    headers = auth("full@example.ru")
+    _people(client, headers, ["1970-01-01", "1971-01-01", "1972-01-01"])
+    for year in (1980, 1981):
+        pair = {"a": {"birth": "1993-03-31"}, "b": {"birth": f"{year}-01-01"}}
+        assert client.post("/api/readings", json={"product": "pair", "inputs": pair}, headers=headers).json()["today_hidden"] is False
+    sixth = client.post("/api/readings", json={"product": "pair", "inputs": {"a": {"birth": "1982-01-01"}, "b": {"birth": "1993-03-31"}}},
+                        headers=headers)
+    assert sixth.status_code == 200 and sixth.json()["today_hidden"] is True
+    # a date already on «Сегодня» by hand takes no new place: the pair replaces it there
+    same = client.post("/api/readings", json={"product": "pair", "inputs": {"a": {"birth": "1993-03-31"}, "b": {"birth": "1971-01-01"}}},
+                       headers=headers)
+    assert same.json()["today_hidden"] is False
+
+
+def test_hidden_pair_is_shown_again_only_when_there_is_room(client, auth):
+    headers = auth("room2@example.ru")
+    _people(client, headers, ["1970-01-01", "1971-01-01", "1972-01-01", "1973-01-01", "1974-01-01"])
+    pair = client.post("/api/readings", json={"product": "pair", "inputs": PAIR}, headers=headers).json()
+    assert pair["today_hidden"] is True
+    refused = client.post(f"/api/readings/{pair['id']}/today", json={"shown": True}, headers=headers)
+    assert refused.status_code == 409 and "5 близких" in refused.json()["detail"]
+    _people(client, headers, ["1970-01-01"])
+    shown = client.post(f"/api/readings/{pair['id']}/today", json={"shown": True}, headers=headers)
+    assert shown.status_code == 200 and shown.json()["today_hidden"] is False
 
 
 def test_buying_a_saved_pair_frees_room_for_the_next(client, auth):

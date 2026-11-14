@@ -25,7 +25,7 @@ export function useNavigate() {
 export function AppLink({ href, label, testID, onNavigate }: { href: string; label: string; testID?: string; onNavigate?: () => void }) {
   const navigate = useNavigate();
   const palette = usePalette();
-  return <Pressable accessibilityRole="link" testID={testID} onPress={() => { onNavigate?.(); void navigate(href).catch(e => Alert.alert(String(e.message))); }} style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', opacity: pressed ? 0.55 : 1 })}>
+  return <Pressable accessibilityRole="link" testID={testID} onPress={() => { onNavigate?.(); void navigate(href).catch(e => Alert.alert(String(e.message))); }} style={({ pressed }) => ({ minWidth: 44, minHeight: 44, justifyContent: 'center', opacity: pressed ? 0.55 : 1 })}>
     <Text style={[styles.link, { color: palette.accent }]}>{label}</Text>
   </Pressable>;
 }

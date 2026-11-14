@@ -3,9 +3,10 @@ import { articleSource } from "@/app/_lib/article";
 import ArcanumCard from "@/components/matrix/ArcanumCard";
 import { PriceOrFree } from "@/components/pay/Price";
 import CrumbsLd from "@/components/ui/CrumbsLd";
+import { Panel } from "@/components/enc/Related";
+import { combinationPage } from "@/app/_lib/encPages";
 import JsonLd from "@/components/ui/JsonLd";
 import { forLocale as localizedArcana } from "@/lib/arcana";
-import { forLocale as localizedCombinationReading } from "@/lib/combinationReading";
 import { articleContentForLocale as localizedContent } from "@/app/_lib/article";
 import { forLocale as localizedEncyclopedia } from "@/lib/encyclopedia";
 import { forLocale as localizedEncyclopediaNavigation } from "@/lib/encyclopediaNavigation";
@@ -29,16 +30,15 @@ export const dynamicParams = false;
 
 const forLocale = localized((L: Locale, site) => {
   const { arcanum } = localizedArcana(L);
-  const { buildCombinationArticle } = localizedCombinationReading(L);
   const { allCombinationSlugs, arcanumHref, combinationHref, parseCombinationSlug } = localizedEncyclopedia(L);
-  const { arcanumContent, combinationContent } = localizedContent(L);
+  const { combinationContent } = localizedContent(L);
   const { pageMeta } = localizedSite(L, site);
   const { sentence } = localizedText(L);
   const { articleLd } = localizedSchema(L, site);
   const { NOT_FOUND_META } = localizedSeo(L, site);
   const { encyclopediaSectionCrumb } = localizedEncyclopediaNavigation(L);
 
-  return { arcanum, buildCombinationArticle, allCombinationSlugs, arcanumHref, combinationHref, parseCombinationSlug, arcanumContent, combinationContent, pageMeta, sentence, articleLd, NOT_FOUND_META, encyclopediaSectionCrumb };
+  return { arcanum, allCombinationSlugs, arcanumHref, combinationHref, parseCombinationSlug, combinationContent, pageMeta, sentence, articleLd, NOT_FOUND_META, encyclopediaSectionCrumb };
 });
 
 export function generateStaticParams(): Params[] {
@@ -71,7 +71,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 
 export default async function CombinationPage({ params }: { params: Promise<Params> }) {
   const L = await requestLocale();
-  const { arcanum, buildCombinationArticle, arcanumHref, combinationHref, parseCombinationSlug, arcanumContent, combinationContent, sentence, articleLd, encyclopediaSectionCrumb } = forLocale(L, await requestSite());
+  const { arcanum, arcanumHref, combinationHref, parseCombinationSlug, combinationContent, sentence, articleLd, encyclopediaSectionCrumb } = forLocale(L, await requestSite());
 
   const pair = parseCombinationSlug((await params).pair);
   if (!pair) notFound();
@@ -80,17 +80,8 @@ export default async function CombinationPage({ params }: { params: Promise<Para
   if (!c) throw new Error(`нет канонического материала сочетания ${a}-${b}`);
   const x = arcanum(a);
   const y = arcanum(b);
-  const xContent = arcanumContent(a);
-  const yContent = arcanumContent(b);
-  if (!xContent || !yContent) throw new Error(`нет канонических материалов арканов ${a} и ${b}`);
   const article = articleSource(`/encyclopedia/combination/${a}-${b}`, { locale: L }, "combination")!.reading;
-
-  const neighbours = [
-    a > 1 ? combinationHref(a - 1, b) : null,
-    b < 22 ? combinationHref(a, b + 1) : null,
-    a + 1 < b ? combinationHref(a + 1, b) : null,
-    b > a + 1 ? combinationHref(a, b - 1) : null,
-  ].filter((h): h is string => Boolean(h));
+  const page = combinationPage(L, a, b);
 
   return (
     <>
@@ -145,26 +136,19 @@ export default async function CombinationPage({ params }: { params: Promise<Para
         ))}
       </div>
 
-      <h2 className="vh">{D.encCombination.givesAndStumbles[L]}</h2>
+      <h2 className="vh">{page.title}</h2>
       <div className="twocol section-gap">
-        <div className="panel">
-          <h3>{D.encCombination.gives[L]}</h3>
-          <div className="cap">{D.encCombination.givesHint[L]}</div>
-          <ul className="pmlist plus">
-            {[...xContent.plus.slice(0, 3), ...yContent.plus.slice(0, 3)].map((p, i) => (
-              <li key={`${p}-${i}`}>{p}</li>
-            ))}
-          </ul>
-        </div>
-        <div className="panel">
-          <h3>{D.encCombination.stumbles[L]}</h3>
-          <div className="cap">{D.encCombination.stumblesHint[L]}</div>
-          <ul className="pmlist minus">
-            {[...xContent.minus.slice(0, 3), ...yContent.minus.slice(0, 3)].map((p, i) => (
-              <li key={`${p}-${i}`}>{p}</li>
-            ))}
-          </ul>
-        </div>
+        {[{ list: page.gives, cls: "plus" }, { list: page.stumbles, cls: "minus" }].map(({ list, cls }) => (
+          <div className="panel" key={cls}>
+            <h3>{list.title}</h3>
+            <div className="cap">{list.hint}</div>
+            <ul className={`pmlist ${cls}`}>
+              {list.items.map((p, i) => (
+                <li key={`${p}-${i}`}>{p}</li>
+              ))}
+            </ul>
+          </div>
+        ))}
       </div>
 
       {article.groups.map((group) => (
@@ -202,26 +186,7 @@ export default async function CombinationPage({ params }: { params: Promise<Para
         ))}
       </div>
 
-      <div className="panel section-gap">
-        <h2>{D.encCombination.neighbours[L]}</h2>
-        <div className="cap">{D.encCombination.neighboursHint[L]}</div>
-        <div className="taglist">
-          {/* голый слаг «4-9» ничего не говорит: подписываем парой имён, как везде */}
-          {neighbours.map((href) => {
-            const pairSlug = href.split("/").pop() ?? "";
-            const [p1, p2] = pairSlug.split("-").map(Number);
-            return (
-              <Link key={href} href={href}>
-                {D.encCombination.cardPair[L](p1, arcanum(p1).title, p2, arcanum(p2).title)}
-              </Link>
-            );
-          })}
-          {/* подпись обещает список сочетаний — значит и открывать надо его вкладку,
-                а не «Значение», где сочетаний на экране нет */}
-          <Link href={`${arcanumHref(a)}?tab=combos`}>{D.encCombination.allCombosOf[L](a)}</Link>
-          <Link href={`${arcanumHref(b)}?tab=combos`}>{D.encCombination.allCombosOf[L](b)}</Link>
-        </div>
-      </div>
+      <Panel panel={page.neighbours} level={2} />
 
       <div className="allbox">
         <h2>{D.encCombination.pairInYourChart[L]}</h2>

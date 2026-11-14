@@ -16,13 +16,13 @@ export function isPublicPath(path: string): boolean {
   if (path === "/") return true;
   const parts = path.split("/").filter(Boolean);
   // Readings under /matrix are private; only the sample readings are public pages.
-  if (parts[0] === "matrix") return parts[1] === "individual-example" && parts.length === 3;
+  if (parts[0] === "matrix") return (parts[1] === "individual-example" && parts.length === 3) || (parts[1] === "example" && parts.length === 2);
   return PUBLIC_ROOTS.has(parts[0]) && (parts.length === 1 || parts[0] === "encyclopedia");
 }
 
 /** Application pages keep their session/payment host while their language lives in the URL. */
 export function isUserPath(path: string): boolean {
-  return isPublicPath(path) || /^\/(account|admin|report|matrices|matrix\/individual|matrix\/individual-example|individual|readings|pay|login|register|forgot|reset|print|s)(\/|$)/.test(path);
+  return isPublicPath(path) || /^\/(account|admin|report|today|matrices|matrix\/individual|matrix\/individual-example|matrix\/example|individual|readings|pay|login|register|forgot|reset|print|s)(\/|$)/.test(path);
 }
 
 /** Idempotent mapping of user-facing paths; API, assets and external URLs are untouched. */

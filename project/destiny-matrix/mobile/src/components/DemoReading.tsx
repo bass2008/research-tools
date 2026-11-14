@@ -5,12 +5,14 @@ import { useApp } from '../state/AppState';
 import { demoReading, type DemoReadingData } from '../demo/demoReading';
 import { chapterTitle } from '../native/personalReading';
 import { ChartCover } from './ChartCover';
-import { useDesign, usePalette } from '../state/Design';
+import { useDesign } from '../state/Design';
 import { ReadingSection } from './ReadingSections';
 import { ReaderAnchor, ReaderContentsButton, ReaderPage, ReaderSectionEnd, useReaderSections } from './ReaderNavigation';
 import { Action, Body, Heading, colors, fonts } from './ui';
 import { Icon } from './BrandArt';
 import { useNavigate } from './AppLink';
+import { GoldText, Ornament, Reveal, lux } from './lux';
+import { c, themed } from '../theme/scheme';
 
 function CalculateFromDemo({ position }: { position: 'start' | 'end' }) {
   const { t } = useApp(); const navigate = useNavigate();
@@ -38,8 +40,8 @@ function DemoSections({ demo, startReading, onReady }: { demo: DemoReadingData; 
       }}>
         {startReading && reader?.openKey === section.key && <CalculateFromDemo position="start" />}
         {section.key === 'years' && reader?.openKey === section.key && <Body muted>{demo.periodNotice}</Body>}
-        <ReadingSection section={section} number={index + 1} open={reader?.openKey === section.key} onOpenChange={open => reader?.toggle(section.key, open)}
-          footer={<><ReaderSectionEnd sectionKey={section.key} />{index === demo.sections.length - 1 && <CalculateFromDemo position="end" />}</>} />
+        <Reveal><ReadingSection luxury section={section} number={index + 1} open={reader?.openKey === section.key} onOpenChange={open => reader?.toggle(section.key, open)}
+          footer={<><ReaderSectionEnd sectionKey={section.key} />{index === demo.sections.length - 1 && <CalculateFromDemo position="end" />}</>} /></Reveal>
       </View>
     </ReaderAnchor>)}
   </>;
@@ -60,16 +62,17 @@ export function DemoReading({ initialScene = 'chart', initialChapter }: { initia
   }, [locale]);
   const date = matrixForLocale(locale).birthLabel(demo.birth);
   const chapter = demo.sections.some(section => section.key === requestedChapter) ? requestedChapter : undefined;
-  return <ReaderPage scene={readyScene} contentsTitle={t('Пример разбора', 'Sample reading')} readerKey={`demo:${locale}:${scene}`} positionKey="automatic-demo-v1" publicExample
+  return <ReaderPage reveal scene={readyScene} contentsTitle={t('Пример разбора', 'Sample reading')} readerKey={`demo:${locale}:${scene}`} positionKey="automatic-demo-v1" publicExample
     restorePosition={scene === 'reading'} initialSection={chapter} fallbackSection={demo.sections[0].key}
     footer={<View testID="demo-persistent-label" style={[s.demoLabel, { backgroundColor: design.paper, borderColor: design.border }]}>
     <Text style={s.label}>{t('Демонстрационный пример', 'Sample reading')} · {date}</Text>
   </View>}>
     <View testID="demo-reading" style={{ gap: 10 }}>
-      <Heading>{scene === 'chart' ? t('Схема примера', 'The sample chart') : demo.title}</Heading>
+      <GoldText style={{ fontSize: 36, lineHeight: 42 }}>{scene === 'chart' ? t('Схема примера', 'The sample chart') : demo.title}</GoldText>
+      <Ornament />
       {scene === 'chart' && <CalculateFromDemo position="start" />}
     </View>
-    {scene === 'chart' ? <ChartCover title={t('Условная дата рождения', 'Sample date of birth')} dates={[date]} points={demo.points}
+    {scene === 'chart' ? <ChartCover luxury showDetails title={t('Условная дата рождения', 'Sample date of birth')} dates={[date]} points={demo.points}
       testID="demo-chart"
       action={{ testID: 'demo-open-reading', title: t('Читать полный пример', 'Read the full example'), onPress: () => changeScene('reading') }} />
       : <DemoChartLink onPress={() => changeScene('chart')} />}
@@ -78,15 +81,15 @@ export function DemoReading({ initialScene = 'chart', initialChapter }: { initia
 }
 
 function DemoChartLink({ onPress }: { onPress: () => void }) {
-  const p = usePalette(); const { t } = useApp();
+  const { t } = useApp();
   return <Pressable testID="demo-show-chart" accessibilityRole="button" onPress={onPress} style={s.chartLink}>
-    <Icon name="matrix" color={p.accent} size={20} /><Text style={[s.link, { color: p.accent }]}>{t('Посмотреть схему примера', 'View the sample chart')}</Text>
+    <Icon name="matrix" color={lux.goldDark} size={20} /><Text style={[s.link, { color: lux.goldDark }]}>{t('Посмотреть схему примера', 'View the sample chart')}</Text>
   </Pressable>;
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   demoLabel: { paddingHorizontal: 14, paddingTop: 6, paddingBottom: 5, backgroundColor: colors.card2, borderTopWidth: 1, borderTopColor: colors.border },
   label: { fontFamily: fonts.body, fontSize: 10, lineHeight: 16, color: colors.muted, textAlign: 'center' },
   chartLink: { flexDirection: 'row', alignItems: 'center', gap: 9, minHeight: 44 },
-  link: { fontFamily: fonts.bold, fontSize: 12, lineHeight: 20, color: '#087c76', flex: 1 },
-});
+  link: { fontFamily: fonts.bold, fontSize: 12, lineHeight: 20, color: c('#087c76'), flex: 1 },
+}));

@@ -93,14 +93,6 @@ PHRASES: dict[str, dict[str, str]] = {
     "matrix.future_birth": {"ru": "дата рождения в будущем", "en": "Birth date is in the future"},
     "matrix.early_birth": {"ru": "поддерживаются даты рождения с 1900 года", "en": "Birth dates from 1900 onwards are supported"},
     "matrix.invalid_sex": {"ru": "sex должен быть 'm' или 'f'", "en": "Sex must be 'm' or 'f'"},
-    "matrix.no_slots": {
-        "ru": "Мест для хранения дат больше нет: занято {used}.{offer}",
-        "en": "There is no room left for more dates: {used} in use.{offer}",
-    },
-    "matrix.slots_offer": {
-        "ru": " «{name}» добавит ещё одно место.",
-        "en": " “{name}” adds one more slot.",
-    },
     "matrix.hard_cap": {
         "ru": "Достигнут предохранитель в {cap} матриц",
         "en": "The safety limit of {cap} matrices has been reached",

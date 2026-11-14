@@ -87,7 +87,7 @@ export function dropSession(res: NextResponse): NextResponse {
 }
 
 interface ForwardOptions {
-  method?: "GET" | "POST" | "PATCH" | "DELETE";
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   /** подставить Authorization из куки; без куки — 401 без обращения к апстриму */
   auth?: boolean;
   /** подставить Authorization, если кука есть; без неё всё равно обратиться к апстриму */

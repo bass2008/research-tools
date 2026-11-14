@@ -10,10 +10,12 @@ it("the child skeleton follows the order's tag, not the age", () => {
 
 it("the public child example is a tagged child's matrix without adult inserts", async () => {
   const { individualExample } = await import("./individualExamples");
-  const row = individualExample("child", "ru")!;
-  expect(isChildMatrix(row)).toBe(true);
-  expect(row.inserts ?? {}).toEqual({});
-  expect(individualExample("child", "en")?.locale).toBe("ru");
+  for (const locale of ["ru", "en"] as const) {
+    const row = individualExample("child", locale)!;
+    expect(row.locale).toBe(locale);
+    expect(isChildMatrix(row)).toBe(true);
+    expect(row.inserts ?? {}).toEqual({});
+  }
 });
 
 it("names a child's matrix by its tag", () => {

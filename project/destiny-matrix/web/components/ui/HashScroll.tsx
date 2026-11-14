@@ -25,6 +25,7 @@ export default function HashScroll() {
       if (!id) return;
       const el = document.getElementById(id);
       if (!el) return;
+      if (el instanceof HTMLDetailsElement) el.open = true;
       const header = document.querySelector<HTMLElement>(".site-header");
       const headerBottom = header?.getBoundingClientRect().bottom ?? 0;
       // После router.push оплаченный отчёт меняет высоту уже после первого scrollIntoView, а

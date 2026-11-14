@@ -83,7 +83,8 @@ object DailyScheduler {
     val today = now.toLocalDate()
     if (prefs.getString("delivered", "") == today.toString()) return
     val titles = JSONArray(prefs.getString("titles", "[]"))
-    val title = titles.optString(DailyCalendar.arcanum(today) - 1)
+    val birth = DailyCalendar.parseBirth(prefs.getString("birth", ""))
+    val title = titles.optString((if (birth != null) DailyCalendar.personal(today, birth) else DailyCalendar.arcanum(today)) - 1)
     if (title.isBlank()) return
     channel(context)
     val intent = Intent(Intent.ACTION_VIEW, Uri.parse("arcanasense:///"))
@@ -94,7 +95,10 @@ object DailyScheduler {
     val icon = context.resources.getIdentifier("ic_daily_notification", "drawable", context.packageName)
     val notification = Notification.Builder(context, CHANNEL)
       .setSmallIcon(icon)
-      .setContentTitle(if (prefs.getString("locale", "ru") == "ru") "Тема дня" else "Today’s theme")
+      .setContentTitle(when {
+        prefs.getString("locale", "ru") == "ru" -> if (birth != null) "Мой день" else "Тема дня"
+        else -> if (birth != null) "My day" else "Today’s theme"
+      })
       .setContentText(title).setStyle(Notification.BigTextStyle().bigText(title))
       .setContentIntent(open).setAutoCancel(true).setCategory(Notification.CATEGORY_REMINDER).build()
     manager(context).notify(NOTIFICATION, notification)

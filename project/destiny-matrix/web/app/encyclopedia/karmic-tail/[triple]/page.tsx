@@ -6,6 +6,9 @@ import ArcanumCard from "@/components/matrix/ArcanumCard";
 import CalcPromo from "@/components/matrix/CalcPromo";
 import { PriceOrFree } from "@/components/pay/Price";
 import CrumbsLd from "@/components/ui/CrumbsLd";
+import { Panel } from "@/components/enc/Related";
+import { karmicTailPage } from "@/app/_lib/encPages";
+import { Fragment } from "react";
 import Faq from "@/components/ui/Faq";
 import JsonLd from "@/components/ui/JsonLd";
 import { forLocale as localizedArcana } from "@/lib/arcana";
@@ -13,11 +16,9 @@ import { articleContentForLocale as localizedContent } from "@/app/_lib/article"
 import { forLocale as localizedEncyclopedia } from "@/lib/encyclopedia";
 import { forLocale as localizedEncyclopediaNavigation } from "@/lib/encyclopediaNavigation";
 import { D } from "@/lib/i18n";
-import { DP } from "@/lib/i18n/dict/pair";
 import { SITE_LANG as defaultLocale, type Lang as Locale } from "@/lib/i18n/lang";
 import { localized } from "@/lib/i18n/localized";
 import { requestLocale, publicLocale } from "@/lib/i18n/request";
-import { forLocale as localizedPublicSpec } from "@/lib/publicSpec";
 import { forLocale as localizedSchema } from "@/lib/schema";
 import { forLocale as localizedSeo } from "@/lib/seo";
 import { forLocale as localizedSite } from "@/lib/site";
@@ -32,16 +33,15 @@ type Params = { triple: string };
 export const dynamicParams = false;
 
 const forLocale = localized((L: Locale, site) => {
-  const { positionHref } = localizedPublicSpec(L);
   const { arcanumTitle } = localizedArcana(L);
-  const { karmicTail, karmicTailKeys, pairTail } = localizedContent(L);
-  const { KARMIC_TAIL_HUB, PAIR_TAIL_HUB, arcanumHref, karmicTailHref, pairTailHref, parseTail, tailByFormula } = localizedEncyclopedia(L);
+  const { karmicTail, karmicTailKeys } = localizedContent(L);
+  const { arcanumHref, karmicTailHref } = localizedEncyclopedia(L);
   const { articleLd } = localizedSchema(L, site);
   const { NOT_FOUND_META } = localizedSeo(L, site);
   const { pageMeta } = localizedSite(L, site);
   const { encyclopediaSectionCrumb } = localizedEncyclopediaNavigation(L);
 
-  return { positionHref, arcanumTitle, karmicTail, karmicTailKeys, pairTail, KARMIC_TAIL_HUB, PAIR_TAIL_HUB, arcanumHref, karmicTailHref, pairTailHref, parseTail, tailByFormula, articleLd, NOT_FOUND_META, pageMeta, encyclopediaSectionCrumb };
+  return { arcanumTitle, karmicTail, karmicTailKeys, arcanumHref, karmicTailHref, articleLd, NOT_FOUND_META, pageMeta, encyclopediaSectionCrumb };
 });
 
 export function generateStaticParams(): Params[] {
@@ -71,17 +71,12 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 
 export default async function KarmicTailPage({ params }: { params: Promise<Params> }) {
   const L = await requestLocale();
-  const { positionHref, arcanumTitle, karmicTail, pairTail, KARMIC_TAIL_HUB, PAIR_TAIL_HUB, arcanumHref, karmicTailHref, pairTailHref, parseTail, tailByFormula, articleLd, encyclopediaSectionCrumb } = forLocale(L, await requestSite());
+  const { arcanumTitle, arcanumHref, karmicTailHref, articleLd, encyclopediaSectionCrumb } = forLocale(L, await requestSite());
 
   const triple = (await params).triple;
-  const item = karmicTail(triple);
-  if (!item) notFound();
-
-  const formula = tailByFormula(parseTail(item.key) ?? []);
-  const displayArcana = formula?.triple ?? parseTail(item.key) ?? item.arcana;
-  const compatibility = item.sections.find((section) => section.h2 === D.encTail.inCompatibilityTitle[L]);
-  const personalSections = item.sections.filter((section) => section !== compatibility);
-  const pairTwin = pairTail(item.key);
+  const page = karmicTailPage(L, triple);
+  if (!page) notFound();
+  const { item, formula, arcana: displayArcana, compatibility, personalSections, pairTwin } = page;
 
   return (
     <>
@@ -130,21 +125,20 @@ export default async function KarmicTailPage({ params }: { params: Promise<Param
           <Paragraphs items={compatibility.paragraphs} locale={L} />
           {pairTwin ? (
             <p className="encref" data-testid="tail-pair-article">
-              <Link href={pairTailHref(item.key)}>{DP.encPairTail.pairTwin[L](item.key)} →</Link>
+              <Link href={pairTwin.href}>{pairTwin.title} →</Link>
             </p>
           ) : null}
           <p className="encref">
-            <Link href="/compatibility">{D.encTail.inCompatibilityCalc[L]}</Link>
-            {" · "}
-            <Link href="/encyclopedia/compatibility">{D.encTail.inCompatibilityHub[L]}</Link>
-            {" · "}<Link href={PAIR_TAIL_HUB}>{DP.encPairTail.crumb[L]}</Link>
+            {page.compatibilityLinks.map((l, i) => (
+              <Fragment key={l.href}>{i ? " · " : null}<Link href={l.href}>{l.title}</Link></Fragment>
+            ))}
           </p>
         </div>
       ) : null}
 
       <div className="panel section-gap">
-        <TocHeading id="formula">{D.encTail.howCounted[L]}</TocHeading>
-        <div className="cap">{D.encTail.formulaHint[L]}</div>
+        <TocHeading id="formula">{page.howCounted.title}</TocHeading>
+        <div className="cap">{page.howCounted.hint}</div>
         {formula ? (
           <p style={{ margin: 0 }}>
             {D.encTail.formulaHead[L]}{" "}
@@ -173,24 +167,10 @@ export default async function KarmicTailPage({ params }: { params: Promise<Param
       <Related locale={L}
         path={karmicTailHref(item.key)}
         refs={item.related}
-        hint={D.encTail.relatedHint[L]}
+        hint={page.relatedHint}
       />
 
-      <div className="panel section-gap">
-        <h3>{D.encTail.whereNext[L]}</h3>
-        <div className="cap">{D.encTail.whereNextHint[L]}</div>
-        <div className="taglist">
-          {[...new Set(displayArcana)].map((n) => (
-            <Link key={n} href={arcanumHref(n)}>
-              {n} · {arcanumTitle(n)}
-            </Link>
-          ))}
-          <Link href={KARMIC_TAIL_HUB}>{D.encTail.allTails[L]}</Link>
-          {/* Перелинковка трёх разведённых интентов была односторонней: хаб и статья раздела
-                вели сюда, а обратно на разбор метода — нет. */}
-          <Link href={positionHref("past_lives")}>{D.encTail.howPastLivesRead[L]}</Link>
-        </div>
-      </div>
+      <Panel panel={page.whereNext} />
 
       <div className="allbox">
         {/* обещать «найдите эту тройку у себя» можно только там, где движок её вообще

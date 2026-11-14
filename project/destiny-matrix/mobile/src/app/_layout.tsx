@@ -13,6 +13,8 @@ import { MeProvider, useMe } from '../state/Me';
 import { DailyProvider } from '../daily/DailyProvider';
 import { arcanumTitle } from '../daily/arcanumTitles';
 import { ReminderProvider } from '../state/Reminder';
+import { PeopleSync } from '../state/PeopleSync';
+import { useScheme } from '../theme/scheme';
 
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   useEffect(() => reportError(error), [error]);
@@ -26,12 +28,14 @@ function Navigation() {
   const { setLocale, ready, storageError, t, locale } = useApp();
   const { design } = useDesign();
   const { ready: meReady } = useMe();
+  // A new scheme remounts every screen: their style sheets are rebuilt from the other palette.
+  const scheme = useScheme();
   const { lang } = useGlobalSearchParams<{ lang?: string }>();
   useEffect(() => { if (lang === 'ru' || lang === 'en') setLocale(lang); }, [lang, setLocale]);
   if (!ready || !meReady) return <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: 24, backgroundColor: design.background }}><BrandLogo /><ActivityIndicator color={design.accent} /></View>;
   if (storageError) return <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 24, backgroundColor: colors.bg }}><BrandLogo /><Card><Text accessibilityRole="alert" style={{ fontFamily: fonts.body, fontSize: 15, lineHeight: 24, color: colors.error }}>{storageError}</Text></Card></View>;
   const titles: Record<string, string> = {
-    settings: t('Настройки', 'Settings'), 'my-date': t('Моя дата', 'My birth date'),
+    settings: t('Настройки', 'Settings'), 'my-date': t('Моя дата', 'My birth date'), 'my-days': t('Мои дни', 'My days'),
     calculate: t('Новая матрица', 'New chart'), year: t('Год', 'Year'),
     report: t('Матрица', 'Matrix'), 'reading/[id]': t('Разбор', 'Reading'),
     login: t('Вход', 'Sign in'), register: t('Регистрация', 'Create account'),
@@ -44,14 +48,17 @@ function Navigation() {
     'encyclopedia/[...path]': t('Знания', 'Library'), article: t('Знания', 'Library'),
     external: t('Ссылка', 'Link'), '+not-found': t('Экран не найден', 'Screen not found'),
   };
-  const articleTitle = (path?: string | string[]) => {
+  const articleTitle = (path?: string | string[], group?: string) => {
     const parts = Array.isArray(path) ? path : path?.split('/').filter(Boolean) ?? [];
     const category = parts[0] === 'encyclopedia' ? parts.slice(1) : parts;
     if (category[0] === 'arcanum' && /^([1-9]|1[0-9]|2[0-2])$/.test(category[1] ?? '')) {
       return `${category[1]} · ${arcanumTitle(locale, Number(category[1]))}`;
     }
+    // the two «Знания» tiles open one route by group: the screen is titled like its tile
+    if (category[0] === 'position' && group === 'razdely') return t('Разделы отчёта', 'Sections of the reading');
+    if (category[0] === 'position' && group === 'tochki') return t('Позиции карты', 'Positions of the chart');
     const names: Record<string, string> = {
-      arcanum: t('Арканы', 'Arcana'), position: t('Позиции матрицы', 'Chart positions'),
+      arcanum: t('Арканы', 'Arcana'), position: t('Позиции карты', 'Positions of the chart'),
       chakra: t('Чакры', 'Chakras'), combination: t('Сочетания', 'Combinations'),
       'karmic-tail': t('Кармический хвост', 'Karmic tail'), compatibility: t('Совместимость', 'Compatibility'),
       year: t('Аркан года', 'Year arcanum'), support: t('Поддержка', 'Support'),
@@ -61,10 +68,11 @@ function Navigation() {
     return names[category[0]] ?? t('Статья', 'Article');
   };
   return <><StatusBar style="dark" />
-    <Stack screenOptions={({ route }) => ({ title: ['article', 'encyclopedia/[...path]'].includes(route.name)
-      ? articleTitle((route.params as { path?: string | string[] } | undefined)?.path)
+    <Stack key={scheme} screenOptions={({ route }) => ({ title: ['article', 'encyclopedia/[...path]'].includes(route.name)
+      ? articleTitle((route.params as { path?: string | string[] } | undefined)?.path, (route.params as { group?: string } | undefined)?.group)
       : titles[route.name] ?? '', headerTintColor: design.chromeInk,
-      headerTitleStyle: { fontFamily: fonts.body, fontSize: 15 }, headerBackButtonDisplayMode: 'minimal',
+      headerTitleStyle: { fontFamily: fonts.display, fontSize: 20 }, headerBackButtonDisplayMode: 'minimal',
+      animation: 'ios_from_right',
       headerStyle: { backgroundColor: design.chrome }, headerShadowVisible: false,
       statusBarStyle: 'dark',
       contentStyle: { backgroundColor: design.background },
@@ -75,7 +83,7 @@ function Navigation() {
 
 }
 export default function Layout() {
-  return <SafeAreaProvider><AppProvider><MeProvider><DailyProvider><ReminderProvider>
+  return <SafeAreaProvider><AppProvider><PeopleSync /><MeProvider><DailyProvider><ReminderProvider>
     <BillingProvider><Navigation /></BillingProvider>
   </ReminderProvider></DailyProvider></MeProvider></AppProvider></SafeAreaProvider>;
 }

@@ -2,14 +2,17 @@ import type { Lang } from "./i18n/hosts";
 import type { SectionOut } from "./publicSpec";
 
 /** Version 1 is additive: installed applications must keep understanding these blocks. */
+// `list` marks the section's own list (its head, its group headings and its items) so a reader can show it as
+// one catalogue; readers that do not know the mark still get the same blocks in the same order.
+export type ListItem = { group?: string };
 export type ContentBlock =
-  | { type: "paragraph"; text: string }
-  | { type: "heading"; text: string; level: 2 | 3 }
+  | { type: "paragraph"; text: string; list?: "head" }
+  | { type: "heading"; text: string; level: 2 | 3; list?: "head" | "group" }
   | { type: "list"; items: string[]; ordered: boolean }
   | { type: "table"; head: string[]; rows: string[][] }
-  | { type: "link"; label: string; href: string }
+  | { type: "link"; label: string; href: string; caption?: string; list?: ListItem }
   | { type: "matrix"; points: Record<string, number>; highlight: string[] }
-  | { type: "cards"; cards: Array<{ arcanum: number; label: string; href?: string }> };
+  | { type: "cards"; cards: Array<{ arcanum: number; label: string; href?: string; caption?: string }> };
 
 export interface MobileArticle {
   schemaVersion: 1;
@@ -33,13 +36,16 @@ const arcanum = (v: unknown): boolean => Number.isInteger(v) && Number(v) >= 1 &
 export function isContentBlock(value: unknown): value is ContentBlock {
   if (!record(value)) return false;
   switch (value.type) {
-    case "paragraph": return typeof value.text === "string";
-    case "heading": return typeof value.text === "string" && (value.level === 2 || value.level === 3);
+    case "paragraph": return typeof value.text === "string" && (value.list === undefined || value.list === "head");
+    case "heading": return typeof value.text === "string" && (value.level === 2 || value.level === 3)
+      && (value.list === undefined || value.list === "head" || value.list === "group");
     case "list": return strings(value.items) && typeof value.ordered === "boolean";
     case "table": return strings(value.head) && Array.isArray(value.rows) && value.rows.every(strings);
-    case "link": return link(value) && typeof value.href === "string";
+    case "link": return link(value) && typeof value.href === "string" && (value.caption === undefined || typeof value.caption === "string")
+      && (value.list === undefined || (record(value.list) && (value.list.group === undefined || typeof value.list.group === "string")));
     case "matrix": return record(value.points) && Object.values(value.points).every(arcanum) && strings(value.highlight);
-    case "cards": return Array.isArray(value.cards) && value.cards.every((c) => link(c) && record(c) && arcanum(c.arcanum));
+    case "cards": return Array.isArray(value.cards) && value.cards.every((c) => link(c) && record(c) && arcanum(c.arcanum)
+      && (c.caption === undefined || typeof c.caption === "string"));
     default: return false;
   }
 }

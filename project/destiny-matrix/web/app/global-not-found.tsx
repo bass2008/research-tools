@@ -24,7 +24,7 @@ export default async function GlobalNotFound() {
   const site = await requestSite();
 
   return (
-    <html lang={D.meta.htmlLang[L]} className={FONT_CLASS}>
+    <html lang={D.meta.htmlLang[L]} className={FONT_CLASS} suppressHydrationWarning>
       <head>
         <style dangerouslySetInnerHTML={{ __html: FONT_VARS }} />
       </head>

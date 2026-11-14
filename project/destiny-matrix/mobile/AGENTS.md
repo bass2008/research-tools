@@ -39,3 +39,13 @@ Docs: https://docs.expo.dev/eas/index.md
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+- The «Знания» tab repeats the site's encyclopedia: the same sections and the same «Статьи», from one source. See «„Знания“ в приложении повторяют энциклопедию сайта» in `../AGENTS.md`.
+- Agreed differences from the site are listed in `../docs/decisions.md`, section «Отклонения приложения от сайта» (and for «Сегодня» in `../docs/today-tab.md`). They are not defects; add a new one there only with the owner's approval.
+
+## Colours and schemes
+
+The app has two schemes: light (default, the site palette) and gold. Colours are written in the gold palette and pass through `c()` from `src/theme/scheme.ts`; the light scheme swaps each one via `src/theme/lightMap.ts`.
+
+- Wrap every colour literal in `c('#…')` (also inside `boxShadow` strings); a new gold shade needs its light pair in `lightMap.ts`.
+- Module-level `StyleSheet.create` with colours goes inside `themed(() => …)`; colour objects use `tokens({...})`. A colour computed once at import stays in the old scheme after a switch.
+- Switching remounts the navigator (`key={scheme}` in `src/app/_layout.tsx`); there is no restart.

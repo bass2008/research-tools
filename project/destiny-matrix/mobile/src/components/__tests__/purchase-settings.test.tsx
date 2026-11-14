@@ -357,7 +357,7 @@ describe('shared account deletion', () => {
     mockDeletion.data = { deletion: { renewal_cancellation: 'pending' } };
     mockBilling.status = null;
     await render(<Settings />);
-    expect(screen.getByText(/Удаляется общий аккаунт сайта и приложения/)).toBeTruthy();
+    expect(screen.getByText(/Удаляется общий аккаунт Arcana Sense — на сайте и в приложении/)).toBeTruthy();
     await fireEvent.press(screen.getByTestId('deletion-manage-subscription'));
     expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith('https://play.google.com/store/account/subscriptions?sku=month&package=com.arcanasense.app');
   });
@@ -371,9 +371,9 @@ describe('shared account deletion', () => {
   it('explains the shared website and app account before confirmation', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     await render(<Settings />);
-    expect(screen.getByText(/Удаляется общий аккаунт сайта и приложения/)).toBeTruthy();
+    expect(screen.getByText(/Удаляется общий аккаунт Arcana Sense — на сайте и в приложении/)).toBeTruthy();
     await fireEvent.press(screen.getByTestId('delete-account'));
-    expect(alert.mock.calls[0][1]).toContain('Удаляется общий аккаунт сайта и приложения');
+    expect(alert.mock.calls[0][1]).toContain('Удаляется общий аккаунт Arcana Sense — на сайте и в приложении');
     alert.mockRestore();
   });
   it('requires explicit confirmation before the local native crash probe', async () => {

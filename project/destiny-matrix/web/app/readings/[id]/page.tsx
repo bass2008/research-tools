@@ -2,7 +2,7 @@ import { publicPath } from "@/lib/publicRouting";
 import { requestSite } from "@/lib/siteProfile.server";
 import SavePdfButton from "@/components/matrix/SavePdfButton";
 import PairReport from "@/components/pair/PairReport";
-import { pairView } from "@/components/pair/pairView";
+import { pairView } from "@/lib/pair/view";
 import { D } from "@/lib/i18n";
 import { DP } from "@/lib/i18n/dict/pair";
 import { type Lang as Locale } from "@/lib/i18n/lang";
@@ -66,7 +66,7 @@ export default async function ReadingPage({ params }: { params: Promise<{ id: st
   // у личного разбора своя страница, со всей её навигацией по датам
   if (reading.product === "personal") redirect(publicPath(`/matrices/${reading.id}`, L));
   if (reading.product !== "pair") notFound();
-  const view = pairView(reading.inputs, L);
+  const view = pairView(reading.inputs, L, reading);
   if (!view) notFound();
 
   const units = pairUnits(L, view.result, view.dates, reading.unlocked);

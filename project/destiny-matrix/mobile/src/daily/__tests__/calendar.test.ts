@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, it } from '@jest/globals';
 import ts from 'typescript';
+import { generalDay } from '@/lib/yearMatrix';
 import { millisecondsUntilTomorrow, selectionForDate } from '../calendar';
 
 // A fresh Node process gives Date a real timezone. Changing process.env.TZ in
@@ -29,14 +30,14 @@ it('uses the local calendar date at a UTC boundary', () => {
   expect(sameCivilDay).toEqual(east);
 });
 
-it.each([[2024, 1, 21], [2026, 11, 20], [1969, 11, 15]])(
-  'covers every arcanum once in 22 consecutive local dates starting %i/%i/%i', (year, month, day) => {
-    const days = Array.from({ length: 22 }, (_, index) => selectionForDate(new Date(year, month, day + index, 12)));
-    expect(new Set(days.map(value => value.dateKey)).size).toBe(22);
-    expect(days.map(value => value.arcanum).sort((a, b) => a - b)).toEqual(Array.from({ length: 22 }, (_, index) => index + 1));
-    expect(selectionForDate(new Date(year, month, day, 0, 1))).toEqual(selectionForDate(new Date(year, month, day, 23, 59)));
-  },
-);
+it('is the general energy of the date, the number the encyclopedia shows', () => {
+  for (let i = 0; i < 365 * 5; i += 1) {
+    const date = new Date(2024, 0, 1 + i, 12);
+    expect(selectionForDate(date).arcanum).toBe(generalDay({ y: date.getFullYear(), m: date.getMonth() + 1, d: date.getDate() }));
+  }
+  expect(selectionForDate(new Date(2026, 10, 14, 12)).arcanum).toBe(7);
+  expect(selectionForDate(new Date(2026, 10, 14, 0, 1))).toEqual(selectionForDate(new Date(2026, 10, 14, 23, 59)));
+});
 
 it.each([
   ['2026, 2, 8', 23],

@@ -42,12 +42,12 @@ def test_storage_limit_lifted(client, auth, all_free):
     assert len(client.get("/api/readings?product=personal", headers=headers).json()["items"]) == 4
 
 
-def test_second_matrix_needs_right_without_flag(client, auth):
+def test_second_matrix_stays_locked_without_flag(client, auth):
     headers = auth("limit@example.ru")
     client.post("/api/matrices", json=BIRTH, headers=headers)
     second = client.post("/api/matrices", json={"birth": "1990-01-01", "sex": "f"},
                          headers=headers)
-    assert second.status_code == 402
+    assert second.status_code == 200 and second.json()["unlocked"] is False
 
 
 def test_payment_is_refused(client, all_free):

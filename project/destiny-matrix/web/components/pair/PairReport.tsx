@@ -8,7 +8,7 @@ import { forLocale as localizedMatrix } from "@/lib/matrix";
 import { BUSINESS_FREE, BUSINESS_SPHERES, businessDate, businessMatrix, businessPoints, businessUnitKey, type BusinessPoint } from "@/lib/pair/business";
 import type { PairResult, PointKey } from "@/lib/pair/engine";
 import {
-  amplified, blocks, distinctCards, FREE, MAIN, SUMMARY, sphereOf, unitKeys, visible,
+  amplified, blocks, FREE, MAIN, SUMMARY, shownCards, sphereCards, sphereOf, unitKeys, visible,
   type Block, type PairUnit, type RoleId, type Sphere, type SphereId,
 } from "@/lib/pair/spheres";
 import Link from "@/components/ui/LocalizedLink";
@@ -140,11 +140,8 @@ export default function PairReport(props: PairReportProps) {
       )}
     </div>
   );
-  // У хвоста каждая точка — самостоятельная задача, даже если аркан повторяется.
-  const sectionCards = (s: Sphere) => s.id === "tasks" ? (s.cards ?? []) : distinctCards(s, p);
-  const sphereCards = (s: Sphere): LockedCard[] => s.kind === "cards"
-    ? sectionCards(s).map(([k, r]) => ({ n: p[k], who: role(r), href: arcanumPage(p[k]) }))
-    : blocks(s, a, b, p).map((x) => ({ n: x.card, who: role(x.role), href: arcanumPage(x.card) }));
+  const sectionCards = (s: Sphere) => shownCards(s, p);
+  const lockedCards = (s: Sphere): LockedCard[] => sphereCards(s, a, b, p).map((x) => ({ n: x.n, who: role(x.role), href: arcanumPage(x.n) }));
 
   const body = (unit: PairUnit | null | undefined) => {
     if (unit?.report?.length) return <Paragraphs items={unit.report} locale={L} />;
@@ -501,7 +498,7 @@ export default function PairReport(props: PairReportProps) {
             <>
               <div className={styles.locks} id="buy" data-testid="pair-locks" data-locked="true">
                 {locked.map((s) => lockedBlock(s.id, title(s.id), DP.sphere[s.id].lead[L],
-                  <LockedCards locale={L} cards={sphereCards(s)} />))}
+                  <LockedCards locale={L} cards={lockedCards(s)} />))}
                 {lockedBlock("chakras", DP.chakras.title[L], DP.chakras.lockedLead[L],
                   <ChakraReadingView reading={lockedPairChakraReading(L, dates)} locale={L} printing={printing} linkHref={href}
                     unlock={buying ? (className, label) => <BuyLink className={className} href={props.buyHref!} analytics={{ tariff: "pair", place: "pair-chakra", section: "chakras" }}>{label}</BuyLink> : undefined} />)}

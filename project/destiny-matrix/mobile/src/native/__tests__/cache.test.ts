@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, jest } from '@jest/globals';
 import { File } from 'expo-file-system';
 import { cacheGeneration, clearPrivateCache, dropCache, privateDir, readCache, revokePrivateAccess, writeCache } from '../cache';
 import { readReaderPosition, readerPosition, saveReaderPosition } from '../readerPosition';
+import { createDayJournal, dayStreak, pastDays, streakLabel } from '../dayJournal';
 
 // The native file layer is modeled as persistent files, so the tests exercise the
 // serialized grants, file-name collisions and a write finishing after logout.
@@ -21,6 +22,11 @@ jest.mock('expo-file-system', () => {
     textSync() { const value = files.get(this.uri); if (!value) throw new Error('Missing file'); return value.body; }
     async text() { return this.textSync(); }
     async write(body: string) { if (gate) await gate; files.set(this.uri, { body, modified: ++tick }); }
+    async move(to: File) {
+      const value = files.get(this.uri);
+      if (!value) throw new Error('Missing file');
+      files.set(to.uri, value); files.delete(this.uri); this.uri = to.uri;
+    }
     delete() { files.delete(this.uri); }
   }
   class Directory {
@@ -193,4 +199,101 @@ it('does not delete a file outside the private directory when removing its revok
   revokePrivateAccess(7, 42);
   expect(outside.exists).toBe(true);
   expect(fs.files.size).toBe(1);
+});
+
+it('keeps notes by calendar date, including long Unicode text, after reopening the journal', async () => {
+  const journal = createDayJournal('1987-06-14');
+  const note = 'Сегодня откликнулось спокойствие 🌿. '.repeat(100);
+  await journal.visit('2026-11-10', 8);
+  await journal.saveNote('2026-11-10', 8, note);
+  await journal.visit('2026-11-11', 10);
+  await journal.saveNote('2026-11-11', 10, 'Второй день');
+  const reopened = createDayJournal('1987-06-14');
+  await reopened.load();
+  expect(reopened.getSnapshot().days).toEqual([
+    { date: '2026-11-11', arcanum: 10, note: 'Второй день' },
+    { date: '2026-11-10', arcanum: 8, note },
+  ]);
+  await reopened.saveNote('2026-11-10', 8, '');
+  expect(reopened.getSnapshot().days[1].note).toBe('');
+});
+
+it('records a visit once, preserves its card and note, and lists only past visits newest first', async () => {
+  const journal = createDayJournal('1987-06-14');
+  await Promise.all([
+    journal.visit('2026-11-10', 8), journal.saveNote('2026-11-10', 8, 'Заметка'),
+    journal.visit('2026-11-08', 4), journal.visit('2026-11-10', 9), journal.visit('2026-11-11', 10),
+  ]);
+  expect(pastDays(journal.getSnapshot().days, '2026-11-11')).toEqual([
+    { date: '2026-11-10', arcanum: 8, note: 'Заметка' }, { date: '2026-11-08', arcanum: 4, note: '' },
+  ]);
+  expect(pastDays(journal.getSnapshot().days, '2026-11-08')).toEqual([]);
+});
+
+it('switches my birth date without showing or deleting the previous diary or streak', async () => {
+  const first = createDayJournal('1987-06-14');
+  await first.visit('2026-11-09', 6);
+  await first.saveNote('2026-11-10', 8, 'Моя заметка');
+  const second = createDayJournal('1990-01-01');
+  await second.load();
+  expect(second.getSnapshot().days).toEqual([]);
+  expect(dayStreak(second.getSnapshot().days, '2026-11-10')).toBe(0);
+  await second.visit('2026-11-10', 15);
+  const original = createDayJournal('1987-06-14');
+  await original.load();
+  expect(dayStreak(original.getSnapshot().days, '2026-11-10')).toBe(2);
+  expect(original.getSnapshot().days[0].note).toBe('Моя заметка');
+});
+
+it('keeps the device journal through cache eviction and logout', async () => {
+  const journal = createDayJournal('1987-06-14');
+  await journal.saveNote('2026-11-10', 8, 'Останется');
+  for (let i = 0; i < 105; i++) await writeCache(`article-${i}`, 'article');
+  clearPrivateCache();
+  const reopened = createDayJournal('1987-06-14');
+  await reopened.load();
+  expect(reopened.getSnapshot().days[0].note).toBe('Останется');
+});
+
+it('keeps the last saved note when a write fails and allows a retry', async () => {
+  const journal = createDayJournal('1987-06-14');
+  await journal.saveNote('2026-11-10', 8, 'Сохранено');
+  jest.spyOn(File.prototype, 'write').mockRejectedValueOnce(new Error('No space'));
+  await expect(journal.saveNote('2026-11-10', 8, 'Новая заметка')).rejects.toThrow();
+  const reopened = createDayJournal('1987-06-14');
+  await reopened.load();
+  expect(reopened.getSnapshot().days[0].note).toBe('Сохранено');
+  expect(journal.getSnapshot().error).toBe('write');
+  await journal.saveNote('2026-11-10', 8, 'Новая заметка');
+  expect(journal.getSnapshot().error).toBeNull();
+});
+
+it('does not overwrite unreadable diary data with an empty journal', async () => {
+  const journal = createDayJournal('1987-06-14');
+  await journal.visit('2026-11-10', 8);
+  const file = [...fs.files.values()][0];
+  file.body = '{broken';
+  const reopened = createDayJournal('1987-06-14');
+  await expect(reopened.visit('2026-11-11', 10)).rejects.toThrow();
+  expect(reopened.getSnapshot().error).toBe('read');
+  expect(file.body).toBe('{broken');
+});
+
+it.each([
+  [['2026-11-09', '2026-11-10'], '2026-11-10', 2],
+  [['2026-11-08', '2026-11-10'], '2026-11-10', 1],
+  [['2026-11-09', '2026-11-10'], '2026-11-12', 0],
+  [['2026-12-31', '2027-01-01'], '2027-01-01', 2],
+  [['2028-02-28', '2028-02-29', '2028-03-01'], '2028-03-01', 3],
+  [['2026-03-28', '2026-03-29', '2026-03-30'], '2026-03-30', 3],
+  [['2026-11-09', '2026-11-10', '2026-11-11'], '2026-11-10', 2],
+] as [string[], string, number][])('counts calendar-day streaks: %j at %s', (dates, today, expected) => {
+  expect(dayStreak(dates.map(date => ({ date, arcanum: 8, note: '' })), today)).toBe(expected);
+});
+
+it('uses Russian day endings and English streak copy', () => {
+  expect([2, 5, 11, 21, 22, 111].map(n => streakLabel(n, 'ru'))).toEqual([
+    '2 дня подряд', '5 дней подряд', '11 дней подряд', '21 день подряд', '22 дня подряд', '111 дней подряд',
+  ]);
+  expect(streakLabel(2, 'en')).toBe('2 days in a row');
 });

@@ -1,14 +1,25 @@
 import { D } from "@/lib/i18n";
+import { relatedPanel, type LinkPanel } from "@/lib/encyclopediaPanels";
 import { SITE_LANG as defaultLocale, type Lang as Locale } from "@/lib/i18n/lang";
-import { localized } from "@/lib/i18n/localized";
-import { forLocale as localizedRelated } from "@/lib/related";
 import Link from "@/components/ui/LocalizedLink";
 
-export const forLocale = localized((L: Locale) => {
-  const { relatedBoth } = localizedRelated(L);
-
-  return { relatedBoth };
-});
+export function Panel({ panel, level = 3 }: { panel: LinkPanel | null; level?: 2 | 3 }) {
+  if (!panel || !panel.links.length) return null;
+  const Heading = level === 2 ? "h2" : "h3";
+  return (
+    <div className="panel section-gap">
+      <Heading>{panel.title}</Heading>
+      {panel.hint !== undefined && <div className="cap">{panel.hint}</div>}
+      <div className="taglist">
+        {panel.links.map((l) => (
+          <Link key={l.href} href={l.href}>
+            {l.title}
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export default function Related({ locale: requestedLocale, ...localeProps }: ({
   path: string;
@@ -19,28 +30,6 @@ export default function Related({ locale: requestedLocale, ...localeProps }: ({
   hint?: string;
 }) & { locale?: Locale }) {
   const L = requestedLocale ?? defaultLocale;
-  const {
-    path,
-    refs,
-    skip = [],
-    title = D.octagram.relatedTitle[L],
-    hint = D.octagram.relatedHint[L],
-  } = localeProps;
-  const { relatedBoth } = forLocale(L);
-
-  const links = relatedBoth(path, refs).filter((l) => !skip.includes(l.href));
-  if (!links.length) return null;
-  return (
-    <div className="panel section-gap">
-      <h3>{title}</h3>
-      <div className="cap">{hint}</div>
-      <div className="taglist">
-        {links.map((l) => (
-          <Link key={l.href} href={l.href}>
-            {l.title}
-          </Link>
-        ))}
-      </div>
-    </div>
-  );
+  const { path, refs, skip, title = D.octagram.relatedTitle[L], hint = D.octagram.relatedHint[L] } = localeProps;
+  return <Panel panel={relatedPanel(L, path, refs, { skip, title, hint })} />;
 }

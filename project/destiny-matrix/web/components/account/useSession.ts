@@ -12,7 +12,7 @@ import { localized } from "@/lib/i18n/localized";
 import { ApiError } from "@/lib/api";
 import { D } from "@/lib/i18n";
 import { needsReload, ownerChanged, sessionAppeared } from "@/lib/session";
-import { cachePaid, cachedPaid, clearBirth, forgetSession } from "@/lib/storage";
+import { cachePaid, cachedPaid, clearBirth, forgetSession, rememberSigned } from "@/lib/storage";
 import { useEffect, useState } from "react";
 
 export type SessionStatus = "loading" | "guest" | "user" | "offline";
@@ -71,14 +71,17 @@ const listeners = new Set<(s: Session) => void>();
 
 function publish(next: Session): Session {
   snapshot = next;
+  if (next.status === "user" || next.status === "guest") rememberSigned(next.status === "user");
   for (const listener of listeners) listener(next);
   return next;
 }
 
-export function refreshSession(L: Lang = SITE_LANG): Promise<Session> {
+// `background`: the tab came back into view. The page keeps showing what it had while the check
+// runs — a «loading» status in between made «Сегодня» rebuild and lose the chosen day and input.
+export function refreshSession(L: Lang = SITE_LANG, background = false): Promise<Session> {
   const { api } = apiForLocale(L);
   if (inflight) return inflight;
-  publish({ ...snapshot, status: "loading", cached: cachedPaid(), error: null });
+  if (!background) publish({ ...snapshot, status: "loading", cached: cachedPaid(), error: null });
   const before = snapshot.email;
   inflight = api
     .me()
@@ -118,6 +121,7 @@ export function refreshSession(L: Lang = SITE_LANG): Promise<Session> {
         forgetSession();
         return publish({ ...EMPTY, status: "guest" });
       }
+      if (background && snapshot.status !== "loading") return snapshot;
       // сервер не подтвердил доступ — значит доступа нет; кеш остаётся только текстом объяснения
       return publish({
         ...EMPTY,
@@ -171,7 +175,7 @@ function watchTabs(): void {
     checkedAt = now;
     const shown = snapshot.email;
     const shownStatus = snapshot.status;
-    void refreshSession().then((next) => {
+    void refreshSession(SITE_LANG, true).then((next) => {
       // «сервер не ответил» — не «пришёл другой человек»: секундный отказ /auth/me при возврате
       // во вкладку стирал дату рождения и перезагружал страницу
       if (next.status === "loading" || next.status === "offline") return;
@@ -199,8 +203,8 @@ function watchTabs(): void {
   window.addEventListener("pageshow", recheck);
   try {
     const channel = new BroadcastChannel(CHANNEL);
-    // Дата рождения лежит в хранилище вкладки, поэтому выход в соседней её не убирал: на общем
-    // компьютере её видел следующий человек.
+    // Выход в соседней вкладке должен убрать дату и со страницы этой: на общем компьютере её
+    // видел следующий человек.
     channel.onmessage = (event: MessageEvent) => {
       if ((event.data as { from?: string } | null)?.from === TAB) return;
       clearBirth();

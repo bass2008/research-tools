@@ -1,7 +1,7 @@
 import { resolvePrintLinkSite } from "@/lib/siteProfile.config";
 import { requestSite } from "@/lib/siteProfile.server";
 import PairReport from "@/components/pair/PairReport";
-import { pairView } from "@/components/pair/pairView";
+import { pairView } from "@/lib/pair/view";
 import { DP } from "@/lib/i18n/dict/pair";
 import { type Lang as Locale } from "@/lib/i18n/lang";
 import { localized } from "@/lib/i18n/localized";
@@ -49,7 +49,7 @@ export default async function PrintPairPage({ searchParams }: { searchParams: Se
   if (!given) notFound();
   const row = await readPrintReading(given.id, given.token, L);
   if (!row || row.product !== "pair") notFound();
-  const view = pairView(row.inputs, L);
+  const view = pairView(row.inputs, L, row);
   if (!view) notFound();
 
   return (

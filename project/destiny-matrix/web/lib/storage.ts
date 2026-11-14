@@ -1,8 +1,8 @@
-// Дата рождения живёт только в браузере: sessionStorage, никогда не в URL и не в аналитике.
+// Дата рождения живёт только в браузере: localStorage (помнится и гостю), никогда не в URL и не в аналитике.
 // Токена здесь нет намеренно: сессия — httpOnly-кука, которую ставит BFF, из JS она не читается.
 import type { Sex } from "./matrix";
 
-const BIRTH_KEY = "destiny.birth";
+export const BIRTH_KEY = "destiny.birth";
 const CALCULATION_REQUEST_KEY = "destiny.calculation-request";
 const TARIFF_CACHE_KEY = "destiny.tariff-cache";
 
@@ -27,6 +27,8 @@ export const BIRTH_EVENT = "destiny:birth";
 
 function announce(v: StoredBirth | null): void {
   try {
+    // the same mark the header sets before the first paint: a known date moves the encyclopedia above the calculator on a phone
+    document.documentElement.toggleAttribute("data-birth", !!v);
     window.dispatchEvent(new CustomEvent(BIRTH_EVENT, { detail: v }));
   } catch {
     /* сервер или старый браузер — синхронизировать нечего */
@@ -37,7 +39,7 @@ export function saveBirth(v: StoredBirth): void {
   memory = v;
   calculationRequest = v;
   try {
-    sessionStorage.setItem(BIRTH_KEY, JSON.stringify(v));
+    localStorage.setItem(BIRTH_KEY, JSON.stringify(v));
     // Нужна и между страницами: форма в энциклопедии сохраняет дату, затем открывает главную.
     sessionStorage.setItem(CALCULATION_REQUEST_KEY, JSON.stringify(v));
   } catch {
@@ -52,7 +54,7 @@ export function saveBirth(v: StoredBirth): void {
 export function alignBirth(v: StoredBirth): void {
   memory = v;
   try {
-    sessionStorage.setItem(BIRTH_KEY, JSON.stringify(v));
+    localStorage.setItem(BIRTH_KEY, JSON.stringify(v));
   } catch {
     /* приватный режим: дата остаётся в памяти вкладки */
   }
@@ -88,7 +90,15 @@ export function takeCalculationRequest(): StoredBirth | null {
 
 export function loadBirth(): StoredBirth | null {
   try {
-    const raw = sessionStorage.getItem(BIRTH_KEY);
+    let raw = localStorage.getItem(BIRTH_KEY);
+    if (!raw) {
+      // migrate a date saved by the tab-scoped version
+      raw = sessionStorage.getItem(BIRTH_KEY);
+      if (raw) {
+        localStorage.setItem(BIRTH_KEY, raw);
+        sessionStorage.removeItem(BIRTH_KEY);
+      }
+    }
     if (!raw) return memory;
     const v = JSON.parse(raw) as StoredBirth;
     if (typeof v?.birth !== "string" || (v.sex !== "m" && v.sex !== "f")) return null;
@@ -102,6 +112,7 @@ export function clearBirth(): void {
   memory = null;
   calculationRequest = null;
   try {
+    localStorage.removeItem(BIRTH_KEY);
     sessionStorage.removeItem(BIRTH_KEY);
     sessionStorage.removeItem(CALCULATION_REQUEST_KEY);
   } catch {
@@ -119,6 +130,22 @@ export function cachePaid(paid: boolean): void {
   } catch {
     /* ignore */
   }
+}
+
+// A hint for the header before the session answers: the place for the bell and «Выйти» is held
+// from the first paint, so the header does not rebuild on load. html[data-signed] is set by an
+// inline script in the header.
+export const SIGNED_KEY = "arcana.signed";
+
+export function rememberSigned(signed: boolean): void {
+  try {
+    if (signed) localStorage.setItem(SIGNED_KEY, "1");
+    else localStorage.removeItem(SIGNED_KEY);
+  } catch {
+    /* ignore */
+  }
+  if (signed) document.documentElement.setAttribute("data-signed", "");
+  else document.documentElement.removeAttribute("data-signed");
 }
 
 export function cachedPaid(): boolean {

@@ -29,10 +29,10 @@ describe("разделы статьи на странице", () => {
     expect(html).toContain("<ol><li>первый шаг</li></ol>");
   });
 
-  it("таблица повторяет существующую таблицу позиций и прокручивается сама", () => {
-    expect(html).toContain('<div class="tabscroll"><table class="postab">');
+  it("таблица повторяет существующую таблицу позиций, на телефоне строка — карточка", () => {
+    expect(html).toContain('<div class="tabscroll"><table class="postab cards">');
     expect(html).toContain('<th scope="col">Узник</th>');
-    expect(html).toContain("<td><strong>жизнь</strong> по расписанию</td>");
+    expect(html).toMatch(/<td data-label="[^"]+"><strong>жизнь<\/strong> по расписанию<\/td>/);
   });
 });
 

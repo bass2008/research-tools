@@ -5,6 +5,7 @@ import { ArcanaDeck } from "@/components/enc/lists";
 import CalcPromo from "@/components/matrix/CalcPromo";
 import CrumbsLd from "@/components/ui/CrumbsLd";
 import Faq from "@/components/ui/Faq";
+import { hubList } from "@/app/_lib/encPages";
 import JsonLd from "@/components/ui/JsonLd";
 import { forLocale as localizedArcana } from "@/lib/arcana";
 import { articleContentForLocale as localizedContent } from "@/app/_lib/article";
@@ -38,7 +39,7 @@ const forLocale = localized((L: Locale, site) => {
     path: ARCANUM_HUB,
     article: true,
   });
-  return { categoryHub, ARCANUM_HUB, arcanumHref, encyclopediaSection, articleLd, itemListLd, pageMeta, ARCANA, KEY, HUB, metadata };
+  return { ARCANUM_HUB, arcanumHref, encyclopediaSection, articleLd, itemListLd, ARCANA, HUB, metadata };
 });
 
 export default async function ArcanumHubPage() {
@@ -46,6 +47,7 @@ export default async function ArcanumHubPage() {
   const { ARCANUM_HUB, arcanumHref, encyclopediaSection, articleLd, itemListLd, ARCANA, HUB } = forLocale(L, await requestSite());
 
   const hub = HUB!;
+  const list = hubList(L, "arcanum");
 
   return (
     <>
@@ -70,8 +72,8 @@ export default async function ArcanumHubPage() {
       <p className="dim prose">{hub.short}</p>
 
       <div className="panel section-gap">
-        <h2>{D.enc.allArcana[L]}</h2>
-        <div className="cap">{encyclopediaSection("arc").hint} · {ARCANA.length}</div>
+        <h2>{list.title}</h2>
+        <div className="cap">{list.hint}</div>
         <ArcanaDeck locale={L} />
       </div>
 

@@ -89,6 +89,7 @@ export function NotificationBell() {
     } catch (e) { setError(e instanceof ApiError ? e.messageFor(L) : en ? "Please try again" : "Попробуйте ещё раз"); }
     finally { setBusy(false); }
   };
+  if (session.status === "loading") return <span className="notification-bell bell-ghost" aria-hidden="true" />;
   if (session.status !== "user") return null;
   return <>
     <button ref={button} type="button" className="notification-bell" aria-label={`${label}${count ? ` (${count})` : ""}`}

@@ -10,6 +10,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { pickMatrix, readAccess, readSavedMatrices } from "../_lib/access";
 import { SavedReport, Sheet } from "../_lib/report";
+import HashScroll from "@/components/ui/HashScroll";
 
 // Страница печатается на запрос: доступ к платным разделам знает только сервер — по
 // httpOnly-куке. Предрендер здесь означал бы, что толкования всех платных разделов лежат в
@@ -53,6 +54,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Searc
   if (chosen?.unlocked) {
     return (
       <Sheet>
+        <HashScroll />
         <SavedReport locale={L} chosen={chosen} saved={saved} access={access} />
       </Sheet>
     );
@@ -60,12 +62,14 @@ export default async function ReportPage({ searchParams }: { searchParams: Searc
 
   return (
     <Sheet>
+      <HashScroll />
       {access.offline ? <div className="err">{D.pages.reportOffline[L]}</div> : null}
       <ReportView locale={L}
         granted={access.paid}
         texts={freePositionTexts()}
         articles={freePositionArticles()}
         saved={saved}
+        fallback={chosen}
       />
     </Sheet>
   );

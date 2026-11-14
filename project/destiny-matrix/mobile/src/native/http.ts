@@ -8,7 +8,7 @@ export const record = (v: unknown): v is Record<string, unknown> => !!v && typeo
 
 export interface Connection { base: string; locale: Lang; token?: string; basic?: string }
 export async function request<T>(connection: Connection, path: string, guard: Guard<T>, options: {
-  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'; body?: unknown; timeout?: number; signal?: AbortSignal; anonymous?: boolean;
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown; timeout?: number; signal?: AbortSignal; anonymous?: boolean;
 } = {}): Promise<T> {
   if (!path.startsWith('/') || path.startsWith('//')) throw new Error('Invalid API path');
   const abort = new AbortController();

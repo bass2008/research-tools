@@ -4,6 +4,7 @@ import Svg, { Circle, Defs, G, LinearGradient, Path, Rect, Stop, Text as SvgText
 import { ArcanumImage } from './ArcanumImage';
 import { colors, fonts, styles } from './ui';
 import { useDesign } from '../state/Design';
+import { c } from '../theme/scheme';
 
 export type IconName = 'matrix' | 'pair' | 'year' | 'book' | 'account' | 'settings' | 'arrow' | 'lock';
 export function Icon({ name, color = colors.muted, size = 22 }: { name: IconName; color?: ColorValue; size?: number }) {
@@ -54,7 +55,7 @@ export function ScreenHero({ title, eyebrow, cards, compact = false }: { title: 
   const [height, setHeight] = useState(300);
   return <View onLayout={event => setHeight(event.nativeEvent.layout.height)} style={{ marginHorizontal: -18, marginTop: -18, padding: 18, paddingBottom: 20, gap: 8, overflow: 'hidden' }}>
     <Svg width="100%" height={height} style={{ position: 'absolute', top: 0, left: 0 }} accessible={false}>
-      <Defs><LinearGradient id="brand-sky" x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor="#e4eeea" /><Stop offset="1" stopColor="#f1ebdf" /></LinearGradient></Defs>
+      <Defs><LinearGradient id="brand-sky" x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor={c("#e4eeea")} /><Stop offset="1" stopColor={c("#f1ebdf")} /></LinearGradient></Defs>
       <Rect width="100%" height="100%" fill="url(#brand-sky)" />
     </Svg>
     <CardFan cards={cards} compact={compact} />

@@ -9,7 +9,8 @@ import { AuthForm } from '../AuthForm';
 import { Article } from '../Article';
 import { ReadingSection, CorpusParagraph } from '../ReadingSections';
 
-jest.mock('../../state/Me', () => ({ useMe: () => ({ me: { birth: '1990-01-01', sex: 'f' }, saveMe: jest.fn() }) }));
+let mockMe: { birth: string; sex: 'f' | 'm' } | null = { birth: '1990-01-01', sex: 'f' };
+jest.mock('../../state/Me', () => ({ useMe: () => ({ me: mockMe, saveMe: jest.fn() }) }));
 let mockLocale: Lang = 'ru';
 let mockSession: { user: { id: number; email: string } } | null = null;
 const mockPush = jest.fn(), mockReplace = jest.fn(), mockApi = jest.fn<(...args: unknown[]) => Promise<unknown>>(), mockAuthenticate = jest.fn();
@@ -22,7 +23,7 @@ jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn() }));
 // The native Google surface has its own tests; these cover email and reading screens.
 jest.mock('../GoogleSignIn', () => ({ GoogleSignIn: () => null }));
 
-beforeEach(() => { mockLocale = 'ru'; mockSession = null; jest.clearAllMocks(); mockRemote = { loading: false, reload: jest.fn() }; });
+beforeEach(() => { mockLocale = 'ru'; mockSession = null; mockMe = { birth: '1990-01-01', sex: 'f' }; jest.clearAllMocks(); mockRemote = { loading: false, reload: jest.fn() }; });
 it('keeps a date while changing language and calculates with the shared engine', async () => {
   const view = await render(<Calculator />);
   await fireEvent.changeText(screen.getByTestId('birth-day'), '14');
@@ -52,8 +53,30 @@ it('preserves structured report paragraphs instead of silently dropping list and
   await render(<><CorpusParagraph paragraph={{ h3: 'Tail heading' }} /><CorpusParagraph paragraph={{ ul: ['First practice', 'Second practice'] }} /></>);
   expect(screen.getByText('Tail heading')).toBeTruthy(); expect(screen.getByText('• Second practice')).toBeTruthy();
 });
+it('saves my date from an empty account in one tap', async () => {
+  mockSession = { user: { id: 1, email: 'reader@example.org' } };
+  const reload = jest.fn();
+  mockRemote = { loading: false, reload, data: { user: mockSession.user, items: [] } };
+  mockApi.mockResolvedValue({ id: 7 });
+  await render(<Account />);
+  await fireEvent.press(screen.getByTestId('account-save-mine'));
+  await waitFor(() => expect(reload).toHaveBeenCalled());
+  expect(mockApi).toHaveBeenCalledWith('/readings', expect.any(Function), { method: 'POST', body: {
+    product: 'personal', inputs: { birth: '1990-01-01', sex: 'f' }, title: '',
+  } });
+  expect(mockPush).not.toHaveBeenCalled();
+});
+it('says until when the subscription is active, without how it was obtained', async () => {
+  const user = { id: 1, email: 'me@example.com' };
+  mockSession = { user };
+  const right = { products: ['*'], per_reading: false, expires_at: '2027-02-08T12:00:00+00:00' };
+  mockRemote = { loading: false, reload: jest.fn(), data: { user, items: [], access: { all_free: false, rights: [right] } } };
+  await render(<Account />);
+  expect(screen.getByTestId('account-subscription')).toHaveTextContent('Подписка активна до 08.02.2027');
+});
+
 it('starts date input from an empty account and the not-found calculator link', async () => {
-  mockLocale = 'en'; mockSession = { user: { id: 1, email: 'reader@example.org' } };
+  mockLocale = 'en'; mockSession = { user: { id: 1, email: 'reader@example.org' } }; mockMe = null;
   mockRemote = { loading: false, reload: jest.fn(), data: { user: mockSession.user, items: [] } };
   const account = await render(<Account />);
   await fireEvent.press(screen.getByRole('button', { name: 'Calculate my chart' }));

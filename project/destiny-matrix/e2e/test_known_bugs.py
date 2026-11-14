@@ -119,7 +119,8 @@ def test_a3_second_tab_forgets_the_previous_person(page, mail):
     second = page.context.new_page()
     second.goto(f"{BASE}/account", wait_until="networkidle")
     second.wait_for_timeout(800)
-    assert mail in second.inner_text("body")
+    # the header no longer shows the email: the buyer's purchase in the cabinet identifies the person
+    assert "4 апреля 1994" in second.inner_text("body")
 
     flows.logout(page)
     other = f"other-{uuid.uuid4().hex[:8]}@example.ru"
@@ -129,6 +130,7 @@ def test_a3_second_tab_forgets_the_previous_person(page, mail):
     second.wait_for_timeout(2500)
     body = second.inner_text("body")
     assert mail not in body, f"вкладка показывает почту предыдущего человека: {body[:200]}"
+    assert "4 апреля 1994" not in body, f"вкладка показывает покупку предыдущего человека: {body[:200]}"
 
 
 def test_a4_target_list_button_and_request_agree(page, mail):

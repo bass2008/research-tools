@@ -478,8 +478,8 @@ export const encPosition = {
   relatedTitle: { ru: "Где ещё разбирается эта позиция", en: "Where else this position is discussed" } satisfies Phrase,
   relatedHint: { ru: "Статьи, которые ссылаются на эту страницу", en: "Articles that link to this page" } satisfies Phrase,
   nearby: { ru: "Рядом в карте", en: "Nearby in the chart" } satisfies Phrase,
-  otherSections: { ru: "Другие разделы разбора", en: "Other sections of the reading" } satisfies Phrase,
-  otherPositions: { ru: "Другие позиции матрицы", en: "Other positions of the matrix" } satisfies Phrase,
+  nearPoints: { ru: "Из каких точек она складывается и какие складываются из неё", en: "The points it is made of and the points made of it" } satisfies Phrase,
+  nearSections: { ru: "Разделы разбора до и после этого", en: "The sections of the reading before and after this one" } satisfies Phrase,
   allSections: { ru: "Все разделы отчёта", en: "All sections of the reading" } satisfies Phrase,
   allPositions: { ru: "Все позиции карты", en: "All positions of the chart" } satisfies Phrase,
   seeInYourChart: {

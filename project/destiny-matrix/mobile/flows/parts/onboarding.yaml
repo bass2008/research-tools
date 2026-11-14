@@ -23,6 +23,12 @@ appId: com.arcanasense.app
     id: calculate
 - extendedWaitUntil:
     visible:
+      id: today-birth
+    timeout: 30000
+- tapOn:
+    id: tab-matrix
+- extendedWaitUntil:
+    visible:
       id: matrix-chart
     timeout: 30000
 - assertVisible: '14 июня 1987|14 June 1987'

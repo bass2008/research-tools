@@ -19,7 +19,7 @@ def test_bell_hides_read_notifications_but_account_keeps_them(page, mail, locale
         expect(page.locator(".cabinet-heading")).to_be_visible()
 
     def logout():
-        page.get_by_test_id("logout").click()
+        page.locator("[data-testid=logout]:visible").click()
         expect(page.get_by_test_id("nav-login")).to_be_visible()
         page.wait_for_url(re.compile(r"/(?:(?:ru|en)/?)?$"))
 

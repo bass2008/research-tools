@@ -13,7 +13,7 @@ beforeEach(() => { jest.clearAllMocks(); });
 
 it('opens the year reference hub from the library without entering the year calculator', async () => {
   await render(<YearReference />);
-  expect(mockArticle.mock.calls.at(-1)?.[0].path).toBe('/year');
+  expect(mockArticle.mock.calls.at(-1)?.[0].path).toBe('/encyclopedia/year');
 });
 
 it.each(['ru', 'en'])('opens a %s arcanum deep link without leaking the app locale into the BFF path', async locale => {

@@ -497,7 +497,7 @@ export function createContent(L: Locale, source: ContentSource) {
     ["year-arcana.json", YEAR_ARCANA.size, 23],
     // раздел «Арканы в совместимости» язык получает целиком: шапка и все 21 страница, либо ничего
     ["category-hubs.json", CATEGORY_HUBS.size, (CATEGORY_HUBS.has("compatibility") ? 8 : 7) + (CATEGORY_HUBS.has("compatibility-tails") ? 1 : 0)
-      + (CATEGORY_HUBS.has("month") ? 1 : 0)],
+      + (CATEGORY_HUBS.has("month") ? 1 : 0) + (CATEGORY_HUBS.has("day") ? 1 : 0)],
     ["compatibility-arcana.json", COMPATIBILITY_ARCANA.size, CATEGORY_HUBS.has("compatibility") ? 21 : 0],
     ["hubs.json", HUBS.size, 10 + (HUBS.has("child-matrix") ? 1 : 0) + COMPATIBILITY_HUBS.filter((key) => HUBS.has(key)).length],
   ] as const) {

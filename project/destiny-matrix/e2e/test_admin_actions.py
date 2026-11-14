@@ -40,7 +40,9 @@ def test_admin_enters_as_the_user_and_sees_his_account(page, mail):
     page.wait_for_url(f"{BASE}/ru/account", timeout=30_000)
     page.wait_for_timeout(800)
     assert asked and mail in asked[0], f"вход под чужим аккаунтом не спросил подтверждения: {asked}"
-    assert mail in page.inner_text("body"), "кабинет открылся не под тем пользователем"
+    # the header no longer shows the email: the buyer's own purchase and email in the cabinet prove whose it is
+    expect(page.get_by_test_id("matrices-list")).to_contain_text("7 июля 1997", timeout=20_000)
+    expect(page.get_by_test_id("account-email")).to_have_text(mail)
     # Админка под его сессией недоступна: права проверяет апстрим, а не спрятанная ссылка.
     page.goto(f"{BASE}/admin", wait_until="domcontentloaded")
     expect(page.get_by_test_id("admin-users")).to_have_count(0, timeout=20_000)

@@ -3,12 +3,14 @@ import { Alert, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'r
 import { ArcanumImage } from './ArcanumImage';
 import { useNavigate } from './AppLink';
 import { colors, fonts } from './ui';
+import { lux } from './lux/palette';
+import { c, themed } from '../theme/scheme';
 
-export interface ArcanumCardItem { arcanum: number; label: string; href?: string }
+export interface ArcanumCardItem { arcanum: number; label: string; href?: string; caption?: string }
 
 /** The same deck and captions as the website, measured inside their actual panel. */
-export function ArcanumCards({ cards, columns, maxWidth = 150 }: {
-  cards: ArcanumCardItem[]; columns?: 1 | 2 | 3 | 4; maxWidth?: number;
+export function ArcanumCards({ cards, columns, maxWidth = 150, luxury = false }: {
+  cards: ArcanumCardItem[]; columns?: 1 | 2 | 3 | 4; maxWidth?: number; luxury?: boolean;
 }) {
   const navigate = useNavigate();
   const { fontScale } = useWindowDimensions();
@@ -20,18 +22,22 @@ export function ArcanumCards({ cards, columns, maxWidth = 150 }: {
     {cards.map((card, i) => {
       const label = new RegExp(`^${card.arcanum}(?:\\s|$)`).test(card.label) ? card.label : `${card.arcanum} · ${card.label}`;
       return <Pressable key={`${card.arcanum}-${i}`} accessibilityRole={card.href ? 'link' : undefined}
-        accessibilityLabel={label} disabled={!card.href} testID={`arcanum-card-${card.arcanum}-${i}`}
+        accessibilityLabel={card.caption ? `${label}. ${card.caption}` : label} disabled={!card.href} testID={`arcanum-card-${card.arcanum}-${i}`}
         onPress={() => { if (card.href) void navigate(card.href).catch(error => Alert.alert(String(error.message))); }}
         style={[s.cell, { width: cellWidth }]}>
-        <ArcanumImage n={card.arcanum} width={Math.min(maxWidth, cellWidth)} decorative />
-        <Text style={s.caption}>{label}</Text>
+        <View style={luxury && { borderRadius: 7, boxShadow: c('0 10px 16px -8px #4a3a1a80, 0 0 20px #d6bb7e45') }}>
+          <ArcanumImage n={card.arcanum} width={Math.min(maxWidth, cellWidth)} decorative />
+        </View>
+        <Text style={[s.caption, luxury && { color: lux.goldDark }]}>{label}</Text>
+        {!!card.caption && <Text style={s.hint}>{card.caption}</Text>}
       </Pressable>;
     })}
   </View>;
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'center', width: '100%', paddingVertical: 8 },
   cell: { alignItems: 'center', gap: 9, minWidth: 0, paddingBottom: 6 },
-  caption: { fontFamily: fonts.display, fontSize: 18, lineHeight: 21, color: colors.ink, textAlign: 'center' },
-});
+  caption: { fontFamily: fonts.display, fontVariant: ['lining-nums'], fontSize: 18, lineHeight: 21, color: colors.ink, textAlign: 'center' },
+  hint: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.muted, textAlign: 'center' },
+}));

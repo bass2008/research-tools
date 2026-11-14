@@ -14,6 +14,8 @@ export function internalTarget(href: string): { locale?: 'ru' | 'en'; path: stri
     for (const key of ['token', 'kind']) if (fragment.has(key)) search.set(key, fragment.get(key)!);
   }
   const query = search.size ? `?${search}` : '';
+  // the site's calculator lives on its home page
+  if (path === '/' && url.hash === '#calc') return { locale, path: '/calculate' };
   if (path === '/account/delete') return { locale, path: '/settings' + query };
   if (path === '/purchase') return { locale, path: path + query };
   if (/^\/pay(?:\/|$)/.test(path)) return { locale, path: '/purchase' };
@@ -22,7 +24,8 @@ export function internalTarget(href: string): { locale?: 'ru' | 'en'; path: stri
   if (['/', '/matrix', '/my-date', '/calculate', '/compatibility', '/year', '/login', '/register', '/forgot', '/reset', '/settings', '/account', '/account/confirm'].includes(path)) return { locale, path: path + query };
   if (/^\/encyclopedia(?:\/|$)/.test(path)) return { locale, path: path + query };
   if (path === '/report') return { locale, path: path + query };
-  if (/^\/year\/[^/]+$/.test(path) || ['/support', '/contacts', '/privacy', '/terms', '/refund'].includes(path))
+  if (/^\/year\/[^/]+$/.test(path)) return { locale, path: `/encyclopedia${path}${query}` };
+  if (['/support', '/contacts', '/privacy', '/terms', '/refund'].includes(path))
     return { locale, path: `/article?path=${encodeURIComponent(path + query)}` };
   return { locale, path: url.href, external: true };
 }

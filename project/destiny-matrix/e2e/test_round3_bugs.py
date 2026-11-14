@@ -87,7 +87,8 @@ def test_d5_password_reset_works_while_another_session_is_alive(page, mail, api_
     body = page.inner_text("body")
     assert "недействительна" not in body, f"экран говорит, что ссылка не годится: {body[:200]}"
     flows.login(page, mail, "новыйпароль1")
-    assert mail in page.inner_text("body"), "новым паролем войти не удалось"
+    # the header no longer shows the email; the cabinet's session line carries it
+    assert page.get_by_test_id("account-email").text_content(timeout=20_000) == mail, "новым паролем войти не удалось"
 
 
 @pytest.mark.parametrize("width", (320, 360))

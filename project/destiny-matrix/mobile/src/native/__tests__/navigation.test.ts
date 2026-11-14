@@ -35,8 +35,12 @@ it('uses the fragment token if an old query token is also present', () => {
   expect(result).toEqual({ locale: 'ru', path: '/reset?token=new' });
 });
 
-it.each(['/support', '/contacts', '/privacy', '/terms', '/refund', '/year/5'])('opens shared article content natively: %s', path => {
+it.each(['/support', '/contacts', '/privacy', '/terms', '/refund'])('opens shared article content natively: %s', path => {
   expect(internalTarget(`/en${path}`)).toEqual({ locale: 'en', path: `/article?path=${encodeURIComponent(path)}` });
+});
+
+it('sends the old year address to the encyclopedia article', () => {
+  expect(internalTarget('/ru/year/5')).toEqual({ locale: 'ru', path: '/encyclopedia/year/5' });
 });
 
 it.each([
@@ -58,4 +62,10 @@ it.each(['mailto:support@arcana-sense.com', 'tel:+123456789'])('preserves an ext
 
 it.each(['javascript:alert(1)', 'data:text/html,hello', 'file:///private/session', 'intent://account', 'ftp://arcana-sense.com/account'])('rejects an unsafe or unsupported protocol: %s', url => {
   expect(() => internalTarget(url)).toThrow('Unsupported link');
+});
+
+it('opens the calculator for the site calculator address and keeps the home page for a plain «/»', () => {
+  expect(internalTarget('/#calc')).toEqual({ locale: undefined, path: '/calculate' });
+  expect(internalTarget('/ru/#calc')).toEqual({ locale: 'ru', path: '/calculate' });
+  expect(internalTarget('/').path).toBe('/');
 });

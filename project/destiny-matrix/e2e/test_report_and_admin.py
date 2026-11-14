@@ -158,7 +158,7 @@ def test_admin_sees_what_happens_right_now(page, browser, mail):
 
 def test_admin_sees_lists_and_stranger_does_not(page, mail):
     flows.buy(page, mail, 9, 9, 1999)
-    page.get_by_test_id("logout").click()
+    page.locator("[data-testid=logout]:visible").click()
     page.wait_for_timeout(600)
 
     flows.login(page, *ADMIN)
@@ -178,7 +178,7 @@ def test_admin_sees_lists_and_stranger_does_not(page, mail):
     expect(backend).to_contain_text("JWT_SECRET")
     expect(backend).to_contain_text("секрет обрезан")
 
-    page.get_by_test_id("logout").click()
+    page.locator("[data-testid=logout]:visible").click()
     page.wait_for_timeout(600)
     flows.login(page, mail)
     page.goto(f"{BASE}/admin", wait_until="domcontentloaded")

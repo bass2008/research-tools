@@ -3,8 +3,10 @@ import { Alert, Linking, Pressable, Switch, Text, View } from 'react-native';
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useApp } from '../state/AppState';
 import { useReminder } from '../state/Reminder';
+import { useMe } from '../state/Me';
 import { reminderTime } from '../native/dailyNative';
 import { Body, Card, Heading, colors, fonts } from './ui';
+import { c } from '../theme/scheme';
 
 export function ReminderSetting({ settings = false }: { settings?: boolean }) {
   const { t } = useApp();
@@ -12,7 +14,9 @@ export function ReminderSetting({ settings = false }: { settings?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const time = reminderTime(state);
-  const label = t(`Напоминать о теме дня в ${time}`, `Remind me of today’s theme at ${time}`);
+  const { me } = useMe();
+  const label = me ? t(`Напоминать о моём дне в ${time}`, `Remind me of my day at ${time}`)
+    : t(`Напоминать о теме дня в ${time}`, `Remind me of today’s theme at ${time}`);
   const update = async (enabled: boolean, hour?: number, minute?: number) => {
     if (busy) return;
     setBusy(true); setError('');
@@ -29,8 +33,9 @@ export function ReminderSetting({ settings = false }: { settings?: boolean }) {
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
       <Text style={{ flex: 1, fontFamily: fonts.body, fontSize: 13, lineHeight: 20, color: colors.ink }}>{label}</Text>
       <Switch testID="reminder-toggle" accessibilityLabel={label} value={state.enabled}
+        style={{ minWidth: 44, minHeight: 44 }}
         disabled={!ready || busy} onValueChange={value => { void update(value); }}
-        trackColor={{ false: '#d9d3c6', true: '#087b75' }} thumbColor="#fffaf0" />
+        trackColor={{ false: c('#d9d3c6'), true: c('#087b75') }} thumbColor={c("#fffaf0")} />
     </View>
     {!!error && <Body>{error}</Body>}
   </View>;

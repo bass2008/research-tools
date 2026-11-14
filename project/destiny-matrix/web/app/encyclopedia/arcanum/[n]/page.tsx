@@ -1,5 +1,6 @@
 import { requestSite } from "@/lib/siteProfile.server";
-import Related from "@/components/enc/Related";
+import { Panel } from "@/components/enc/Related";
+import { arcanumPage } from "@/app/_lib/encArcanum";
 import Sections, { Paragraphs } from "@/components/enc/Sections";
 import TocHeading from "@/components/enc/TocHeading";
 import CalcPromo from "@/components/matrix/CalcPromo";
@@ -14,11 +15,9 @@ import { articleContentForLocale as localizedContent } from "@/app/_lib/article"
 import { forLocale as localizedEncyclopedia } from "@/lib/encyclopedia";
 import { forLocale as localizedEncyclopediaNavigation } from "@/lib/encyclopediaNavigation";
 import { D } from "@/lib/i18n";
-import { DP } from "@/lib/i18n/dict/pair";
 import { SITE_LANG as defaultLocale, type Lang as Locale } from "@/lib/i18n/lang";
 import { localized } from "@/lib/i18n/localized";
 import { requestLocale, publicLocale } from "@/lib/i18n/request";
-import { forLocale as localizedPositionArcanum } from "@/lib/positionArcanum";
 import { forLocale as localizedSchema } from "@/lib/schema";
 import { forLocale as localizedSeo } from "@/lib/seo";
 import { forLocale as localizedSite } from "@/lib/site";
@@ -37,12 +36,11 @@ export const dynamicParams = false;
 const forLocale = localized((L: Locale, site) => {
   const { arcanumImage } = localizedArcanumCard(L);
   const { ARCANA } = localizedArcana(L);
-  const { KARMIC_TAIL_HUB, arcanumHref, compatibilityHref, positionByKey, karmicTailHref, positionHref } = localizedEncyclopedia(L);
-  const { arcanumContent, combinationContent, compatibilityArcanum, karmicTails } = localizedContent(L);
+  const { arcanumHref, positionByKey, positionHref } = localizedEncyclopedia(L);
+  const { arcanumContent } = localizedContent(L);
   const { pageMeta } = localizedSite(L, site);
   const { sentence } = localizedText(L);
   const { articleLd } = localizedSchema(L, site);
-  const { positionArcanumHref, positionArcanumLabel, registryItems } = localizedPositionArcanum(L);
   const { NOT_FOUND_META } = localizedSeo(L, site);
   const { encyclopediaSection, encyclopediaSectionCrumb, encyclopediaSectionHref } = localizedEncyclopediaNavigation(L);
 
@@ -57,7 +55,7 @@ const forLocale = localized((L: Locale, site) => {
     const n = Number(raw);
     return n >= 1 && n <= 22 ? n : null;
   }
-  return { arcanumImage, ARCANA, KARMIC_TAIL_HUB, arcanumHref, compatibilityHref, compatibilityArcanum, positionByKey, karmicTailHref, positionHref, arcanumContent, combinationContent, karmicTails, pageMeta, sentence, articleLd, positionArcanumHref, positionArcanumLabel, registryItems, NOT_FOUND_META, encyclopediaSection, encyclopediaSectionCrumb, encyclopediaSectionHref, entry, num };
+  return { arcanumImage, ARCANA, arcanumHref, positionByKey, positionHref, pageMeta, sentence, articleLd, NOT_FOUND_META, encyclopediaSection, encyclopediaSectionCrumb, encyclopediaSectionHref, entry, num };
 });
 
 export function generateStaticParams(): Params[] {
@@ -87,7 +85,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 
 export default async function ArcanumPage({ params }: { params: Promise<Params> }) {
   const L = await requestLocale();
-  const { arcanumImage, ARCANA, KARMIC_TAIL_HUB, arcanumHref, compatibilityHref, compatibilityArcanum, positionByKey, karmicTailHref, positionHref, combinationContent, karmicTails, sentence, articleLd, positionArcanumHref, positionArcanumLabel, registryItems, encyclopediaSection, encyclopediaSectionCrumb, encyclopediaSectionHref, entry, num } = forLocale(L, await requestSite());
+  const { arcanumImage, ARCANA, arcanumHref, positionByKey, positionHref, sentence, articleLd, encyclopediaSection, encyclopediaSectionCrumb, encyclopediaSectionHref, entry, num } = forLocale(L, await requestSite());
 
   const n = num((await params).n);
   if (!n) notFound();
@@ -97,17 +95,7 @@ export default async function ArcanumPage({ params }: { params: Promise<Params> 
 
   // обратная ссылка на хвосты: аркан — самая посещаемая страница справочника, и без неё
   // разобранные тройки висели бы только на своём хабе
-  const crossings = registryItems().filter((item) => item.arcanum === n);
-  const tails = karmicTails().filter((t) => t.arcana.includes(n));
-  // Подпись пары берём из написанного текста сочетания. Генератор склеивал «дар первого» с
-  // «глаголом второго» и давал бессмыслицу вида «способность запустить то, чего ещё нет рядом с
-  // тем, что чувствует» — одинаковую у всех 21 пары. Настоящие тексты лежат в контенте.
-  const pairs = e.combinations.map((c) => {
-    const [lo, hi] = n < c.with ? [n, c.with] : [c.with, n];
-    const written = combinationContent(`${lo}-${hi}`);
-    if (!written) throw new Error(`нет канонического материала сочетания ${lo}-${hi}`);
-    return { ...c, short: written.short, name: written.title };
-  });
+  const page = arcanumPage(L, n);
 
   const meaning = (
     <>
@@ -146,11 +134,11 @@ export default async function ArcanumPage({ params }: { params: Promise<Params> 
 
   const combos = (
     <>
-      <div className="cap">{D.encArcanum.combosHint[L]}</div>
+      <div className="cap">{page.combos.hint}</div>
       {/* Плашка с парой карт: пара опознаётся по картинке, а не только по имени. Миниатюры
           берём из половинных файлов — 260 px хватает на 46 px с запасом под retina. */}
       <div className="combos">
-        {pairs.map((c) => (
+        {page.combos.items.map((c) => (
           <Link className="combo" key={c.with} href={c.href}>
             <span className="duo">
               <ArcanumCard locale={L} n={n} size="mini" half decorative />
@@ -174,39 +162,19 @@ export default async function ArcanumPage({ params }: { params: Promise<Params> 
   // арканы на 40–50). Год — отдельная тема; ссылка на неё живёт в блоке «Где ещё разбирается».
   const elsewhereTab = (
     <>
-      {/* Тот же аркан на конкретных позициях: страница аркана отвечает «какая это энергия»,
-          пересечение — «что она делает именно здесь». Спрашивают чаще второе. */}
-      {crossings.length ? (
-        <>
-          <h3 className="section-gap">{D.encArcanum.crossingsTitle[L]}</h3>
-          <div className="cap">{D.encArcanum.crossingsHint[L](crossings.length)}</div>
+      {[page.where.crossings, page.where.tails].map((panel, i) => panel ? (
+        <Fragment key={i}>
+          <h3 className="section-gap">{panel.title}</h3>
+          <div className="cap">{panel.hint}</div>
           <div className="taglist">
-            {crossings.map((item) => (
-              <Link
-                key={item.position}
-                href={positionArcanumHref(item.position, item.arcanum)}
-                prefetch={false}
-              >
-                {positionArcanumLabel(item)}
+            {panel.links.map((l) => (
+              <Link key={l.href} href={l.href} prefetch={i === 0 ? false : undefined}>
+                {l.title}
               </Link>
             ))}
           </div>
-        </>
-      ) : null}
-      {tails.length ? (
-        <>
-          <h3 className="section-gap">{D.encArcanum.tailsTitle[L]}</h3>
-          <div className="cap">{D.encArcanum.tailsHint[L](n)}</div>
-          <div className="taglist">
-            {tails.map((t) => (
-              <Link key={t.key} href={karmicTailHref(t.key)}>
-                {t.key}
-              </Link>
-            ))}
-            <Link href={KARMIC_TAIL_HUB}>{D.encArcanum.allTails[L]}</Link>
-          </div>
-        </>
-      ) : null}
+        </Fragment>
+      ) : null)}
     </>
   );
 
@@ -229,13 +197,9 @@ export default async function ArcanumPage({ params }: { params: Promise<Params> 
     // the article marks its couple section with {"slot": "pair"}; the link goes where the mark is
     const pairLink = (
       <p className="encref">
-        {compatibilityArcanum(n)
-          ? <Link href={compatibilityHref(n)}>{DP.inCompatibility[L](e.title)} →</Link>
-          : <Link href="/compatibility">{D.encArcanum.pairCalc[L]} →</Link>}
+        <Link href={page.pairLink.href}>{page.pairLink.title} →</Link>
       </p>
     );
-    // на что статья уже сослалась в тексте, блок связанных материалов не повторяет
-    const linked = [...JSON.stringify(a.sections).matchAll(/\]\((\/[^)\s]*)\)/g)].map((m) => m[1]);
     return (
       <>
         {crumbs}
@@ -309,13 +273,7 @@ export default async function ArcanumPage({ params }: { params: Promise<Params> 
           ]}
         />
 
-        <Related locale={L}
-          path={arcanumHref(n)}
-          refs={[]}
-          skip={[...tails.map((t) => karmicTailHref(t.key)), ...linked]}
-          title={D.encArcanum.relatedTitle[L]}
-          hint={D.encArcanum.relatedHint[L]}
-        />
+        <Panel panel={page.related} />
 
         <div className="allbox">
           <h3>{D.encArcanum.whereInYourChart[L]}</h3>
@@ -399,16 +357,7 @@ export default async function ArcanumPage({ params }: { params: Promise<Params> 
         ]}
       />
 
-      <Related locale={L}
-        path={arcanumHref(n)}
-        refs={[]}
-        // блок хвостов на этой же странице уже вывел свои тройки: без этого один и тот же
-        // хвост стоял ссылкой дважды. Годовая статья, наоборот, показывается именно здесь —
-        // своей вкладки у неё больше нет.
-        skip={tails.map((t) => karmicTailHref(t.key))}
-        title={D.encArcanum.relatedTitle[L]}
-        hint={D.encArcanum.relatedHint[L]}
-      />
+      <Panel panel={page.related} />
 
       <div className="allbox">
         <h3>{D.encArcanum.whereInYourChart[L]}</h3>

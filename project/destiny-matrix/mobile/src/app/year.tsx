@@ -13,9 +13,11 @@ import { AppLink } from '../components/AppLink';
 import { DateFields, isoDate } from '../components/DateFields';
 import { ChartCover } from '../components/ChartCover';
 import { TabHeading } from '../components/TabHeading';
-import { ArcanumImage } from '../components/ArcanumImage';
-import { Action, Body, Card, Field, Heading, Page, RemoteStatus, RichText } from '../components/ui';
+import { Body, Field, Page, RemoteStatus, RichText } from '../components/ui';
 import { ResultHeading } from '../components/ResultHeading';
+
+import { DeckFan, GoldText, LuxButton, LuxCard, Ornament, Reveal, TarotCard } from '../components/lux';
+import { CARD } from '../components/cardSize';
 
 export default function Year() {
   const { locale, t } = useApp();
@@ -37,35 +39,71 @@ export default function Year() {
   const points = useMemo(() => chosen ? yearPoints(chosen.birth, chosen.year) : null, [chosen]);
   const meanings = useRemote(chosen ? '/year-meanings' : null, isNumberTextMap);
   useFocusEffect(useCallback(() => {
-    if (!chosen) return;
+    // opened from a link («Посмотреть схему года»), Back returns there instead of to a form never seen
+    if (!chosen || params.birth) return;
     const back = BackHandler.addEventListener('hardwareBackPress', () => { setChosen(null); return true; });
     return () => back.remove();
-  }, [chosen]));
-  return <Page key={chosen ? 'result' : 'form'}>{!chosen ? <><TabHeading title={t('Ваш год', 'Your year')} eyebrow={t('Ваш личный ритм', 'Your personal rhythm')} /><Card style={{ gap: 22, padding: 22 }}>
-    <Heading>{t('Дата и год прогноза', 'Birth date and forecast year')}</Heading>
-    <DateFields value={birth} onChange={setBirth} />
-    <Field testID="forecast-year" label={t('Год прогноза', 'Forecast year')} keyboardType="number-pad" value={year} onChangeText={setYear} selectTextOnFocus maxLength={4} />
-    <Action testID="calculate-year" title={t('Рассчитать год', 'Calculate year')} onPress={() => {
-      const date = isoDate(birth); matrixForLocale(locale).calculate(date, 'f');
-      const n = Number(year); if (!Number.isInteger(n) || n < 1900 || n > 2200) throw new Error(t('Выберите год от 1900 до 2200', 'Choose a year from 1900 to 2200'));
-      const [y, m, d] = date.split('-').map(Number); Keyboard.dismiss(); setChosen({ birth: { y, m, d }, year: n });
-    }} />
-  </Card></> : points && model && <>
-    <ResultHeading title={t('Ваш личный год', 'Your personal year')} eyebrow={t('Ритм и возможности', 'Rhythm & possibilities')}
-      editLabel={t('Изменить', 'Edit details')} onEdit={() => setChosen(null)} />
-    <ChartCover title={t('Прогноз на год', 'Year forecast')} dates={[String(chosen.year)]}
-      subtitle={matrixForLocale(locale).birthLabel(`${chosen.birth.y}-${String(chosen.birth.m).padStart(2, '0')}-${String(chosen.birth.d).padStart(2, '0')}`)}
-      points={points} year links={model.links}
-      caption={model.copy.sub.replace('в браузере', 'на устройстве').replace('in your browser', 'on your device')} />
-    <RemoteStatus {...meanings} />
-    {(['E', 'P1', 'P2', 'P3'] as const).map(key => <Card key={key}><View style={{ flexDirection: 'row', gap: 16, alignItems: 'center' }}><ArcanumImage n={points[key]} width={68} decorative /><View style={{ flex: 1 }}><Heading>{D.yearLinks.points[locale][key][0]} · {points[key]}</Heading></View></View>
-      {meanings.data?.[points[key]] && <RichText text={meanings.data[points[key]]} />}
-      <AppLink href={`/year/${points[key]}`} label={t('Значение аркана на год', 'Meaning of this year arcanum')} />
-    </Card>)}
-    <Heading>{model.copy.title}</Heading>{model.accent && <Body>{model.accent}</Body>}
-    {model.links.map(link => <Card key={link.keys.join('-')}><Heading>{link.n} · {link.keys.map(k => model.role(k)).join(', ')}</Heading>
-      <Body muted>{model.rarity(link.p)}</Body>{model.explain(link, n => String(n)).map((p, i) => <RichText key={i} text={p} />)}
-      <AppLink href={`/year/${link.n}`} label={model.moreTitle(link.n)} />
-    </Card>)}
-  </>}</Page>;
+  }, [chosen, params.birth]));
+  return <Page reveal key={chosen ? 'result' : 'form'}>
+    {!chosen ? <>
+      <TabHeading luxury title={t('Ваш год', 'Your year')}
+        eyebrow={t('Ваш личный ритм', 'Your personal rhythm')} />
+      <DeckFan />
+      <LuxCard style={{ gap: 22, padding: 24 }}>
+        <GoldText style={{ fontSize: 29, lineHeight: 35 }}>
+          {t('Дата рождения и год', 'Birth date and year')}
+        </GoldText>
+        <Ornament />
+        <DateFields value={birth} onChange={setBirth} luxury />
+        <Field testID="forecast-year" label={t('Год', 'Year')}
+          keyboardType="number-pad" value={year} onChangeText={setYear} selectTextOnFocus maxLength={4} />
+        <LuxButton testID="calculate-year" title={t('Рассчитать год', 'Calculate year')} onPress={() => {
+          const date = isoDate(birth); matrixForLocale(locale).calculate(date, 'f');
+          const n = Number(year);
+          if (!Number.isInteger(n) || n < 1900 || n > 2200) {
+            throw new Error(t('Выберите год от 1900 до 2200', 'Choose a year from 1900 to 2200'));
+          }
+          const [y, m, d] = date.split('-').map(Number);
+          Keyboard.dismiss(); setChosen({ birth: { y, m, d }, year: n });
+        }} />
+      </LuxCard>
+    </> : points && model && <>
+      <ResultHeading luxury title={t('Ваш личный год', 'Your personal year')}
+        eyebrow={t('Ритм и возможности', 'Rhythm & possibilities')}
+        editLabel={t('Изменить', 'Edit details')} onEdit={() => setChosen(null)} />
+      <ChartCover luxury showDetails title={t('Схема года', 'Year chart')} dates={[String(chosen.year)]}
+        subtitle={matrixForLocale(locale).birthLabel(`${chosen.birth.y}-${String(chosen.birth.m).padStart(2, '0')}-${String(chosen.birth.d).padStart(2, '0')}`)}
+        points={points} year links={model.links}
+        caption={model.copy.sub.replace('в браузере', 'на устройстве').replace('in your browser', 'on your device')} />
+      <RemoteStatus {...meanings} />
+      {(['E', 'P1', 'P2', 'P3'] as const).map((key, index) => <Reveal key={key} order={index % 2}>
+        <LuxCard>
+          <View style={{ flexDirection: 'row', gap: 16, alignItems: 'center' }}>
+            <TarotCard n={points[key]} width={CARD.m} shine={false} />
+            <View style={{ flex: 1 }}>
+              <GoldText style={{ fontSize: 29, lineHeight: 35 }}>
+                {`${D.yearLinks.points[locale][key][0]} · ${points[key]}`}
+              </GoldText>
+            </View>
+          </View>
+          <Ornament />
+          {meanings.data?.[points[key]] && <RichText text={meanings.data[points[key]]} />}
+          <AppLink href={`/encyclopedia/year/${points[key]}`} label={t('Значение аркана на год', 'Meaning of this year arcanum')} />
+        </LuxCard>
+      </Reveal>)}
+      <GoldText style={{ fontSize: 29, lineHeight: 35 }}>{model.copy.title}</GoldText>
+      {model.accent && <Body>{model.accent}</Body>}
+      <Ornament />
+      {model.links.map(link => <Reveal key={link.keys.join('-')}>
+        <LuxCard>
+          <GoldText style={{ fontSize: 29, lineHeight: 35 }}>
+            {`${link.n} · ${link.keys.map(k => model.role(k)).join(', ')}`}
+          </GoldText>
+          <Body muted>{model.rarity(link.p)}</Body>
+          {model.explain(link, n => String(n)).map((p, i) => <RichText key={i} text={p} />)}
+          <AppLink href={`/encyclopedia/year/${link.n}`} label={model.moreTitle(link.n)} />
+        </LuxCard>
+      </Reveal>)}
+    </>}
+  </Page>;
 }

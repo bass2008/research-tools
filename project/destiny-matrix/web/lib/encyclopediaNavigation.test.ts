@@ -17,7 +17,7 @@ describe("единый реестр навигации энциклопедии"
   const keys = ENCYCLOPEDIA_SECTIONS.map((section) => section.key);
 
   it("содержит восемь уникальных разделов", () => {
-    expect(keys).toEqual(["arc", "sec", "pts", "chk", "tls", "yer", "cmp", "ptl", "cmb", "art"]);
+    expect(keys).toEqual(["arc", "pts", "sec", "chk", "cmb", "tls", "ptl", "cmp", "yer", "art"]);
     expect(new Set(keys).size).toBe(keys.length);
   });
 

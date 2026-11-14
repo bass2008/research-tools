@@ -29,7 +29,7 @@ appId: com.arcanasense.app
     direction: UP
     timeout: 30000
 - assertVisible:
-    id: daily-theme
+    id: my-day-0
 - assertNotVisible:
     id: birth-day
 - assertVisible: Сегодня

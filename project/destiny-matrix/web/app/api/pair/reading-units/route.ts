@@ -1,5 +1,5 @@
 import { readReading } from "@/app/_lib/access";
-import { pairView } from "@/components/pair/pairView";
+import { pairView } from "@/lib/pair/view";
 import { requestLocale } from "@/lib/i18n/request";
 import { pairUnits } from "@/lib/pair/corpus";
 import { NextResponse } from "next/server";

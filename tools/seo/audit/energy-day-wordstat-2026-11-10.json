@@ -1,0 +1,473 @@
+{
+ "region": "Россия (XMLRiver default)",
+ "devices": "all",
+ "period": [
+  "2026-10-09",
+  "2026-11-07"
+ ],
+ "fetched": "2026-11-10T23:52",
+ "rows": [
+  {
+   "n": 1,
+   "broad": {
+    "query": "энергия дня 1",
+    "totalValue": 2922,
+    "noData": false,
+    "invalid": false
+   },
+   "nodates": {
+    "query": "энергия дня 1 -января -февраля -марта -апреля -мая -июня -июля -августа -сентября -октября -ноября -декабря -2025 -2026 -мечей -кубков -жезлов -пентаклей",
+    "totalValue": 2471,
+    "noData": false,
+    "invalid": false
+   },
+   "exact": {
+    "query": "\"энергия дня 1\"",
+    "totalValue": 1,
+    "noData": true,
+    "invalid": false
+   }
+  },
+  {
+   "n": 2,
+   "broad": {
+    "query": "энергия дня 2",
+    "totalValue": 2711,
+    "noData": false,
+    "invalid": false
+   },
+   "nodates": {
+    "query": "энергия дня 2 -января -февраля -марта -апреля -мая -июня -июля -августа -сентября -октября -ноября -декабря -2025 -2026 -мечей -кубков -жезлов -пентаклей",
+    "totalValue": 2320,
+    "noData": false,
+    "invalid": false
+   },
+   "exact": {
+    "query": "\"энергия дня 2\"",
+    "totalValue": 1,
+    "noData": true,
+    "invalid": false
+   }
+  },
+  {
+   "n": 3,
+   "broad": {
+    "query": "энергия дня 3",
+    "totalValue": 2298,
+    "noData": false,
+    "invalid": false
+   },
+   "nodates": {
+    "query": "энергия дня 3 -января -февраля -марта -апреля -мая -июня -июля -августа -сентября -октября -ноября -декабря -2025 -2026 -мечей -кубков -жезлов -пентаклей",
+    "totalValue": 1875,
+    "noData": false,
+    "invalid": false
+   },
+   "exact": {
+    "query": "\"энергия дня 3\"",
+    "totalValue": 1,
+    "noData": true,
+    "invalid": false
+   }
+  },
+  {
+   "n": 4,
+   "broad": {
+    "query": "энергия дня 4",
+    "totalValue": 1508,
+    "noData": false,
+    "invalid": false
+   },
+   "nodates": {
+    "query": "энергия дня 4 -января -февраля -марта -апреля -мая -июня -июля -августа -сентября -октября -ноября -декабря -2025 -2026 -мечей -кубков -жезлов -пентаклей",
+    "totalValue": 1345,
+    "noData": false,
+    "invalid": false
+   },
+   "exact": {
+    "query": "\"энергия дня 4\"",
+    "totalValue": 2,
+    "noData": true,
+    "invalid": false
+   }
+  },
+  {
+   "n": 5,
+   "broad": {
+    "query": "энергия дня 5",
+    "totalValue": 1409,
+    "noData": false,
+    "invalid": false
+   },
+   "nodates": {
+    "query": "энергия дня 5 -января -февраля -марта -апреля -мая -июня -июля -августа -сентября -октября -ноября -декабря -2025 -2026 -мечей -кубков -жезлов -пентаклей",
+    "totalValue": 1241,
+    "noData": false,
+    "invalid": false
+   },
+   "exact": {
+    "query": "\"энергия дня 5\"",
+    "totalValue": 5,
+    "noData": true,
+    "invalid": false
+   }
+  },
+  {
+   "n": 6,
+   "broad": {
+    "query": "энергия дня 6",
+    "totalValue": 695,
+    "noData": false,
+    "invalid": false
+   },
+   "nodates": {
+    "query": "энергия дня 6 -января -февраля -марта -апреля -мая -июня -июля -августа -сентября -октября -ноября -декабря -2025 -2026 -мечей -кубков -жезлов -пентаклей",
+    "totalValue": 579,
+    "noData": false,
+    "invalid": false
+   },
+   "exact": {
+    "query": "\"энергия дня 6\"",
+    "totalValue": 10,
+    "noData": true,
+    "invalid": false
+   }
+  },
+  {
+   "n": 7,
+   "broad": {
+    "query": "энергия дня 7",
+    "totalValue": 710,
+    "noData": false,
+    "invalid": false
+   },
+   "nodates": {
+    "query": "энергия дня 7 -января -февраля -марта -апреля -мая -июня -июля -августа -сентября -октября -ноября -декабря -2025 -2026 -мечей -кубков -жезлов -пентаклей",
+    "totalValue": 559,
+    "noData": false,
+    "invalid": false
+   },
+   "exact": {
+    "query": "\"энергия дня 7\"",
+    "totalValue": 0,
+    "noData": true,
+    "invalid": false
+   }
+  },
+  {
+   "n": 8,
+   "broad": {
+    "query": "энергия дня 8",
+    "totalValue": 636,
+    "noData": false,
+    "invalid": false
+   },
+   "nodates": {
+    "query": "энергия дня 8 -января -февраля -марта -апреля -мая -июня -июля -августа -сентября -октября -ноября -декабря -2025 -2026 -мечей -кубков -жезлов -пентаклей",
+    "totalValue": 482,
+    "noData": false,
+    "invalid": false
+   },
+   "exact": {
+    "query": "\"энергия дня 8\"",
+    "totalValue": 1,
+    "noData": true,
+    "invalid": false
+   }
+  },
+  {
+   "n": 9,
+   "broad": {
+    "query": "энергия дня 9",
+    "totalValue": 540,
+    "noData": false,
+    "invalid": false
+   },
+   "nodates": {
+    "query": "энергия дня 9 -января -февраля -марта -апреля -мая -июня -июля -августа -сентября -октября -ноября -декабря -2025 -2026 -мечей -кубков -жезлов -пентаклей",
+    "totalValue": 404,
+    "noData": false,
+    "invalid": false
+   },
+   "exact": {
+    "query": "\"энергия дня 9\"",
+    "totalValue": 3,
+    "noData": true,
+    "invalid": false
+   }
+  },
+  {
+   "n": 10,
+   "broad": {
+    "query": "энергия дня 10",
+    "totalValue": 767,
+    "noData": false,
+    "invalid": false
+   },
+   "nodates": {
+    "query": "энергия дня 10 -января -февраля -марта -апреля -мая -июня -июля -августа -сентября -октября -ноября -декабря -2025 -2026 -мечей -кубков -жезлов -пентаклей",
+    "totalValue": 543,
+    "noData": false,
+    "invalid": false
+   },
+   "exact": {
+    "query": "\"энергия дня 10\"",
+    "totalValue": 0,
+    "noData": true,
+    "invalid": false
+   }
+  },
+  {
+   "n": 11,
+   "broad": {
+    "query": "энергия дня 11",
+    "totalValue": 243,
+    "noData": false,
+    "invalid": false
+   },
+   "nodates": {
+    "query": "энергия дня 11 -января -февраля -марта -апреля -мая -июня -июля -августа -сентября -октября -ноября -декабря -2025 -2026 -мечей -кубков -жезлов -пентаклей",
+    "totalValue": 174,
+    "noData": false,
+    "invalid": false
+   },
+   "exact": {
+    "query": "\"энергия дня 11\"",
+    "totalValue": 1,
+    "noData": true,
+    "invalid": false
+   }
+  },
+  {
+   "n": 12,
+   "broad": {
+    "query": "энергия дня 12",
+    "totalValue": 398,
+    "noData": false,
+    "invalid": false
+   },
+   "nodates": {
+    "query": "энергия дня 12 -января -февраля -марта -апреля -мая -июня -июля -августа -сентября -октября -ноября -декабря -2025 -2026 -мечей -кубков -жезлов -пентаклей",
+    "totalValue": 210,
+    "noData": false,
+    "invalid": false
+   },
+   "exact": {
+    "query": "\"энергия дня 12\"",
+    "totalValue": 1,
+    "noData": true,
+    "invalid": false
+   }
+  },
+  {
+   "n": 13,
+   "broad": {
+    "query": "энергия дня 13",
+    "totalValue": 206,
+    "noData": false,
+    "invalid": false
+   },
+   "nodates": {
+    "query": "энергия дня 13 -января -февраля -марта -апреля -мая -июня -июля -августа -сентября -октября -ноября -декабря -2025 -2026 -мечей -кубков -жезлов -пентаклей",
+    "totalValue": 134,
+    "noData": false,
+    "invalid": false
+   },
+   "exact": {
+    "query": "\"энергия дня 13\"",
+    "totalValue": 0,
+    "noData": true,
+    "invalid": false
+   }
+  },
+  {
+   "n": 14,
+   "broad": {
+    "query": "энергия дня 14",
+    "totalValue": 248,
+    "noData": false,
+    "invalid": false
+   },
+   "nodates": {
+    "query": "энергия дня 14 -января -февраля -марта -апреля -мая -июня -июля -августа -сентября -октября -ноября -декабря -2025 -2026 -мечей -кубков -жезлов -пентаклей",
+    "totalValue": 142,
+    "noData": false,
+    "invalid": false
+   },
+   "exact": {
+    "query": "\"энергия дня 14\"",
+    "totalValue": 0,
+    "noData": true,
+    "invalid": false
+   }
+  },
+  {
+   "n": 15,
+   "broad": {
+    "query": "энергия дня 15",
+    "totalValue": 552,
+    "noData": false,
+    "invalid": false
+   },
+   "nodates": {
+    "query": "энергия дня 15 -января -февраля -марта -апреля -мая -июня -июля -августа -сентября -октября -ноября -декабря -2025 -2026 -мечей -кубков -жезлов -пентаклей",
+    "totalValue": 434,
+    "noData": false,
+    "invalid": false
+   },
+   "exact": {
+    "query": "\"энергия дня 15\"",
+    "totalValue": 0,
+    "noData": true,
+    "invalid": false
+   }
+  },
+  {
+   "n": 16,
+   "broad": {
+    "query": "энергия дня 16",
+    "totalValue": 221,
+    "noData": false,
+    "invalid": false
+   },
+   "nodates": {
+    "query": "энергия дня 16 -января -февраля -марта -апреля -мая -июня -июля -августа -сентября -октября -ноября -декабря -2025 -2026 -мечей -кубков -жезлов -пентаклей",
+    "totalValue": 127,
+    "noData": false,
+    "invalid": false
+   },
+   "exact": {
+    "query": "\"энергия дня 16\"",
+    "totalValue": 0,
+    "noData": true,
+    "invalid": false
+   }
+  },
+  {
+   "n": 17,
+   "broad": {
+    "query": "энергия дня 17",
+    "totalValue": 160,
+    "noData": false,
+    "invalid": false
+   },
+   "nodates": {
+    "query": "энергия дня 17 -января -февраля -марта -апреля -мая -июня -июля -августа -сентября -октября -ноября -декабря -2025 -2026 -мечей -кубков -жезлов -пентаклей",
+    "totalValue": 101,
+    "noData": false,
+    "invalid": false
+   },
+   "exact": {
+    "query": "\"энергия дня 17\"",
+    "totalValue": 0,
+    "noData": true,
+    "invalid": false
+   }
+  },
+  {
+   "n": 18,
+   "broad": {
+    "query": "энергия дня 18",
+    "totalValue": 178,
+    "noData": true,
+    "invalid": false
+   },
+   "nodates": {
+    "query": "энергия дня 18 -января -февраля -марта -апреля -мая -июня -июля -августа -сентября -октября -ноября -декабря -2025 -2026 -мечей -кубков -жезлов -пентаклей",
+    "totalValue": 105,
+    "noData": true,
+    "invalid": false
+   },
+   "exact": {
+    "query": "\"энергия дня 18\"",
+    "totalValue": 0,
+    "noData": true,
+    "invalid": false
+   }
+  },
+  {
+   "n": 19,
+   "broad": {
+    "query": "энергия дня 19",
+    "totalValue": 196,
+    "noData": false,
+    "invalid": false
+   },
+   "nodates": {
+    "query": "энергия дня 19 -января -февраля -марта -апреля -мая -июня -июля -августа -сентября -октября -ноября -декабря -2025 -2026 -мечей -кубков -жезлов -пентаклей",
+    "totalValue": 90,
+    "noData": false,
+    "invalid": false
+   },
+   "exact": {
+    "query": "\"энергия дня 19\"",
+    "totalValue": 0,
+    "noData": true,
+    "invalid": false
+   }
+  },
+  {
+   "n": 20,
+   "broad": {
+    "query": "энергия дня 20",
+    "totalValue": 276,
+    "noData": false,
+    "invalid": false
+   },
+   "nodates": {
+    "query": "энергия дня 20 -января -февраля -марта -апреля -мая -июня -июля -августа -сентября -октября -ноября -декабря -2025 -2026 -мечей -кубков -жезлов -пентаклей",
+    "totalValue": 177,
+    "noData": false,
+    "invalid": false
+   },
+   "exact": {
+    "query": "\"энергия дня 20\"",
+    "totalValue": 0,
+    "noData": true,
+    "invalid": false
+   }
+  },
+  {
+   "n": 21,
+   "broad": {
+    "query": "энергия дня 21",
+    "totalValue": 162,
+    "noData": false,
+    "invalid": false
+   },
+   "nodates": {
+    "query": "энергия дня 21 -января -февраля -марта -апреля -мая -июня -июля -августа -сентября -октября -ноября -декабря -2025 -2026 -мечей -кубков -жезлов -пентаклей",
+    "totalValue": 70,
+    "noData": false,
+    "invalid": false
+   },
+   "exact": {
+    "query": "\"энергия дня 21\"",
+    "totalValue": 0,
+    "noData": true,
+    "invalid": false
+   }
+  },
+  {
+   "n": 22,
+   "broad": {
+    "query": "энергия дня 22",
+    "totalValue": 264,
+    "noData": false,
+    "invalid": false
+   },
+   "nodates": {
+    "query": "энергия дня 22 -января -февраля -марта -апреля -мая -июня -июля -августа -сентября -октября -ноября -декабря -2025 -2026 -мечей -кубков -жезлов -пентаклей",
+    "totalValue": 87,
+    "noData": false,
+    "invalid": false
+   },
+   "exact": {
+    "query": "\"энергия дня 22\"",
+    "totalValue": 2,
+    "noData": true,
+    "invalid": false
+   }
+  }
+ ]
+}

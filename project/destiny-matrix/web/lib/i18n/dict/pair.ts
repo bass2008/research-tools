@@ -239,6 +239,7 @@ export const DP = {
   example: { ru: "Пример расчёта", en: "Sample calculation" } satisfies Phrase,
   partnerA: { ru: "Партнёр 1", en: "Partner 1" } satisfies Phrase,
   partnerB: { ru: "Партнёр 2", en: "Partner 2" } satisfies Phrase,
+  you: { ru: "Вы", en: "You" } satisfies Phrase,
   and: { ru: (a: string, b: string) => `${a} и ${b}`, en: (a: string, b: string) => `${a} and ${b}` } satisfies PhraseFn<[string, string]>,
   pairDates: { ru: (a: string, b: string) => `Пара ${a} и ${b}`, en: (a: string, b: string) => `Couple ${a} and ${b}` } satisfies PhraseFn<[string, string]>,
 
@@ -325,7 +326,13 @@ export const DP = {
   } satisfies Phrase,
   exampleButton: { ru: "Ввести свои даты", en: "Enter your dates" } satisfies Phrase,
   saveToAccount: { ru: "Сохранить в кабинет", en: "Save to my account" } satisfies Phrase,
+  savedAlready: { ru: "Эта пара уже в кабинете", en: "This couple is already in your account" } satisfies Phrase,
+  openSaved: { ru: "Открыть пару →", en: "Open the couple →" } satisfies Phrase,
+  signInToSave: { ru: "Войти и сохранить пару", en: "Sign in to save this couple" } satisfies Phrase,
   openFull: { ru: "Открыть полный разбор", en: "Open the full reading" } satisfies Phrase,
+  // where nothing can be bought, the note says where the text is, not how to pay for it
+  lockedText: { ru: "Полный текст доступен с покупкой или подпиской.", en: "The full text is available with a purchase or subscription." } satisfies Phrase,
+  lockedInFull: { ru: "Полный текст — в полном разборе пары.", en: "The full text is in the full couple reading." } satisfies Phrase,
   opening: { ru: "Открываем…", en: "Opening…" } satisfies Phrase,
   openFailed: { ru: "Не удалось открыть разбор. Попробуйте ещё раз.", en: "The reading could not be opened. Try again." } satisfies Phrase,
   stub: { ru: "Текст этого раздела готовится.", en: "The text of this section is being prepared." } satisfies Phrase,

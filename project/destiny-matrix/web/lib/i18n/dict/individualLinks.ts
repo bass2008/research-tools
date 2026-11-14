@@ -1,12 +1,9 @@
 import type { Phrase, PhraseFn } from "./index";
+import { ruPlural } from "../format";
 
 type Pair<T> = Record<"ru" | "en", T>;
 type Letter = "A" | "B" | "C" | "D" | "E" | "F" | "G" | "H" | "I" | "J" | "K" | "L" | "M" | "N" | "O" | "P" | "Q" | "S" | "T" | "R" | "R1" | "R2";
 
-const ruPlural = (n: number, one: string, few: string, many: string) => {
-  const m10 = n % 10, m100 = n % 100;
-  return m10 === 1 && m100 !== 11 ? one : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? few : many;
-};
 const ruDates = (n: number) => (n % 10 === 1 && n % 100 !== 11 ? "даты" : "дат");
 
 /** The links block of the Individual landing: equal cards in different points and the rules of the corpus. */

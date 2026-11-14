@@ -14,7 +14,7 @@ import { localized } from "@/lib/i18n/localized";
 import { useMessage } from "@/lib/i18n/useMessage";
 import Link from "@/components/ui/LocalizedLink";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import GoogleSignIn from "./GoogleSignIn";
 
 export const forLocale = localized((L: Locale) => {
@@ -30,6 +30,7 @@ const ORDER = /^arcana-\d+-[0-9a-f]{8}$/;
 export function authDestination(search: string, deletion = false): string {
   const params = new URLSearchParams(search);
   if (deletion || params.get("return") === "account-delete") return "/account/delete";
+  if (params.get("return") === "pair") return "/compatibility?save=1";
   const order = params.get("order") ?? "", reading = params.get("reading") ?? "";
   return ORDER.test(order) ? `/pay/done?order=${order}`
     : /^[1-9]\d*$/.test(reading) ? `/matrix/individual/${reading}` : "/account";
@@ -45,6 +46,9 @@ export default function AuthForm({ locale: requestedLocale, ...localeProps }: ({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [agreed, setAgreed] = useState(false);
+  // where to go after signing in travels between the two forms
+  const [back, setBack] = useState("");
+  useEffect(() => setBack(window.location.search), []);
   const [error, setError] = useMessage(L);
   const emailInput = useRef<HTMLInputElement | null>(null);
   const passwordInput = useRef<HTMLInputElement | null>(null);
@@ -177,11 +181,11 @@ export default function AuthForm({ locale: requestedLocale, ...localeProps }: ({
       <p className="hint">
         {isRegister ? (
           <>
-            {D.auth.haveAccount[L]} <Link href="/login">{D.auth.signIn[L]}</Link>
+            {D.auth.haveAccount[L]} <Link href={`/login${back}`}>{D.auth.signIn[L]}</Link>
           </>
         ) : (
           <>
-            {D.auth.noAccount[L]} <Link href="/register">{D.auth.register[L]}</Link>{" "}
+            {D.auth.noAccount[L]} <Link href={`/register${back}`}>{D.auth.register[L]}</Link>{" "}
             {D.auth.forgotQuestion[L]} <Link href="/forgot">{D.auth.restore[L]}</Link>
           </>
         )}
