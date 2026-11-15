@@ -248,3 +248,31 @@ def test_unsupported_language_uses_domain_default(client, regional, language):
     assert response.status_code == 200
     assert response.headers["Content-Language"] == "en"
     assert response.json()["items"][0]["name"] == "Full reading for one date"
+
+
+def test_com_shares_the_tbank_connection_in_every_language(client, db, regional, monkeypatch):
+    # Release 2 of the domain move: the same connection, its notification stays on .ru; both languages pay
+    profiles, calls = regional
+    profiles[1]["payments"] = [dict(profiles[0]["payments"][0])]
+    monkeypatch.setattr(settings, "site_profiles", json.dumps(profiles))
+    assert client.get("/api/tariffs", headers=header(COM, "en")).json()["payment_providers"]
+    assert client.get("/api/tariffs", headers=header(COM, "ru")).json()["payment_providers"]
+    body = begin(client, headers=header(COM, "ru"))
+    init = next(payload for method, payload in calls if method == "Init")
+    assert init["NotificationURL"] == RU + "/api/payments/notify/tbank"
+    assert init["SuccessURL"].startswith(COM + "/ru/pay/done?")
+    confirmed = client.post("/api/payments/notify/tbank", headers=header(RU, "ru"), json=signed(body))
+    assert confirmed.status_code == 200
+    assert db.get(Payment, body["payment_id"]).paid_at is not None
+
+
+def test_domain_move_sends_links_to_the_target(regional, monkeypatch):
+    profiles, _ = regional
+    profiles[0]["movedTo"] = COM
+    monkeypatch.setattr(settings, "site_profiles", json.dumps(profiles))
+    assert mail.link_origin(RU) == COM and mail.link_origin(COM) == COM
+    for broken in ("https://elsewhere.example", RU):
+        profiles[0]["movedTo"] = broken
+        monkeypatch.setattr(settings, "site_profiles", json.dumps(profiles))
+        with pytest.raises(ValueError):
+            sites.profiles()

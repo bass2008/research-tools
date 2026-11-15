@@ -35,7 +35,7 @@ export const auth = {
     en: "privacy policy",
   } satisfies Phrase,
   consentAnd: { ru: "и принимаю", en: "and I accept the" } satisfies Phrase,
-  consentTerms: { ru: "публичную оферту", en: "terms of service" } satisfies Phrase,
+  consentTerms: { ru: "публичную оферту", en: "public offer" } satisfies Phrase,
   preparing: { ru: "Готовим форму…", en: "Preparing the form…" } satisfies Phrase,
   sending: { ru: "Отправляем…", en: "Sending…" } satisfies Phrase,
   createAccount: { ru: "Создать аккаунт", en: "Create an account" } satisfies Phrase,

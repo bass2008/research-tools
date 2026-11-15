@@ -80,6 +80,11 @@ export default function OrderForm({ cart, baseYear, total, providers, payable, i
     return ageOn(isoOf(people[role].date), `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`);
   };
   const tooOld = (role: string) => Boolean(childTags[role]) && (ageOf(role) ?? 0) > CHILD_TAG_MAX_AGE;
+  // the kind switch makes the first person a child: an adult's date already in the fields (the landing keeps the
+  // form on the page with the stored date) starts over at a child's, as the form opened for a child does
+  const [reseed, setReseed] = useState(0);
+  const firstAdult = (ageOf(roles[0]) ?? 0) > CHILD_TAG_MAX_AGE;
+  useEffect(() => { if (preset.childFirst && firstAdult) setReseed((n) => n + 1); }, [preset.childFirst]); // eslint-disable-line react-hooks/exhaustive-deps
   const dateOf = (role: string) => people[role] ? dateLabel(isoOf(people[role].date), L) : "";
   const sourceOf = (role: string) => {
     const key = role[0] as "p" | "y" | "a" | "b";
@@ -135,7 +140,7 @@ export default function OrderForm({ cart, baseYear, total, providers, payable, i
   // kept mounted while someone else is chosen: switching back must not lose the typed date
   const picker = (role: string) => (
     <div hidden={!owners.includes(role)}>
-      <BirthPicker locale={L} idPrefix={`lp-${role}`} initial={initialOf(role)} ready disabled={busy} yearsAgo={childTags[role] ? 8 : undefined}
+      <BirthPicker key={role === roles[0] ? `${role}-${reseed}` : role} locale={L} idPrefix={`lp-${role}`} initial={initialOf(role)} ready disabled={busy} yearsAgo={childTags[role] ? 8 : undefined}
         onChange={(value) => setPeople((p) => ({ ...p, [role]: value }))} />
     </div>
   );
@@ -255,9 +260,9 @@ export default function OrderForm({ cart, baseYear, total, providers, payable, i
         {!payable && <p className="lp-form-err lp-on" data-testid="iorder-region">{D.pay.regionUnavailable[L]}</p>}
         {error && <p className="lp-form-err lp-on" role="alert" data-testid="iorder-error">{error}
           {lostPassword && <> <Link href="/forgot" target="_blank" rel="noopener" data-testid="iorder-forgot">{D.payForm.restorePassword[L]}</Link></>}</p>}
-        <button className="lp-btn lp-gold" type="submit" disabled={busy || !readings.length || !payable} data-testid="iorder-submit">
+        {payable && <button className="lp-btn lp-gold" type="submit" disabled={busy || !readings.length} data-testid="iorder-submit">
           {busy ? T.sending[L] : T.payFor[L](total)}
-        </button>
+        </button>}
         <p className="lp-fine"><RichText text={TL.payFine[L](latest)} /></p>
       </div>
     </form>

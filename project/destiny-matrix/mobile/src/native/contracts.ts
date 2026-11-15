@@ -1,5 +1,6 @@
 import { record } from './http';
 import type { ReadingItem, MatrixListItem, NotificationPage } from '@/lib/api';
+import { INDIVIDUAL_KINDS, type IndividualKind } from '@/lib/individualReading';
 
 export interface Session {
   token: string;
@@ -30,3 +31,19 @@ export const isNotifications = (v: unknown): v is NotificationPage => record(v) 
     typeof x.title === 'string' && typeof x.text === 'string' && record(x.action) && typeof x.action.href === 'string');
 export const isNumberTextMap = (v: unknown): v is Record<string, string> => record(v) && Object.values(v).every(x => typeof x === 'string');
 export const isUrl = (v: unknown): v is { url: string } => record(v) && typeof v.url === 'string';
+
+// /individual-orders/terms: the price ladder, readings already bought (a regular gets one price) and the writing time
+export interface IndividualTerms { prices: { first: number; second: number; third: number; next: number; after_three: number }; bought: number; max_days: number; payable?: boolean }
+export const isIndividualTerms = (v: unknown): v is IndividualTerms => record(v) && record(v.prices) &&
+  ['first', 'second', 'third', 'next', 'after_three'].every(k => typeof (v.prices as Record<string, unknown>)[k] === 'number') &&
+  typeof v.bought === 'number' && typeof v.max_days === 'number';
+export interface IndividualItem { id: number; kind: IndividualKind; product: string; status: 'pending' | 'review' | 'done'; title: string | null; year: number | null; created_at: string; approved_at?: string | null; href: string; inputs: Record<string, unknown> }
+export const isIndividualPage = (v: unknown): v is { items: IndividualItem[]; total: number } => record(v) && Array.isArray(v.items) && typeof v.total === 'number' &&
+  v.items.every(x => record(x) && typeof x.id === 'number' && typeof x.status === 'string' && typeof x.href === 'string' && record(x.inputs)
+    && typeof x.kind === 'string' && x.kind in INDIVIDUAL_KINDS);
+
+// /tariffs: the storefront of one product (the same offers as /pay on the site)
+export interface TariffItem { id: string; name: string; price: number; scope: string[]; period_days: number | null; products?: string[]; per_reading?: boolean }
+export const isTariffs = (v: unknown): v is { items: TariffItem[]; payment_providers?: unknown[] } => record(v) && Array.isArray(v.items) &&
+  v.items.every(x => record(x) && typeof x.id === 'string' && typeof x.name === 'string' && typeof x.price === 'number' &&
+    Array.isArray(x.scope) && (x.period_days === null || typeof x.period_days === 'number'));

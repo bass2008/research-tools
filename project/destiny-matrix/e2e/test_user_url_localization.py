@@ -96,14 +96,15 @@ def test_404_document_and_switch_keep_url_language(page, origin, path):
 
 @pytest.mark.parametrize("origin", ["http://localhost:3000", "http://127.0.0.1:3000"])
 def test_translated_legal_pages_keep_their_seller_canonical(page, origin):
+    # one seller on both domains: legal pages have one address per language, like every page
+    home = {"ru": "http://localhost:3000", "en": "http://127.0.0.1:3000"}
     for locale in ["ru", "en"]:
         for path in ["/terms", "/privacy", "/refund", "/contacts", "/support"]:
-            url = origin + "/" + locale + path
-            page.goto(url)
+            page.goto(origin + "/" + locale + path)
             expect(page.locator("html")).to_have_attribute("lang", locale)
-            expect(page.locator('link[rel="canonical"]')).to_have_attribute("href", url)
+            expect(page.locator('link[rel="canonical"]')).to_have_attribute("href", home[locale] + "/" + locale + path)
             for lang in ["ru", "en"]:
-                expect(page.locator(f'link[hreflang="{lang}"]')).to_have_attribute("href", origin + "/" + lang + path)
+                expect(page.locator(f'link[hreflang="{lang}"]')).to_have_attribute("href", home[lang] + "/" + lang + path)
 
 
 @pytest.mark.parametrize("engine", ["chromium", "firefox"])

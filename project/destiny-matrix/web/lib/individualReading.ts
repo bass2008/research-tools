@@ -102,7 +102,27 @@ export function individualKind(row: Pick<IndividualReading, "kind" | "year"> & P
   return INDIVIDUAL_KINDS[row.kind]?.[L] ?? String(row.kind);
 }
 
-export function individualDates(row: IndividualReading, birthLabel: (birth: string) => string): string {
+/** The cabinet card of an individual reading, the same on the site and in the app. */
+export function individualHeading(row: Pick<IndividualReading, "status" | "title" | "year">, L: Lang): string {
+  if (row.status === "done" && row.title) return row.title;
+  return L === "en" ? `We are writing your ${row.year ? `${row.year} ` : ""}reading` : `Пишем ваш разбор${row.year ? ` на ${row.year} год` : ""}`;
+}
+
+export function individualKindLine(row: Pick<IndividualReading, "kind" | "year">, L: Lang): string {
+  const kind: string = INDIVIDUAL_KINDS[row.kind]?.[L] ?? String(row.kind);
+  return `${kind}${row.year ? (L === "en" ? ` for ${row.year}` : ` на ${row.year} год`) : ""}`;
+}
+
+/** The cabinet lists individual readings by the day they became ready, else by the order day, newest first. */
+export const individualAt = (row: Pick<IndividualReading, "created_at"> & { approved_at?: string | null }): number =>
+  Date.parse(row.approved_at ?? row.created_at) || 0;
+
+export const INDIVIDUAL_PENDING_NOTE = {
+  ru: "Пришлём уведомление на почту и в кабинет, когда он будет готов.",
+  en: "We will notify you by email and here in your account when it is ready.",
+} as const;
+
+export function individualDates(row: Pick<IndividualReading, "inputs">, birthLabel: (birth: string) => string): string {
   const inputs = row.inputs as { birth?: string; a?: { birth?: string }; b?: { birth?: string } };
   if (inputs.birth) return birthLabel(inputs.birth);
   return inputs.a?.birth && inputs.b?.birth ? `${birthLabel(inputs.a.birth)} + ${birthLabel(inputs.b.birth)}` : "";

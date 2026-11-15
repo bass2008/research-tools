@@ -116,7 +116,7 @@ export const pages = {
   } satisfies Phrase,
   // «Продавец» там, где ничего не продаётся, обещает сделку: на витрине без кассы страница
   // отвечает на вопрос «кто держит сайт», а не «у кого я покупаю».
-  contactsSeller: { ru: "Исполнитель", en: "Who runs this website" } satisfies Phrase,
+  contactsSeller: { ru: "Исполнитель", en: "Contractor" } satisfies Phrase,
   contactsName: { ru: "Наименование", en: "Name" } satisfies Phrase,
   contactsTaxId: { ru: "ИНН", en: "Tax ID" } satisfies Phrase,
   contactsRegistration: { ru: "ОГРНИП", en: "Registration number" } satisfies Phrase,
@@ -136,12 +136,12 @@ export const pages = {
     ru: "— как отказаться и получить деньги.",
     en: "— how to cancel and get your money back.",
   } satisfies Phrase,
-  termsTitle: { ru: "Публичная оферта", en: "Terms of service" } satisfies Phrase,
+  termsTitle: { ru: "Публичная оферта", en: "Public offer" } satisfies Phrase,
   termsDescription: {
     ru: (prices: string) => `Условия выполнения работ: объём работ, цены ${prices}, порядок `
       + "оплаты, передача результата, ответственность сторон и возврат.",
-    en: () => "What the service is, what a plan includes, how payment and delivery work, "
-      + "liability and refunds.",
+    en: (prices: string) => `Terms of the works: scope, prices ${prices}, payment, delivery of the `
+      + "result, liability of the parties and refunds.",
   } satisfies PhraseFn<[string]>,
   termsPricesUnknown: {
     ru: "по действующему прайсу",

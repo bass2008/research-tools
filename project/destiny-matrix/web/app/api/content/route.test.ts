@@ -11,7 +11,7 @@ import { isMobileArticle } from "@/lib/mobileContentContract";
 import { forLocale as combinationForLocale } from "@/lib/combinationReading";
 import type { Lang } from "@/lib/i18n/hosts";
 vi.mock("@/lib/i18n/request", () => ({ requestLocale: async (req: Request) => req.headers.get("Accept-Language") ?? "ru" }));
-vi.mock("@/lib/siteProfile.server", () => ({ requestSite: async () => ({ origin: "https://arcana-sense.com", legalLocale: "en", defaultLocale: "en", locales: ["ru", "en"], indexable: true }) }));
+vi.mock("@/lib/siteProfile.server", () => ({ requestSite: async () => ({ origin: "https://arcana-sense.com", defaultLocale: "en", locales: ["ru", "en"], indexable: true }) }));
 import { GET } from "./route";
 
 async function get(path: string, locale: Lang) {
@@ -82,17 +82,16 @@ for (const locale of ["ru", "en"] as const) describe(`native content ${locale}`,
     expect((await get("/encyclopedia/arcanum/5?tab=combos", locale)).status).toBe(200);
     expect((await get("/encyclopedia/arcanum/5?tab=wrong", locale)).status).toBe(404);
   });
-  it("keeps the COM legal profile when switching interface language", async () => {
+  it("serves the legal documents of the page language on COM", async () => {
     for (const path of ["/support", "/contacts", "/privacy", "/terms", "/refund"]) {
       const response = await get(path, locale);
       expect(response.status, path).toBe(200);
       const body = await response.json();
       expect(isMobileArticle(body), path).toBe(true);
       expect(body.blocks.length).toBeGreaterThan(0);
-      if (path === "/privacy") {
-        expect(JSON.stringify(body)).not.toContain("152-ФЗ");
-        expect(JSON.stringify(body)).not.toContain("Яндекс Метрики");
-      }
+      // Russian pages carry the Russian seller's documents on any domain (domain-migration.md, Release 2)
+      if (path === "/privacy" && locale === "ru") expect(JSON.stringify(body)).toContain("152-ФЗ");
+      if (path === "/privacy" && locale === "en") expect(JSON.stringify(body)).not.toContain("152-ФЗ");
     }
   });
 });

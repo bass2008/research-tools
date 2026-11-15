@@ -96,7 +96,7 @@ def hosts(service: dict) -> list[tuple[str, str]]:
 # Локальные раскладки: общий стенд и dev-надстройка живут на машине разработчика и с боевыми
 # контурами в одной сети не оказываются. Сравнивать их имена с машинными нельзя — сеть печати
 # там своя, одноимённая.
-LOCAL = {"docker-compose.full.yml", "docker-compose.override.yml"}
+LOCAL = {"docker-compose.override.yml"}
 
 
 def printer_of(compose: dict, services: dict) -> tuple[str, dict] | None:

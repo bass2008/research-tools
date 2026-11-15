@@ -22,7 +22,7 @@ const forLocale = localized((L: Locale, site) => {
 export default async function PrivacyPage() {
   const L = await requestLocale();
 
-  return <LegalDocView locale={L} doc={legalDocument("/privacy", L, await requestSite())!} crumb={D.nav.privacy[L]} />;
+  return <LegalDocView locale={L} doc={legalDocument("/privacy", L)!} crumb={D.nav.privacy[L]} />;
 }
 export async function generateMetadata() {
   return forLocale(await publicLocale(), await requestSite()).metadata;

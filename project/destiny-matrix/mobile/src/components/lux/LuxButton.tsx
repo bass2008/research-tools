@@ -11,7 +11,7 @@ import { c, themed } from '../../theme/scheme';
 
 export function LuxButton({ title, onPress, testID, disabled, tone = 'teal', shine = true }: {
   title: string; onPress: () => void | Promise<void>; testID?: string; disabled?: boolean;
-  tone?: 'teal' | 'gold'; shine?: boolean;
+  tone?: 'teal' | 'gold' | 'siteGold'; shine?: boolean;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -20,7 +20,7 @@ export function LuxButton({ title, onPress, testID, disabled, tone = 'teal', shi
   const scale = useSharedValue(1);
   const animated = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   const press = (value: number) => { scale.set(reduced ? 1 : withSpring(value, { damping: 16, stiffness: 250 })); };
-  const gold = tone === 'gold';
+  const gold = tone !== 'teal';
   return <View style={{ gap: 8 }}>
     <Animated.View style={animated}>
       <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={title}
@@ -33,7 +33,7 @@ export function LuxButton({ title, onPress, testID, disabled, tone = 'teal', shi
           void Promise.resolve().then(onPress).catch(e => setError(e instanceof Error ? e.message : String(e)))
             .finally(() => { pending.current = false; setBusy(false); });
         }} style={[s.button, (disabled || busy) && { opacity: 0.55 }]}>
-        <LinearGradient colors={buttonFill(gold)}
+        <LinearGradient colors={buttonFill(gold, tone === 'siteGold')}
           start={{ x: 0, y: 0 }} end={{ x: 0.8, y: 1 }} style={s.fill}>
           <View pointerEvents="none" style={s.edge} />
           <Text style={[s.label, { color: buttonInk(gold) }, busy && { opacity: 0 }]}>{title}</Text>

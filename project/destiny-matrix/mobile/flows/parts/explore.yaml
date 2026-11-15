@@ -91,7 +91,7 @@ appId: com.arcanasense.app
 - takeScreenshot: 15-article
 - back
 - tapOn:
-    id: tab-account
+    id: top-account
 - extendedWaitUntil:
     visible:
       id: account-profile

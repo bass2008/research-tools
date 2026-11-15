@@ -7,13 +7,20 @@ export interface SiteProfile {
   origin: string;
   defaultLocale: Lang;
   locales: readonly Lang[];
-  legalLocale: Lang;
   indexable: boolean;
   verification?: { google?: string; yandex?: string };
   metrikaId?: number;
   errorsDsn?: string;
   languageOrigins?: Partial<Record<Lang, string>>;
+  /** The domain switch: this host only redirects to the given origin (docs: domain-migration.md). */
+  movedTo?: string;
+  /** The language whose home page is served at «/»; a host that took over a moved domain gets its home. */
+  rootLocale?: Lang;
 }
+
+/** The language of the home page at «/»: Russian on a Russian host unless set otherwise. */
+export const rootLocaleOf = (site?: SiteProfile): Lang | undefined =>
+  site ? site.rootLocale ?? (site.defaultLocale === "ru" ? "ru" : undefined) : "ru";
 
 // Compatibility for pure helpers and build-time route enumeration. HTTP requests use
 // the explicit profile resolved from Host, never this build-time fallback.
@@ -22,7 +29,6 @@ export const DEFAULT_SITE: SiteProfile = {
   origin: publicSettings.get("siteUrl"),
   defaultLocale: legacyLocale,
   locales: parseLocales(publicSettings.get("supportedLocales"), legacyLocale),
-  legalLocale: legacyLocale,
   indexable: publicSettings.get("siteUrl") === SITE_HOSTS[legacyLocale],
 };
 
@@ -41,7 +47,6 @@ const productionSites = (["ru", "en"] as const).map((locale): HostedSite => ({
   hosts: [new URL(SITE_HOSTS[locale]).host],
   defaultLocale: locale,
   locales: locale === "ru" ? ["ru", "en"] : ["en", "ru"],
-  legalLocale: locale,
   indexable: true,
 }));
 
@@ -64,7 +69,7 @@ export function configuredSites(raw?: string): readonly HostedSite[] {
     if (!value || typeof value !== "object") throw new Error("Invalid site profile");
     const origin = new URL(value.origin);
     if (!["http:", "https:"].includes(origin.protocol) || origin.origin !== value.origin ||
-        !isLang(value.defaultLocale) || !isLang(value.legalLocale ?? value.defaultLocale) ||
+        !isLang(value.defaultLocale) ||
         !Array.isArray(value.locales) || !value.locales.length || !value.locales.every(isLang) ||
         !value.locales.includes(value.defaultLocale)) throw new Error("Invalid site profile");
     const hosts: unknown = value.hosts ?? [origin.host];
@@ -81,13 +86,20 @@ export function configuredSites(raw?: string): readonly HostedSite[] {
     profiles.set(origin.origin, {
       origin: origin.origin, hosts: hosts.map(normalizeHost) as string[],
       defaultLocale: value.defaultLocale, locales: [...new Set<Lang>(value.locales)],
-      legalLocale: value.legalLocale ?? value.defaultLocale,
       // Local/test origins cannot accidentally announce themselves for indexing.
       indexable: value.indexable !== false && origin.origin === SITE_HOSTS[value.defaultLocale as Lang],
       verification: value.verification,
       metrikaId: value.metrikaId,
       errorsDsn: value.errorsDsn || undefined,
+      movedTo: value.movedTo || undefined,
     });
+  }
+  for (const site of profiles.values()) {
+    if (!site.movedTo) continue;
+    const target = profiles.get(site.movedTo);
+    if (!target || target === site || target.movedTo) throw new Error(`Invalid domain move: ${site.origin}`);
+    // the target takes over the moved home page: «/» of the moved host is the target's «/»
+    target.rootLocale = rootLocaleOf(site);
   }
   const seen = new Set<string>();
   for (const site of profiles.values()) for (const host of site.hosts) {
@@ -99,7 +111,7 @@ export function configuredSites(raw?: string): readonly HostedSite[] {
     const production = Object.values(SITE_HOSTS).includes(site.origin);
     site.languageOrigins = Object.fromEntries(result
       .filter((other) => Object.values(SITE_HOSTS).includes(other.origin) === production)
-      .map((other) => [other.defaultLocale, other.origin]));
+      .map((other) => [other.defaultLocale, other.movedTo ?? other.origin]));
   }
   return result;
 }
@@ -118,5 +130,14 @@ export function printLinkSite(site: SiteProfile, locale: Lang, sites: readonly H
   const candidates = sites.filter((profile) => profile.defaultLocale === locale &&
     production(profile) === production(site));
   if (candidates.length !== 1) throw new Error(`Ambiguous or missing public PDF profile: ${locale}`);
-  return candidates[0];
+  const moved = candidates[0].movedTo;
+  return (moved && sites.find((profile) => profile.origin === moved)) || candidates[0];
+}
+
+/** Metrika follows the language of the page, not the host: Russian pages of both domains count in
+ * the Russian counter, so its goals and history continue through the domain move. */
+export function metrikaFor(site: SiteProfile, locale: Lang, sites: readonly HostedSite[]): number | undefined {
+  const production = (profile: SiteProfile) => Object.values(SITE_HOSTS).includes(profile.origin);
+  const owner = sites.find((profile) => profile.defaultLocale === locale && production(profile) === production(site));
+  return owner?.metrikaId ?? site.metrikaId;
 }

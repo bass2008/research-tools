@@ -41,6 +41,7 @@ function Navigation() {
     login: t('Вход', 'Sign in'), register: t('Регистрация', 'Create account'),
     forgot: t('Восстановление пароля', 'Reset password'), reset: t('Новый пароль', 'New password'),
     'account/confirm': t('Подтверждение', 'Confirmation'), purchase: t('Полный разбор', 'Full reading'),
+    buy: t('Купить', 'Buy'),
     'encyclopedia/today': t('Тема дня', 'Today’s theme'),
     'encyclopedia/demo': t('Пример разбора', 'Sample reading'),
     'encyclopedia/reading': t('Мой разбор', 'My reading'),

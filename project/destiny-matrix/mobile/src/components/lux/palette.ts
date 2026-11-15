@@ -10,9 +10,10 @@ export const lightFoil = ['#bc9149', '#f7df9d', '#fff4d0', '#ceaa64', '#f0d591']
 
 type Fill = readonly [string, string, ...string[]];
 // The light scheme follows the site: every main action is teal, on paper and on the navy plinths alike.
-export function buttonFill(gold: boolean): Fill {
+// `site`: the gold of the site's individual landing (.lp-gold), kept gold in the light scheme as well
+export function buttonFill(gold: boolean, site = false): Fill {
   if (getScheme() === 'gold') return gold ? lightFoil : ['#20938b', '#087b75', '#064d4d'];
-  return ['#14a198', '#0e8f88', '#0b7a74'];
+  return site ? ['#c9a13e', '#b8902a', '#a07c22'] : ['#14a198', '#0e8f88', '#0b7a74'];
 }
 export const buttonInk = (gold: boolean) => (getScheme() === 'gold' ? (gold ? '#382a16' : '#fff3d7') : '#ffffff');
 export const ringFill = (): Fill => goldFoil.map(color => c(color)) as unknown as Fill;

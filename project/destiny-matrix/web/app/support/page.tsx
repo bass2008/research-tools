@@ -22,7 +22,7 @@ const forLocale = localized((L: Locale, site) => {
 export default async function SupportPage() {
   const L = await requestLocale();
 
-  return <LegalDocView locale={L} doc={legalDocument("/support", L, await requestSite())!} crumb={D.nav.support[L]} />;
+  return <LegalDocView locale={L} doc={legalDocument("/support", L)!} crumb={D.nav.support[L]} />;
 }
 export async function generateMetadata() {
   return forLocale(await publicLocale(), await requestSite()).metadata;

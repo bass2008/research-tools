@@ -198,7 +198,7 @@ export const payForm = {
   consentPolicy: { ru: "политики", en: "privacy policy" } satisfies Phrase,
   termsByPaying: { ru: "Нажимая «Оплатить», вы принимаете", en: "By paying, you accept the" } satisfies Phrase,
   consentAccept: { ru: ", принимаю", en: ", I accept the" } satisfies Phrase,
-  consentTerms: { ru: "оферту", en: "terms" } satisfies Phrase,
+  consentTerms: { ru: "оферту", en: "offer" } satisfies Phrase,
   consentAnd: { ru: "и", en: "and the" } satisfies Phrase,
   consentRefund: { ru: "условия возврата", en: "refund policy" } satisfies Phrase,
   preparing: { ru: "Готовим форму…", en: "Preparing the form…" } satisfies Phrase,

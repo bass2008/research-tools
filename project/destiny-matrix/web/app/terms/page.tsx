@@ -40,5 +40,5 @@ export default async function OfertaPage() {
   const L = await requestLocale();
 
   const tariffs = await allOffers();
-  return <LegalDocView locale={L} doc={legalDocument("/terms", L, await requestSite())!} crumb={D.nav.terms[L]} tariffs={tariffs} />;
+  return <LegalDocView locale={L} doc={legalDocument("/terms", L)!} crumb={D.nav.terms[L]} tariffs={tariffs} />;
 }

@@ -1,5 +1,6 @@
 import { NotificationsProvider } from "@/components/account/NotificationsProvider";
 import { requestSite } from "@/lib/siteProfile.server";
+import { resolveMetrika } from "@/lib/siteProfile.config";
 import TariffsProvider from "@/components/pay/TariffsProvider";
 import Footer from "@/components/ui/Footer";
 import Header from "@/components/ui/Header";
@@ -59,7 +60,9 @@ const forLocale = localized((L: Locale, site) => {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const L = await requestLocale();
-  const site = await requestSite();
+  const host = await requestSite();
+  // Metrika follows the page language, not the domain (tools/seo/domain-migration.md, Release 2)
+  const site = { ...host, metrikaId: resolveMetrika(host, L) };
 
   return (
     // the header fitter marks <html data-bnav> before hydration; that attribute is not React's

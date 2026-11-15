@@ -12,6 +12,7 @@ interface ServerSettings extends Record<string, string | number | boolean> {
   telemetryDisabled: boolean;
   siteProfiles: string;
   deployedAt: string;
+  mobileLocalHosts: string;
 }
 
 // Эта структура не импортируется клиентскими компонентами. next.config и server-only BFF
@@ -28,6 +29,7 @@ const startupEnvironment = {
   NEXT_TELEMETRY_DISABLED: process.env.NEXT_TELEMETRY_DISABLED,
   SITE_PROFILES: process.env.SITE_PROFILES,
   DEPLOYED_AT: process.env.DEPLOYED_AT,
+  MOBILE_LOCAL_HOSTS: process.env.MOBILE_LOCAL_HOSTS,
 };
 
 const definitions: SettingDefinitions<ServerSettings> = {
@@ -51,6 +53,8 @@ const definitions: SettingDefinitions<ServerSettings> = {
   siteProfiles: { env: "SITE_PROFILES", fallback: "" },
   // set by the release script at container start, unlike the build labels baked into the image
   deployedAt: { env: "DEPLOYED_AT", fallback: "" },
+  // the LAN address the phone emulator reaches the local dev server by
+  mobileLocalHosts: { env: "MOBILE_LOCAL_HOSTS", fallback: "" },
 };
 
 export const serverSettings = new SettingManager(definitions, startupEnvironment);

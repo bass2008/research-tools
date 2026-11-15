@@ -69,9 +69,12 @@ describe("runtime localization", () => {
   it("does not change the storefront or legal entity with the language", () => {
     expect(siteForLocale("ru").SITE).toEqual({ ...siteForLocale("en").SITE, ogImage: "/og.png" });
     const ru = siteForLocale("ru").LEGAL, en = siteForLocale("en").LEGAL;
-    for (const key of ["entity", "inn", "ogrnip", "email", "phone", "site", "bank", "rknNotice"] as const) {
+    for (const key of ["inn", "ogrnip", "email", "phone", "site", "rknNotice"] as const) {
       expect(ru[key], key).toBe(en[key]);
     }
+    // the same seller, written in Latin letters on English pages
+    expect([ru.entity, ru.bank]).toEqual(["ИП Бородаенко С.Н.", "Т-Банк"]);
+    expect([en.entity, en.bank]).toEqual(["Individual Entrepreneur S. N. Borodaenko", "T-Bank"]);
     for (const key of ["updated", "hosting", "mailer"] as const) expect(ru[key], key).not.toBe(en[key]);
     expect(D.pay.currency.ru).toBe(D.pay.currency.en);
     const plan = { id: "single", name: "Plan", price: 25000, scope: ["single"], period_days: null };

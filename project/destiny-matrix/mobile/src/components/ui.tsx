@@ -1,3 +1,4 @@
+import { TabBarSlot } from './tabBarSlot';
 import { useContext, useState, type ReactNode, type Ref } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance, type ScrollViewProps, type TextInputProps, type StyleProp, type ViewStyle } from 'react-native';
 import { HeaderHeightContext } from 'expo-router/react-navigation';
@@ -45,6 +46,7 @@ export function Page({ title, children, tab = false, scrollRef, onScroll, onCont
   const scroll = useSharedValue(0);
   const top = useTabTop(scrollRef, tab);
   const headerHeight = useContext(HeaderHeightContext) ?? 0;
+  const topBar = useContext(TabBarSlot);
   const { design } = useDesign(); const { locale } = useApp();
   // The tab bar owns its bottom inset. Stack pages must keep their whole viewport above system navigation.
   return <DesignSurface kind="canvas">
@@ -52,6 +54,7 @@ export function Page({ title, children, tab = false, scrollRef, onScroll, onCont
     <SafeAreaView testID={scene ? `design-ready-atelier-${scene}-${locale}` : undefined} style={{ flex: 1 }}
       edges={tab ? ['top', 'left', 'right'] : ['left', 'right', 'bottom']}>
     <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding" keyboardVerticalOffset={headerHeight}>
+    {tab && topBar}
     {header}
     <ScrollMotion.Provider value={reveal ? scroll : null}>
     <ScrollView ref={top} contentContainerStyle={[styles.page, { gap: design.spacing }]} keyboardShouldPersistTaps="handled"

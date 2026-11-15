@@ -1,7 +1,6 @@
 import { ALL_FREE } from "@/lib/access";
 import { D } from "@/lib/i18n";
 import type { Lang } from "@/lib/i18n/hosts";
-import { INTERNATIONAL_RU } from "@/lib/legal/international";
 import { PRIVACY } from "@/lib/legal/privacy";
 import { REFUND } from "@/lib/legal/refund";
 import { SUPPORT } from "@/lib/legal/support";
@@ -11,17 +10,16 @@ import type { ContentBlock, MobileArticle } from "@/lib/mobileContentContract";
 import { forLocale as siteForLocale } from "@/lib/site";
 import { DEFAULT_SITE, type SiteProfile } from "@/lib/siteProfile";
 
-/** Same document selection as the website: selecting Russian never switches the seller. */
-export function legalDocument(path: string, locale: Lang, site: SiteProfile = DEFAULT_SITE): LegalDoc | null {
+/** Same document selection as the website: Russian pages carry the Russian seller's documents. */
+export function legalDocument(path: string, locale: Lang): LegalDoc | null {
   const key = path.slice(1);
   if (key === "support") return SUPPORT[locale];
   if (key !== "privacy" && key !== "terms" && key !== "refund") return null;
-  if (site.legalLocale === "en" && locale === "ru") return INTERNATIONAL_RU[key];
   return { privacy: PRIVACY, terms: TERMS, refund: REFUND }[key][locale];
 }
 
 export function legalArticle(path: string, locale: Lang, site: SiteProfile = DEFAULT_SITE): { document: MobileArticle; doc: LegalDoc | null } | null {
-  const doc = legalDocument(path, locale, site);
+  const doc = legalDocument(path, locale);
   if (!doc && path !== "/contacts") return null;
   const { LEGAL, DISCLAIMER, SUPPORT_BOT } = siteForLocale(locale, site);
   const blocks: ContentBlock[] = [];

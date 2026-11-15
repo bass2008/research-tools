@@ -22,7 +22,7 @@ const forLocale = localized((L: Locale, site) => {
 export default async function RefundPage() {
   const L = await requestLocale();
 
-  return <LegalDocView locale={L} doc={legalDocument("/refund", L, await requestSite())!} crumb={D.nav.refund[L]} />;
+  return <LegalDocView locale={L} doc={legalDocument("/refund", L)!} crumb={D.nav.refund[L]} />;
 }
 export async function generateMetadata() {
   return forLocale(await publicLocale(), await requestSite()).metadata;

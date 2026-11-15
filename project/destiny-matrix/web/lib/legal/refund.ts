@@ -90,57 +90,95 @@ export const REFUND: LegalDocs = {
       },
     ],
   },
+  // Перевод российских условий: продавец и подключение оплаты одни на оба домена и все языки.
   en: {
     h1: "Refund policy",
-    lead: ["Edition of ", { legal: "updated" }, ". This website is run by ", { legal: "entity" }, "."],
+    lead: [
+      "Edition of ",
+      { legal: "updated" },
+      ". This document supplements the ",
+      { link: "/terms", text: "public offer" },
+      ". It is a translation of the Russian document; if the versions differ, the Russian one prevails.",
+    ],
     blocks: [
       {
         only: "free",
-        p: ["No payment is being taken at the moment: the whole reading is open for free. The "
-          + "rules below apply to payments made earlier — the money is returned on the same terms."],
+        p: ["No payment is being taken on the website at the moment: the whole reading is open for "
+          + "free. The rules below apply to payments made earlier — the money is returned on the same "
+          + "terms."],
       },
       { h2: "1. The right to cancel" },
       {
-        p: ["A reading is a digital product delivered immediately. You may still ask for a refund "
-          + "in the cases listed below; write to ", { mail: true },
-          " from the address used for the payment."],
+        p: ["You may cancel the works at any time before they are performed — Article 32 of the Law of "
+          + "the Russian Federation No. 2300-1 of 7 February 1992 “On Protection of Consumer Rights”. The "
+          + "works are considered performed when the result is delivered — when the reading opens in "
+          + "your account; this is usually a few seconds after the payment (see the ",
+          { link: "/terms", text: "offer" },
+          ", section 6)."],
       },
       { h2: "2. When the full amount is returned" },
       {
         ul: [
           ["the reading did not open because of a technical fault on our side;"],
-          ["the same date was charged twice;"],
-          ["you paid and opened none of the paid sections, and no more than 7 days have passed;"],
-          ["the content of the reading does not match what the website describes."],
+          ["the same date was paid for twice;"],
+          ["you paid and did not open any paid section of the reading, and no more than 7 days have "
+            + "passed since the payment;"],
+          ["the content of the reading does not match the description on the website."],
         ],
       },
-      { p: ["In these cases the whole amount is returned, with no need to explain the reason."] },
+      {
+        only: "paid",
+        p: ["In these cases the whole amount of the payment is returned — for example, ", { price: true },
+          " for the reading of one date, with no need to explain the reason."],
+      },
+      {
+        only: "free",
+        p: ["In these cases the whole amount of the payment is returned, with no need to explain the "
+          + "reason."],
+      },
       { h2: "3. When a refund is partial" },
       {
-        p: ["For a plan with a period, the part already used is deducted: the refund covers the "
-          + "remaining days of access."],
+        p: ["For scopes of works with a period, if you cancel after you have started using them, the "
+          + "price of the unused period is returned minus the costs actually incurred: readings opened "
+          + "during this time are counted at the price of the reading of one date, and the rest is "
+          + "returned in proportion to the remaining days."],
       },
       { h2: "4. When a refund is not made" },
       {
         ul: [
-          ["the paid sections were opened and more than 7 days have passed since the payment;"],
-          ["the reason is disagreement with the interpretation: the method is esoteric, and the "
-            + "texts are not advice or a forecast;"],
-          ["the request comes from an address other than the one used for the purchase and the "
-            + "ownership of the account cannot be confirmed."],
+          ["the whole paid reading has been opened and viewed, and there are no claims that it does "
+            + "not match the description;"],
+          ["the reading has been passed to third parties or published in breach of the offer;"],
+          ["the payment was made from someone else's card without its owner's consent (this is dealt "
+            + "with separately, with the bank)."],
         ],
+      },
+      {
+        p: ["Disagreement with the content of the text blocks is not a defect of the works: the "
+          + "materials are for information and entertainment and do not promise that events will "
+          + "happen."],
       },
       { h2: "5. How to ask for a refund" },
       {
-        p: ["Send an email to ", { mail: true }, " with the payment number from the receipt. There "
-          + "is no need to include a date of birth. We answer within 10 business days and return "
-          + "the money the same way it was paid, usually within 14 days."],
+        p: ["Write to ", { legal: "email" }, " from the email given at payment and state: the date and "
+          + "amount of the payment, the payment number (it is shown on the page after payment and in "
+          + "the receipt), the reason for cancelling and the details for the refund if the payment was "
+          + "not made by card."],
+      },
+      {
+        p: ["We answer within 3 business days and transfer the money within 10 calendar days of "
+          + "receiving the request — the period set by Article 22 of the Law “On Protection of Consumer "
+          + "Rights”. The refund is made the same way the payment was made: money returns to a card in "
+          + "3–10 business days, depending on the issuing bank."],
       },
       { h2: "6. If something went wrong" },
       {
-        p: ["Write to us before asking the bank for a chargeback: most problems are solved faster "
-          + "directly. The full conditions are in the ", { link: "/terms", text: "terms of service" },
-          ", and support is reached through the ", { link: "/support", text: "support page" }, "."],
+        p: ["Write to us first: most requests are settled the same day. If the answer does not suit "
+          + "you, you may apply to Rospotrebnadzor or to the court at your place of residence."],
+      },
+      {
+        p: ["Details for claims: ", { legal: "entity" }, ", Tax ID (INN) ", { legal: "inn" },
+          ", registration number (OGRNIP) ", { legal: "ogrnip" }, ". Email: ", { legal: "email" }, "."],
       },
     ],
   },

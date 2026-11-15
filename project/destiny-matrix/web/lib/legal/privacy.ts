@@ -4,7 +4,7 @@ export const PRIVACY: LegalDocs = {
   ru: {
     h1: "Политика обработки персональных данных",
     lead: [
-      "Редакция от ", { legal: "updated" }, ". Действует для сайта ", { legal: "site" }, ".",
+      "Редакция от ", { legal: "updated" }, ". Действует для сайта по адресам ", { legal: "site" }, ".",
     ],
     blocks: [
       { h2: "1. Оператор" },
@@ -141,101 +141,143 @@ export const PRIVACY: LegalDocs = {
       },
     ],
   },
-  // Английская политика: тот же набор фактов, но без ссылок на 152-ФЗ — у рынка другое право.
-  // Абзац о платёжных данных появляется вместе с кассой: до неё он описывал бы обработку,
-  // которой нет.
+  // Перевод российской политики: оператор один на оба домена и все языки.
   en: {
-    h1: "Privacy policy",
-    lead: ["Edition of ", { legal: "updated" }, ". Website: ", { legal: "site" }, "."],
+    h1: "Personal data processing policy",
+    lead: [
+      "Edition of ", { legal: "updated" }, ". It applies to the website at ", { legal: "site" },
+      ". This is a translation of the Russian policy; if the versions differ, the Russian one prevails.",
+    ],
     blocks: [
-      { h2: "1. Who processes the data" },
+      { h2: "1. Operator" },
       {
-        p: ["The controller is ", { legal: "entity" }, ". Write to ", { mail: true },
-          " with any question about your data."],
-      },
-      { h2: "2. Which data is processed" },
-      {
-        p: [{ b: "Email address and password" }, " — to create an account and to open your saved "
-          + "readings from any device."],
+        p: ["The operator of personal data is ", { legal: "entity" }, ", Tax ID (INN) ",
+          { legal: "inn" }, ", registration number (OGRNIP) ", { legal: "ogrnip" },
+          ". Address for questions about data processing: ", { legal: "email" }, "."],
       },
       {
-        p: [{ b: "Date of birth and sex" }, " — only when you save a chart to your account. A "
-          + "calculation that is not saved runs in the browser, and the date never leaves the "
-          + "device."],
+        p: ["The policy is drawn up in accordance with Federal Law No. 152-FZ of 27 July 2006 "
+          + "“On Personal Data” and sets out how data is processed and how it is kept secure."],
+      },
+      { h2: "2. What data is processed" },
+      {
+        ul: [
+          [{ b: "Email address" }, " — when you get access to paid sections, register an account, "
+            + "subscribe to emails about new sections of the reading or write to us."],
+          [{ b: "Password" }, " as an irreversible hash — if you created an account. The password "
+            + "itself is not stored."],
+          [{ b: "Date of birth and sex" }, " — in two cases, both on your action: if you pressed "
+            + "“Save the matrix to your account” and if you paid for a reading — the payment is tied "
+            + "to a specific date, otherwise there would be nothing to open. A free calculation runs "
+            + "in your browser: the date of birth is not sent to the server, does not appear in the "
+            + "address of the payment page and is not passed to the payment provider or to analytics "
+            + "systems."],
+          [{ b: "Dates of birth of two people and their names" }, " — for a couple compatibility "
+            + "reading, also only on your action: when you save the couple to your account and when "
+            + "you pay for its reading. Names are optional and only label the reading. By entering "
+            + "another person's date of birth you confirm that you have the right to use it. A "
+            + "calculation without saving runs in the browser; only the numbers of the couple's "
+            + "matrix are sent to the server."],
+          [{ b: "Dates of birth and names of close people in the “Today” tab" }, " — if you are "
+            + "signed in: they are stored in the account so that the list is the same on the website "
+            + "and in the app. Without signing in the dates stay on your device. Names are optional. "
+            + "By entering another person's date of birth you confirm that you have the right to use "
+            + "it. The dates are deleted with the “Remove” button and together with the account."],
+          [{ b: "Technical data" }, " — IP address, type of device and browser, pages viewed, "
+            + "referral source. They are collected without identifying you, by Yandex Metrica and "
+            + "the server logs."],
+        ],
       },
       {
-        p: [{ b: "Two dates of birth and names" }, " — for a couple compatibility reading, only "
-          + "when you save the couple to your account or pay for its reading. Names are optional "
-          + "and only title the reading. By entering another person's date of birth you confirm "
-          + "you are entitled to share it."],
+        p: ["The operator does not process special categories of personal data (about health, race, "
+          + "nationality, political views, religious beliefs) or biometric data. The service does not "
+          + "provide medical, psychological or financial services."],
       },
+      { h2: "3. Purposes of processing" },
       {
-        p: [{ b: "Dates of birth and names of people close to you" }, " — on the “Today” tab, when you "
-          + "are signed in: they are kept in your account so that the list is the same on the website "
-          + "and in the app. Without an account they stay on your device. Names are optional. By "
-          + "entering another person's date of birth you confirm you are entitled to share it. The "
-          + "dates are deleted with “Remove” and together with the account."],
+        ul: [
+          ["giving access to the paid sections of the reading and keeping it in the account;"],
+          ["identifying the user at sign-in;"],
+          ["sending the email with access, the receipt and answers to requests;"],
+          ["sending emails about new sections of the reading — only to those who left their email "
+            + "in the subscription form; you can unsubscribe with the link in any email or by writing "
+            + "to the address in the ", { link: "/contacts", text: "contacts" }, ";"],
+          ["meeting the requirements of the law on accounting and taxes;"],
+          ["statistics of visits and page quality that do not identify you."],
+        ],
       },
+      { h2: "4. Legal grounds" },
       {
-        only: "paid",
-        p: [{ b: "Payment data" }, " — the amount, the status and the identifier of the payment. "
-          + "Card details are entered on the payment provider's page and never reach this website."],
+        p: ["Data is processed on the basis of your consent, which you give by ticking the box when "
+          + "you register, pay or subscribe to emails, and on the basis of the contract concluded by "
+          + "accepting the ", { link: "/terms", text: "public offer" },
+          ", and of the requirements of the law (54-FZ, the Tax Code)."],
       },
+      { h2: "5. Conditions and periods" },
       {
-        p: [{ b: "Technical data" }, " — IP address, browser and pages visited, in server logs."],
+        ul: [
+          ["The data is stored on servers located in the Russian Federation, as required by part 5 "
+            + "of Article 18 of 152-FZ. No cross-border transfer takes place."],
+          ["The email and account data are kept while the account exists and for three years after "
+            + "the last sign-in; payment documents — for five years, as the accounting law requires."],
+          ["Data whose processing has stopped is destroyed within 30 days after the purpose is "
+            + "reached or the consent is withdrawn."],
+        ],
       },
-      { h2: "3. Why the data is processed" },
+      { h2: "6. Who receives the data" },
       {
-        p: ["To open your saved readings, to send service emails about your account and password "
-          + "recovery, and to keep the service secure."],
-      },
-      { h2: "4. Legal basis" },
-      {
-        p: ["Performance of what you asked the service to do, the legitimate interest in keeping "
-          + "the service running and secure, and consent where it is asked for explicitly."],
-      },
-      { h2: "5. How long the data is kept" },
-      {
-        p: ["Account data is kept while the account exists. Server logs are kept for up to 12 "
-          + "months."],
-      },
-      { h2: "6. Who else receives the data" },
-      {
-        only: "free",
-        p: ["The email delivery service (to send service emails) and the hosting provider. They "
-          + "receive only what their task requires."],
-      },
-      {
-        only: "paid",
-        p: ["The payment provider (to process a payment), the email delivery service (to send "
-          + "service emails) and the hosting provider. They receive only what their task requires."],
+        p: ["The operator engages processors and passes them only the minimum needed: ",
+          { legal: "hosting" }, " — hosting of the website and the database; ", { legal: "bank" },
+          " — receiving the payment and the fiscal receipt; ", { legal: "mailer" },
+          " — delivering emails about access and password recovery; Yandex LLC (Yandex Metrica) — "
+          + "statistics of visits that do not identify you. The data is not passed or sold to third "
+          + "parties for their own purposes."],
       },
       { h2: "7. Your rights" },
       {
-        p: ["You may ask for a copy of your data, for a correction or for deletion of the "
-          + "account, and you may withdraw consent. Requests are sent to ", { mail: true },
-          " and are answered within 30 days."],
+        ul: [
+          ["to receive information about the processing of your data and a copy of it;"],
+          ["to demand that the data be corrected, blocked or destroyed;"],
+          ["to withdraw your consent at any time;"],
+          ["to appeal against the operator's actions to Roskomnadzor or a court."],
+        ],
+      },
+      {
+        p: ["To do so, write to ", { legal: "email" }, " from the address given at registration. The "
+          + "answer is sent within 10 business days. Withdrawing the consent ends access to the paid "
+          + "sections tied to the account."],
       },
       { h2: "8. Cookies and analytics" },
       {
-        p: ["The website sets technical cookies for the session and your selected language. Analytics, if enabled, "
-          + "receives no date of birth: the fields that could carry it are filtered out before an "
-          + "event is sent."],
+        p: ["The website uses technical cookies (keeping you signed in and the chosen language) and "
+          + "Yandex Metrica cookies. You can refuse them in the browser settings; with cookies "
+          + "disabled the calculation keeps working, but signing in does not. A free calculation and "
+          + "the chosen date are kept in your browser's local storage; the date reaches the server "
+          + "only in the two cases of section 2 — when you save the matrix to your account and when "
+          + "you pay for a reading."],
       },
-      { h2: "9. Children" },
       {
-        p: ["The service is not intended for children under 16. If such an account is found, it "
-          + "is deleted at the request of a parent or guardian."],
+        p: ["For a live visitor count that does not identify you, the website keeps a random browser "
+          + "identifier in local storage and a separate random identifier of each tab in the tab's "
+          + "storage. They contain no email or date of birth and are not linked to the account. On "
+          + "the server the mark is kept only in memory and deleted no later than 90 seconds after "
+          + "the tab's last request."],
       },
-      { h2: "10. Security" },
+      { h2: "9. Minors" },
       {
-        p: ["Passwords are stored as hashes, the connection is encrypted, and access to the "
-          + "database is limited to the service itself."],
+        p: ["The service is intended for people over 18. If a minor's data was passed without the "
+          + "consent of a legal representative, write to us and we will delete it."],
+      },
+      { h2: "10. Security measures" },
+      {
+        p: ["Access to the data is limited to the people who need it; data is transferred over HTTPS; "
+          + "passwords are stored as hashes; backups are encrypted. The operator notifies about "
+          + "incidents affecting your data in the manner set by 152-FZ."],
       },
       { h2: "11. Changes" },
       {
-        p: ["A new edition of this policy is published on this page. What the service is and how "
-          + "it may be used is set out in the ", { link: "/terms", text: "terms of service" }, "."],
+        p: ["A new edition comes into force when it is published on this page. Significant changes are "
+          + "also sent to the email of users with an account."],
       },
     ],
   },

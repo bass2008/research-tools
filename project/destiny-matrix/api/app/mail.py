@@ -165,7 +165,7 @@ def link_origin(origin: str | None = None) -> str:
     request = sites.optional_current()
     for candidate in (origin, request.origin if request else None):
         if candidate and sites.find(candidate):
-            return candidate
+            return sites.public_origin(candidate)
     value = settings.mail_site_origin.rstrip("/")
     url = urlsplit(value)
     if url.scheme not in ("http", "https") or not url.netloc or url.username or url.password or url.path or url.query or url.fragment:

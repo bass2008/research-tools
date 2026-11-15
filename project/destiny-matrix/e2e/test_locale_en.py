@@ -92,12 +92,11 @@ def test_other_language_version_is_linked():
     assert links["x-default"] == links["en"]
 
 
-def test_payment_pages_follow_the_shared_access_policy():
-    """The payment URL explains unavailable providers; shared paid access is preserved."""
+def test_payment_pages_take_payment_as_russian_pages_do():
+    """English pages pay through the same connection as Russian ones (domain-migration.md, Release 2)."""
     for path in ("/pay", "/pay/single"):
         response = _get(path)
-        assert "There are currently no payment methods available for your region" in response.text
-        assert 'data-testid="pay-modal"' not in response.text
+        assert "There are currently no payment methods available for your region" not in response.text
         status = response.status_code
         assert status == 200, f"{path}: ожидался 200, получен {status}"
 
@@ -113,10 +112,9 @@ def test_reading_keeps_paid_access_after_switching_language(page: Page):
     expect(page.locator('a[href^="/ru/pay"]').first).to_be_visible()
 
 
-def test_legal_pages_name_the_owner_without_russian_requisites():
-    """Владелец назван именем сервиса: номера ИП спрашивают у продавца, а продаж здесь нет."""
+def test_legal_pages_name_the_seller():
+    """Оплата на .com идёт через то же подключение ИП, поэтому английские документы называют его."""
     for path in ("/terms", "/privacy", "/refund"):
         html = _html(path)
-        assert "Arcana Sense" in html, f"{path}: владелец не назван"
+        assert "Borodaenko" in html, f"{path}: продавец не назван"
         assert "⟨" not in html, f"{path}: осталась заглушка реквизитов"
-        assert "ИП" not in html and "ОГРНИП" not in html, f"{path}: русские реквизиты на .com"

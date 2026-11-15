@@ -125,6 +125,18 @@ def test_rename_matrix(client, auth, db):
     reset = client.patch(f"/api/matrices/{row['id']}", json={"title": ""}, headers=headers)
     assert reset.json()["title"] == "Матрица 1 января 1991"
 
+    # early versions stored the default title itself: such a row is not renamed
+    from app.models import Reading
+    stored = db.get(Reading, row["id"])
+    stored.title = "Матрица 1 января 1991"
+    db.commit()
+    item = client.get("/api/readings?product=personal", headers=headers).json()["items"][0]
+    assert item["title"] == "Матрица 1 января 1991" and item["renamed"] is False
+    english = client.get("/api/readings?product=personal", headers={**headers, "Accept-Language": "en"}).json()["items"][0]
+    assert english["renamed"] is False
+    assert client.patch(f"/api/matrices/{row['id']}", json={"title": "Мама"}, headers=headers).json()["title"] == "Мама"
+    assert client.get("/api/readings?product=personal", headers=headers).json()["items"][0]["renamed"] is True
+
     # чужую подписать нельзя: её как бы и нет
     other = auth("other-name@example.ru")
     assert client.patch(f"/api/matrices/{row['id']}", json={"title": "чужая"},

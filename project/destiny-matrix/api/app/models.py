@@ -225,9 +225,22 @@ class Reading(Base):
         product = products.get(self.product)
         return self.title or (product.default_title(self.data()) if product else str(self.id))
 
+    def renamed(self) -> bool:
+        # early versions stored the default title explicitly, in the language of that request
+        from . import products
+        from .i18n import SUPPORTED_LOCALES, using_locale
+        product = products.get(self.product)
+        if self.title is None or product is None:
+            return self.title is not None
+        defaults = set()
+        for locale in SUPPORTED_LOCALES:
+            with using_locale(locale):
+                defaults.add(product.default_title(self.data()))
+        return self.title not in defaults
+
     def item(self) -> dict:
         out = {"id": self.id, "product": self.product, "inputs": self.data(),
-               "title": self.label(), "renamed": self.title is not None, "created_at": iso(self.created_at),
+               "title": self.label(), "renamed": self.renamed(), "created_at": iso(self.created_at),
                "today_hidden": bool(self.today_hidden)}
         if self.product == "personal":
             out |= {"birth": self.data()["birth"], "sex": self.data()["sex"]}

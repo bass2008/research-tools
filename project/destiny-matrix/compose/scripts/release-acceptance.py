@@ -1,0 +1,204 @@
+import datetime
+import json
+import os
+import re
+import subprocess
+import sys
+import uuid
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "e2e"))
+os.environ["E2E_URL"] = "https://test.arcana-sense.ru"
+import flows  # noqa: E402
+from conftest import _credentials  # noqa: E402
+from playwright.sync_api import expect, sync_playwright  # noqa: E402
+
+OUT = Path(sys.argv[1] if len(sys.argv) > 1 else ROOT / "reports" / f"release-{datetime.date.today()}")
+SHOTS = OUT / "acceptance-shots"
+SHOTS.mkdir(parents=True, exist_ok=True)
+RU, COM = "https://test.arcana-sense.ru", "https://test.arcana-sense.com"
+commit = subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], text=True).strip()
+email = f"accept-{uuid.uuid4().hex[:8]}@example.ru"
+ADMIN_PASSWORD = subprocess.run(["ssh", "-o", "BatchMode=yes", "root@45.80.130.166",
+                                 "grep '^ADMIN_PASSWORD=' /srv/arcana/.env.test | cut -d= -f2-"],
+                                capture_output=True, text=True).stdout.strip().strip("'\"")
+results = []
+
+
+def check(name, fn):
+    try:
+        note = fn() or ""
+        results.append({"check": name, "ok": True, "note": note})
+        print("PASS", name, note, flush=True)
+    except Exception as e:  # noqa: BLE001
+        results.append({"check": name, "ok": False, "note": f"{type(e).__name__}: {str(e)[:300]}"})
+        print("FAIL", name, type(e).__name__, str(e)[:300], flush=True)
+
+
+def enter_today_date(page, base):
+    page.goto(f"{base}/today", wait_until="domcontentloaded")
+    page.locator("#today #fd").fill("31")
+    page.locator("#today #fm").select_option("3")
+    page.locator("#today #fy").fill("1993")
+    page.locator("#today #dform button[type=submit]").click()
+    page.locator("#today #cap h2").wait_for(timeout=30_000)
+
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch()
+    cred = {**_credentials(), "send": "always"}
+
+    def ctx(width=1360, locale="ru-RU"):
+        c = browser.new_context(http_credentials=cred, viewport={"width": width, "height": 950}, locale=locale)
+        c.set_default_timeout(25_000)
+        return c
+
+    def version():
+        out = []
+        for base in (RU, COM):
+            p = ctx().new_page()
+            p.goto(f"{base}/version/current.txt")
+            text = p.inner_text("body")
+            assert f"test-{commit}" in text, text
+            out.append(base.split("//")[1])
+            p.context.close()
+        return ", ".join(out) + f" → test-{commit}"
+    check("версия на обоих доменах", version)
+
+    def today_personal():
+        notes = []
+        for base, width in ((RU, 1360), (RU, 390), (COM, 390)):
+            c = ctx(width, "en-US" if base == COM else "ru-RU"); p = c.page if hasattr(c, "page") else c.new_page()
+            enter_today_date(p, base)
+            cap = p.locator("#today #cap")
+            expect(cap.locator(".cap-step")).to_be_visible()
+            expect(cap.locator(".cap-body")).to_be_hidden()
+            cap.locator(".cap-step").click()
+            expect(cap.locator(".cap-body")).to_be_visible()
+            cap.locator("[data-toggle=day]").click()
+            expect(cap.locator(".cap-body")).to_be_hidden()
+            expect(p.locator("#today #dayCard")).to_have_count(0)
+            expect(p.locator("#today #pointCard")).to_be_visible()
+            month = p.locator("#today #monthCard")
+            month.locator(".chev").click()
+            expect(month.locator(".rc-body")).to_be_visible()
+            p.screenshot(path=str(SHOTS / f"today-{base.split('.')[-1]}-{width}.png"))
+            notes.append(f"{base.split('//')[1]} {width}")
+            c.close()
+        return "свёрнутая карточка дня, стрелки, точка, месяц: " + "; ".join(notes)
+    check("«Сегодня»: личный режим", today_personal)
+
+    def today_pair():
+        c = ctx(390); p = c.new_page()
+        enter_today_date(p, RU)
+        p.locator("#today .modetabs a[data-mode=pair]").click()
+        for i, name in enumerate(("Александра", "Константин", "Мама", "Папа", "Сестра"), 1):
+            p.locator("#today [data-act=add-open]").first.click()
+            form = p.locator("#today form[data-form=person]")
+            form.locator("[name=name]").press_sequentially(name, delay=100)
+            form.locator("[name=d]").press_sequentially(str(i), delay=100)
+            form.locator("[name=m]").select_option("2")
+            form.locator("[name=y]").press_sequentially(str(1980 + i), delay=100)
+            people = p.locator("#today .person:not(.add):not(.slot)")
+            before = people.count()
+            form.locator("button[type=submit]").click()
+            try:
+                expect(people).to_have_count(before + 1)
+            except AssertionError:
+                p.screenshot(path=str(SHOTS / f"today-pair-fail-{i}.png"))
+                raise AssertionError(f"после «{name}»: {p.locator('#today .person .pname').all_inner_texts()}")
+        expect(p.locator("#today [data-act=add-open]")).to_have_count(0)
+        widths = p.locator("#today .pname").evaluate_all("els => els.map(e => [e.textContent, e.scrollWidth <= e.clientWidth])")
+        assert all(ok for _, ok in widths), widths
+        p.screenshot(path=str(SHOTS / "today-pair-390.png"))
+        c.close()
+        return "5 близких, «+ Добавить» скрыт, длинные имена не обрезаны"
+    check("«Сегодня»: совместимость и лимит 5", today_pair)
+
+    c = ctx(); page = c.new_page()
+
+    def cabinet_unlimited():
+        flows.register(page, email)
+        ids = []
+        for d, m, y in ((5, 5, 1985), (6, 6, 1986), (7, 7, 1987)):
+            flows.calculate(page, d, m, y)
+            flows.save_current(page)
+        ids = flows.matrix_ids(page)
+        assert len(ids) >= 3, ids
+        return f"{email}: 3 матрицы без покупки сохранены, в кабинете {len(ids)}"
+    check("вход, регистрация и кабинет без лимита", cabinet_unlimited)
+
+    def pair_save_and_page():
+        page.goto(f"{RU}/compatibility", wait_until="domcontentloaded")
+        from test_pair import calc_pair
+        calc_pair(page, a="1993-03-31", b="1990-10-10", an="Сергей", bn="Оля")
+        page.get_by_test_id("pair-save").click()
+        page.wait_for_timeout(2500)
+        flows.account(page)
+        card = page.locator("[data-testid=matrices-list] li", has_text="10 октября 1990").first
+        expect(card).to_be_visible()
+        card.get_by_role("link", name=re.compile(r"^Открыть")).click()
+        page.wait_for_url(re.compile(r"/readings/\d+$"))
+        expect(page.locator("h1")).to_be_visible()
+        return page.url.split("test.arcana-sense.ru")[1]
+    check("пара: сохранение и страница пары", pair_save_and_page)
+
+    def report_without_local_date():
+        flows.account(page)
+        page.evaluate("() => { localStorage.removeItem('destiny.birth'); sessionStorage.clear(); }")
+        card = page.locator("[data-testid=matrices-list] li", has_text="5 мая 1985").first
+        card.get_by_role("link", name=re.compile(r"^Открыть")).click()
+        page.wait_for_url(re.compile(r"/(report|matrices/\d+)"))
+        page.wait_for_timeout(1500)
+        expect(page.locator("h1")).to_be_visible()
+        assert "5 мая 1985" in page.inner_text("main") or "05.05.1985" in page.inner_text("main")
+        return page.url.split("test.arcana-sense.ru")[1]
+    check("отчёт из кабинета без даты в браузере", report_without_local_date)
+
+    def examples():
+        out = []
+        for base, slug, h in ((RU, "personal", "Пример матрицы судьбы"), (COM, "child", "child"), (RU, "child", "детской")):
+            p = ctx().new_page()
+            p.goto(f"{base}/matrix/individual-example/{slug}", wait_until="domcontentloaded")
+            title = p.title()
+            assert h.lower() in title.lower(), title
+            expect(p.locator("h1")).to_be_visible()
+            out.append(f"{base.split('.')[-1]}/{slug}: «{title[:60]}»")
+            p.context.close()
+        p = ctx().new_page()
+        p.goto(f"{RU}/matrix/example", wait_until="domcontentloaded")
+        robots = p.locator('meta[name="robots"]').get_attribute("content") or ""
+        assert "noindex" in robots, robots
+        out.append("/matrix/example noindex")
+        p.context.close()
+        return "; ".join(out)
+    check("примеры разборов", examples)
+
+    def to_bank_form():
+        g = ctx(); gp = g.new_page()
+        flows.calculate(gp, 9, 9, 1999)
+        flows.open_pay(gp)
+        flows.pay_on_bank_form_start(gp, f"accept-bank-{uuid.uuid4().hex[:6]}@example.ru")
+        gp.wait_for_url(re.compile(r"pay\.tbank|securepay"), timeout=60_000)
+        url = gp.url.split("?")[0]
+        g.close()
+        return url
+    check("покупка до формы банка", to_bank_form)
+    c.close()
+
+    def admin():
+        a = ctx(); p = a.new_page()
+        flows.login(p, "snborodaenko@mail.ru", ADMIN_PASSWORD)
+        p.goto(f"{RU}/admin", wait_until="domcontentloaded")
+        expect(p.get_by_test_id("admin-users")).to_be_visible(timeout=30_000)
+        row = p.locator("[data-testid=admin-user-row]", has_text=email).first
+        expect(row).to_be_visible()
+        a.close()
+        return "админка открывается, новый пользователь в списке"
+    check("админка", admin)
+
+    browser.close()
+
+json.dump(results, open(OUT / "test-acceptance.json", "w"), ensure_ascii=False, indent=1)
+print(f"\n{sum(r['ok'] for r in results)} из {len(results)}")

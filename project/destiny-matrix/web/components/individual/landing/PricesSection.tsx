@@ -41,7 +41,7 @@ export default function PricesSection({ user, sampleBirth, year, oneKind, setOne
     <div className="lp-wrap">
       <h2 className="lp-sec-h">{T.heading[L]}</h2>
       <p className="lp-sec-sub">{user ? TL.pricesSubDate[L](showDate(user.date)) : T.sub[L]}</p>
-      {after && <p className="lp-nosub" data-testid="isale-perk"><b>{T.perkThreeStrong[L]}</b> {T.perkThree[L](PW)}</p>}
+      {after && <p className="lp-nosub" data-testid="isale-perk"><b>{T.perkThreeStrong[L](terms.bought)}</b> {T.perkThree[L](PW)}</p>}
       <div className="lp-plans">
         <article className="lp-plan" data-testid="iset-one">
           <div className="lp-ph"><div><h3>{T.setOne[L]}</h3><p className="lp-tagline">{TL.oneTagline[L]}</p></div>

@@ -34,6 +34,8 @@ class Site:
     default_locale: str
     locales: tuple[str, ...]
     payments: tuple[Connection, ...]
+    # the domain switch: this site's links lead to the target origin (tools/seo/domain-migration.md)
+    moved_to: str | None = None
 
 
 def _origin(value: str) -> str:
@@ -69,7 +71,12 @@ def _profiles(raw: str) -> tuple[Site, ...]:
             allowed.append(connection)
         if any(s.origin == origin for s in sites):
             raise ValueError("SITE_PROFILES: duplicate origin")
-        sites.append(Site(origin, default, locales, tuple(allowed)))
+        moved = _origin(row["movedTo"]) if row.get("movedTo") else None
+        sites.append(Site(origin, default, locales, tuple(allowed), moved_to=moved))
+    for site in sites:
+        if site.moved_to and (site.moved_to == site.origin
+                              or not any(s.origin == site.moved_to and not s.moved_to for s in sites)):
+            raise ValueError("SITE_PROFILES: invalid domain move")
     for connection in connections.values():
         url = urlsplit(connection.notification_url)
         owner = next((s for s in sites if s.origin == f"{url.scheme}://{url.netloc}"), None)
@@ -85,6 +92,12 @@ def profiles() -> tuple[Site, ...]:
 
 def find(origin: str) -> Site | None:
     return next((s for s in profiles() if s.origin == origin), None)
+
+
+def public_origin(origin: str) -> str:
+    """Where links of a site lead: a moved domain sends people to its target."""
+    site = find(origin)
+    return site.moved_to if site and site.moved_to else origin
 
 
 _site: ContextVar[Site | None] = ContextVar("site", default=None)

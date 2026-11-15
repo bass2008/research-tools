@@ -171,10 +171,12 @@ it.each(["arcana-sense.ru", "arcana-sense.com"])("404 language also follows the 
   }
 });
 
-it.each(configuredSites())("legal translations canonicalize to their own seller: $origin", (site) => {
+// One seller on both domains and in both languages: legal pages have one address per language, like any page.
+it.each(configuredSites())("legal pages canonicalize like every page of their language: $origin", (site) => {
+  const origin = { ru: "https://arcana-sense.ru", en: "https://arcana-sense.com" } as const;
   for (const locale of ["ru", "en"] as const) for (const path of ["/terms", "/privacy", "/refund", "/contacts", "/support"]) {
     const meta = siteView(locale, site).pageMeta({path, title: "Terms", description: "Terms"});
-    expect(meta.alternates?.canonical).toBe(`${site.origin}/${locale}${path}`);
-    expect(meta.alternates?.languages).toMatchObject({ru: `${site.origin}/ru${path}`, en: `${site.origin}/en${path}`});
+    expect(meta.alternates?.canonical).toBe(`${origin[locale]}/${locale}${path}`);
+    expect(meta.alternates?.languages).toMatchObject({ ru: `${origin.ru}/ru${path}`, en: `${origin.en}/en${path}` });
   }
 });

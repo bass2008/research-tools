@@ -54,7 +54,7 @@ appId: com.arcanasense.app
 - takeScreenshot: 06-locked-ru-store
 - back
 - tapOn:
-    id: tab-account
+    id: top-account
 - tapOn:
     id: open-settings
 - scrollUntilVisible:

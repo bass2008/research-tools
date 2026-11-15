@@ -423,16 +423,17 @@ for (const legal of ["/terms", "/privacy", "/refund"]) {
     .replace(/&nbsp;/g, " ")
     .replace(/\s+/g, " ");
 
-  // The international domain identifies the service by name and contact address;
-  // Russian registration fields belong to the .ru legal profile only.
+  // One seller on both domains: the English documents translate the Russian ones, with the same details
   if (LOCALE === "en") {
-    if (!text.includes("Arcana Sense") || !/mailto:[^"\s]+@[^"\s]+/.test(html)) {
-      fail(`${legal}: international owner/contact missing`);
+    const inn = /Tax ID \(INN\)\s*(\d+)/.exec(text), ogrnip = /\(OGRNIP\)\s*(\d+)/.exec(text);
+    if (!text.includes("Individual Entrepreneur") || inn?.[1].length !== 12 || ogrnip?.[1].length !== 15
+        || !/[\w.+-]+@[\w-]+\.[\w.-]+/.test(text)) {
+      fail(`${legal}: seller details missing`);
     }
     if (text.includes("⟨") || FAKES.some((fake) => text.toLowerCase().includes(fake))) {
-      fail(`${legal}: international legal placeholder`);
+      fail(`${legal}: legal placeholder`);
     }
-    legalState[legal] = "international";
+    legalState[legal] = "реквизит";
     continue;
   }
 

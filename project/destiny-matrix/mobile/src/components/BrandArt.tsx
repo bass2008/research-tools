@@ -6,10 +6,12 @@ import { colors, fonts, styles } from './ui';
 import { useDesign } from '../state/Design';
 import { c } from '../theme/scheme';
 
-export type IconName = 'matrix' | 'pair' | 'year' | 'book' | 'account' | 'settings' | 'arrow' | 'lock';
+export type IconName = 'matrix' | 'pair' | 'year' | 'book' | 'account' | 'settings' | 'arrow' | 'lock' | 'bell' | 'star';
 export function Icon({ name, color = colors.muted, size = 22 }: { name: IconName; color?: ColorValue; size?: number }) {
   return <Svg width={size} height={size} viewBox="0 0 24 24" accessible={false}>
     <G fill="none" stroke={color} strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
+      {name === 'bell' && <><Path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15Z" /><Path d="M10 20.5a2 2 0 0 0 4 0" /></>}
+      {name === 'star' && <Path d="M12 3c.8 4.6 2.6 6.4 7 7-4.4.6-6.2 2.4-7 7-.8-4.6-2.6-6.4-7-7 4.4-.6 6.2-2.4 7-7Z" />}
       {name === 'matrix' && <><Path d="M12 2 22 12 12 22 2 12Z" /><Rect x={5} y={5} width={14} height={14} rx={1} /><Circle cx={12} cy={12} r={2.5} /></>}
       {name === 'pair' && <><Circle cx={8} cy={10} r={5} /><Circle cx={16} cy={14} r={5} /></>}
       {name === 'year' && <><Rect x={3} y={5} width={18} height={16} rx={3} /><Path d="M7 3v4M17 3v4M3 10h18M8 14h2M14 14h2M8 17h2" /></>}

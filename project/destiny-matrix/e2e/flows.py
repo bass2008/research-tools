@@ -31,8 +31,8 @@ def no_scripts(page: Page) -> None:
     page.route("**/_next/static/chunks/**", lambda route: route.abort())
 
 
-def calculate(page: Page, day: int, month: int, year: int, sex: str = "m") -> None:
-    page.goto(BASE, wait_until="domcontentloaded")
+def calculate(page: Page, day: int, month: int, year: int, sex: str = "m", path: str = "") -> None:
+    page.goto(BASE + path, wait_until="domcontentloaded")
     page.select_option("#d", str(day))
     page.select_option("#m", str(month))
     page.select_option("#y", str(year))

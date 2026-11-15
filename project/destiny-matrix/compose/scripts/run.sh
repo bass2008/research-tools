@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Локальное приложение с next dev. ru/en оставлены как алиасы того же запуска.
+# Локальное приложение с next dev: оба домена одним запуском.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 case "${1:-}" in
-  ""|ru|en) ;;
-  *) echo "использование: run.sh [ru|en]; оба домена запускаются вместе"; exit 1 ;;
+  "") ;;
+  *) echo "использование: run.sh — оба домена запускаются вместе"; exit 1 ;;
 esac
 
 export BUILD_COMMIT="$(git rev-parse --short HEAD)$(git diff --quiet HEAD -- .. || echo +)"

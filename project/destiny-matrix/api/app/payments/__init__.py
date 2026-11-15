@@ -16,7 +16,8 @@ def get(name: str) -> Provider | None:
 
 def available():
     from .. import sites
-    return tuple(c for c in sites.current().payments
+    site = sites.current()
+    return tuple(c for c in site.payments
                  if (provider := get(c.provider)) is not None and provider.enabled())
 
 

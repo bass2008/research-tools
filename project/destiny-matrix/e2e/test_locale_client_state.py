@@ -47,7 +47,7 @@ def test_saved_payment_target_switches_without_losing_form(page, mail):
 
 @pytest.mark.usefixtures("multilingual_checkout")
 def test_calculator_payment_keeps_inputs_when_language_changes(page, mail):
-    flows.calculate(page, 31, 3, 1993)
+    flows.calculate(page, 31, 3, 1993, path="/ru/")
     flows.open_pay(page)
     page.get_by_test_id("pay-email").fill(mail)
     page.get_by_test_id("pay-password").fill("123")
@@ -64,7 +64,7 @@ def test_calculator_payment_keeps_inputs_when_language_changes(page, mail):
 def test_validation_message_switches_without_resubmitting(page, form, request):
     if form == "pay":
         request.getfixturevalue("multilingual_checkout")
-        flows.calculate(page, 31, 3, 1993)
+        flows.calculate(page, 31, 3, 1993, path="/ru/")
         flows.open_pay(page)
         page.get_by_test_id("pay-email").fill("user@example.ru")
         page.get_by_test_id("pay-submit").click()

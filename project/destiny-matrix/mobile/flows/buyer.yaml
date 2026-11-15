@@ -17,7 +17,7 @@ name: New buyer — chart, chapters, purchase and daily use
       true: ${LANG == 'en'}
     commands:
       - tapOn:
-          id: tab-account
+          id: top-account
       - tapOn:
           id: open-settings
       - scrollUntilVisible:

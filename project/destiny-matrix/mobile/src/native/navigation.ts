@@ -19,6 +19,7 @@ export function internalTarget(href: string): { locale?: 'ru' | 'en'; path: stri
   if (path === '/account/delete') return { locale, path: '/settings' + query };
   if (path === '/purchase') return { locale, path: path + query };
   if (/^\/pay(?:\/|$)/.test(path)) return { locale, path: '/purchase' };
+  if (path === '/individual') return { locale, path: '/individual' + query };
   if (/^\/matrices\/\d+$/.test(path)) return { locale, path: `/report?id=${path.split('/').pop()}` };
   if (/^\/readings\/\d+$/.test(path)) return { locale, path: `/reading/${path.split('/').pop()}` };
   if (['/', '/matrix', '/my-date', '/calculate', '/compatibility', '/year', '/login', '/register', '/forgot', '/reset', '/settings', '/account', '/account/confirm'].includes(path)) return { locale, path: path + query };

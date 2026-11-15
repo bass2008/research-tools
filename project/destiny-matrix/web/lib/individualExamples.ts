@@ -9,8 +9,8 @@ import yearEn from "@/content/individual-examples/en/year.json";
 import type { Lang } from "./i18n/hosts";
 import type { IndividualReading } from "./individualReading";
 
-export const EXAMPLE_SLUGS = ["personal", "pair", "year", "child"] as const;
-export type ExampleSlug = typeof EXAMPLE_SLUGS[number];
+import { EXAMPLE_SLUGS, type ExampleSlug } from "./individualExampleSlugs";
+export { EXAMPLE_SLUGS, type ExampleSlug };
 
 // Each sample reading is written in every language of the site, like the readings themselves.
 const EXAMPLES = {

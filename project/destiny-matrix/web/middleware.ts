@@ -2,8 +2,9 @@ import { NextResponse, type NextRequest } from "next/server";
 import { LOCALE_COOKIE, normalizeLocale } from "./lib/i18n/selection";
 import { INTERACTIVE_HEADER, PATH_HEADER, LOCALE_HEADER, selectedLocale } from "./lib/i18n/requestPolicy";
 import { resolveSite } from "./lib/siteProfile.config";
+import { rootLocaleOf } from "./lib/siteProfile";
 import { missingContentRoute } from "./lib/contentRoute";
-import { isPublicPath, isUserPath, publicPath, splitPublicPath } from "./lib/publicRouting";
+import { domainMoveTarget, isPublicPath, isUserPath, publicPath, splitPublicPath } from "./lib/publicRouting";
 import { redirectTarget } from "./lib/redirects";
 
 // Кроме выбора языка из ссылки, приводим Next к RFC 9110 в двух местах. Условными запросами
@@ -26,6 +27,8 @@ export function middleware(request: NextRequest) {
     status: 421, headers: { "X-Robots-Tag": "noindex", "Cache-Control": "no-store" },
   });
   const incoming = request.nextUrl.pathname;
+  const switched = site.movedTo && domainMoveTarget(incoming, site.movedTo);
+  if (switched) return NextResponse.redirect(new URL(switched + request.nextUrl.search), 301);
   const parsed = splitPublicPath(incoming);
   const path = parsed.path;
   // Moved addresses (lib/redirects.ts) go straight to the final URL with the site language: 301 —
@@ -39,7 +42,7 @@ export function middleware(request: NextRequest) {
   const publicPage = isPublicPath(path);
   const chosen = normalizeLocale(request.nextUrl.searchParams.get("lang"));
   // A prefixed URL wins over cookies and legacy ?lang= links.
-  const locale = parsed.locale ?? (publicPage ? site.defaultLocale
+  const locale = parsed.locale ?? (path === "/" && rootLocaleOf(site) ? rootLocaleOf(site)! : publicPage ? site.defaultLocale
     : chosen && site.locales.includes(chosen) ? chosen : selectedLocale(request.headers, site));
   const invalidPrefix = Boolean(parsed.locale && (!userPage || !site.locales.includes(parsed.locale)));
   const missing = invalidPrefix || missingContentRoute(path, locale);

@@ -5,7 +5,8 @@ import { forLocale as localizedContent } from "@/lib/content";
 import { forLocale as localizedPositionArcanum } from "@/lib/positionArcanum";
 import { forLocale as localizedServicePages } from "@/lib/servicePages";
 import { forLocale as localizedEncyclopedia } from "@/lib/encyclopedia";
-import { DEFAULT_SITE, type SiteProfile } from "./siteProfile";
+import { DEFAULT_SITE, rootLocaleOf, type SiteProfile } from "./siteProfile";
+import type { Lang } from "./i18n/hosts";
 import { buildSettings } from "./settings/build";
 import { DAY_HREF, ENERGY_FIELD_HREF, MONTH_HREF } from "./readingTypes";
 import { publicUrl } from "./publicRouting";
@@ -25,15 +26,21 @@ const RELEASE_MODIFIED = buildSettings.get("buildIso") || new Date().toISOString
 
 
 export function sitemapForSite(site: SiteProfile = DEFAULT_SITE): MetadataRoute.Sitemap {
-  if (!site.indexable) return [];
-  const L = site.defaultLocale;
+  if (!site.indexable || site.movedTo) return [];
+  // a host that took over a moved domain also lists the moved language (its home is at «/»)
+  const root = rootLocaleOf(site);
+  const langs = root && root !== site.defaultLocale ? [site.defaultLocale, root] : [site.defaultLocale];
+  return unique(langs.flatMap((L) => entriesFor(site, L)));
+}
+
+function entriesFor(site: SiteProfile, L: Lang): MetadataRoute.Sitemap {
   const { ARCANA } = localizedArcana(L);
   const { categoryHub, compatibilityKeys, hubKeys, indexedKarmicTailKeys, indexedPairTailKeys, yearKeys } = localizedContent(L);
   const { indexedRegistryItems, positionArcanumHref } = localizedPositionArcanum(L);
   const { SERVICE_PAGES, servicePages } = localizedServicePages(L);
   const { ARCANUM_HUB, CHAKRA_HUB, COMPATIBILITY_HUB, KARMIC_TAIL_HUB, PAIR_TAIL_HUB, POSITION_HUB, YEAR_HUB, CHAKRA_PAGES, POSITIONS, arcanumHref, chakraHref, compatibilityHref, hasHubRoute, hubHref, karmicTailHref, pairTailHref, positionHref, yearHref, } = localizedEncyclopedia(L);
 
-  const abs = (path: string) => publicUrl(path, site);
+  const abs = (path: string) => publicUrl(path, site, L);
   // Один адрес — одна запись. Источников у карты несколько (хабы, реестр служебных страниц,
   // разделы), и «О методе» попал в неё дважды: он одновременно хаб и служебная страница.
   // Дубль в карте — сигнал поиску, что сайт сам не знает своих адресов.

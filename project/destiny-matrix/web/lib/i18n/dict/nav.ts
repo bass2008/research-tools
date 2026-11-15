@@ -24,7 +24,7 @@ export const nav = {
   author: { ru: "Об авторе", en: "About the author" } satisfies Phrase,
   contacts: { ru: "Контакты и реквизиты", en: "Contacts and legal details" } satisfies Phrase,
   support: { ru: "Поддержка", en: "Support" } satisfies Phrase,
-  terms: { ru: "Публичная оферта", en: "Terms of service" } satisfies Phrase,
+  terms: { ru: "Публичная оферта", en: "Public offer" } satisfies Phrase,
   privacy: {
     ru: "Политика обработки персональных данных",
     en: "Privacy policy",

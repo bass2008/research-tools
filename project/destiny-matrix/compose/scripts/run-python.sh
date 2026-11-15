@@ -4,8 +4,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 case "${1:-}" in
-  ""|ru|en) ;;
-  *) echo "использование: run-python.sh [ru|en]"; exit 1 ;;
+  "") ;;
+  *) echo "использование: run-python.sh"; exit 1 ;;
 esac
 export SITE_LANG=ru NEXT_PUBLIC_SITE_LANG=ru NEXT_PUBLIC_SUPPORTED_LOCALES=ru,en
 export ALL_FREE_WITHOUT_PAYMENT="${ALL_FREE_WITHOUT_PAYMENT:-0}"

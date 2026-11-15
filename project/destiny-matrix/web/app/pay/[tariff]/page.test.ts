@@ -8,7 +8,7 @@ vi.mock("@/lib/access", () => ({ ALL_FREE: false }));
 vi.mock("@/lib/tariffs.server", () => ({ billingFor: vi.fn() }));
 vi.mock("@/lib/i18n/request", () => ({ requestLocale: vi.fn() }));
 vi.mock("@/lib/siteProfile.server", () => ({ requestSite: vi.fn(async () => ({
-  origin: "https://arcana-sense.com", defaultLocale: "en", locales: ["en", "ru"], legalLocale: "en", indexable: true,
+  origin: "https://arcana-sense.com", defaultLocale: "en", locales: ["en", "ru"], indexable: true,
 })) }));
 vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("NOT_FOUND"); } }));
 

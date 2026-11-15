@@ -42,8 +42,7 @@ docker compose -f compose/docker-compose.localized.yml up --build -d
 Остановка без удаления БД — та же команда с `stop` вместо `up --build -d`.
 При проверках на этом стенде контейнер API — `arcana-localized-api-1`.
 
-Старые `run-eng.sh` и `run-python-eng.sh` теперь вызывают общий запуск, не создавая
-отдельную БД и не включая бесплатность. `docker-compose.full.yml` включает общий локальный стенд.
+Отдельных английских запусков нет: `run.sh` и `run-python.sh` поднимают оба домена сразу.
 Состав остальных Compose-файлов — [compose/README.md](../compose/README.md).
 
 ## Хранилище отчётов: `s3` и `local`
@@ -112,5 +111,4 @@ COM callback банка не принимает; банковский маршр
 - Production при диагностике — только чтение; изменения и выкладка требуют разрешения.
 
 Обе тестовые версии выкладывает один `release-test.sh`, обе production-версии —
-один `release-prod.sh`. Команды `release-*-eng.sh` перенаправляют в общий релиз,
-повторно запускать их вслед за ним не нужно. Полный порядок — [release-process.md](release-process.md).
+один `release-prod.sh`. Полный порядок — [release-process.md](release-process.md).

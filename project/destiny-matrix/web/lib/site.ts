@@ -11,8 +11,7 @@ import { publicUrl } from "./publicRouting";
 // Их видно и в футере, и в юридических страницах: так проверка «на странице нет заглушек»
 // падает громко, а не молча выпускает сайт в продакшн.
 //
-// У каждого домена свой продавец: на `.ru` работает ИП, у `.com` продавец ещё не выбран,
-// и там обязателен не реквизит, а честная заглушка.
+// Продавец один на оба домена и все языки: оплата идёт через одно подключение ИП.
 interface Legal {
   entity: string;
   inn: string;
@@ -26,6 +25,7 @@ interface Legal {
   hosting: string;
   mailer: string;
 }
+
 
 /** A locale-bound view; safe to use alongside other languages. */
 export const forLocale = localized((L: Locale, site) => {
@@ -48,51 +48,29 @@ export const forLocale = localized((L: Locale, site) => {
     ogHeight: 630,
   };
 
-  const LEGAL_BY_LANG: Record<Lang, Legal> = {
-    ru: {
-      entity: "ИП Бородаенко С.Н.",
-      inn: "311602909801",
-      ogrnip: "324310000047302",
-      // адреса нет намеренно: у ИП в ЕГРИП стоит место жительства, публиковать его не нужно —
-      // обязанности такой нет, а связь идёт через почту
-      // почта на .com и у русского сайта: форвардер бесплатно обслуживает один домен
-      email: "hello@arcana-sense.com",
-      site: "arcana-sense.ru",
-      // телефон печатается только на «Контактах» — там его требует эквайрер; пусто = строки нет
-      phone: "",
-      rknNotice: "",
-      updated: "11 октября 2026",
-      bank: "Т-Банк",
-      // имена обработчиков не раскрываем: закон требует факт передачи и цель, а не поимённый список.
-      // Названы только те, кого покупатель видит сам, — платёжный провайдер и Метрика.
-      hosting: "провайдер облачной инфраструктуры (Россия)",
-      mailer: "сервис отправки транзакционных писем",
-    },
-    en: {
-      // Владелец сайта назван именем сервиса, и этого довольно: регистрационный номер спрашивают
-      // у продавца, а продаж за пределами России нет. Пустое поле означает «строки нет» — места,
-      // где оно печаталось, его не показывают.
-      entity: "Arcana Sense",
-      inn: "",
-      ogrnip: "",
-      email: "hello@arcana-sense.com",
-      site: "arcana-sense.com",
-      phone: "",
-      rknNotice: "",
-      updated: "11 October 2026",
-      // Касса не подключена: называть платёжного провайдера нечем, и данные к нему не уходят.
-      bank: "",
-      hosting: "a cloud infrastructure provider",
-      mailer: "a transactional email service",
-    },
+  const SELLER: Omit<Legal, "updated" | "hosting" | "mailer"> = {
+    entity: "ИП Бородаенко С.Н.",
+    inn: "311602909801",
+    ogrnip: "324310000047302",
+    // адреса нет намеренно: у ИП в ЕГРИП стоит место жительства, публиковать его не нужно —
+    // обязанности такой нет, а связь идёт через почту
+    // почта на .com и у русского сайта: форвардер бесплатно обслуживает один домен
+    email: "hello@arcana-sense.com",
+    site: "arcana-sense.ru, arcana-sense.com",
+    // телефон печатается только на «Контактах» — там его требует эквайрер; пусто = строки нет
+    phone: "",
+    rknNotice: "",
+    bank: "Т-Банк",
   };
 
+  // имена обработчиков не раскрываем: закон требует факт передачи и цель, а не поимённый список.
+  // Названы только те, кого покупатель видит сам, — платёжный провайдер и Метрика.
   const LEGAL: Legal = {
-    ...LEGAL_BY_LANG[site.legalLocale],
-    updated: formats(L).dateLabel("2026-10-11"),
-    hosting: L === "ru"
-      ? `провайдер облачной инфраструктуры${site.legalLocale === "ru" ? " (Россия)" : ""}`
-      : `a cloud infrastructure provider${site.legalLocale === "ru" ? " (Russia)" : ""}`,
+    ...SELLER,
+    // English pages carry the same seller in Latin letters
+    ...(L === "ru" ? {} : { entity: "Individual Entrepreneur S. N. Borodaenko", bank: "T-Bank" }),
+    updated: formats(L).dateLabel("2026-11-15"),
+    hosting: L === "ru" ? "провайдер облачной инфраструктуры (Россия)" : "a cloud infrastructure provider (Russia)",
     mailer: L === "ru" ? "сервис отправки транзакционных писем" : "a transactional email service",
   };
 

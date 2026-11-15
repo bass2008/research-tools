@@ -1,4 +1,4 @@
-import { configuredSites, printLinkSite, siteForHost, type SiteProfile } from "./siteProfile";
+import { configuredSites, metrikaFor, printLinkSite, siteForHost, type SiteProfile } from "./siteProfile";
 import type { Lang } from "./i18n/hosts";
 import { serverSettings } from "./settings/server";
 
@@ -17,4 +17,8 @@ export function resolveSite(host: string | null) {
 
 export function resolvePrintLinkSite(site: SiteProfile, locale: Lang) {
   return printLinkSite(site, locale, sites);
+}
+
+export function resolveMetrika(site: SiteProfile, locale: Lang) {
+  return metrikaFor(site, locale, sites);
 }

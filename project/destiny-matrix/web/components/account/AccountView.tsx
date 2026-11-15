@@ -8,7 +8,7 @@ import { useUnreadCount } from "./NotificationsProvider";
 import AccountProfile from "./AccountProfile";
 import { useIndividualReadings } from "./useIndividualReadings";
 import { Pagination } from "./Notifications";
-import { INDIVIDUAL_KINDS, individualDates, type IndividualReading } from "@/lib/individualReading";
+import { INDIVIDUAL_PENDING_NOTE, individualAt, individualDates, individualHeading, individualKindLine, type IndividualReading } from "@/lib/individualReading";
 import { useTariffs } from "@/components/pay/TariffsProvider";
 import AccessBadge from "@/components/account/AccessBadge";
 import SessionBadge from "@/components/account/SessionBadge";
@@ -157,7 +157,11 @@ export default function AccountView({ locale: requestedLocale }: { locale?: Loca
   const known = useBirth();
   const params = useSearchParams(), selectedTab = params.get("tab"), selectedFilter = params.get("filter") ?? "";
   const tab = selectedTab === "profile" || selectedTab === "notifications" ? selectedTab : "readings";
-  const [filter, setFilter] = useState(["personal", "pair", "individual"].includes(selectedFilter) ? selectedFilter : "all");
+  const asked = ["personal", "pair", "individual"].includes(selectedFilter) ? selectedFilter : "all";
+  const [filter, setFilter] = useState(asked);
+  // a link inside the open account (the notification «Мои разборы» → ?filter=individual) changes only the address
+  const [seenFilter, setSeenFilter] = useState(asked);
+  if (seenFilter !== asked) { setSeenFilter(asked); setFilter(asked); }
   const [items, setItems] = useState<ReadingItem[] | null>(null);
   const [error, setError] = useMessage(L);
   const [note, setNote] = useMessage(L);
@@ -228,12 +232,10 @@ export default function AccountView({ locale: requestedLocale }: { locale?: Loca
     return <li className="cabinet-reading" key={`i${row.id}`} data-testid="individual-card" data-status={ready ? "done" : "in-progress"}>
       <div className="cabinet-reading-kind">{symbol(trio, "✦")}<span className="cabinet-reading-tags"><span>{en ? "Individual reading" : "Индивидуальный разбор"}</span>
         <ReadingBadges locale={L} item={{ access: "forever" }} inWork={!ready} /></span></div>
-      <div className="cabinet-reading-name"><span className="matname"><span>{ready ? row.title : en
-        ? `We are writing your ${row.year ? `${row.year} ` : ""}reading` : `Пишем ваш разбор${row.year ? ` на ${row.year} год` : ""}`}</span></span></div>
+      <div className="cabinet-reading-name"><span className="matname"><span>{individualHeading(row, L)}</span></span></div>
       <p className="small">{individualDates(row, birthLabel)}</p>
-      {!ready && <p className="small">{en ? "We will notify you by email and here in your account when it is ready."
-        : "Пришлём уведомление на почту и в кабинет, когда он будет готов."}</p>}
-      <div className="cabinet-reading-bottom"><span className="small">{INDIVIDUAL_KINDS[row.kind][L]}{row.year ? (en ? ` for ${row.year}` : ` на ${row.year} год`) : ""}</span>
+      {!ready && <p className="small">{INDIVIDUAL_PENDING_NOTE[L]}</p>}
+      <div className="cabinet-reading-bottom"><span className="small">{individualKindLine(row, L)}</span>
         {ready && <Link href={row.href}><OpenReadingLabel locale={L} /> →</Link>}</div>
     </li>;
   };
@@ -276,7 +278,7 @@ export default function AccountView({ locale: requestedLocale }: { locale?: Loca
           </span> : null}</li>;
         const cards = [
           ...regular.map(it => ({ at: Date.parse(it.created_at), card: readingCard(it) })),
-          ...extra.map(row => ({ at: Date.parse(row.approved_at ?? row.created_at), card: individualCard(row) })),
+          ...extra.map(row => ({ at: individualAt(row), card: individualCard(row) })),
         ];
         return cards.sort((a, b) => (b.at || 0) - (a.at || 0)).map(x => x.card);
       })()}</ul>

@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import KindSwitch from "@/components/individual/landing/KindSwitch";
 import OrderSection from "@/components/individual/landing/OrderSection";
 import type { Kind, OneKind, SetKey } from "@/components/individual/landing/types";
-import { setOf } from "@/components/individual/landing/useSets";
 import { useIndividualTerms } from "@/components/pay/individualTerms";
 import { useLocale } from "@/components/ui/LocaleProvider";
 import Link from "@/components/ui/LocalizedLink";
@@ -15,7 +14,7 @@ import RichText from "@/components/ui/RichText";
 import { arcanumImage } from "@/components/matrix/ArcanumCard";
 import { forLocale as arcanaForLocale } from "@/lib/arcana";
 import {
-  COUPLE_CARDS, EMPTY_CART, KIND_CARDS, SELF_YEAR_CARDS, SETS, quote, workdaysFrom, type Cart, type OrderPreset,
+  COUPLE_CARDS, EMPTY_CART, KIND_CARDS, SELF_YEAR_CARDS, SETS, quote, setOf, workdaysFrom, type Cart, type OrderPreset,
 } from "@/lib/individualPricing";
 import { SAMPLE_BIRTH } from "@/lib/individualSample";
 import { useBirth } from "@/lib/useBirth";
@@ -83,7 +82,7 @@ export default function IndividualOffer({ providers, initialCart, initialYear, p
         <div className="pw-gcap">{T.goldCapLeft[L]} <span>{T.goldCapRight[L]}</span></div>
         <div className="pw-gin">
           <p className="pw-isec-sub">{T.sub[L]}</p>
-          {after && <p className="pw-perk" data-testid="isale-perk"><b>{T.perkThreeStrong[L]}</b> {T.perkThree[L](P)}</p>}
+          {after && <p className="pw-perk" data-testid="isale-perk"><b>{T.perkThreeStrong[L](terms.bought)}</b> {T.perkThree[L](P)}</p>}
           <div className="pw-iplans">
             <article className="pw-iplan" data-testid="iset-one">
               <div className="pw-ph"><div><h3>{T.setOne[L]}</h3><p className="pw-tagline">{TL.oneTagline[L]}</p></div><Cards ns={KIND_CARDS[oneBase]} /></div>

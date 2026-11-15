@@ -10,7 +10,7 @@ import { D, forLocale as localizedI18n } from "@/lib/i18n";
 import type { LandingData } from "@/lib/individualLanding";
 import { lettersOf, linksOf } from "@/lib/individualLinks";
 import { rub } from "@/lib/individualMoney";
-import { EMPTY_CART, KIND_CARDS, workdaysFrom, type Cart, type OrderPreset } from "@/lib/individualPricing";
+import { EMPTY_CART, KIND_CARDS, setOf, workdaysFrom, type Cart, type OrderPreset } from "@/lib/individualPricing";
 import { calculate } from "@/lib/matrix";
 import type { PaymentProvider } from "@/lib/tariffs";
 import { moscowDay } from "@/lib/today";
@@ -19,7 +19,6 @@ import { usePair } from "@/lib/usePair";
 import { FindingSheet, SummarySheet, TocSheet, ToggleSheet, useMobile } from "./ExampleSheets";
 import LinksMap from "./LinksMap";
 import OrderSection from "./OrderSection";
-import { setOf } from "./useSets";
 import PricesSection from "./PricesSection";
 import { pad, showDate, type Kind, type OneKind, type SetKey, type UserDate, type UserInfo } from "./types";
 
@@ -59,6 +58,13 @@ export default function IndividualLanding({ data, providers, serverYear, initial
     setUser({ date: d, v: lettersOf(m), totals: [m.chakra_totals.physics, m.chakra_totals.energy, m.chakra_totals.emotions], links });
   }, []);
   const userBirth = user ? { birth: `${user.date.y}-${pad(user.date.m)}-${pad(user.date.d)}`, sex: stored?.sex ?? "f" as const } : stored;
+
+  // an address with #order (the app hands its order over this way) is scrolled to by the browser before the
+  // phone layout of the sample sheets above shortens the page, so the form ends up under the header
+  useEffect(() => {
+    if (location.hash !== "#order") return;
+    requestAnimationFrame(() => document.getElementById("order")?.scrollIntoView({ block: "start", behavior: "instant" }));
+  }, [mobile]);
 
   const goOrder = (s: SetKey, kind?: OneKind) => {
     setSet(s);

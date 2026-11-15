@@ -1,6 +1,6 @@
 import type { Lang } from "./i18n/hosts";
 import { SITE_HOSTS } from "./i18n/hosts";
-import type { SiteProfile } from "./siteProfile";
+import { rootLocaleOf, type SiteProfile } from "./siteProfile";
 
 // Release 1: RU home stays at /; EN home moves to /en/. All user pages are localized; API and assets stay put.
 const PUBLIC_ROOTS = new Set([
@@ -33,7 +33,7 @@ export function publicPath(href: string, locale: Lang, site?: SiteProfile): stri
   const tail = end < 0 ? "" : href.slice(end);
   const parsed = splitPublicPath(path);
   if (!isUserPath(parsed.path)) return href;
-  if (parsed.path === "/") return (locale === "ru" && (!site || site.defaultLocale === "ru") ? "/" : `/${locale}/`) + tail;
+  if (parsed.path === "/") return (rootLocaleOf(site) === locale ? "/" : `/${locale}/`) + tail;
   return `/${locale}${parsed.path.replace(/\/$/, "")}${tail}`;
 }
 
@@ -41,15 +41,23 @@ export function languageOrigin(site: SiteProfile, locale: Lang): string {
   return locale === site.defaultLocale ? site.origin : site.languageOrigins?.[locale] ?? SITE_HOSTS[locale];
 }
 
-// Seller details and legal terms belong to the current host, even when translated.
-const DOMAIN_PAGES = new Set(["/contacts", "/support", "/terms", "/privacy", "/refund"]);
-
 export function publicUrl(href: string, site: SiteProfile, locale = site.defaultLocale): string {
   const path = splitPublicPath(href.split(/[?#]/)[0]).path;
-  return new URL(publicPath(href, locale), isPublicPath(path) && !DOMAIN_PAGES.has(path) ? languageOrigin(site, locale) : site.origin).toString();
+  return new URL(publicPath(href, locale), isPublicPath(path) ? languageOrigin(site, locale) : site.origin).toString();
 }
 
 /** Language navigation always stays on the current host, including public articles. */
 export function navigationHref(href: string, site: SiteProfile, locale: Lang): string {
   return publicPath(href, locale, site);
+}
+
+// The domain switch (docs: tools/seo/domain-migration.md, Release 3): the moved host changes the domain only,
+// keeping the path; unprefixed addresses first get their /ru/ path on the old host (two steps, as Yandex
+// asks when both the domain and the path change). API (bank notifications), assets, /version and
+// /health stay on the old host.
+export function domainMoveTarget(path: string, target: string): string | null {
+  if (path === "/" || path === "/ru" || path === "/ru/") return `${target}/`;
+  if (path === "/robots.txt" || path === "/sitemap.xml") return target + path;
+  if (/^\/(ru|en)\//.test(path) || path === "/en") return target + (path === "/en" ? "/en/" : path);
+  return null;
 }

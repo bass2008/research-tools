@@ -3,7 +3,7 @@ import type { LegalDocs } from "./types";
 export const TERMS: LegalDocs = {
   ru: {
     h1: "Публичная оферта на выполнение работ по адаптации web-страниц",
-    lead: ["Редакция от ", { legal: "updated" }, ". Адрес сайта: ", { legal: "site" }, "."],
+    lead: ["Редакция от ", { legal: "updated" }, ". Адреса сайта: ", { legal: "site" }, "."],
     blocks: [
       { h2: "1. Стороны и термины" },
       {
@@ -141,58 +141,145 @@ export const TERMS: LegalDocs = {
       },
     ],
   },
-  // Английские условия — самостоятельный документ, а не перевод российской оферты: продавец и
-  // право у рынков разные. Разделы о цене, оплате и подсудности спора по сделке появляются
-  // вместе с кассой — до неё они обещали бы сделку, которой негде
-  // состояться. Реквизиты продавца по той же причине не печатаются.
+  // Перевод российской оферты: продавец и подключение оплаты одни на оба домена и все языки.
   en: {
-    h1: "Terms of service",
-    lead: ["Edition of ", { legal: "updated" }, ". Website: ", { legal: "site" }, "."],
+    h1: "Public offer for web page adaptation works",
+    lead: ["Edition of ", { legal: "updated" }, ". Website addresses: ", { legal: "site" },
+      ". This is a translation of the Russian offer; if the versions differ, the Russian one prevails."],
     blocks: [
-      { h2: "1. Who runs this website" },
+      { h2: "1. Parties and terms" },
       {
-        p: ["This website is run by ", { legal: "entity" }, ". Write to ", { mail: true },
-          " with any question about the service, these terms or your data."],
+        p: [{ b: "Contractor" }, " — ", { legal: "entity" }, ", Tax ID (INN) ", { legal: "inn" },
+          ", registration number (OGRNIP) ", { legal: "ogrnip" }, ", email: ", { legal: "email" }, "."],
       },
       {
-        p: ["These terms apply to anyone who opens the website and uses the calculator or the "
-          + "reading."],
+        p: [{ b: "Customer" }, " — a legally capable individual over 18 years of age who has accepted "
+          + "the terms of this offer. ", { b: "Task" }, " — the parameters the customer passes to the "
+          + "contractor through the form on the website: the date of birth and sex, and for a couple "
+          + "compatibility reading the dates of birth of two people and, optionally, their names. ",
+          { b: "Works" }, " — adaptation and modification of a web page to the task given. ",
+          { b: "Result of the works" }, " — a personal copy of the web page (an HTML document) and its "
+          + "PDF version."],
       },
-      { h2: "2. What the service is" },
+      { h2: "2. Subject" },
       {
-        p: ["The service builds a destiny matrix chart from a date of birth and prepares a "
-          + "reading of that chart in up to 22 sections; from two dates of birth it builds a "
-          + "couple compatibility matrix and its reading. The chart itself is calculated in the "
-          + "browser; the text of the reading is written by us and shown on the website."],
+        p: ["On the customer's task the contractor performs works on the adaptation and modification "
+          + "of a web page: the contractor's software calculates the destiny matrix from the date of "
+          + "birth — the octagram of the 22 arcana, the positions of the chart and the map of energies "
+          + "by chakras (for a compatibility reading, the couple's matrix from two dates of birth) — and "
+          + "creates a personal copy of the web page with the layout, design and text blocks for this "
+          + "calculation, as well as its PDF version. In the fiscal receipt these works are named "
+          + "“Web page adaptation: personal destiny matrix calculation by date of birth”."],
+      },
+      {
+        p: ["The works are performed remotely, without a specialist's visit and without personal "
+          + "consultations. The contractor's software makes the calculation automatically and selects "
+          + "ready text blocks by its numbers, including the interpretations of the couple's chakras. "
+          + "The result of the works is delivered to the customer electronically in the personal "
+          + "account."],
+      },
+      { h2: "3. Scope and price" },
+      {
+        p: ["The calculation of the chart (the octagram, all positions, the map of energies by chakras) "
+          + "and two sections of the page — “Character and personal qualities” and “The centre and the "
+          + "inner points” — are performed by the contractor free of charge and without registration, "
+          + "for demonstration purposes. The other twenty sections are part of the paid scope of works."],
+      },
+      { tariffs: "table" },
+      {
+        p: ["Prices are in roubles. VAT is not charged because the contractor applies a special tax "
+          + "regime — the patent taxation system for the activity “development of computer software, "
+          + "including adaptation and modification” (subparagraph 62 of paragraph 2 of Article 346.43 "
+          + "of the Tax Code of the Russian Federation). The prices on the website, in this offer and in "
+          + "advertisements are the same; a price change does not affect works already paid for and "
+          + "performed."],
+      },
+      { h2: "4. Conclusion of the contract" },
+      {
+        p: ["The customer creates the task in the form on the website and pays for the chosen scope of "
+          + "works. The contract is concluded at the moment of payment: the payment is full and "
+          + "unconditional acceptance of the offer (Article 438 of the Civil Code of the Russian "
+          + "Federation). No separate paper document is drawn up."],
+      },
+      { h2: "5. Payment and receipt" },
+      {
+        p: ["Payment is made by bank card or another method available on the payment page, through the "
+          + "payment provider ", { legal: "bank" }, ". Card details are entered on the provider's side; "
+          + "they are not passed to the contractor and are not stored by it. The fiscal receipt is sent "
+          + "to the email given by the customer in accordance with Federal Law No. 54-FZ of 22 May 2003; "
+          + "the item in the receipt is named “Web page adaptation: personal destiny matrix calculation "
+          + "by date of birth”."],
+      },
+      {
+        p: ["The date of birth is not passed to the payment provider and does not appear in the payment "
+          + "link: the provider receives only the amount and the email address. The works are performed "
+          + "on the task chosen by the customer on the payment page: the task is saved in the customer's "
+          + "personal account, and the result is delivered for exactly that task. Works without a task "
+          + "are not paid for."],
+      },
+      { h2: "6. Time of performance and delivery of the result" },
+      {
+        p: ["Immediately after a successful payment, usually within a few seconds, the following are "
+          + "performed automatically: the calculation and all sections of the personal destiny matrix "
+          + "reading; the calculation and all sections of the couple compatibility reading, including "
+          + "the interpretations of the map of energies by chakras; the PDF version of the result."],
+      },
+      {
+        p: ["The result is delivered to the customer in the personal account: the personal web page and "
+          + "its PDF version, available for download. The works are considered performed, and the result "
+          + "accepted, at the moment it is delivered to the customer; the interpretation of the couple's "
+          + "chakras — at the moment it appears in the reading."],
+      },
+      {
+        p: ["The period of access to the delivered result is stated in the scope of works: “forever” "
+          + "means indefinite storage of the result on the contractor's side as long as the service "
+          + "operates, but not less than 12 months from the payment. A downloaded copy remains with the "
+          + "customer without time limit."],
+      },
+      {
+        p: ["If it is technically impossible to perform the works, the contractor returns the payment in "
+          + "full — see the ", { link: "/refund", text: "refund policy" }, "."],
+      },
+      { h2: "7. Rights and obligations" },
+      {
+        ul: [
+          ["The customer undertakes to give a valid email and valid parameters of the task and not to "
+            + "give access to the personal account to third parties."],
+          ["The contractor undertakes to keep the service working, to keep the delivered result of the "
+            + "works safe and to process personal data in accordance with the ",
+            { link: "/privacy", text: "personal data processing policy" }, "."],
+          ["The contractor may change the set of free sections, the design of the website and the "
+            + "software without reducing the scope of works already paid for and performed."],
+        ],
+      },
+      { h2: "8. Nature of the materials and limitation of liability" },
+      {
+        p: ["The text blocks with which the contractor's software fills the page are for information "
+          + "and entertainment. The contractor does not guarantee that any events will happen, does not "
+          + "give medical, psychological, legal or financial advice and is not liable for decisions made "
+          + "by the customer on the basis of these materials. The contractor's liability is limited to "
+          + "the price of the works paid for."],
       },
       { p: [{ disclaimer: true }] },
-      { h2: "3. What it costs" },
-      { only: "paid", tariffs: "list" },
+      { h2: "9. Intellectual property" },
       {
-        only: "free",
-        p: ["Nothing. Every section of the reading is open, no payment is taken and no card "
-          + "details are asked for anywhere on this website."],
+        p: ["The exclusive rights to the software, the calculation algorithm, the page templates, the "
+          + "texts and the images remain with the contractor. The customer receives a copy of the result "
+          + "of the works for personal use; copying, publishing and reselling the result and the "
+          + "materials without the contractor's written consent are not allowed."],
       },
-      { h2: "4. Your account" },
+      { h2: "10. Disputes" },
       {
-        p: ["The calculator and free sections are available without an account. An account is required "
-          + "to save charts and access purchased readings. It is protected by the password you choose — keep it to yourself."],
+        p: ["The parties settle a dispute by correspondence: a claim is sent to ", { legal: "email" },
+          "; the time to answer is 10 business days, and 3 business days for a refund request (see the ",
+          { link: "/refund", text: "refund policy" }, "). If the dispute is not settled, it is heard by "
+          + "the court at the customer's place of residence in accordance with the laws of the Russian "
+          + "Federation."],
       },
-      { h2: "5. Nature of the content and limitation of liability" },
+      { h2: "11. Contractor details" },
       {
-        p: ["The readings are interpretations of an esoteric method. They are not medical, "
-          + "psychological, legal or financial advice and do not promise that any event will "
-          + "happen. We are not liable for decisions made after reading them."],
-      },
-      { h2: "6. Intellectual property" },
-      {
-        p: ["The texts, images and the design of the website belong to us. You may use your own "
-          + "reading for personal purposes; republishing the texts elsewhere requires written "
-          + "permission."],
-      },
-      { h2: "7. Questions and complaints" },
-      {
-        p: ["Send them to ", { mail: true }, ". We answer within 10 business days."],
+        p: [{ legal: "entity" }, " · Tax ID (INN) ", { legal: "inn" }, " · registration number (OGRNIP) ",
+          { legal: "ogrnip" }, " · email: ", { legal: "email" }, "."],
       },
     ],
   },

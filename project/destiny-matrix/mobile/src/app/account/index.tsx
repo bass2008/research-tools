@@ -1,9 +1,11 @@
 import { useState } from 'react';
+import { useLocalSearchParams } from 'expo-router';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { TabHeading } from '../../components/TabHeading';
 import { useApp } from '../../state/AppState';
 import { useRemote } from '../../state/useRemote';
-import { isNotifications, isReading, isReadingList, isUser } from '../../native/contracts';
+import { isIndividualPage, isNotifications, isReading, isReadingList, isUser } from '../../native/contracts';
+import { IndividualRow, byCabinetOrder } from '../../components/IndividualRow';
 import { isEmpty, isRecord } from '../../native/http';
 import { AppLink, useNavigate } from '../../components/AppLink';
 import { Action, Body, Card, Field, Heading, Page, RemoteStatus, Segments, colors, fonts, styles } from '../../components/ui';
@@ -76,20 +78,34 @@ function ReadingRow({ row, reload, me }: { row: ReadingItem; reload: () => void;
     </View>}
   </LuxCard>;
 }
+const FILTERS = ['all', 'personal', 'pair', 'individual'] as const;
+type ReadingFilter = typeof FILTERS[number];
+
 export default function Account() {
   const { session, t, api, locale } = useApp();
   const { me: myDate } = useMe();
   const engine = matrixForLocale(locale);
   const navigate = useNavigate();
-  const [tab, setTab] = useState<'readings' | 'notifications'>('readings');
+  const { tab: opened, filter } = useLocalSearchParams<{ tab?: string; filter?: string }>();
+  const [tab, setTab] = useState<'readings' | 'notifications'>(opened === 'notifications' ? 'notifications' : 'readings');
   const me = useRemote(session && !session.deletion ? '/auth/me' : null, isUser, { private: true });
   const readings = useRemote(session && !session.deletion ? '/readings' : null, isReadingList, { private: true });
+  // individual readings are a separate list on the site too (the cabinet's «Индивидуальные» filter)
+  const individual = useRemote(session && !session.deletion ? '/individual-readings?page=1&page_size=20' : null, isIndividualPage, { private: true });
+  // the site cabinet's filters; a link with ?filter= (the notification «Мои разборы») opens one of them
+  const asked: ReadingFilter = FILTERS.includes(filter as ReadingFilter) ? filter as ReadingFilter : 'all';
+  const [shown, setShown] = useState<ReadingFilter>(asked);
+  const [seenFilter, setSeenFilter] = useState(asked);
+  if (seenFilter !== asked) { setSeenFilter(asked); setShown(asked); }
+  const regular = shown === 'individual' ? [] : readings.data?.items.filter(row => shown === 'all' ? ['personal', 'pair'].includes(row.product) : row.product === shown) ?? [];
+  const showIndividual = shown === 'all' || shown === 'individual';
+  const filterName: Record<ReadingFilter, string> = { all: t('Все', 'All'), personal: t('Личные', 'Personal'), pair: t('Совместимость', 'Compatibility'), individual: t('Индивидуальные', 'Individual') };
   // a subscription is the same whether it was bought or granted: only the date matters
   const plan = me.data?.access && me.data.access.all_free !== true
     ? [productAccess(me.data.access, 'personal'), productAccess(me.data.access, 'pair')].find(item => item.unlimited) : undefined;
   const notices = useRemote(session && !session.deletion && tab === 'notifications' ? '/notifications?page_size=50' : null, isNotifications, { private: true });
   const unread = useUnread();
-  return <Page tab>
+  return <Page>
     <TabHeading luxury title={t('Кабинет', 'Account')} settings />
     {!session ? <NightSurface>
       <Text accessibilityRole="header" style={{ fontFamily: fonts.display, fontVariant: ['lining-nums'], fontSize: 32, lineHeight: 38, color: lux.cream }}>{t('Ваши разборы — рядом', 'Your readings, together')}</Text>
@@ -119,8 +135,20 @@ export default function Account() {
       </View>
       <Segments value={tab} onChange={setTab} options={[{ value: 'readings', label: t('Мои разборы', 'My readings') }, { value: 'notifications', label: t('Уведомления', 'Notifications') + (unread > 0 ? ` ${unread}` : '') }]} />
       {tab === 'readings' ? <><RemoteStatus {...readings} />
-        {readings.data?.items.filter(row => ['personal', 'pair'].includes(row.product)).map(row => <ReadingRow key={row.id} row={row} reload={readings.reload} me={myDate?.birth} />)}
-        {readings.data?.items.length === 0 && <Card><View style={{ alignItems: 'center', paddingVertical: 12 }}><View style={a.emptyCard}><ArcanumImage n={1} width={CARD.m} decorative /></View></View>
+        <View style={a.filters} accessibilityRole="radiogroup">
+          {FILTERS.map(key => <Pressable key={key} testID={`account-filter-${key}`} accessibilityRole="radio" accessibilityState={{ selected: shown === key }}
+            onPress={() => setShown(key)} style={({ pressed }) => [a.filter, shown === key && a.filterOn, pressed && { opacity: 0.7 }]}>
+            <Text style={[a.filterText, shown === key && a.filterTextOn]}>{filterName[key]}</Text>
+          </Pressable>)}
+        </View>
+        {regular.map(row => <ReadingRow key={row.id} row={row} reload={readings.reload} me={myDate?.birth} />)}
+        {showIndividual && !!individual.data?.items.length && <View testID="account-individual"><LuxCard style={{ gap: 0 }}>
+          <Text style={[styles.eyebrow, a.kicker]}>{t('Индивидуальные', 'Individual')}</Text>
+          {byCabinetOrder(individual.data.items).map(row => <IndividualRow key={row.id} row={row} />)}
+        </LuxCard></View>}
+        {shown === 'individual' && individual.data?.items.length === 0 && <Card><Body muted>{t('Индивидуальных разборов пока нет', 'No individual readings yet')}</Body></Card>}
+        {(shown === 'personal' || shown === 'pair') && readings.data && regular.length === 0 && <Card><Body muted>{t('Здесь пока нет сохранённых разборов', 'No saved readings here yet')}</Body></Card>}
+        {shown === 'all' && readings.data?.items.length === 0 && !individual.data?.items.length && <Card><View style={{ alignItems: 'center', paddingVertical: 12 }}><View style={a.emptyCard}><ArcanumImage n={1} width={CARD.m} decorative /></View></View>
           <Heading>{t('Место для ваших разборов', 'A home for your readings')}</Heading>
           {myDate ? <>
             <Body muted>{t('Сохраните свою матрицу. Она появится здесь, чтобы вы могли вернуться к ней в любое время.', 'Save your chart. It will appear here, ready whenever you want to return.')}</Body>
@@ -149,6 +177,11 @@ export default function Account() {
 }
 
 const a = themed(() => StyleSheet.create({
+  filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  filter: { minHeight: 36, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: c('#d6c39a'), justifyContent: 'center' },
+  filterOn: { backgroundColor: colors.paper, borderColor: c('#c8ac70') },
+  filterText: { fontFamily: fonts.body, fontSize: 13, color: colors.muted },
+  filterTextOn: { fontFamily: fonts.bold, color: colors.ink },
   kicker: { color: lux.gold, letterSpacing: 1.8 },
   rowTitle: { fontFamily: fonts.display, fontVariant: ['lining-nums'], fontSize: 23, lineHeight: 29, paddingBottom: 2, color: colors.ink },
   rowDates: { fontFamily: fonts.body, fontVariant: ['lining-nums'], fontSize: 13, lineHeight: 18, color: colors.muted },

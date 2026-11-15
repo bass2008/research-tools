@@ -165,11 +165,7 @@ def api_notify():
 
 @pytest.fixture
 def multilingual_checkout(page):
-    """Тесты формы применимы к профилю с оплатой; текущий COM её не предлагает.
-
-    Сохраняем регрессии формы для локальных профилей с подключённым провайдером.
-    Отсутствие оплаты в обычном COM отдельно проверяет test_payment_regions.py.
-    """
+    """Тесты формы применимы к профилю с подключённым провайдером (с Release 2 — и к COM)."""
     response = page.request.get(BASE + "/api/tariffs")
     assert response.ok, response.text()
     if not response.json()["payment_providers"]:

@@ -87,6 +87,15 @@ export function cartFromQuery(one: (key: string) => string): { cart: Cart | null
   };
 }
 
+// A cart from the address opens as the matching ready set; anything else goes to the builder.
+export function setOf(cart: Cart): { set: SetKey | "custom"; kind?: IndividualKindKey } {
+  const { personal, pair, year } = cart;
+  if (personal + pair + year === 1) return { set: "one", kind: personal ? "personal" : pair ? "pair" : "year" };
+  if (personal === 1 && year === 1 && !pair) return { set: "selfYear" };
+  if (personal === 2 && pair === 1 && !year) return { set: "couple" };
+  return { set: "custom" };
+}
+
 export interface IndividualTerms { bought: number; default_year: number; prices: Prices; typical_days: number; max_days: number; payable: boolean }
 
 export interface OrderPerson { birth: string; sex: "f" | "m" }

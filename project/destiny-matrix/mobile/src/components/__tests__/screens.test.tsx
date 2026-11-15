@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import type { Lang } from '@/lib/i18n/hosts';
 import type { SectionOut } from '@/lib/publicSpec';
 import Calculator from '../../app/calculate';
-import Account from '../../app/(tabs)/account';
+import Account from '../../app/account/index';
 import NotFound from '../../app/+not-found';
 import { AuthForm } from '../AuthForm';
 import { Article } from '../Article';

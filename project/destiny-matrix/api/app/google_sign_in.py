@@ -123,7 +123,10 @@ def _invalid():
 
 
 def _challenge(db: Session, raw: str, audience: str, origin: str) -> GoogleAuthChallenge:
-    row = db.scalar(select(GoogleAuthChallenge).where(GoogleAuthChallenge.id == digest(raw)).with_for_update())
+    # the session keeps loaded objects across commits (expire_on_commit=False): without a refresh the
+    # second read under the write lock returns the stale row, and a parallel replay sees it unconsumed
+    row = db.scalar(select(GoogleAuthChallenge).where(GoogleAuthChallenge.id == digest(raw))
+                    .with_for_update().execution_options(populate_existing=True))
     if (not row or row.consumed_at or as_utc(row.expires_at) <= utcnow()
             or row.client_id != audience or row.site_origin != origin):
         raise _invalid()

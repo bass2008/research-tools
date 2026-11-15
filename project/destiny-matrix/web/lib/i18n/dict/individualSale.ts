@@ -1,6 +1,9 @@
 import type { PriceWords } from "@/lib/individualPricing";
 import type { Phrase, PhraseFn } from "./index";
 
+const readingsRu = (n: number) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? "разбор" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? "разбора" : "разборов"}`;
+const readingsEn = (n: number) => `${n} ${n === 1 ? "reading" : "readings"}`;
+
 /** Selling individual readings: the gold section of /pay, the order form and the landing. */
 export const individualSale = {
   autoDivider: { ru: "✦ Автоматические разборы · открываются мгновенно ✦", en: "✦ Automatic readings · open instantly ✦" } satisfies Phrase,
@@ -24,7 +27,10 @@ export const individualSale = {
     ru: "Каждый пишется по вашим датам, около 15 тысяч слов. Вечер, а то и неделя чтения.",
     en: "Each one is written for your dates, about 15,000 words. An evening, or even a week, of reading.",
   } satisfies Phrase,
-  perkThreeStrong: { ru: "У вас уже 3 разбора.", en: "You already have 3 readings." } satisfies Phrase,
+  perkThreeStrong: {
+    ru: (bought: number) => `У вас уже ${readingsRu(bought)}.`,
+    en: (bought: number) => `You already have ${readingsEn(bought)}.`,
+  } satisfies PhraseFn<[number]>,
   perkThree: {
     ru: (P: PriceWords) => `Теперь любой разбор для вас — ${P.after}: личный, пара или год.`,
     en: (P: PriceWords) => `Any reading now costs you ${P.after}: personal, couple or year.`,
@@ -66,10 +72,7 @@ export const individualSale = {
   stepYours: { ru: "ваша цена на любой", en: "your price for any" } satisfies Phrase,
   less: { ru: "Меньше", en: "Fewer" } satisfies Phrase,
   more: { ru: "Больше", en: "More" } satisfies Phrase,
-  readings: {
-    ru: (n: number) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? "разбор" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? "разбора" : "разборов"}`,
-    en: (n: number) => `${n} ${n === 1 ? "reading" : "readings"}`,
-  } satisfies PhraseFn<[number]>,
+  readings: { ru: readingsRu, en: readingsEn } satisfies PhraseFn<[number]>,
   checkout: { ru: "Оформить набор", en: "Order the set" } satisfies Phrase,
   terms: {
     ru: "**Обычно готов за 1 рабочий день**, самое долгое — 3 рабочих. Автоматический разбор тех же дат откроется мгновенно. Подписка его не включает: индивидуальный пишут отдельно для каждого.",

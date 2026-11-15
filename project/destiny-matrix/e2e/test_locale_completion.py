@@ -88,31 +88,31 @@ def test_admin_user_card_switches_loaded_data(page, mail):
     assert not re.search("[А-Яа-я]", page.locator("main").inner_text())
 
 
-@pytest.mark.parametrize("path,title", [("terms", "Условия использования"),
-                                          ("privacy", "Политика конфиденциальности"),
+# one seller on both domains: the English document is the translation of the Russian one, section for section
+@pytest.mark.parametrize("path,title", [("terms", "Публичная оферта на выполнение работ по адаптации web-страниц"),
+                                          ("privacy", "Политика обработки персональных данных"),
                                           ("refund", "Условия возврата")])
-def test_legal_translation_keeps_international_document(page, path, title):
+def test_legal_translation_is_the_same_document(page, path, title):
     page.context.add_cookies([{"name": "arcana_locale", "value": "en", "url": BASE}])
     page.goto(BASE + "/" + path)
     original_headings = page.locator("h2").all_text_contents()
-    expect(page.locator("main")).to_contain_text("11 October 2026")
+    expect(page.locator("main")).to_contain_text("15 November 2026")
     assert not re.search("[А-Яа-я]", page.locator("main").inner_text())
     switch(page, "ru")
     expect(page.locator("h1")).to_have_text(title)
-    expect(page.locator("main")).to_contain_text("11 октября 2026")
+    expect(page.locator("main")).to_contain_text("15 ноября 2026")
     assert len(page.locator("h2").all_text_contents()) == len(original_headings)
     text = page.locator("main").inner_text()
-    assert "ИНН" not in text and "ОГРНИП" not in text and "September" not in text
-    assert "Arcana Sense" in text
+    assert "ИНН" in text and "Бородаенко" in text
     switch(page, "en")
-    expect(page.locator("main")).to_contain_text("11 October 2026")
+    expect(page.locator("main")).to_contain_text("15 November 2026")
     assert page.locator("h2").all_text_contents() == original_headings
 
 
 @pytest.mark.usefixtures("multilingual_checkout")
 def test_provider_error_switches_without_repeating_payment(page, mail):
     page.context.add_cookies([{"name": "arcana_locale", "value": "ru", "url": BASE}])
-    flows.calculate(page, 31, 3, 1993)
+    flows.calculate(page, 31, 3, 1993, path="/ru/")
     flows.open_pay(page)
     page.get_by_test_id("pay-email").fill(mail)
     page.get_by_test_id("pay-password").fill("123")
@@ -148,8 +148,8 @@ def test_legal_public_html_uses_domain_language(path, host, locale):
         main = unescape(re.sub(r"<[^>]+>", " ", main))
         if locale == "en":
             assert not re.search("[А-Яа-я]", main), main
-            assert "11 October 2026" in main
+            assert "15 November 2026" in main
         else:
-            assert "11 октября 2026" in main
+            assert "15 ноября 2026" in main
             assert "ИП Бородаенко" in main
         assert f'href="https://{host}/{locale}{path}"' in html

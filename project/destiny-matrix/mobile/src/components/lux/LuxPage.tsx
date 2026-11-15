@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from 'react';
+import { useContext, type ReactNode, type Ref } from 'react';
 import { KeyboardAvoidingView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -6,13 +6,16 @@ import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native
 import { ScrollMotion } from './motion';
 import { c } from '../../theme/scheme';
 import { useTabTop } from '../tabTop';
+import { TabBarSlot } from '../tabBarSlot';
 
 export function LuxPage({ children, scrollRef }: { children: ReactNode; scrollRef?: Ref<Animated.ScrollView> }) {
   const scroll = useSharedValue(0);
   const top = useTabTop(scrollRef, true);
+  const topBar = useContext(TabBarSlot);
   const onScroll = useAnimatedScrollHandler(event => { scroll.value = event.contentOffset.y; });
   return <LinearGradient colors={[c('#fffaf0'), c('#eee6d6'), c('#e3d4b8')]} locations={[0, 0.5, 1]} style={s.fill}>
     <SafeAreaView style={s.fill} edges={['top', 'left', 'right']}>
+      {topBar}
       <KeyboardAvoidingView style={s.fill} behavior="padding">
         <ScrollMotion.Provider value={scroll}>
           <Animated.ScrollView ref={top} onScroll={onScroll} scrollEventThrottle={16} keyboardShouldPersistTaps="handled"

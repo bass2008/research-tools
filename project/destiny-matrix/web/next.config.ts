@@ -16,7 +16,8 @@ const config: NextConfig = {
   skipProxyUrlNormalize: true,
   // Language homes retain /en/; public routing normalizes article URLs itself.
   skipTrailingSlashRedirect: true,
-  allowedDevOrigins: ["127.0.0.1", "ru.localhost", "com.localhost"],
+  allowedDevOrigins: ["127.0.0.1", "ru.localhost", "com.localhost",
+    ...serverSettings.get("mobileLocalHosts").split(",").map((host) => host.trim()).filter(Boolean)],
   // Идентификатор сборки — от состава маршрутов, а не случайный. Случайный вшивается в разметку
   // каждой страницы, из-за чего встроенный `ETag` сбрасывался на каждом релизе и поиск качал
   // заново то, что не менялось. Почему именно состав маршрутов — в `lib/buildId.ts`.

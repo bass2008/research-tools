@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useApp } from '../../state/AppState';
 import { useBilling } from '../../state/Billing';
 import { useRemote } from '../../state/useRemote';
-import { record } from '../../native/http';
+import { isIndividualTerms } from '../../native/contracts';
 import { BIRTHDAY_SOON, initialOf, nextBirthday } from '@/lib/today/close';
 import { noon } from '@/lib/today/model';
 import { useNavigate } from '../AppLink';
@@ -16,8 +16,6 @@ import { useCards } from './corpus';
 
 export interface BirthdayPerson { id: string; name: string; birth: string; demo?: boolean }
 
-interface Terms { prices: { first: number }; max_days: number }
-const isTerms = (v: unknown): v is Terms => record(v) && record(v.prices) && typeof v.prices.first === 'number' && typeof v.max_days === 'number';
 
 export function Birthdays({ people, dateKey }: { people: BirthdayPerson[]; dateKey: string }) {
   const { locale, base } = useApp();
@@ -30,7 +28,7 @@ export function Birthdays({ people, dateKey }: { people: BirthdayPerson[]; dateK
     return next ? [{ person, ...next }] : [];
   }).sort((a, b) => a.days - b.days), [people, today]);
   const gift = billing.canPurchase ? list.find(item => item.days <= BIRTHDAY_SOON) : undefined;
-  const terms = useRemote(gift ? '/individual-orders/terms' : null, isTerms);
+  const terms = useRemote(gift ? '/individual-orders/terms' : null, isIndividualTerms);
   if (!list.length) return null;
   const tag = locale === 'ru' ? 'ru-RU' : 'en-GB';
   const ready = terms.data?.max_days ?? 3;

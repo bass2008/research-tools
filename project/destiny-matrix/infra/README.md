@@ -97,7 +97,6 @@ cd ../../compose && scripts/release-prod.sh
 | `release-test.sh` | `test.arcana-sense.ru` и `.com` | `test-<sha>` | одна тестовая БД, тестовый банк, Метрика выключена, Basic Auth |
 | `release-prod.sh` | `arcana-sense.ru` и `.com` | `<sha>` | общая БД, приёмка того же commit на test, счётчики по доменам |
 
-`release-*-eng.sh` — совместимые обёртки общего релиза, а не второй этап выкладки.
 Bootstrap выводит по одному вызову каждого общего релиза. Последовательность проверок —
 в [процессе релиза](../docs/release-process.md).
 
