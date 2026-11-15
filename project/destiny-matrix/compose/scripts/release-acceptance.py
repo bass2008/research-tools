@@ -116,6 +116,46 @@ with sync_playwright() as pw:
         return "5 близких, «+ Добавить» скрыт, длинные имена не обрезаны"
     check("«Сегодня»: совместимость и лимит 5", today_pair)
 
+    def letter_links(address, since):
+        logs = subprocess.run(["ssh", "-o", "BatchMode=yes", "root@45.80.130.166", f"docker logs arcana-test-api-1 --since {since}"],
+                              capture_output=True, text=True)
+        lines = (logs.stdout + logs.stderr).splitlines()
+        links, mine = [], False
+        for line in lines:
+            if "почта не настроена" in line:
+                mine = f"→ {address}" in line
+            elif mine:
+                links += re.findall(r"https://test\.arcana-sense\.ru/\S+", line)
+        return links
+
+    def signup_and_letter_links():
+        since = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        address = f"accept-signup-{uuid.uuid4().hex[:8]}@example.ru"
+        g = ctx(390); gp = g.new_page()
+        gp.goto(f"{RU}/register", wait_until="domcontentloaded")
+        gp.get_by_test_id("auth-email").fill(address)
+        gp.get_by_test_id("auth-password").fill("accept-123")
+        gp.locator(".consent input[type=checkbox]").check()
+        gp.get_by_test_id("auth-submit").click()
+        expect(gp.get_by_test_id("signup-sent")).to_contain_text(address)
+        gp.screenshot(path=str(SHOTS / "signup-sent-390.png"))
+        g.close()
+        signup = next(l for l in letter_links(address, since) if "kind=signup" in l)
+        notes = []
+        for name, link in (("регистрация", signup), ("«Аккаунт создан»", None)):
+            if link is None:
+                link = next(l for l in letter_links(address, since) if "login=" in l)
+            o = ctx(390); op = o.new_page()
+            op.goto(link, wait_until="domcontentloaded")
+            expect(op.locator(".cabinet-heading")).to_be_visible(timeout=30_000)
+            expect(op.locator("main").get_by_test_id("account-email")).to_have_text(address)
+            assert "login=" not in op.url and "token=" not in op.url, op.url
+            op.screenshot(path=str(SHOTS / f"letter-{'signup' if name == 'регистрация' else 'login'}-390.png"))
+            notes.append(f"{name} → {op.url.split('test.arcana-sense.ru')[1]}")
+            o.close()
+        return f"{address}: экран «Подтвердите почту»; " + "; ".join(notes) + " — вход в чистом браузере"
+    check("регистрация по письму и вход по ссылке из письма", signup_and_letter_links)
+
     c = ctx(); page = c.new_page()
 
     def cabinet_unlimited():
