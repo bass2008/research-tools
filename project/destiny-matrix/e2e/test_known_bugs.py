@@ -109,8 +109,8 @@ def test_consent_checkbox_waits_for_the_page_like_the_rest(page, mail):
     page.fill("#email", mail)
     page.fill("#password", "1234")
     page.get_by_test_id("auth-submit").click()
-    page.wait_for_url("**/account", timeout=30_000)
-    assert box.count() == 0 or True                # дошли до кабинета — значит согласие не потерялось
+    # дошли до письма о подтверждении — значит согласие не потерялось
+    expect(page.get_by_test_id("signup-sent")).to_be_visible(timeout=30_000)
 
 
 def test_a3_second_tab_forgets_the_previous_person(page, mail):

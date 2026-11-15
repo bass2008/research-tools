@@ -71,12 +71,12 @@ def send(to: str, subject: str, body: str) -> bool:
 
 def purchase(to: str, tariff_name: str, payment_id: str, password: str | None = None,
              reading=None, subscription: bool = False, verify_email: bool = False,
-             origin: str | None = None) -> bool:
+             origin: str | None = None, login: str | None = None) -> bool:
     # Без номера разбора ссылка вела на «последний сохранённый», а купить могли не его:
     # человек шёл по письму и попадал в чужой по смыслу разбор. Подписка разбора не имеет —
     # она ведёт на личный разбор, как и раньше.
     if subscription:
-        return _subscription(to, tariff_name, payment_id, password, verify_email, origin)
+        return _subscription(to, tariff_name, payment_id, password, verify_email, origin, login)
     from . import products
     product = products.get(reading.product) if reading is not None else None
     page = product.page(reading.id) if product else "/report"
@@ -86,40 +86,40 @@ def purchase(to: str, tariff_name: str, payment_id: str, password: str | None = 
         say("mail.purchase.ready", tariff=tariff_name),
         say("mail.purchase.payment", id=payment_id),
         "",
-        say("mail.purchase.open", url=report),
-        say("mail.account", url=f"{site}/{current_locale()}/account"),
+        say("mail.purchase.open", url=signed(report, login)),
+        say("mail.account", url=signed(f"{site}/{current_locale()}/account", login)),
     ]
     if password:
         lines += ["", say("mail.purchase.login", email=to), say("mail.purchase.password", password=password)]
     if verify_email:
-        lines += ["", _verify_hint(site)]
+        lines += ["", _verify_hint(site, login)]
     lines += ["", say("mail.purchase.help")]
     return send(to, say("mail.purchase.subject"), "\n".join(lines))
 
 
 def _subscription(to: str, tariff_name: str, payment_id: str, password: str | None, verify_email: bool = False,
-                  origin: str | None = None) -> bool:
+                  origin: str | None = None, login: str | None = None) -> bool:
     # У подписки нет одного разбора: «ваш разбор готов» и ссылка на личный уводили на главную.
     site = link_origin(origin)
-    account = f"{site}/{current_locale()}/account"
+    account = signed(f"{site}/{current_locale()}/account", login)
     lines = [say("mail.subscription.ready", tariff=tariff_name), say("mail.purchase.payment", id=payment_id),
              "", say("mail.subscription.open", url=account)]
     if password:
         lines += ["", say("mail.purchase.login", email=to), say("mail.purchase.password", password=password)]
     if verify_email:
-        lines += ["", _verify_hint(site)]
+        lines += ["", _verify_hint(site, login)]
     lines += ["", say("mail.subscription.help")]
     return send(to, say("mail.subscription.subject"), "\n".join(lines))
 
 
-def welcome(to: str) -> bool:
+def welcome(to: str, login: str | None = None) -> bool:
     # На витрине без оплаты обещать «после оплаты» нельзя: платить там негде и незачем.
     access_line = ("mail.welcome.open" if settings.all_free_without_payment
                    else "mail.welcome.afterPayment")
     body = "\n".join([
         say("mail.welcome.created", email=to),
         "",
-        say("mail.account", url=f"{link_origin()}/{current_locale()}/account"),
+        say("mail.account", url=signed(f"{link_origin()}/{current_locale()}/account", login)),
         say(access_line),
         "",
         say("mail.welcome.help"),
@@ -153,9 +153,17 @@ def reset(to: str, link: str, hours: int) -> bool:
     return send(to, say("mail.reset.subject"), body)
 
 
-def _verify_hint(site: str) -> str:
+def _verify_hint(site: str, login: str | None = None) -> str:
     label = "Confirm your email in your profile: " if current_locale() == "en" else "Подтвердить почту в профиле: "
-    return label + f"{site}/{current_locale()}/account?tab=profile"
+    return label + signed(f"{site}/{current_locale()}/account?tab=profile", login)
+
+
+def signed(url: str, login: str | None) -> str:
+    # web/middleware.ts trades ?login= for the session cookie and drops it from the address
+    if not login:
+        return url
+    page, mark, fragment = url.partition("#")
+    return f"{page}{'&' if '?' in page else '?'}login={login}{mark}{fragment}"
 
 
 def link_origin(origin: str | None = None) -> str:

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from app import mail
 from app.security import hash_password, password_fingerprint
+from conftest import signup
 
 
 def test_purchase_sends_letter(client, monkeypatch):
@@ -42,10 +43,10 @@ def test_purchase_letter_points_at_the_paid_matrix(client, monkeypatch):
 def test_register_sends_letter(client, monkeypatch):
     sent = []
     monkeypatch.setattr(mail, "send", lambda to, subject, body: sent.append((to, subject, body)) or True)
-    assert client.post("/api/auth/register",
-                       json={"email": "new@example.ru", "password": "1234"}).status_code == 200
+    assert signup(client, "new@example.ru", "1234").status_code == 200
     to, subject, body = sent[0]
-    assert to == "new@example.ru" and "аккаунт" in subject.lower()
+    # the checkout's account gets the (optional) email confirmation letter at once
+    assert to == "new@example.ru" and "почту" in subject.lower() and "account/confirm#token=" in body
     assert "1234" not in body                    # пароль в переписке не пересылаем
 
 
@@ -72,7 +73,7 @@ def test_reset_flow(client, auth, db, monkeypatch):
 
     assert client.post("/api/auth/reset/request", json={"email": "who@example.ru"}).json()["sent"]
     # в links лежит и письмо о создании аккаунта, ссылка сброса — в том, где есть token
-    token = next(b for b in links if "token=" in b).split("token=")[1].split()[0]
+    token = next(b for b in links if "reset?token=" in b).split("token=")[1].split()[0]
 
     applied = client.post("/api/auth/reset/apply", json={"token": token, "password": "new-pass"})
     assert applied.status_code == 200 and applied.json()["token"]

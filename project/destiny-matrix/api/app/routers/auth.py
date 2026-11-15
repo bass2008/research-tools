@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from urllib.parse import quote
+
 from .. import sites
 
 from fastapi import APIRouter, Depends, Request, status
@@ -15,14 +17,22 @@ from ..http_errors import LocalizedHTTPException, error
 from ..config import settings
 from ..db import get_db, begin_write
 from ..deps import current_user, ghost_session, writable_user
-from ..models import Reading, User, MetrikaClient, utcnow
-from ..schemas import (Credentials, ResetApply, ResetRequest, MetrikaClientIn,
+from ..models import Reading, User, MetrikaClient, as_utc, utcnow
+from ..schemas import (Credentials, LoginIn, MailLogin, RegisterIn, SignupConfirm, ResetApply, ResetRequest, MetrikaClientIn,
                        PasswordChange, EmailChange, OperationConfirm)
 from .. import mail
-from ..security import (create_reset_token, create_token, hash_password,
-                        password_fingerprint, read_reset_token, verify_password)
+from ..security import (SIGNUP_TTL_HOURS, create_mail_login_token, create_reset_token, create_signup_token,
+                        create_token, hash_password, password_fingerprint, read_mail_login_token,
+                        read_operation_token, read_reset_token, read_signup_token, verify_password)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+
+
+def signed_in(db: Session, user: User) -> dict:
+    if user.deletion_requested_at:
+        from ..account_deletion import session_response
+        return session_response(db, user)
+    return {"token": create_token(user.id, user.password_hash, auth_version=user.auth_version), "user": user.public()}
 
 
 @router.get("/google/config")
@@ -46,14 +56,23 @@ def google_login(payload: google_sign_in.CredentialIn, request: Request, db: Ses
 
 
 @router.post("/register")
-def register(payload: Credentials, request: Request, db: Session = Depends(get_db)) -> dict:
-    sites.current()  # Проверяем контекст до записи пользователя и отправки письма.
+def register(payload: RegisterIn, request: Request, db: Session = Depends(get_db)) -> dict:
+    site = sites.current()  # Проверяем контекст до записи пользователя и отправки письма.
     ip = audit.client_ip(request)
     exists = db.scalar(select(User).where(User.email == payload.email))
     if exists:
         audit.record("register", "failed", email=payload.email, ip=ip)
         raise LocalizedHTTPException(status.HTTP_400_BAD_REQUEST, detail=lambda: say("auth.email_taken"))
-    user = User(email=payload.email, password_hash=hash_password(payload.password))
+    if not payload.purchase:
+        # registration without a purchase ends with the email: the account appears from its link
+        token = create_signup_token(payload.email, hash_password(payload.password))
+        link = f"{mail.link_origin(site.origin)}/{current_locale()}/account/confirm#token={token}&kind=signup"
+        if payload.back:
+            link += "&back=" + quote(payload.back, safe="")
+        operations.service_mail(payload.email, "signup", link=link)
+        audit.record("register", "pending", email=payload.email, ip=ip)
+        return {"ok": True, "verification_sent": True, "email": payload.email}
+    user = User(email=payload.email, password_hash=hash_password(payload.password), checkout_pending_at=utcnow())
     db.add(user)
     try:
         db.commit()
@@ -63,23 +82,76 @@ def register(payload: Credentials, request: Request, db: Session = Depends(get_d
         raise LocalizedHTTPException(status.HTTP_400_BAD_REQUEST,
                             detail=lambda: say("auth.email_taken")) from None
     db.refresh(user)
-    mail.welcome(user.email)
+    # the checkout's account: the email is confirmed by choice, the purchase opens it anyway;
+    # a mail outage must not stop the payment
+    try:
+        operations.request_email(db, user, None)
+    except Exception:                              # noqa: BLE001
+        db.rollback()
     audit.record("register", "success", email=user.email, ip=ip)
     return {"token": create_token(user.id, user.password_hash, auth_version=user.auth_version), "user": user.public()}
 
 
+@router.post("/register/confirm")
+def register_confirm(payload: SignupConfirm, request: Request, db: Session = Depends(get_db)) -> dict:
+    found = read_signup_token(payload.token)
+    if found is None:
+        raise error(400, "Ссылка устарела или неверна. Зарегистрируйтесь ещё раз.",
+                    "The link has expired or is invalid. Please sign up again.")
+    email, password_hash, issued = found
+    user = db.scalar(select(User).where(User.email == email))
+    if user is None:
+        user = User(email=email, password_hash=password_hash, email_verified_at=utcnow())
+        db.add(user)
+        try:
+            db.commit()
+        except IntegrityError:
+            db.rollback()
+            user = db.scalar(select(User).where(User.email == email))
+        else:
+            db.refresh(user)
+            mail.welcome(user.email, create_mail_login_token(user.id, user.password_hash, user.auth_version))
+            audit.record("register", "success", email=user.email, ip=audit.client_ip(request))
+    # Any letter sent to this mailbox before the account appeared signs in to it (a second registration,
+    # or a purchase in between keeps its own password); a password or email changed since voids it.
+    fresh = user is not None and user.auth_version == 0 and as_utc(user.created_at).timestamp() >= issued
+    if user is None or user.deleted_at or (user.password_hash != password_hash and not fresh):
+        raise LocalizedHTTPException(status.HTTP_400_BAD_REQUEST, detail=lambda: say("auth.email_taken"))
+    if not user.email_verified_at:
+        user.email_verified_at = utcnow()
+        db.commit()
+    return signed_in(db, user)
+
+
+@router.post("/mail-login")
+def mail_login(payload: MailLogin, request: Request, db: Session = Depends(get_db)) -> dict:
+    found = read_mail_login_token(payload.token)
+    user = db.get(User, found[0]) if found else None
+    ok = (user is not None and not user.deleted_at and user.auth_version == found[2]
+          and password_fingerprint(user.password_hash) == found[1])
+    audit.record("mail_login", "success" if ok else "failed", email=user.email if user else None,
+                 ip=audit.client_ip(request))
+    if not ok:
+        raise error(400, "Ссылка для входа устарела. Войдите по паролю.",
+                    "The sign-in link has expired. Please sign in with your password.")
+    return signed_in(db, user)
+
+
 @router.post("/login")
-def login(payload: Credentials, request: Request, db: Session = Depends(get_db)) -> dict:
+def login(payload: LoginIn, request: Request, db: Session = Depends(get_db)) -> dict:
     user = db.scalar(select(User).where(User.email == payload.email))
     ok = user is not None and not user.deleted_at and user.has_password and verify_password(payload.password, user.password_hash)
     audit.record("login", "success" if ok else "failed", email=payload.email,
                  ip=audit.client_ip(request))
+    if ok and not payload.purchase and access.checkout_pending(db, user):
+        raise error(403, "Аккаунт ещё не активен: подтвердите почту по ссылке из письма или завершите покупку.",
+                    "The account is not active yet: confirm the email with the link we sent or complete the purchase.")
     if not ok:
+        if user is None and audit.signup_pending(payload.email, SIGNUP_TTL_HOURS):
+            raise error(403, "Аккаунт не подтверждён. Перейдите по ссылке из письма, которое мы отправили на эту почту.",
+                        "The account is not confirmed. Open the link from the email we sent to this address.")
         raise LocalizedHTTPException(status.HTTP_401_UNAUTHORIZED, detail=lambda: say("auth.bad_credentials"))
-    if user.deletion_requested_at:
-        from ..account_deletion import session_response
-        return session_response(db, user)
-    return {"token": create_token(user.id, user.password_hash, auth_version=user.auth_version), "user": user.public()}
+    return signed_in(db, user)
 
 
 @router.get("/me")
@@ -213,7 +285,7 @@ def verification_confirm(payload: OperationConfirm, db: Session = Depends(get_db
                          ghost: bool = Depends(ghost_session)) -> dict:
     if ghost:
         raise error(403, "Подтверждение в чужом кабинете недоступно.", "Confirmation is unavailable while impersonating.")
-    return operations.confirm_email(db, payload.token, "verify_email")
+    return _confirmed(db, payload.token, "verify_email")
 
 
 @router.post("/email/change/confirm")
@@ -221,4 +293,11 @@ def email_change_confirm(payload: OperationConfirm, db: Session = Depends(get_db
                          ghost: bool = Depends(ghost_session)) -> dict:
     if ghost:
         raise error(403, "Подтверждение в чужом кабинете недоступно.", "Confirmation is unavailable while impersonating.")
-    return operations.confirm_email(db, payload.token, "change_email")
+    return _confirmed(db, payload.token, "change_email")
+
+
+def _confirmed(db: Session, token: str, kind: str) -> dict:
+    result = operations.confirm_email(db, token, kind)
+    user = db.get(User, read_operation_token(token)[1])
+    db.refresh(user)
+    return result | signed_in(db, user)

@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  claimOwner,
   clearBirth,
+  forgetSession,
   loadBirth,
   saveBirth,
   takeCalculationRequest,
@@ -65,5 +67,19 @@ describe("birth", () => {
     clearBirth();
     expect(localStorage.getItem("destiny.birth")).toBeNull();
     expect(loadBirth()).toBeNull();
+  });
+});
+
+describe("owner of the browser's data", () => {
+  beforeEach(() => vi.stubGlobal("localStorage", memoryStorage()));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("tells a page loaded under another person, not the same one or a guest's sign-up", () => {
+    expect(claimOwner("a@example.ru")).toBe(false);
+    expect(claimOwner("A@example.ru ")).toBe(false);
+    expect(claimOwner("b@example.ru")).toBe(true);
+    forgetSession();
+    expect(claimOwner("c@example.ru")).toBe(false);
+    expect(localStorage.getItem("destiny.owner")).not.toContain("example");
   });
 });

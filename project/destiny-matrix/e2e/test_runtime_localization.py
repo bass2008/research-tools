@@ -9,6 +9,7 @@ import pytest
 from playwright.sync_api import expect
 
 from conftest import BASE, absolute
+import flows
 
 
 @pytest.fixture(autouse=True)
@@ -79,6 +80,10 @@ def test_registration_and_both_domains_share_one_account(page, browser, mail):
     expect(page.get_by_test_id("auth-password")).to_have_value("local-password-123")
     page.locator("input[type=checkbox]").check()
     page.get_by_test_id("auth-submit").click()
+    # registration without a purchase waits for the email link; the account then is the checkout's
+    expect(page.get_by_test_id("signup-sent")).to_contain_text(mail)
+    assert flows.confirmed(page, mail, "local-password-123", BASE).ok
+    page.goto(BASE + "/account")
     page.wait_for_url("**/account")
     before = page.request.get(BASE + "/api/auth/me").json()
     created = page.request.post(BASE + "/api/matrices", data={"birth": "1993-03-31", "sex": "f"})
@@ -108,7 +113,7 @@ def test_registration_and_both_domains_share_one_account(page, browser, mail):
 
 def test_paid_pdf_is_rendered_and_cached_per_locale(page, mail, tmp_path):
     page.goto(BASE + "/")
-    registered = page.request.post(BASE + "/api/auth/register", data={"email": mail, "password": "123"})
+    registered = flows.confirmed(page, mail, "123", BASE)
     assert registered.ok, registered.text()
     russian = os.environ.get("E2E_RUSSIAN_URL", "http://localhost:3000")
     paid = page.request.post(russian + "/api/payments/mock", data={

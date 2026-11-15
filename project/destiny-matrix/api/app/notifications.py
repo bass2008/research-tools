@@ -17,7 +17,7 @@ from .config import settings
 from .i18n import current_locale, using_locale
 from .db import SessionLocal, begin_write
 from .models import Entitlement, Notification, NotificationDelivery, Purchase, Reading, User, as_utc, iso, utcnow
-from .security import INDIVIDUAL_LINK_TTL, create_individual_token
+from .security import INDIVIDUAL_LINK_TTL, create_individual_token, create_mail_login_token
 
 log = logging.getLogger("arcana.notifications")
 ADMIN_TYPE = "admin_payment_succeeded"
@@ -166,6 +166,8 @@ def deliver_emails(db: Session, ids: list[int]) -> int:
             locale = data.get("locale", "ru")
             recipient = user.email
             unverified = not user.email_verified_at
+            login = None if note.type == ADMIN_TYPE else create_mail_login_token(
+                user.id, user.password_hash, user.auth_version)
             paid = data.get("source") == "purchase"
             if paid:
                 subscription = note.type == "subscription_active"
@@ -173,11 +175,13 @@ def deliver_emails(db: Session, ids: list[int]) -> int:
                 reading_ref = SimpleNamespace(id=reading.id, product=reading.product) if reading else None
             else:
                 body = render(note, locale, email=True)
-                text = body["text"] + f"\n\n{body['action']['label']}: {mail.link_origin(data.get('site_origin'))}/{locale}{body['action']['href']}"
+                url = f"{mail.link_origin(data.get('site_origin'))}/{locale}{body['action']['href']}"
                 if note.type == "individual_reading_ready":
                     token = create_individual_token("individual_reading", data["individual_id"], user.id,
                                                     INDIVIDUAL_LINK_TTL)
-                    text += f"#token={token}"
+                    url += f"#token={token}"
+                text = body["text"] + f"\n\n{body['action']['label']}: {mail.signed(url, login)}"
+                if note.type == "individual_reading_ready":
                     text += "\n\n" + ("This link is valid for 30 days." if locale == "en" else "Ссылка действует 30 дней.")
             # Release the DB transaction before waiting for SMTP/Postbox.
             db.commit()
@@ -185,7 +189,7 @@ def deliver_emails(db: Session, ids: list[int]) -> int:
                 with using_locale(locale):
                     ok = mail.purchase(recipient, data.get("offer_name", ""), data.get("external_id", ""),
                         reading=reading_ref, subscription=subscription, verify_email=unverified,
-                        origin=data.get("site_origin"))
+                        origin=data.get("site_origin"), login=login)
             else:
                 ok = mail.send(recipient, body["title"], text)
             delivery = db.get(NotificationDelivery, did)

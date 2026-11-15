@@ -45,6 +45,14 @@ export const auth = {
   register: { ru: "Зарегистрироваться", en: "Sign up" } satisfies Phrase,
   forgotQuestion: { ru: "· забыли пароль?", en: "· forgotten your password?" } satisfies Phrase,
   restore: { ru: "Восстановить", en: "Reset it" } satisfies Phrase,
+  resetPassword: { ru: "Восстановить пароль", en: "Reset password" } satisfies Phrase,
+  takenOffer: { ru: "Это ваша почта? Восстановите пароль — ссылка придёт на неё.", en: "Is this your email? Reset the password — the link goes to it." } satisfies Phrase,
+  signupSentTitle: { ru: "Подтвердите почту", en: "Confirm your email" } satisfies Phrase,
+  signupSentLead: { ru: "Мы отправили ссылку на", en: "We sent a link to" } satisfies Phrase,
+  signupSentNote: {
+    ru: "Откройте её — аккаунт будет создан, и вы сразу войдёте. Ссылка действует 24 часа. Если письма нет, проверьте папку «Спам».",
+    en: "Open it to create the account and sign in. The link is valid for 24 hours. If there is no email, check the spam folder.",
+  } satisfies Phrase,
   // восстановление
   mailSent: { ru: "Письмо отправлено", en: "The email has been sent" } satisfies Phrase,
   mailSentText: {

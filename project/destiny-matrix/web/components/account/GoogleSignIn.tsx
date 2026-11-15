@@ -6,6 +6,7 @@ import Link from "@/components/ui/LocalizedLink";
 import { ApiError, forLocale, type AuthResponse, type GoogleAuthChallenge } from "@/lib/api";
 import type { Lang } from "@/lib/i18n/lang";
 import { googleIdentity, renderGoogleButton } from "@/lib/googleIdentity";
+import PasswordInput from "@/components/ui/PasswordInput";
 
 interface Props {
   locale: Lang;
@@ -127,7 +128,7 @@ export default function GoogleSignIn(props: Props) {
     {linking && <form onSubmit={event => { event.preventDefault(); confirmLink(); }}>
       <p>{en ? "This email already has an Arcana Sense account. Enter its current password to connect Google and keep your readings and purchases." : "Для этой почты уже есть аккаунт Arcana Sense. Введите его текущий пароль, чтобы подключить Google и сохранить разборы и покупки."}</p>
       <label htmlFor="google-link-password">{en ? "Current Arcana Sense password" : "Текущий пароль Arcana Sense"}</label>
-      <input ref={passwordInput} id="google-link-password" type="password" autoComplete="current-password" maxLength={200}
+      <PasswordInput ref={passwordInput} id="google-link-password" autoComplete="current-password" maxLength={200}
         value={password} onChange={event => setPassword(event.target.value)} disabled={busy} required />
       <button type="submit" className="btn" disabled={busy || !password}>{en ? "Connect and sign in" : "Подключить и войти"}</button>{" "}
       <button type="button" className="btn ghost" disabled={busy} onClick={startAgain}>{en ? "Cancel" : "Отмена"}</button>

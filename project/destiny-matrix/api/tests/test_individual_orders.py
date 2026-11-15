@@ -4,6 +4,7 @@ from sqlalchemy import select
 
 from app import individual_orders as orders
 from app.models import Entitlement, IndividualReading, Notification, Purchase, Reading
+from conftest import signup
 
 PRICES = {"first": 1990, "second": 2990, "third": 3590, "next": 1190, "after_three": 1190}
 
@@ -120,7 +121,7 @@ def test_the_order_is_checked_before_the_money_is_taken(client):
 
 
 def test_readings_written_free_by_the_admin_do_not_count_towards_three(client, db):
-    user = client.post("/api/auth/register", json={"email": "buyer@example.ru", "password": "secret"}).json()
+    user = signup(client, "buyer@example.ru", "secret").json()
     for _ in range(3):
         db.add(IndividualReading(user_id=user["user"]["id"], product="personal", kind="personal",
                                  inputs="{}", automatic_reading="{}"))

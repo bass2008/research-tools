@@ -16,6 +16,8 @@ import Link from "@/components/ui/LocalizedLink";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import GoogleSignIn from "./GoogleSignIn";
+import PasswordInput from "@/components/ui/PasswordInput";
+import { holdPair } from "@/lib/storage";
 
 export const forLocale = localized((L: Locale) => {
   const { api } = localizedApi(L);
@@ -54,12 +56,15 @@ export default function AuthForm({ locale: requestedLocale, ...localeProps }: ({
   const passwordInput = useRef<HTMLInputElement | null>(null);
   const consentInput = useRef<HTMLInputElement | null>(null);
   const [busy, setBusy] = useState(false);
+  // registration: the account waits for the link sent to this address; or the address is already taken
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [taken, setTaken] = useState(false);
   const hydrated = useHydrated();
 
   const isRegister = mode === "register";
   // Сообщение о проверке поля гасим на первом же изменении: иначе форма продолжает требовать
   // то, что человек уже сделал, — «нужно согласие» висит с поставленной галочкой.
-  const clear = () => setError(null);
+  const clear = () => { setError(null); setTaken(false); };
 
   async function signedIn(result: AuthResponse) {
     await refreshSession();
@@ -93,9 +98,15 @@ export default function AuthForm({ locale: requestedLocale, ...localeProps }: ({
     setBusy(true);
     try {
       // Токен ставит BFF в httpOnly-куку; в ответе его нет, и в localStorage он не попадает.
-      await signedIn(isRegister ? await api.register(mail, password) : await api.login(mail, password));
+      const result = isRegister ? await api.register(mail, password, false, window.location.search) : await api.login(mail, password);
+      if ("verification_sent" in result) {
+        if (new URLSearchParams(window.location.search).get("return") === "pair") holdPair();
+        setSentTo(result.email);
+      }
+      else await signedIn(result);
     } catch (err) {
       setError((locale) => err instanceof ApiError ? err.messageFor(locale) : D.auth.generic[locale]);
+      setTaken(isRegister && err instanceof ApiError && err.status === 400);
       // Ошибка остаётся объявленной через role=alert, но набор продолжается в поле, которое
       // человек может исправить, а не в нефокусируемом тексте сообщения.
       (isRegister ? emailInput.current : passwordInput.current)?.focus();
@@ -103,6 +114,14 @@ export default function AuthForm({ locale: requestedLocale, ...localeProps }: ({
       setBusy(false);
     }
   };
+
+  if (sentTo) return (
+    <div className="form narrow" data-testid="signup-sent">
+      <h1>{D.auth.signupSentTitle[L]}</h1>
+      <p>{D.auth.signupSentLead[L]} <b>{sentTo}</b>.</p>
+      <p className="hint" style={{ textAlign: "left" }}>{D.auth.signupSentNote[L]}</p>
+    </div>
+  );
 
   return (
     <div className="form narrow">
@@ -134,14 +153,13 @@ export default function AuthForm({ locale: requestedLocale, ...localeProps }: ({
       <label htmlFor="password" style={{ marginTop: 12 }}>
         {D.auth.password[L]}
       </label>
-      <input
+      <PasswordInput
         ref={passwordInput}
         disabled={!hydrated}
         id="password"
         data-testid="auth-password"
         maxLength={200}
         name="password"
-        type="password"
         autoComplete={isRegister ? "new-password" : "current-password"}
         value={password}
         onChange={(e) => {
@@ -173,6 +191,10 @@ export default function AuthForm({ locale: requestedLocale, ...localeProps }: ({
           {error}
         </div>
       ) : null}
+      {taken && <p className="hint" style={{ textAlign: "left" }} data-testid="auth-taken">
+        {D.auth.takenOffer[L]}{" "}
+        <Link data-testid="auth-forgot" href={`/forgot?email=${encodeURIComponent(normalizeEmail(email))}`}>{D.auth.resetPassword[L]}</Link>
+      </p>}
       </form>
 
       <GoogleSignIn key={`${L}-${mode}`} locale={L} mode={mode} consent={!isRegister || agreed}

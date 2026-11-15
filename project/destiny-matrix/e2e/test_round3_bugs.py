@@ -62,12 +62,7 @@ def test_d5_password_reset_works_while_another_session_is_alive(page, mail, api_
     other = f"other-{mail}"
     flows.register(page, other)                     # чужая сессия осталась в браузере
 
-    page.goto(f"{BASE}/register", wait_until="networkidle")
-    page.get_by_test_id("auth-email").fill(mail)
-    page.get_by_test_id("auth-password").fill("1234")
-    flows.agree(page)
-    page.get_by_test_id("auth-submit").click()
-    page.wait_for_timeout(1500)
+    flows.register(page, mail)
     flows.logout(page)
     flows.register(page, other + "x")               # снова чужая живая сессия
 

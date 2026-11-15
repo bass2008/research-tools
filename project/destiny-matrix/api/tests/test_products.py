@@ -209,7 +209,8 @@ def test_pair_mail_leads_to_the_pair(client, monkeypatch):
     sent = []
     monkeypatch.setattr(mail, "send", lambda to, subject, body: sent.append(body) or True)
     body, _ = buy_pair(client, "mail@example.ru")
-    assert f"/ru/readings/{body['reading_id']}" in sent[-1]
+    # the purchase letter leads to the pair; the account's email confirmation letter goes beside it
+    assert any(f"/ru/readings/{body['reading_id']}" in letter for letter in sent)
 
 
 def test_pair_pdf_prints_the_pair_page(client, monkeypatch):

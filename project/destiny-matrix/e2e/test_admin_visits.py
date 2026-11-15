@@ -4,12 +4,13 @@ from playwright.sync_api import expect
 
 from conftest import ADMIN, BASE
 from test_admin_actions import open_actions
+import flows
 
 
 @pytest.mark.parametrize("width", [1360, 390])
 def test_admin_visits_popup(page, mail, width):
     page.set_viewport_size({"width": width, "height": 950})
-    response = page.request.post(f"{BASE}/api/auth/register", data={"email": mail, "password": "1234"})
+    response = flows.confirmed(page, mail, "1234", BASE)
     assert response.ok
     ids = ["1791351251663069918", "1791351251663069919"]
     for client_id in ids:

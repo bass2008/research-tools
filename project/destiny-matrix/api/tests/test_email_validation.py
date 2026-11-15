@@ -17,6 +17,7 @@ from sqlalchemy import func, select
 
 from app.models import User
 from app.schemas import Credentials, PaymentIn, ResetRequest
+from conftest import signup
 
 CORPUS = json.loads(
     (Path(__file__).resolve().parents[2] / "spec" / "email-cases.json").read_text(encoding="utf-8")
@@ -46,13 +47,13 @@ def test_schema_rejects_invalid(email):
 
 @pytest.mark.parametrize("email", VALID)
 def test_register_accepts_valid(client, email):
-    r = client.post("/api/auth/register", json={"email": email, "password": "secret123"})
+    r = signup(client, email, "secret123")
     assert r.status_code == 200, f"{email}: {r.text}"
 
 
 @pytest.mark.parametrize("email", INVALID)
 def test_register_rejects_invalid(client, email):
-    r = client.post("/api/auth/register", json={"email": email, "password": "secret123"})
+    r = signup(client, email, "secret123")
     assert r.status_code == 422, f"{email}: {r.status_code} {r.text}"
     assert "почту" in r.json()["detail"], r.text
 
@@ -81,11 +82,11 @@ class TestBrokenAddress:
     """Ровно тот случай, что был на проде."""
 
     def test_register_refuses(self, client):
-        r = client.post("/api/auth/register", json={"email": BROKEN, "password": "secret123"})
+        r = signup(client, BROKEN, "secret123")
         assert r.status_code == 422
 
     def test_message_names_the_field(self, client):
-        r = client.post("/api/auth/register", json={"email": BROKEN, "password": "secret123"})
+        r = signup(client, BROKEN, "secret123")
         detail = r.json()["detail"]
         assert "почту" in detail and "you@mail.ru" in detail
 
@@ -112,18 +113,18 @@ class TestNormalization:
         ("Ivan.Petrov@Mail.ru", "ivan.petrov@mail.ru"),
     ])
     def test_register_stores_normalized(self, client, db, raw, stored):
-        r = client.post("/api/auth/register", json={"email": raw, "password": "secret123"})
+        r = signup(client, raw, "secret123")
         assert r.status_code == 200, r.text
         assert r.json()["user"]["email"] == stored
         assert db.scalar(select(User.email)) == stored
 
     def test_login_finds_account_in_any_case(self, client):
-        client.post("/api/auth/register", json={"email": "user@mail.ru", "password": "secret123"})
+        signup(client, "user@mail.ru", "secret123")
         r = client.post("/api/auth/login", json={"email": "USER@Mail.RU", "password": "secret123"})
         assert r.status_code == 200, r.text
 
     def test_payment_does_not_split_account_by_case(self, client, db):
-        client.post("/api/auth/register", json={"email": "buyer@mail.ru", "password": "secret123"})
+        signup(client, "buyer@mail.ru", "secret123")
         r = client.post("/api/payments/mock",
                         json={"tariff": "single", "email": "BUYER@MAIL.RU",
                               "birth": "1993-03-31", "sex": "f"})
@@ -131,7 +132,7 @@ class TestNormalization:
         assert db.scalar(select(func.count(User.id))) == 1, "почта в другом регистре завела второй аккаунт"
 
     def test_second_registration_of_the_same_address_is_refused(self, client):
-        client.post("/api/auth/register", json={"email": "dup@mail.ru", "password": "secret123"})
+        signup(client, "dup@mail.ru", "secret123")
         again = client.post("/api/auth/register",
                             json={"email": " DUP@Mail.ru ", "password": "secret123"})
         assert again.status_code == 400
@@ -165,20 +166,20 @@ class TestErrorShape:
     """Ответ 422 читает человек, а не только фронт: `detail` — строка, а не список Pydantic."""
 
     def test_detail_is_a_string(self, client):
-        r = client.post("/api/auth/register", json={"email": BROKEN, "password": "secret123"})
+        r = signup(client, BROKEN, "secret123")
         assert isinstance(r.json()["detail"], str)
 
     def test_password_problem_names_password(self, client):
-        r = client.post("/api/auth/register", json={"email": "user@mail.ru", "password": "x"})
+        r = signup(client, "user@mail.ru", "x")
         assert r.status_code == 422
         assert "пароль" in r.json()["detail"]
 
     def test_both_fields_are_named_at_once(self, client):
-        r = client.post("/api/auth/register", json={"email": BROKEN, "password": "x"})
+        r = signup(client, BROKEN, "x")
         detail = r.json()["detail"]
         assert "почту" in detail and "пароль" in detail
 
     def test_missing_email_is_not_a_five_hundred(self, client):
-        r = client.post("/api/auth/register", json={"password": "secret123"})
+        r = client.post("/api/auth/register", json={"password": "secret123", "purchase": True})
         assert r.status_code == 422
         assert "почту" in r.json()["detail"]

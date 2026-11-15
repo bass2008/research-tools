@@ -94,14 +94,30 @@ def buy(page: Page, email: str, day: int, month: int, year: int, password: str =
     return pay(page, email, password)
 
 
+def confirmed(page: Page, email: str, password: str = "1234", base: str = BASE):
+    """A signed-in account made the way a registration ends: by the email link. The link is signed
+    inside the stand's API container (conftest._api_command), as the letter would carry it."""
+    from conftest import _api_command
+    script = ("from app.security import create_signup_token, hash_password; "
+              f"print(create_signup_token({email.strip().lower()!r}, hash_password({password!r})))")
+    made = _api_command(["python", "-c", script])
+    assert made.returncode == 0, made.stderr
+    response = page.request.post(f"{base}/api/auth/register/confirm", data={"token": made.stdout.strip().splitlines()[-1]})
+    assert response.ok, response.text()
+    return response
+
+
 def register(page: Page, email: str, password: str = "1234") -> None:
-    page.goto(f"{BASE}/register", wait_until="domcontentloaded")
-    page.get_by_test_id("auth-email").fill(email)
-    page.get_by_test_id("auth-password").fill(password)
-    page.locator(".consent input[type=checkbox]").check()
-    page.get_by_test_id("auth-submit").click()
+    confirmed(page, email, password)
+    page.goto(f"{BASE}/account", wait_until="domcontentloaded")
     page.wait_for_url(f"{BASE}/ru/account", timeout=15_000)
     page.wait_for_timeout(500)
+
+
+def signed_up(page: Page, email: str, password: str = "1234", locale: str = "ru") -> None:
+    """register() for a locale: the fresh account opens its cabinet in that language."""
+    confirmed(page, email, password)
+    page.goto(f"{BASE}/{locale}/account", wait_until="domcontentloaded")
 
 
 def login(page: Page, email: str, password: str = "1234") -> None:

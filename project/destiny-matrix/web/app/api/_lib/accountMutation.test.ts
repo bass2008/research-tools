@@ -44,11 +44,13 @@ describe("cookie account mutations", () => {
     expect(result.headers.get("set-cookie")).toContain("rotated-session");
     expect(result.headers.get("set-cookie")).toContain("HttpOnly");
   });
-  it("clears session after final email confirmation, not the first side", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ changed: false })));
-    expect((await accountMutation(request(), "/auth/email/change/confirm", false)).headers.get("set-cookie")).toBeNull();
-    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ changed: true })));
-    expect((await accountMutation(request(), "/auth/email/change/confirm", false)).headers.get("set-cookie")).toContain("Max-Age=0");
+  it("signs in from every email confirmation link, both sides of a change", async () => {
+    for (const changed of [false, true]) {
+      vi.stubGlobal("fetch", vi.fn(async () => Response.json({ changed, token: `session-${changed}` })));
+      const result = await accountMutation(request(), "/auth/email/change/confirm", false, true);
+      expect(result.headers.get("set-cookie")).toContain(`session-${changed}`);
+      expect(await result.json()).toMatchObject({ changed, authenticated: true });
+    }
   });
   it("forwards 204 deletion without constructing an invalid JSON body", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 204 })));

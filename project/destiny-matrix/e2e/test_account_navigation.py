@@ -4,6 +4,7 @@ import pytest
 from playwright.sync_api import expect
 
 from conftest import BASE, _credentials
+import flows
 
 
 @pytest.fixture
@@ -20,11 +21,7 @@ def local_time_page(browser):
 def test_subscription_notification_opens_readings(local_time_page, mail, locale):
     page = local_time_page
     en = locale == "en"
-    page.goto(f"{BASE}/{locale}/register")
-    page.get_by_test_id("auth-email").fill(mail)
-    page.get_by_test_id("auth-password").fill("test-123")
-    page.locator("input[type=checkbox]").check()
-    page.get_by_test_id("auth-submit").click()
+    flows.signed_up(page, mail, "test-123", locale)
     expect(page.locator(".cabinet-heading")).to_be_visible()
 
     page.get_by_role("link", name="Get a subscription" if en else "Оформить подписку").click()

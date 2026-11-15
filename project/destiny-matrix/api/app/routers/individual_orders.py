@@ -74,6 +74,8 @@ def _start(db: Session, payload: orders.OrderIn, connection: sites.Connection) -
         db.flush()
     payment = pay.begin_attempt(db, purchase, user, provider, connection)
     db.refresh(user)
+    if autoregistered:
+        pay.offer_confirmation(db, user)
     return {**pay._body(db, payment, user, None, offer, payment.order_id or "", autoregistered), "individual": True,
             "amount": amount}
 

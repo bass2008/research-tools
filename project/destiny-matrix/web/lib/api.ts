@@ -28,6 +28,11 @@ export interface AuthResponse {
   deletion?: AccountDeletion;
 }
 
+export interface SignupSent {
+  verification_sent: true;
+  email: string;
+}
+
 export interface GoogleAuthConfig { enabled: boolean; client_id: string | null }
 export interface GoogleAuthChallenge { challenge: string; nonce: string; client_id: string }
 
@@ -408,11 +413,14 @@ export const forLocale = localized((L: Locale) => {
   }
 
   const api = {
-    register: (email: string, password: string) =>
-      request<AuthResponse>("/auth/register", { method: "POST", body: JSON.stringify({ email, password }) }),
+    // without `purchase` the account waits for the email link (SignupSent); the checkout forms pass it
+    register: (email: string, password: string, purchase = false, back = "") =>
+      request<AuthResponse | SignupSent>("/auth/register", { method: "POST", body: JSON.stringify({ email, password, ...(purchase ? { purchase } : {}), ...(back ? { back } : {}) }) }),
+    confirmSignup: (token: string) =>
+      request<AuthResponse>("/auth/register/confirm", { method: "POST", body: JSON.stringify({ token }) }),
 
-    login: (email: string, password: string) =>
-      request<AuthResponse>("/auth/login", { method: "POST", body: JSON.stringify({ email, password }), retry: "long" }),
+    login: (email: string, password: string, purchase = false) =>
+      request<AuthResponse>("/auth/login", { method: "POST", body: JSON.stringify({ email, password, ...(purchase ? { purchase } : {}) }), retry: "long" }),
 
     googleConfig: () => request<GoogleAuthConfig>("/auth/google/config", { cache: "no-store" }),
     googleChallenge: () => request<GoogleAuthChallenge>("/auth/google/challenge", { method: "POST", body: "{}" }),

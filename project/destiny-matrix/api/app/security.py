@@ -67,6 +67,50 @@ def create_reset_token(user_id: int, password_hash: str, email: str = "", auth_v
     return jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)
 
 
+SIGNUP_TTL_HOURS = 24
+
+
+def create_signup_token(email: str, password_hash: str) -> str:
+    """A registration waiting for its email: the account is created only from this link, so an
+    address nobody can read never becomes an account."""
+    now = dt.datetime.now(dt.timezone.utc)
+    return jwt.encode({"typ": "signup", "email": email, "hash": password_hash, "iat": int(now.timestamp()),
+                       "exp": int((now + dt.timedelta(hours=SIGNUP_TTL_HOURS)).timestamp())},
+                      settings.jwt_secret, algorithm=settings.jwt_algorithm)
+
+
+def read_signup_token(token: str) -> tuple[str, str, int] | None:
+    try:
+        payload = jwt.decode(token, settings.jwt_secret, algorithms=[settings.jwt_algorithm])
+        if payload.get("typ") != "signup":
+            return None
+        return str(payload["email"]), str(payload["hash"]), int(payload["iat"])
+    except (jwt.PyJWTError, KeyError, TypeError, ValueError):
+        return None
+
+
+MAIL_LOGIN_TTL = dt.timedelta(days=30)
+
+
+# Every link of a letter signs its reader in; a new password or email voids the old letters.
+def create_mail_login_token(user_id: int, password_hash: str, auth_version: int) -> str:
+    now = dt.datetime.now(dt.timezone.utc)
+    return jwt.encode({"typ": "mail_login", "sub": str(user_id), "ver": auth_version,
+                       "pwd": password_fingerprint(password_hash), "iat": int(now.timestamp()),
+                       "exp": int((now + MAIL_LOGIN_TTL).timestamp())},
+                      settings.jwt_secret, algorithm=settings.jwt_algorithm)
+
+
+def read_mail_login_token(token: str) -> tuple[int, str, int] | None:
+    try:
+        payload = jwt.decode(token, settings.jwt_secret, algorithms=[settings.jwt_algorithm])
+        if payload.get("typ") != "mail_login":
+            return None
+        return int(payload["sub"]), str(payload["pwd"]), int(payload["ver"])
+    except (jwt.PyJWTError, KeyError, TypeError, ValueError):
+        return None
+
+
 def read_reset_token(token: str) -> tuple[int, str, str, int] | None:
     """Возвращает id пользователя и отпечаток пароля, под который выдана ссылка."""
     try:

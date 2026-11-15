@@ -5,17 +5,14 @@ import pytest
 from playwright.sync_api import expect
 
 from conftest import ADMIN, BASE
+import flows
 
 
 @pytest.mark.parametrize("locale", ["ru", "en"])
 @pytest.mark.parametrize("product", ["personal", "pair"])
 def test_admin_opens_customer_reading_from_notification(page, mail, locale, product):
     en = locale == "en"
-    page.goto(f"{BASE}/{locale}/register")
-    page.get_by_test_id("auth-email").fill(mail)
-    page.get_by_test_id("auth-password").fill("test-123")
-    page.locator("input[type=checkbox]").check()
-    page.get_by_test_id("auth-submit").click()
+    flows.signed_up(page, mail, "test-123", locale)
     expect(page.locator(".cabinet-heading")).to_be_visible()
     page.locator("[data-testid=logout]:visible").click()
     expect(page.get_by_test_id("nav-login")).to_be_visible()

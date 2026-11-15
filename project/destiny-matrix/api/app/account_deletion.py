@@ -23,7 +23,8 @@ from .i18n import current_locale
 from .models import (AccountOperation, Entitlement, GoogleAuthChallenge, GoogleIdentity, IndividualReading, MetrikaClient, Notification,
                      NotificationDelivery, Payment, PaymentSweep, PlayOrder, PlayPurchase,
                      Purchase, Reading, ReportJob, SecurityAudit, TodayPerson, User, as_utc, iso, utcnow)
-from .security import create_restore_token, create_token, password_fingerprint, read_restore_token
+from .security import (create_mail_login_token, create_restore_token, create_token, password_fingerprint,
+                       read_restore_token)
 from .store import store
 
 RECOVERY_DAYS = 30
@@ -90,7 +91,8 @@ def request_deletion(db: Session, user: User, password: str) -> dict:
                       "Будущие списания Google Play отключены."))
     text += "\n" + ("To restore your account, sign in before that date. Renewal stays disabled." if en else
                      "Для восстановления войдите до этой даты. Автопродление останется выключенным.")
-    text += f"\n{user.deletion_origin}/{user.deletion_locale}/account/delete"
+    text += "\n" + mail.signed(f"{user.deletion_origin}/{user.deletion_locale}/account/delete",
+                               create_mail_login_token(user.id, user.password_hash, user.auth_version))
     try:
         mail.send(user.email, "Account deletion requested" if en else "Запрошено удаление аккаунта", text)
     except Exception:

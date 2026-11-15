@@ -98,7 +98,7 @@ def client(db_engine) -> TestClient:
 def auth(client):
     """Регистрация пользователя, возврат заголовка с токеном."""
     def make(email: str = "user@example.ru", password: str = "secret123") -> dict:
-        response = client.post("/api/auth/register", json={"email": email, "password": password})
+        response = signup(client, email, password)
         assert response.status_code == 200, response.text
         return {"Authorization": f"Bearer {response.json()['token']}"}
     return make
@@ -117,3 +117,21 @@ def paid(client):
         assert response.status_code == 200, response.text
         return {"Authorization": f"Bearer {response.json()['token']}"}
     return make
+
+
+def signup(client, email: str, password: str = "secret123"):
+    """An active account with an unconfirmed email, as every account was before registration
+    needed the email link: made by the checkout path, then neither pending nor holding its mail."""
+    from sqlalchemy import delete, select, update
+    from app.db import get_db
+    from app.models import AccountOperation, User
+    response = client.post("/api/auth/register", json={"email": email, "password": password, "purchase": True})
+    if response.status_code == 200:
+        sessions = client.app.dependency_overrides[get_db]()
+        session = next(sessions)
+        uid = session.scalar(select(User.id).where(User.email == email.strip().lower()))
+        session.execute(update(User).where(User.id == uid).values(checkout_pending_at=None))
+        session.execute(delete(AccountOperation).where(AccountOperation.user_id == uid))
+        session.commit()
+        sessions.close()
+    return response

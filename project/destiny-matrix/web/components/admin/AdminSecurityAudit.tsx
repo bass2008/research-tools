@@ -8,9 +8,9 @@ import { useEffect, useState } from "react";
 
 import { ApiError, type AuditCategory, type SecurityAuditRow } from "@/lib/api";
 
-const ACTION: Record<string, string> = { login: "вход", register: "регистрация", reset: "сброс",
+const ACTION: Record<string, string> = { login: "вход", mail_login: "вход по ссылке из письма", register: "регистрация", reset: "сброс",
                                         impersonate: "имперсонированный вход" };
-const OUTCOME: Record<string, string> = { success: "успех", failed: "отказ", throttled: "лимит" };
+const OUTCOME: Record<string, string> = { success: "успех", failed: "отказ", throttled: "лимит", pending: "ждёт письма" };
 
 // Отбора «Отсечённые лимитом» здесь нет: такой исход продукт не записывает, и отбор всегда
 // показывал «Событий нет». Как только он появится в журнале, вернуть строку сюда.

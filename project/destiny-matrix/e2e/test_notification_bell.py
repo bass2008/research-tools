@@ -5,6 +5,7 @@ import pytest
 from playwright.sync_api import expect
 
 from conftest import ADMIN, BASE
+import flows
 
 
 @pytest.mark.parametrize("locale", ["ru", "en"])
@@ -23,11 +24,7 @@ def test_bell_hides_read_notifications_but_account_keeps_them(page, mail, locale
         expect(page.get_by_test_id("nav-login")).to_be_visible()
         page.wait_for_url(re.compile(r"/(?:(?:ru|en)/?)?$"))
 
-    page.goto(f"{BASE}/{locale}/register")
-    page.get_by_test_id("auth-email").fill(mail)
-    page.get_by_test_id("auth-password").fill("test-123")
-    page.locator("input[type=checkbox]").check()
-    page.get_by_test_id("auth-submit").click()
+    flows.signed_up(page, mail, "test-123", locale)
     expect(page.locator(".cabinet-heading")).to_be_visible()
     logout()
     login(*ADMIN)

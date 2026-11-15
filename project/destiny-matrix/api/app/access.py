@@ -328,3 +328,11 @@ def summary(db: Session, user: User | None, now: dt.datetime | None = None) -> d
         "products": {code: product_summary(rights, code) for code in PRODUCTS},
         "holdings": holdings(rights, subscription_name(db)),
     }
+
+
+def checkout_pending(db: Session, user: User) -> bool:
+    """An account made by «Купить» opens after a paid purchase or a confirmed email: an abandoned
+    checkout must not leave a working session or password behind."""
+    if user.checkout_pending_at is None or user.email_verified_at is not None:
+        return False
+    return db.scalar(select(Purchase.id).where(Purchase.user_id == user.id, Purchase.paid_at.is_not(None)).limit(1)) is None

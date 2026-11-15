@@ -16,7 +16,7 @@ def russian(page):
 
 @pytest.mark.usefixtures("multilingual_checkout")
 def test_saved_payment_target_switches_without_losing_form(page, mail):
-    registered = page.request.post(BASE + "/api/auth/register", data={"email": mail, "password": "123"})
+    registered = flows.confirmed(page, mail, "123", BASE)
     assert registered.ok, registered.text()
     created = page.request.post(BASE + "/api/matrices", data={"birth": "1993-03-31", "sex": "f"})
     assert created.ok, created.text()

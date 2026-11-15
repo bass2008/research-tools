@@ -72,7 +72,7 @@ def test_admin_open_form_and_error_switch_without_reposting(page):
 def test_admin_user_card_switches_loaded_data(page, mail):
     # Своя карта с автоматическим названием: список из первых 200 аккаунтов не обязан
     # содержать администратора, а его реальные названия не обязаны быть переводимыми.
-    response = page.request.post(BASE + "/api/auth/register", data={"email": mail, "password": "123"})
+    response = flows.confirmed(page, mail, "123", BASE)
     assert response.ok, response.text()
     user = page.request.get(BASE + "/api/auth/me").json()["user"]
     saved = page.request.post(BASE + "/api/matrices", data={"birth": "1993-03-31", "sex": "f"})

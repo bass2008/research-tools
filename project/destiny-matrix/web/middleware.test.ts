@@ -121,3 +121,13 @@ describe("domain and public locale isolation", () => {
     expect(response.headers.get("cache-control")).toContain("no-store");
   });
 });
+
+describe("a letter's sign-in link", () => {
+  it("hands the token to the sign-in route and returns to the same page without it", () => {
+    const response = call({}, "/ru/account?tab=profile&login=abc.def.ghi");
+    expect(new URL(response.headers.get("x-middleware-rewrite")!).pathname).toBe("/api/auth/mail-login");
+    expect(response.headers.get("x-middleware-request-x-arcana-mail-login")).toBe("abc.def.ghi");
+    expect(response.headers.get("x-middleware-request-x-arcana-mail-return")).toBe("/ru/account?tab=profile");
+    expect(call({}, "/api/sections?login=abc").headers.get("x-middleware-rewrite")).toBeNull();
+  });
+});

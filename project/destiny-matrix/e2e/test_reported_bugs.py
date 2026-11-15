@@ -35,7 +35,7 @@ def test_registration_replaces_the_form_in_browser_history(page: Page):
     page.get_by_test_id("auth-password").fill("1234")
     flows.agree(page)
     page.get_by_test_id("auth-submit").click()
-    page.wait_for_url(f"{BASE}/ru/account")
+    expect(page.get_by_test_id("signup-sent")).to_be_visible()
 
     page.go_back(wait_until="domcontentloaded")
     assert not page.url.rstrip("/").endswith("/register"), page.url

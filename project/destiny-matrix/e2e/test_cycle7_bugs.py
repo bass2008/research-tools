@@ -89,13 +89,7 @@ def test_opening_a_section_does_not_scroll_the_page_away(page: Page, width):
 
 
 def _register(page: Page, mail: str) -> None:
-    page.goto(f"{BASE}/register", wait_until="domcontentloaded")
-    page.wait_for_selector('[data-testid="auth-email"]')
-    page.get_by_test_id("auth-email").fill(mail)
-    page.get_by_test_id("auth-password").fill("test-pass-123")
-    page.locator('input[type="checkbox"]').first.check()
-    page.get_by_test_id("auth-submit").click()
-    page.wait_for_timeout(1200)
+    flows.register(page, mail, "test-pass-123")
 
 
 def test_receipt_survives_reload_on_its_own_address(page: Page):

@@ -4,6 +4,7 @@ import re
 import pytest
 from playwright.sync_api import expect
 from conftest import BASE
+import flows
 
 
 @pytest.mark.parametrize("product,inputs,card_id,path", [
@@ -11,7 +12,7 @@ from conftest import BASE
     ("personal", {"birth": "1990-01-01", "sex": "f"}, "matrix-card", "matrices"),
 ])
 def test_open_shows_pending_until_reading_arrives(page, mail, product, inputs, card_id, path):
-    assert page.request.post(f"{BASE}/api/auth/register", data={"email": mail, "password": "1234"}).ok
+    assert flows.confirmed(page, mail, "1234", BASE).ok
     reading = page.request.post(f"{BASE}/api/readings", data={"product": product, "inputs": inputs})
     assert reading.ok
     target = f"{BASE}/ru/{path}/{reading.json()['id']}"

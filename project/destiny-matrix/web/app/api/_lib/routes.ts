@@ -25,7 +25,8 @@ export async function credentials(req: Request, action: "login" | "register", ca
   if (password.length < 3) return jsonError(D.bffErrors.shortPassword, L, 422);
   return forward(`/auth/${action}`, {
     method: "POST",
-    body: { email: mail, password },
+    body: { email: mail, password, ...(body.purchase === true ? { purchase: true } : {}),
+      ...(typeof body.back === "string" && body.back ? { back: body.back.slice(0, 300) } : {}) },
     capture,
     source: req,
   });

@@ -11,7 +11,7 @@ import { localized } from "@/lib/i18n/localized";
 import { useMessage } from "@/lib/i18n/useMessage";
 import { forLocale as localizedSite } from "@/lib/site";
 import Link from "@/components/ui/LocalizedLink";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export const forLocale = localized((L: Locale, site) => {
   const { api } = localizedApi(L);
@@ -28,6 +28,8 @@ export default function ForgotForm({ locale: requestedLocale, ...localeProps }: 
   const { api, emailError, normalizeEmail, LEGAL } = forLocale(L, site);
 
   const [email, setEmail] = useState("");
+  // «Восстановить пароль» of a failed sign-in brings the address it was typed with
+  useEffect(() => { const known = new URLSearchParams(window.location.search).get("email"); if (known) setEmail(known); }, []);
   const [sent, setSent] = useState(false);
   const [error, setError] = useMessage(L);
   const [busy, setBusy] = useState(false);

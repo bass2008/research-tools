@@ -61,7 +61,7 @@ export function jsonError(message: Record<Lang, string> | ((locale: Lang) => str
   return json({ detail: messages[locale], messages }, status);
 }
 
-function setSession(res: NextResponse, token: string): void {
+export function setSession(res: NextResponse, token: string): void {
   res.cookies.set({
     name: SESSION_COOKIE,
     value: token,

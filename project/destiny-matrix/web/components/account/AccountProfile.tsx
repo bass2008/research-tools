@@ -9,6 +9,7 @@ import { useMessage } from "@/lib/i18n/useMessage";
 import { operationText, profileNotices } from "@/lib/i18n/dict/accountOperations";
 import { useSession } from "./useSession";
 import PasswordSetup from "./PasswordSetup";
+import PasswordInput from "@/components/ui/PasswordInput";
 
 export default function AccountProfile() {
   const L = useLocale();
@@ -172,7 +173,7 @@ export default function AccountProfile() {
             </label>
             <label>
               {en ? "Current password" : "Текущий пароль"}
-              <input type="password" autoComplete="current-password" required value={oldPassword} onChange={e => setOldPassword(e.target.value)} />
+              <PasswordInput autoComplete="current-password" required value={oldPassword} onChange={e => setOldPassword(e.target.value)} />
             </label>
             <p className="small">{operationText.emailChangeHelp[L]}</p>
             {message("email")}
@@ -199,15 +200,15 @@ export default function AccountProfile() {
           <form className="profile-form" onSubmit={e => { e.preventDefault(); void changePassword(); }}>
             <label>
               {en ? "Current password" : "Текущий пароль"}
-              <input type="password" autoComplete="current-password" required value={oldPassword} onChange={e => setOldPassword(e.target.value)} />
+              <PasswordInput autoComplete="current-password" required value={oldPassword} onChange={e => setOldPassword(e.target.value)} />
             </label>
             <label>
               {en ? "New password" : "Новый пароль"}
-              <input type="password" autoComplete="new-password" minLength={3} maxLength={200} required value={password} onChange={e => setPassword(e.target.value)} />
+              <PasswordInput autoComplete="new-password" minLength={3} maxLength={200} required value={password} onChange={e => setPassword(e.target.value)} />
             </label>
             <label>
               {en ? "Repeat new password" : "Повторите новый пароль"}
-              <input type="password" autoComplete="new-password" minLength={3} required value={repeat} onChange={e => setRepeat(e.target.value)} />
+              <PasswordInput autoComplete="new-password" minLength={3} required value={repeat} onChange={e => setRepeat(e.target.value)} />
             </label>
             {message("password")}
             <button className="btn" disabled={busy}>{busy ? "…" : en ? "Save password" : "Сохранить пароль"}</button>

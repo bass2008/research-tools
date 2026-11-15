@@ -19,7 +19,7 @@ TRIPLES = {
 
 
 def purchase(page, mail, birth='1993-03-31'):
-    registered = page.request.post(BASE + '/api/auth/register', data={'email': mail, 'password': '1234'})
+    registered = flows.confirmed(page, mail, '1234', BASE)
     assert registered.ok, registered.text()
     response = page.request.post(BASE + '/api/payments/start', data={
         'tariff': 'single', 'email': mail, 'birth': birth, 'sex': 'm', 'provider': 'mock'})

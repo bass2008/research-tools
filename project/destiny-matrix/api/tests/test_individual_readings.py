@@ -75,7 +75,10 @@ def test_approval_notifies_once_and_the_email_link_opens_only_this_article(clien
     assert db.scalar(select(func.count(Notification.id)).where(Notification.type == "individual_reading_ready")) == 1
     (to, subject, body), = [x for x in letters if x[0] == "owner@example.ru" and "индивидуальный" in x[1]]
     token = body.split("#token=")[1].split()[0]
-    assert f"/matrix/individual/{rid}#token=" in body
+    assert f"/matrix/individual/{rid}?login=" in body
+    login = body.split("?login=")[1].split("#")[0]
+    signed = client.post("/api/auth/mail-login", json={"token": login}).json()
+    assert client.get("/api/auth/me", headers={"Authorization": f"Bearer {signed['token']}"}).json()["user"]["email"] == "owner@example.ru"
     assert client.post(f"/api/individual-readings/{rid}/open", headers=owner, json={}).json()["can_pdf"] is True
     assert client.post(f"/api/individual-readings/{rid}/open", json={"token": token}).json()["can_pdf"] is False
     stranger = auth("stranger@example.ru")

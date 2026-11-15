@@ -26,6 +26,21 @@ def client_ip(request: Request) -> str | None:
     return request.client.host if request.client else None
 
 
+def signup_pending(email: str, hours: int) -> bool:
+    """A registration waiting for its email link: the account does not exist yet, the journal knows."""
+    import datetime as dt
+    from sqlalchemy import select
+    from .models import utcnow
+    try:
+        with SessionLocal() as db:
+            return db.scalar(select(SecurityAudit.id).where(
+                SecurityAudit.action == "register", SecurityAudit.outcome == "pending", SecurityAudit.email == email,
+                SecurityAudit.at >= utcnow() - dt.timedelta(hours=hours)).limit(1)) is not None
+    except Exception as exc:                       # noqa: BLE001
+        log.warning("аудит не прочитан: %s", exc)
+        return False
+
+
 def record(action: str, outcome: str, email: str | None = None, ip: str | None = None) -> None:
     try:
         with SessionLocal() as db:

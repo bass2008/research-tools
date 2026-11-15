@@ -8,6 +8,7 @@ import { D } from "@/lib/i18n";
 import { useMessage } from "@/lib/i18n/useMessage";
 import { refreshSession } from "./useSession";
 import PasswordSetup from "./PasswordSetup";
+import PasswordInput from "@/components/ui/PasswordInput";
 
 export default function DeleteAccount() {
   const locale = useLocale(), en = locale === "en";
@@ -86,7 +87,7 @@ export default function DeleteAccount() {
             <input id="delete-email" type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="you@mail.ru" />
           </>}
           <label htmlFor="delete-password" style={{ marginTop: signedIn ? 0 : 12 }}>{en ? "Current password" : "Текущий пароль"}</label>
-          <input id="delete-password" type="password" autoComplete="current-password" required minLength={3} value={password} onChange={e => setPassword(e.target.value)} />
+          <PasswordInput id="delete-password" autoComplete="current-password" required minLength={3} value={password} onChange={e => setPassword(e.target.value)} />
           {signedIn && <label className="consent">
             <input type="checkbox" checked={confirm} onChange={e => setConfirm(e.target.checked)} />
             <span>{en ? "I understand that the account and its data will be deleted." : "Понимаю, что аккаунт и его данные будут удалены."}</span>

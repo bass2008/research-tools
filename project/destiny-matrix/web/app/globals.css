@@ -2649,3 +2649,12 @@ html[data-bnav] .cabinet-session { display: flex; }
   .enc-pairs ul { list-style: none; margin: 0; padding: 0 14px 10px; display: flex; flex-direction: column; gap: 6px; }
   .enc-pairs a { display: block; padding: 4px 0; }
 }
+
+/* the eye of every password field (components/ui/PasswordInput.tsx) */
+.pw-field { position: relative; display: block; font: inherit; letter-spacing: normal; text-transform: none; color: inherit; }
+.pw-field > input { width: 100%; padding-right: 46px !important; }
+.pw-eye { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); width: 36px; height: 36px; display: grid; place-items: center;
+  padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--dim); cursor: pointer; }
+.pw-eye:hover { color: var(--text); }
+.pw-eye:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+.pw-eye[aria-pressed="true"] { color: var(--gold2); }

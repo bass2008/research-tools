@@ -20,6 +20,7 @@ import type { StoredBirth, StoredPair } from "@/lib/storage";
 import type { PaymentProvider } from "@/lib/tariffs";
 import { browserDay, moscowDay } from "@/lib/today";
 import { pairTrio, personalTrio, yearTrio, type Trio } from "@/lib/arcanaTrio";
+import PasswordInput from "@/components/ui/PasswordInput";
 
 const MIN_PASSWORD = 3;
 
@@ -161,10 +162,10 @@ export default function OrderForm({ cart, baseYear, total, providers, payable, i
     try {
       if (!signedIn) {
         try {
-          await api.register(mail, password);
+          await api.register(mail, password, true);
         } catch (err) {
           if (!(err instanceof ApiError) || err.status !== 400) throw err;
-          await api.login(mail, password);
+          await api.login(mail, password, true);
         }
         await session.refresh();
       }
@@ -240,7 +241,7 @@ export default function OrderForm({ cart, baseYear, total, providers, payable, i
           <small>{T.emailHint[L]}</small>
         </label>
         <label className="lp-fl"><span>{T.passwordLabel[L]}</span>
-          <input type="password" autoComplete="new-password" placeholder={TL.passwordPlaceholder[L]} value={password} onChange={(e) => setPassword(e.target.value)} disabled={busy} data-testid="iorder-password" />
+          <PasswordInput autoComplete="new-password" placeholder={TL.passwordPlaceholder[L]} value={password} onChange={(e) => setPassword(e.target.value)} disabled={busy} data-testid="iorder-password" />
         </label>
       </>}
       <label className="lp-check">

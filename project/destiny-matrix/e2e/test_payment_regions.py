@@ -8,6 +8,7 @@ from playwright.sync_api import expect
 
 from conftest import BASE, REMOTE
 from test_runtime_localization import switch
+import flows
 
 COM = os.environ.get("E2E_INTERNATIONAL_URL", "http://127.0.0.1:3000")
 RU = os.environ.get("E2E_RUSSIAN_URL", "http://localhost:3000")
@@ -48,7 +49,7 @@ def test_com_does_not_accept_spoofed_context_or_provider(page, mail):
 
 def test_ru_checkout_and_shared_purchase_on_com(page, mail):
     # Known password on COM; RU payment grants the same account's rights.
-    assert page.request.post(COM + "/api/auth/register", data={"email": mail, "password": "123"}).ok
+    assert flows.confirmed(page, mail, "123", COM).ok
     page.goto(RU + "/pay/single")
     expect(page.get_by_test_id("pay-modal")).to_be_visible()
     expect(page.get_by_test_id("language-en")).to_have_count(1)

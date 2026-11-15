@@ -5,12 +5,13 @@ import pytest
 from playwright.sync_api import expect
 
 from conftest import BASE, REMOTE, _api_command
+import flows
 
 
 @pytest.mark.skipif(REMOTE, reason="Uses a local mock purchase and multilingual loopback profile")
 @pytest.mark.parametrize("locale", ["ru", "en"])
 def test_printed_chakras_fit_all_columns(page, mail, locale):
-    registered = page.request.post(BASE + "/api/auth/register", data={"email": mail, "password": "1234"})
+    registered = flows.confirmed(page, mail, "1234", BASE)
     assert registered.ok, registered.text()
     user_id = page.request.get(BASE + "/api/auth/me").json()["user"]["id"]
     paid = page.request.post(BASE + "/api/payments/mock", data={

@@ -72,7 +72,7 @@ def leaks(body: str, phrases: set[str]) -> list[str]:
 
 
 def buy(page, mail: str) -> int:
-    assert page.request.post(BASE + "/api/auth/register", data={"email": mail, "password": "1234"}).ok
+    assert flows.confirmed(page, mail, "1234", BASE).ok
     bought = page.request.post(BASE + "/api/payments/start", data={
         "tariff": "single", "email": mail, "birth": BIRTH, "sex": "f", "provider": "mock"}).json()
     assert bought["paid"]
@@ -145,7 +145,7 @@ def test_saved_locked_matrix_shows_the_same_preview(page, browser, mail):
     assert len(secret) > 100
 
     other = f"e2e-{uuid.uuid4().hex[:10]}@example.ru"
-    assert page.request.post(BASE + "/api/auth/register", data={"email": other, "password": "1234"}).ok
+    assert flows.confirmed(page, other, "1234", BASE).ok
     saved = page.request.post(BASE + "/api/matrices", data={"birth": BIRTH, "sex": "f"}).json()
     response = page.goto(f"{BASE}/matrices/{saved['id']}", wait_until="networkidle")
     html = response.text()

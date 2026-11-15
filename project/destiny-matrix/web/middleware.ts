@@ -6,6 +6,7 @@ import { rootLocaleOf } from "./lib/siteProfile";
 import { missingContentRoute } from "./lib/contentRoute";
 import { domainMoveTarget, isPublicPath, isUserPath, publicPath, splitPublicPath } from "./lib/publicRouting";
 import { redirectTarget } from "./lib/redirects";
+import { MAIL_LOGIN_HEADER, MAIL_RETURN_HEADER } from "./lib/mailLogin";
 
 // Кроме выбора языка из ссылки, приводим Next к RFC 9110 в двух местах. Условными запросами
 // занимается сам Next: `ETag` он считает от отданного тела, соврать такой отпечаток не может.
@@ -29,6 +30,17 @@ export function middleware(request: NextRequest) {
   const incoming = request.nextUrl.pathname;
   const switched = site.movedTo && domainMoveTarget(incoming, site.movedTo);
   if (switched) return NextResponse.redirect(new URL(switched + request.nextUrl.search), 301);
+  // A letter's link (api/app/mail.py signed): the token becomes the session cookie, the page reloads without it.
+  const login = request.nextUrl.searchParams.get("login");
+  if (login && request.method === "GET" && !incoming.startsWith("/api/")) {
+    const rest = new URLSearchParams(request.nextUrl.search);
+    rest.delete("login");
+    const query = rest.toString();
+    const headers = new Headers(request.headers);
+    headers.set(MAIL_LOGIN_HEADER, login);
+    headers.set(MAIL_RETURN_HEADER, incoming + (query ? `?${query}` : ""));
+    return NextResponse.rewrite(new URL("/api/auth/mail-login", request.url), { request: { headers } });
+  }
   const parsed = splitPublicPath(incoming);
   const path = parsed.path;
   // Moved addresses (lib/redirects.ts) go straight to the final URL with the site language: 301 —

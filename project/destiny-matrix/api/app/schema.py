@@ -387,6 +387,12 @@ def today_person(cur: sqlite3.Cursor) -> dict:
     return {"today_person": "created"}
 
 
+def checkout_pending(cur: sqlite3.Cursor) -> dict:
+    if "checkout_pending_at" not in {r[1] for r in cur.execute("PRAGMA table_info(users)")}:
+        cur.execute("ALTER TABLE users ADD COLUMN checkout_pending_at DATETIME")
+    return {"checkout_pending_at": "added"}
+
+
 MIGRATIONS: list[tuple[str, Callable[[sqlite3.Cursor], dict]]] = [
     ("001_products", migrate_products),
     ("002_subscription_price", subscription_price),
@@ -403,6 +409,7 @@ MIGRATIONS: list[tuple[str, Callable[[sqlite3.Cursor], dict]]] = [
     ("015_google_sign_in", google_sign_in),
     ("016_today_hidden", today_hidden),
     ("017_today_person", today_person),
+    ("018_checkout_pending", checkout_pending),
 ]
 
 

@@ -153,12 +153,9 @@ def test_account_mail_stays_on_request_domain_and_pdf_request_origin(client, reg
     letters = []
     monkeypatch.setattr(mail, "send", lambda *args: letters.append(args) or True)
     headers = header(origin, locale)
-    response = client.post("/api/auth/register", headers=headers, json={"email": BUY["email"], "password": "123"})
+    response = client.post("/api/auth/register", headers=headers, json={"email": BUY["email"], "password": "123", "purchase": True})
     assert response.status_code == 200
-    assert origin + f"/{locale}/account" in str(letters[-1])
-    token = response.json()["token"]
-    verify = client.post("/api/auth/email/verification/request", headers={**headers, "Authorization": f"Bearer {token}"})
-    assert verify.status_code == 200, verify.text
+    # the checkout's account gets its confirmation letter right away
     assert origin + f"/{locale}/account/confirm#token=" in str(letters[-1])
     assert client.post("/api/auth/reset/request", headers=headers, json={"email": BUY["email"]}).status_code == 200
     assert origin + f"/{locale}/reset?token=" in str(letters[-1])

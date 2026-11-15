@@ -69,6 +69,26 @@ class Credentials(BaseModel):
         return v.strip().lower()
 
 
+class RegisterIn(Credentials):
+    # the checkout forms create the account right before paying: the payment is the proof of intent
+    purchase: bool = False
+    # where the person was going (the query of /register), carried through the email link
+    back: str = Field("", max_length=300)
+
+
+class LoginIn(Credentials):
+    # the checkout forms sign in to pay: an account waiting for its first purchase may do that
+    purchase: bool = False
+
+
+class SignupConfirm(BaseModel):
+    token: str = Field(min_length=16, max_length=4000)
+
+
+class MailLogin(BaseModel):
+    token: str = Field(min_length=16, max_length=4000)
+
+
 class ResetRequest(BaseModel):
     email: EmailStr
 

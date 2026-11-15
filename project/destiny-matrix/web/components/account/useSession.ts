@@ -12,7 +12,7 @@ import { localized } from "@/lib/i18n/localized";
 import { ApiError } from "@/lib/api";
 import { D } from "@/lib/i18n";
 import { needsReload, ownerChanged, sessionAppeared } from "@/lib/session";
-import { cachePaid, cachedPaid, clearBirth, forgetSession, rememberSigned } from "@/lib/storage";
+import { cachePaid, cachedPaid, claimOwner, clearBirth, forgetSession, rememberSigned } from "@/lib/storage";
 import { useEffect, useState } from "react";
 
 export type SessionStatus = "loading" | "guest" | "user" | "offline";
@@ -78,9 +78,10 @@ function publish(next: Session): Session {
 
 // `background`: the tab came back into view. The page keeps showing what it had while the check
 // runs — a «loading» status in between made «Сегодня» rebuild and lose the chosen day and input.
-export function refreshSession(L: Lang = SITE_LANG, background = false): Promise<Session> {
+// `fresh`: the session cookie has just changed; a check started before it would report the old one.
+export function refreshSession(L: Lang = SITE_LANG, background = false, fresh = false): Promise<Session> {
   const { api } = apiForLocale(L);
-  if (inflight) return inflight;
+  if (inflight) return fresh ? inflight.then(() => refreshSession(L, background)) : inflight;
   if (!background) publish({ ...snapshot, status: "loading", cached: cachedPaid(), error: null });
   const before = snapshot.email;
   inflight = api
@@ -94,7 +95,8 @@ export function refreshSession(L: Lang = SITE_LANG, background = false): Promise
       cachePaid(paid);
       // Вошли другим человеком в этой же вкладке: его кабинет не должен предлагать сохранить
       // дату рождения предыдущего, а «Мой разбор» — строиться по ней.
-      if (ownerChanged(before, me.user?.email ?? null)) {
+      const foreign = claimOwner(me.user?.email ?? null);
+      if (ownerChanged(before, me.user?.email ?? null) || foreign) {
         clearBirth();
         announce();
       }

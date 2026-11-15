@@ -12,6 +12,7 @@ from app import account_deletion, audit, google_sign_in as google, mail
 from app.config import settings
 from app.models import GoogleAuthChallenge, GoogleIdentity, User, utcnow
 from app.security import create_reset_token
+from conftest import signup
 
 AUDIENCE = "123-arcana.apps.googleusercontent.com"
 
@@ -59,7 +60,7 @@ def payload(keys, challenge, **claims):
 
 
 def password_user(client, db, email="owner@gmail.com", verified=False):
-    response = client.post("/api/auth/register", json={"email": email, "password": "secret123"})
+    response = signup(client, email, "secret123")
     assert response.status_code == 200
     user = db.get(User, response.json()["user"]["id"])
     if verified:

@@ -13,19 +13,34 @@ from .security import password_fingerprint, read_token
 bearer = HTTPBearer(auto_error=False, description="JWT, срок 30 дней")
 
 
-def optional_user(
-    credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
-    db: Session = Depends(get_db),
-) -> User | None:
+def _session_user(credentials: HTTPAuthorizationCredentials | None, db: Session, checkout: bool) -> User | None:
     if credentials is None or not credentials.credentials:
         return None
     read = read_token(credentials.credentials)
     if read is None:
         return None
-    user_id, fingerprint, _, version = read
+    user_id, fingerprint, ghost, version = read
     user = db.get(User, user_id)
     if user is None or user.deletion_requested_at or user.deleted_at or password_fingerprint(user.password_hash) != fingerprint or user.auth_version != version:
         return None
+    if not checkout and not ghost and user.checkout_pending_at is not None:
+        from .access import checkout_pending
+        if checkout_pending(db, user):
+            return None
+    return user
+
+
+def optional_user(credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
+                  db: Session = Depends(get_db)) -> User | None:
+    return _session_user(credentials, db, checkout=False)
+
+
+def checkout_user(credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
+                  db: Session = Depends(get_db)) -> User:
+    """The buyer's own payments: an account waiting for its first purchase may check how it went."""
+    user = _session_user(credentials, db, checkout=True)
+    if user is None:
+        raise LocalizedHTTPException(status.HTTP_401_UNAUTHORIZED, detail=lambda: say("auth.token_required"))
     return user
 
 

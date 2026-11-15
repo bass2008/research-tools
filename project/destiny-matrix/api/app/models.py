@@ -108,6 +108,8 @@ class User(Base):
     # открытая вкладка превращала бы SQLite WAL в непрерывный журнал служебных записей.
     last_seen_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
     email_verified_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
+    # created by «Купить»: the account opens after a paid purchase or a confirmed email (access.checkout_pending)
+    checkout_pending_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
     auth_version: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     deletion_requested_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
     deleted_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))

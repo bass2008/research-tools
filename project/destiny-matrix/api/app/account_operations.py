@@ -70,6 +70,9 @@ def service_mail(to: str, kind: str, *, link: str = "", new_email: str = "", loc
     en = (locale or current_locale()) == "en"
     texts = {
         "verify": ("Подтвердите почту", "Confirm your email", "Подтвердите доступ к вашей почте.", "Confirm access to your email."),
+        "signup": ("Подтвердите регистрацию", "Confirm your registration",
+                   "Чтобы закончить регистрацию на Arcana Sense, откройте ссылку: аккаунт будет создан, и вы сразу войдёте.",
+                   "To finish signing up for Arcana Sense, open the link: your account is created and you are signed in."),
         "new": ("Подтвердите новый email", "Confirm your new email", "Подтвердите новый адрес аккаунта.", "Confirm the new email for your account."),
         "old": ("Разрешите смену email", "Approve email change", "Запрошена смена email на", "An email change was requested to"),
         "requested": ("Запрошена смена email", "Email change requested", "Запрошена смена email на", "An email change was requested to"),
@@ -79,7 +82,7 @@ def service_mail(to: str, kind: str, *, link: str = "", new_email: str = "", loc
     ru_subject, en_subject, ru_body, en_body = texts[kind]
     body = (en_body if en else ru_body) + (f" {new_email}" if new_email else "")
     if link:
-        body += "\n\n" + link + "\n\n" + (("Link valid for 24 hours." if kind == "verify" else "Link valid for 30 minutes.") if en else ("Ссылка действует 24 часа." if kind == "verify" else "Ссылка действует 30 минут."))
+        body += "\n\n" + link + "\n\n" + (("Link valid for 24 hours." if kind in ("verify", "signup") else "Link valid for 30 minutes.") if en else ("Ссылка действует 24 часа." if kind in ("verify", "signup") else "Ссылка действует 30 минут."))
     body += "\n\n" + ("If this was not you, contact " if en else "Если это были не вы, напишите: ") + settings.mail_reply_to
     try:
         return mail.send(to, en_subject if en else ru_subject, body)

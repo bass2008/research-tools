@@ -159,9 +159,32 @@ export function cachedPaid(): boolean {
 export function forgetSession(): void {
   try {
     localStorage.removeItem(TARIFF_CACHE_KEY);
+    localStorage.removeItem(OWNER_KEY);
     for (const key of LEGACY_KEYS) localStorage.removeItem(key);
   } catch {
     /* ignore */
+  }
+}
+
+// Who was signed in when the browser kept its data. A letter's link swaps the session on the server
+// and loads the page anew, so the tab has no memory of the previous person to compare with.
+const OWNER_KEY = "destiny.owner";
+
+function fingerprint(email: string): string {
+  let hash = 0x811c9dc5;
+  for (const char of email.trim().toLowerCase()) hash = Math.imul(hash ^ char.codePointAt(0)!, 0x01000193) >>> 0;
+  return hash.toString(16);
+}
+
+/** Records the signed-in person; true when the browser's data belonged to someone else. */
+export function claimOwner(email: string | null): boolean {
+  if (!email) return false;
+  try {
+    const before = localStorage.getItem(OWNER_KEY);
+    localStorage.setItem(OWNER_KEY, fingerprint(email));
+    return before !== null && before !== fingerprint(email);
+  } catch {
+    return false;
   }
 }
 
@@ -214,4 +237,29 @@ export function loadPair(): StoredPair | null {
     /* приватный режим */
   }
   return pairMemory;
+}
+
+// The registration letter opens in a new tab, which has no sessionStorage of the tab that asked to save.
+const HELD_PAIR_KEY = "destiny.pair.held";
+const HELD_PAIR_TTL = 24 * 3600 * 1000;
+
+export function holdPair(): void {
+  const pair = loadPair();
+  if (!pair) return;
+  try {
+    localStorage.setItem(HELD_PAIR_KEY, JSON.stringify({ pair, at: Date.now() }));
+  } catch {
+    /* приватный режим */
+  }
+}
+
+export function restoreHeldPair(): void {
+  try {
+    const raw = localStorage.getItem(HELD_PAIR_KEY);
+    localStorage.removeItem(HELD_PAIR_KEY);
+    const held = raw ? JSON.parse(raw) as { pair?: unknown; at?: number } : null;
+    if (held && Date.now() - (held.at ?? 0) < HELD_PAIR_TTL && validPair(held.pair)) savePair(held.pair);
+  } catch {
+    /* приватный режим */
+  }
 }

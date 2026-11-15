@@ -2,6 +2,7 @@
 import pytest
 from playwright.sync_api import expect
 
+import flows
 from conftest import BASE
 
 
@@ -23,6 +24,9 @@ def test_save_button_requires_login(page, mail, locale):
     page.get_by_test_id("auth-password").fill("test-123")
     page.locator("input[type=checkbox]").check()
     page.get_by_test_id("auth-submit").click()
+    expect(page.get_by_test_id("signup-sent")).to_contain_text(mail)
+    flows.confirmed(page, mail, "test-123")
+    page.goto(f"{BASE}/{locale}/account")
     expect(page.locator(".cabinet-heading")).to_be_visible()
     page.get_by_role("link", name="Home" if locale == "en" else "Главная", exact=True).first.click()
     expect(summary.get_by_test_id("save-matrix")).to_have_text("Save to account" if locale == "en" else "Сохранить в кабинет")

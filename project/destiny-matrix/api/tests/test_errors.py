@@ -1,5 +1,6 @@
 """Контракт: ошибка — всегда {detail: "текст"}, detail строкой при любом коде."""
 import datetime as dt
+from conftest import signup
 
 # "own" — заголовок авторизованного: подставляется фикстурой, чтобы кейс не зависел от токена
 CASES = [
@@ -45,7 +46,7 @@ def test_422_names_broken_fields(client, auth):
 
 def test_422_explains_the_limit_it_hit(client):
     """Длина пароля ограничена схемой: отказ обязан назвать границу, а не имя поля."""
-    r = client.post("/api/auth/register", json={"email": "a@b.ru", "password": "x" * 300})
+    r = signup(client, "a@b.ru", "x" * 300)
     assert r.status_code == 422
     detail = r.json()["detail"]
     assert "пароль" in detail and "200" in detail, detail
@@ -54,6 +55,6 @@ def test_422_explains_the_limit_it_hit(client):
 def test_422_uses_the_accusative_case_for_email(client):
     """Сообщение формы должно быть нормальным русским, даже если адрес принял браузер,
     но отвергла более строгая серверная схема."""
-    r = client.post("/api/auth/register", json={"email": "ivan.@mail.ru", "password": "12345678"})
+    r = signup(client, "ivan.@mail.ru", "12345678")
     assert r.status_code == 422
     assert r.json()["detail"].startswith("Проверьте почту. почта —"), r.json()["detail"]

@@ -15,7 +15,7 @@ from .. import access, individual_orders, mail, offers, payments, printing, prod
 from ..http_errors import LocalizedHTTPException, error
 from ..config import settings
 from ..db import get_db
-from ..deps import current_user
+from ..deps import checkout_user, current_user
 from ..models import Entitlement, Offer, Payment, Purchase, Reading, User, as_utc, iso, utcnow
 from ..schemas import PaymentIn, PaymentRef
 from ..payments.base import PaymentUrls
@@ -73,7 +73,7 @@ def _buyer(db: Session, email: str) -> tuple[User, bool]:
         if user.deletion_requested_at or user.deleted_at:
             raise error(403, "Сначала восстановите аккаунт.", "Restore the account before making purchases.")
         return user, False
-    user = User(email=email, password_hash=hash_password(random_password()))
+    user = User(email=email, password_hash=hash_password(random_password()), checkout_pending_at=utcnow())
     db.add(user)
     try:
         db.flush()
@@ -87,6 +87,17 @@ def _buyer(db: Session, email: str) -> tuple[User, bool]:
             raise error(403, "Сначала восстановите аккаунт.", "Restore the account before making purchases.")
         return user, False
     return user, True
+
+
+def offer_confirmation(db: Session, user: User) -> None:
+    """The letter to confirm the email of an account the payment created: optional for the buyer,
+    sent in the hope it is opened. A mail outage never touches the payment."""
+    from .. import account_operations
+    db.commit()
+    try:
+        account_operations.request_email(db, user, None)
+    except Exception:                              # noqa: BLE001
+        db.rollback()
 
 
 def _offer(db: Session, code: str) -> Offer:
@@ -396,6 +407,8 @@ def _open(db: Session, payload: PaymentIn, connection: sites.Connection) -> dict
                             detail=lambda: say_for("pay.already_open_dot", code)) \
             from exc
     db.refresh(user)
+    if autoregistered:
+        offer_confirmation(db, user)
 
     return _body(db, payment, user, reading, offer, payment.order_id or "", autoregistered)
 
@@ -455,7 +468,7 @@ def notify_default(payload: dict, db: Session = Depends(get_db)) -> dict:
 
 
 @router.post("/sync")
-def sync(payload: PaymentRef, user: User = Depends(current_user),
+def sync(payload: PaymentRef, user: User = Depends(checkout_user),
          db: Session = Depends(get_db)) -> dict:
     """Спросить провайдера о статусе: на возвращении с формы уведомление могло не дойти."""
     payment = _find(db, None, payload.order_id)
@@ -544,7 +557,7 @@ def pay_mock(payload: PaymentIn, db: Session = Depends(get_db)) -> dict:
 
 
 @router.get("")
-def listing(user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict:
+def listing(user: User = Depends(checkout_user), db: Session = Depends(get_db)) -> dict:
     """История покупок кабинета: строка на заказ, сколько бы попыток оплаты в нём ни было.
     Снимок предложения лежит в самом заказе, поэтому смена цены задним числом историю не
     переписывает."""

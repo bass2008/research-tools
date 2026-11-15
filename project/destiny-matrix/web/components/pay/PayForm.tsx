@@ -30,6 +30,7 @@ import { Subscribed } from "./Subscribed";
 import { DP } from "@/lib/i18n/dict/pair";
 import { usePairTarget } from "./usePairTarget";
 import { usePayTarget } from "./usePayTarget";
+import PasswordInput from "@/components/ui/PasswordInput";
 
 export const forLocale = localized((L: Locale) => {
   const { api } = localizedApi(L);
@@ -308,14 +309,14 @@ export default function PayForm({ locale: requestedLocale, ...localeProps }: ({
       // с тем паролем, который ввели рядом с почтой.
       if (live.status !== "user") {
         try {
-          await api.register(mail, typed);
+          await api.register(mail, typed, true);
         } catch (err) {
           if (!(err instanceof ApiError) || err.status !== 400) throw err;
           // почта занята: если пароль от этого же аккаунта, это просто вход — и об этом
           // обязательно сказать, иначе человек думает, что создал новый аккаунт, а видит
           // прошлые матрицы и платежи
           try {
-            await api.login(mail, typed);
+            await api.login(mail, typed, true);
             setSignedInto(mail);
             // без обновления снимка сессии форма оставалась гостевой: шапка звала «Войти»,
             // список матриц не читался, и отказ «эта дата уже открыта» повторялся бесконечно
@@ -556,13 +557,12 @@ export default function PayForm({ locale: requestedLocale, ...localeProps }: ({
               <label htmlFor="paypass">
                 {known ? D.payForm.passwordKnown[L] : D.payForm.passwordNew[L]}
               </label>
-              <input
+              <PasswordInput
                 disabled={!hydrated}
                 id="paypass"
                 data-testid="pay-password"
                 maxLength={200}
                 name="password"
-                type="password"
                 autoComplete={known ? "current-password" : "new-password"}
                 value={password}
                 onChange={(e) => {
