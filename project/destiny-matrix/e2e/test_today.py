@@ -38,6 +38,22 @@ def test_date_lights_every_point_of_the_day_and_the_hand_follows_the_tab(page: P
     expect(page.locator("#today .ptab")).to_have_count(3)  # the date is remembered without a checkbox
 
 
+def test_second_close_person_keeps_the_name_typed_right_after_the_first(page: Page):
+    # a live clock: under a frozen one both people get the same id (newPersonId is Date.now)
+    page.goto(f"{BASE}/ru/today", wait_until="domcontentloaded")
+    enter_date(page)
+    page.locator("#today .modetabs a[data-mode=pair]").click()
+    for i, name in enumerate(("Аня", "Борис"), 1):
+        page.locator("#today [data-act=add-open]").first.click()
+        form = page.locator("#today form[data-form=person]")
+        form.locator("[name=name]").press_sequentially(name, delay=150)
+        form.locator("[name=d]").fill(str(10 + i))
+        form.locator("[name=m]").select_option("4")
+        form.locator("[name=y]").fill(str(1990 + i))
+        form.locator("button[type=submit]").click()
+        expect(page.locator("#today .person", has_text=name)).to_be_visible()
+
+
 def test_close_person_is_added_and_removed_with_the_cross(page: Page):
     open_today(page)
     enter_date(page)

@@ -99,7 +99,8 @@ type RenderOptions = { keepScroll?: boolean; focus?: string; scrollTo?: string }
     deps.changePeople(change).then(function (list) {
       let next = shownPeople(list.filter(function (p) { return p && p.id && validIsoBirth(p.birth); }), deps.lang);
       const key = function (l: Person[]) { return JSON.stringify(l.map(function (p) { return [p.id, p.name, p.birth]; })); };
-      if (key(next) !== key(saved)) { saved = next; render(); }
+      // an open form keeps what is being typed: closing it renders the new list anyway
+      if (key(next) !== key(saved)) { saved = next; if (!state.panel) render(); }
     });
   }
 

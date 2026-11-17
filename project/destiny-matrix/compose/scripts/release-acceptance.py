@@ -138,7 +138,7 @@ with sync_playwright() as pw:
         p.locator("#today .person", has_text="Борис").click()
         expect(p.locator("#today .person.is-sel")).to_have_count(2)
         expect(p.locator("#today .person.is-sel", has_text="Аня")).to_have_count(1)
-        expect(p.get_by_text("Аня и Борис").first).to_be_visible()
+        expect(p.locator("#today #pd-h")).to_have_text("Аня и Борис")
         p.screenshot(path=str(SHOTS / "today-pick-pair-390.png"), full_page=True)
         c.close()
         return "без заголовка; двое — без выделения, трое — выделены двое; пара «Аня и Борис» без «Я»"
