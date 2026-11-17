@@ -99,8 +99,7 @@ type RenderOptions = { keepScroll?: boolean; focus?: string; scrollTo?: string }
     deps.changePeople(change).then(function (list) {
       let next = shownPeople(list.filter(function (p) { return p && p.id && validIsoBirth(p.birth); }), deps.lang);
       const key = function (l: Person[]) { return JSON.stringify(l.map(function (p) { return [p.id, p.name, p.birth]; })); };
-      // an open form keeps what is being typed: closing it renders the new list anyway
-      if (key(next) !== key(saved)) { saved = next; if (!state.panel) render(); }
+      if (key(next) !== key(saved)) { saved = next; render(); }
     });
   }
 
@@ -574,9 +573,23 @@ type RenderOptions = { keepScroll?: boolean; focus?: string; scrollTo?: string }
     return heroKnown() + '<div class="wrap">' + body + '</div>';
   }
 
+  let shownPanel: Panel | null = null;
   function render(opts: RenderOptions = {}) {
     let y = window.scrollY;
+    // a late render (pair texts, the saved list) must not wipe what is being typed into the same open form
+    const typing = state.panel && state.panel === shownPanel ? app.querySelector<HTMLFormElement>('#panel form') : null;
+    let caret: { name: string; at: number | null } | null = null;
+    if (typing && state.panel) {
+      const fd = new FormData(typing), active = SHADOW_ROOT.activeElement;
+      state.panel.value = { name: String(fd.get('name') ?? ''), d: String(fd.get('d') ?? ''), m: String(fd.get('m') ?? ''), y: String(fd.get('y') ?? '') };
+      if (active instanceof HTMLInputElement && active.name && typing.contains(active)) caret = { name: active.name, at: active.selectionStart };
+    }
     app.innerHTML = birth ? renderKnown() : renderNew();
+    shownPanel = state.panel;
+    if (caret && !opts.focus) {
+      const el = app.querySelector<HTMLInputElement>('#panel [name="' + caret.name + '"]');
+      if (el) { el.focus({ preventScroll: true }); if (caret.at !== null) el.setSelectionRange(caret.at, caret.at); }
+    }
     if (!state.first) app.querySelectorAll('.fade').forEach(function (el) { el.classList.remove('fade'); });
     state.first = false;
     drawArcs();

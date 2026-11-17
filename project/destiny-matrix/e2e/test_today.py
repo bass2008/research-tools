@@ -46,7 +46,10 @@ def test_second_close_person_keeps_the_name_typed_right_after_the_first(page: Pa
     for i, name in enumerate(("Аня", "Борис"), 1):
         page.locator("#today [data-act=add-open]").first.click()
         form = page.locator("#today form[data-form=person]")
-        form.locator("[name=name]").press_sequentially(name, delay=150)
+        form.locator("[name=name]").press_sequentially(name[:2], delay=50)
+        # a late render mid-typing, as when the pair texts arrive over a slow network
+        page.set_viewport_size({"width": 900 if i == 1 else 1360, "height": 950})
+        page.keyboard.type(name[2:], delay=50)
         form.locator("[name=d]").fill(str(10 + i))
         form.locator("[name=m]").select_option("4")
         form.locator("[name=y]").fill(str(1990 + i))
