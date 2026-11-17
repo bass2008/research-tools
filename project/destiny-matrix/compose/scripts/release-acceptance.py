@@ -116,6 +116,76 @@ with sync_playwright() as pw:
         return "5 близких, «+ Добавить» скрыт, длинные имена не обрезаны"
     check("«Сегодня»: совместимость и лимит 5", today_pair)
 
+    def today_pick_pair():
+        c = ctx(390); p = c.new_page()
+        enter_today_date(p, RU)
+        p.locator("#today .modetabs a[data-mode=pair]").click()
+        text = p.inner_text("#today")
+        assert "ваш день и дни близких" not in text and "и ваш день сегодня" not in text, "заголовок над датой вернулся"
+        for i, name in enumerate(("Аня", "Борис"), 1):
+            p.locator("#today [data-act=add-open]").first.click()
+            form = p.locator("#today form[data-form=person]")
+            form.locator("[name=name]").press_sequentially(name, delay=100)
+            form.locator("[name=d]").press_sequentially(str(10 + i), delay=100)
+            form.locator("[name=m]").select_option("4")
+            form.locator("[name=y]").press_sequentially(str(1990 + i), delay=100)
+            form.locator("button[type=submit]").click()
+            expect(p.locator("#today .person", has_text=name)).to_be_visible()
+            if i == 1:
+                expect(p.locator("#today .person.is-sel")).to_have_count(0)
+        expect(p.locator("#today .person.is-sel")).to_have_count(2)
+        p.locator("#today .person", has_text="Аня").click()
+        p.locator("#today .person", has_text="Борис").click()
+        expect(p.locator("#today .person.is-sel")).to_have_count(2)
+        expect(p.locator("#today .person.is-sel", has_text="Аня")).to_have_count(1)
+        expect(p.get_by_text("Аня и Борис").first).to_be_visible()
+        p.screenshot(path=str(SHOTS / "today-pick-pair-390.png"), full_page=True)
+        c.close()
+        return "без заголовка; двое — без выделения, трое — выделены двое; пара «Аня и Борис» без «Я»"
+    check("«Сегодня»: выбор пары", today_pick_pair)
+
+    def encyclopedia_short_toc():
+        out = []
+        for base, path, short in ((RU, "/encyclopedia/chakra/sahasrara", "Что такое Сахасрара"), (COM, "/encyclopedia/arcanum/13", None)):
+            p = ctx().new_page()
+            p.goto(base + path, wait_until="domcontentloaded")
+            heads = p.locator("h2[data-toc]").evaluate_all("els => els.map(e => [e.dataset.toc, e.textContent.trim()])")
+            labelled = [(toc, h2) for toc, h2 in heads if toc]
+            assert labelled, f"нет коротких имён на {path}"
+            assert all(len(toc) <= 32 and len(toc) < len(h2) for toc, h2 in labelled), labelled[:3]
+            if short:
+                assert any(toc == short for toc, _ in labelled), labelled[:3]
+                expect(p.locator(".enc-toc").first).to_contain_text(short)
+            out.append(f"{base.split('.')[-1]}{path}: {len(labelled)} из {len(heads)}")
+            p.context.close()
+        return "; ".join(out)
+    check("энциклопедия: короткие имена в оглавлении", encyclopedia_short_toc)
+
+    def offer_and_register():
+        p = ctx().new_page()
+        p.goto(f"{RU}/terms", wait_until="domcontentloaded")
+        assert "Индивидуальный разбор" in p.inner_text("main")
+        p.goto(f"{RU}/register", wait_until="domcontentloaded")
+        expect(p.get_by_test_id("register-forgot")).to_be_visible()
+        p.context.close()
+        return "оферта с индивидуальным разбором; ссылка «Восстановить» в регистрации"
+    check("оферта и регистрация", offer_and_register)
+
+    def app_return():
+        import urllib.request
+        user, password = cred["username"], cred["password"]
+        class Keep(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, *a, **k): return None
+        auth = urllib.request.HTTPPasswordMgrWithDefaultRealm(); auth.add_password(None, RU, user, password)
+        opener = urllib.request.build_opener(urllib.request.HTTPBasicAuthHandler(auth), Keep)
+        try:
+            opener.open(f"{RU}/api/payments/app-return?order=arcana-7-0123abcd&outcome=done")
+            raise AssertionError("нет перенаправления")
+        except urllib.error.HTTPError as e:
+            assert e.code == 302 and e.headers["Location"] == "arcanasense://pay/done?order=arcana-7-0123abcd", (e.code, e.headers.get("Location"))
+        return "302 → arcanasense://pay/done"
+    check("возврат из банка в приложение", app_return)
+
     def letter_links(address, since):
         logs = subprocess.run(["ssh", "-o", "BatchMode=yes", "root@45.80.130.166", f"docker logs arcana-test-api-1 --since {since}"],
                               capture_output=True, text=True)
@@ -184,6 +254,22 @@ with sync_playwright() as pw:
         return page.url.split("test.arcana-sense.ru")[1]
     check("пара: сохранение и страница пары", pair_save_and_page)
 
+    def pair_names_and_profile():
+        flows.account(page)
+        card = page.locator("[data-testid=matrices-list] li", has_text="10 октября 1990").first
+        card.get_by_test_id("rename-pair").click()
+        card.get_by_test_id("pair-name-a").fill("Серёжа")
+        card.get_by_test_id("pair-name-b").fill("Ольга")
+        card.get_by_test_id("pair-names-save").click()
+        expect(card).to_contain_text("Серёжа")
+        expect(card).to_contain_text("Ольга")
+        page.goto(f"{RU}/account?tab=profile", wait_until="domcontentloaded")
+        expect(page.get_by_test_id("profile-my-date")).to_be_visible()
+        expect(page.get_by_test_id("profile-language")).to_be_visible()
+        page.screenshot(path=str(SHOTS / "profile-1360.png"), full_page=True)
+        return "имена партнёров изменены в кабинете; в профиле «Моя дата» и язык"
+    check("кабинет: имена пары и профиль", pair_names_and_profile)
+
     def report_without_local_date():
         flows.account(page)
         page.evaluate("() => { localStorage.removeItem('destiny.birth'); sessionStorage.clear(); }")
@@ -234,8 +320,10 @@ with sync_playwright() as pw:
         expect(p.get_by_test_id("admin-users")).to_be_visible(timeout=30_000)
         row = p.locator("[data-testid=admin-user-row]", has_text=email).first
         expect(row).to_be_visible()
+        sources = p.get_by_test_id("audit-source").all_inner_texts()
+        assert "сайт" in sources, sources[:5]
         a.close()
-        return "админка открывается, новый пользователь в списке"
+        return f"админка открывается, новый пользователь в списке; журнал безопасности: источник у {len(sources)} строк"
     check("админка", admin)
 
     browser.close()

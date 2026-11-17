@@ -5,6 +5,21 @@ export const TERMS: LegalDocs = {
     h1: "Публичная оферта на выполнение работ по адаптации web-страниц",
     lead: ["Редакция от ", { legal: "updated" }, ". Адреса сайта: ", { legal: "site" }, "."],
     blocks: [
+      { h2: "Коротко" },
+      {
+        ul: [
+          ["Вы вводите дату рождения, а наша программа считает по ней матрицу судьбы и собирает для вас "
+            + "персональную страницу с текстами по вашим числам, а также её PDF. Это ",
+            { b: "автоматический разбор" }, ": он открывается в личном кабинете мгновенно после оплаты."],
+          [{ b: "Индивидуальный разбор" }, " пишется под ваши даты и ваш вопрос: текст готовит программа по "
+            + "методике редакции, а человек из редакции проверяет его и одобряет. Обычно он готов за 1 "
+            + "рабочий день, самое позднее — за 3 рабочих дня."],
+          ["Что входит в заказ и сколько он стоит, вы видите на странице оплаты до того, как платите."],
+          ["В договоре и в чеке это называется работой по адаптации web-страницы: программа создаёт "
+            + "страницу под ваши данные. Это не консультация и не прогноз, тексты носят "
+            + "информационно-развлекательный характер. Ниже — те же условия юридическим языком."],
+        ],
+      },
       { h2: "1. Стороны и термины" },
       {
         p: [{ b: "Исполнитель" }, " — ", { legal: "entity" }, ", ИНН ", { legal: "inn" },
@@ -14,10 +29,19 @@ export const TERMS: LegalDocs = {
         p: [{ b: "Заказчик" }, " — дееспособное физическое лицо старше 18 лет, принявшее условия "
           + "настоящей оферты. ", { b: "Задание" }, " — параметры, которые заказчик передаёт "
           + "исполнителю через форму на сайте: дата рождения и пол, а для разбора совместимости "
-          + "пары — даты рождения двух человек и, по желанию, их имена. ", { b: "Работы" },
+          + "пары — даты рождения двух человек и, по желанию, их имена; для индивидуального "
+          + "разбора — также его вид, год для разбора на год, кем люди приходятся друг другу и, по "
+          + "желанию, вопрос заказчика. ", { b: "Работы" },
           " — адаптация и модификация web-страницы под переданное задание. ",
           { b: "Результат работ" }, " — персональный экземпляр web-страницы (HTML-документ) и "
           + "его версия в формате PDF."],
+      },
+      {
+        p: [{ b: "Автоматический разбор" }, " — результат работ, который программное обеспечение "
+          + "исполнителя формирует без участия специалиста. ", { b: "Индивидуальный разбор" },
+          " — результат работ, текст которого программное обеспечение исполнителя, включая системы "
+          + "искусственного интеллекта, готовит по всей матрице и по методике исполнителя, а "
+          + "специалист исполнителя проверяет и одобряет до передачи заказчику."],
       },
       { h2: "2. Предмет" },
       {
@@ -26,32 +50,38 @@ export const TERMS: LegalDocs = {
           + "матрицу судьбы — октаграмму 22 арканов, позиции карты и карту энергий по чакрам "
           + "(для разбора совместимости — по двум датам рождения матрицу пары) — и "
           + "формирует персональный экземпляр web-страницы с разметкой, оформлением и текстовыми "
-          + "блоками к этому расчёту, а также его версию в формате PDF. В фискальном чеке эти "
+          + "блоками к этому расчёту, а также его версию в формате PDF. В индивидуальном разборе "
+          + "страница содержит развёрнутый текст по всей матрице — личной, пары или на выбранный "
+          + "год — и ответ на вопрос заказчика, если он задан. В фискальном чеке эти "
           + "работы поименованы «Адаптация web-страницы: персональный расчёт матрицы судьбы по "
           + "дате рождения»."],
       },
       {
         p: ["Работы выполняются дистанционно, без выезда специалиста и без личных консультаций. "
-          + "Программное обеспечение исполнителя выполняет расчёт автоматически и подбирает "
-          + "готовые текстовые блоки по его числам, включая толкования чакр пары. "
-          + "Результат работ передаётся заказчику в "
-          + "электронной форме в личном кабинете."],
+          + "Автоматический разбор программное обеспечение исполнителя выполняет само: рассчитывает "
+          + "матрицу и подбирает готовые текстовые блоки по её числам, включая толкования чакр "
+          + "пары. Индивидуальный разбор перед передачей проверяет и одобряет специалист "
+          + "исполнителя. Результат работ передаётся заказчику в электронной форме в личном кабинете."],
       },
-      { h2: "3. Состав и стоимость" },
+      { h2: "3. Объём работ и цена" },
       {
         p: ["Расчёт карты (октаграмма, все позиции, карта энергий по чакрам) и два раздела "
           + "страницы — «Характер и личные качества» и «Центр и внутренние точки» — исполнитель "
           + "выполняет бесплатно и без регистрации, в демонстрационных целях. Остальные "
           + "двадцать разделов входят в оплачиваемый объём работ."],
       },
-      { tariffs: "table" },
       {
-        p: ["Цены указаны в рублях, НДС не облагается в связи с применением исполнителем "
-          + "специального налогового режима — патентной системы налогообложения по виду "
-          + "деятельности «разработка компьютерного программного обеспечения, включая адаптацию и "
-          + "модификацию» (пп. 62 п. 2 ст. 346.43 НК РФ). Цены на сайте, в настоящей оферте и в "
-          + "рекламных объявлениях совпадают; изменение цены не затрагивает уже оплаченные и "
-          + "выполненные работы."],
+        p: ["Индивидуальный разбор — отдельный оплачиваемый объём работ: личный, совместимость пары "
+          + "или на год. В оплаченный заказ индивидуального разбора входит и автоматический разбор "
+          + "тех же дат — личный или совместимость пары."],
+      },
+      {
+        p: ["Объём работ, срок доступа к результату и цена указываются на странице оплаты до оплаты; "
+          + "цена фиксируется в момент оплаты, и её последующее изменение не затрагивает уже "
+          + "оплаченные работы. Цены указаны в рублях, НДС не облагается в связи с применением "
+          + "исполнителем специального налогового режима — патентной системы налогообложения по "
+          + "виду деятельности «разработка компьютерного программного обеспечения, включая "
+          + "адаптацию и модификацию» (пп. 62 п. 2 ст. 346.43 НК РФ)."],
       },
       { h2: "4. Заключение договора" },
       {
@@ -77,10 +107,17 @@ export const TERMS: LegalDocs = {
       },
       { h2: "6. Срок выполнения и передача результата" },
       {
-        p: ["Сразу после успешной оплаты, обычно в течение нескольких секунд, автоматически "
-          + "выполняются: расчёт и все разделы персонального разбора матрицы судьбы; расчёт и "
+        p: ["Автоматический разбор выполняется сразу после успешной оплаты, обычно в течение "
+          + "нескольких секунд: расчёт и все разделы персонального разбора матрицы судьбы; расчёт и "
           + "все разделы разбора совместимости пары, включая толкования карты энергий по чакрам; "
-          + "версия результата в формате PDF."],
+          + "версия результата в формате PDF. Автоматический разбор, входящий в заказ "
+          + "индивидуального, выполняется так же."],
+      },
+      {
+        p: ["Индивидуальный разбор передаётся обычно в течение 1 рабочего дня после оплаты и не "
+          + "позднее 3 рабочих дней; самая поздняя дата указывается в заказе. Пока разбор "
+          + "готовится, его статус виден в личном кабинете; о готовности исполнитель сообщает "
+          + "письмом на почту заказчика."],
       },
       {
         p: ["Результат передаётся заказчику в личном кабинете: персональная web-страница и её "
@@ -89,9 +126,9 @@ export const TERMS: LegalDocs = {
           + "момент его появления в разборе."],
       },
       {
-        p: ["Срок доступа к переданному результату указан в объёме работ: «навсегда» означает "
-          + "бессрочное хранение результата на стороне исполнителя при условии работы сервиса, но "
-          + "не менее 12 месяцев с момента оплаты. Скачанный экземпляр остаётся у заказчика без "
+        p: ["Срок доступа к переданному результату указывается на странице оплаты: «навсегда» "
+          + "означает бессрочное хранение результата на стороне исполнителя при условии работы "
+          + "сервиса, но не менее 12 месяцев с момента оплаты. Скачанный экземпляр остаётся у заказчика без "
           + "ограничения срока."],
       },
       {
@@ -112,8 +149,8 @@ export const TERMS: LegalDocs = {
       },
       { h2: "8. Содержание материалов и ограничение ответственности" },
       {
-        p: ["Текстовые блоки, которыми программное обеспечение исполнителя наполняет страницу, "
-          + "носят информационно-развлекательный характер. Исполнитель не гарантирует наступления "
+        p: ["Тексты разборов — и автоматических, и индивидуальных — носят "
+          + "информационно-развлекательный характер. Исполнитель не гарантирует наступления "
           + "каких-либо событий, не даёт медицинских, психологических, юридических и финансовых "
           + "рекомендаций и не несёт ответственности за решения, принятые заказчиком на основании "
           + "этих материалов. Ответственность исполнителя ограничена стоимостью оплаченных работ."],
@@ -147,6 +184,21 @@ export const TERMS: LegalDocs = {
     lead: ["Edition of ", { legal: "updated" }, ". Website addresses: ", { legal: "site" },
       ". This is a translation of the Russian offer; if the versions differ, the Russian one prevails."],
     blocks: [
+      { h2: "In short" },
+      {
+        ul: [
+          ["You enter a date of birth, and our software calculates the destiny matrix from it and builds a "
+            + "personal page for you with texts on your numbers, together with its PDF. This is an ",
+            { b: "automatic reading" }, ": it opens in your personal account the instant you pay."],
+          ["An ", { b: "individual reading" }, " is written for your dates and your question: the software "
+            + "prepares the text by the editors' method, and a person from the editorial team checks and "
+            + "approves it. It is usually ready within 1 business day, at the latest within 3 business days."],
+          ["What the order includes and what it costs, you see on the payment page before you pay."],
+          ["In the contract and in the receipt this is called web page adaptation work: the software "
+            + "creates a page for your data. It is not a consultation and not a forecast; the texts are for "
+            + "information and entertainment. Below are the same terms in legal language."],
+        ],
+      },
       { h2: "1. Parties and terms" },
       {
         p: [{ b: "Contractor" }, " — ", { legal: "entity" }, ", Tax ID (INN) ", { legal: "inn" },
@@ -156,10 +208,19 @@ export const TERMS: LegalDocs = {
         p: [{ b: "Customer" }, " — a legally capable individual over 18 years of age who has accepted "
           + "the terms of this offer. ", { b: "Task" }, " — the parameters the customer passes to the "
           + "contractor through the form on the website: the date of birth and sex, and for a couple "
-          + "compatibility reading the dates of birth of two people and, optionally, their names. ",
+          + "compatibility reading the dates of birth of two people and, optionally, their names; for an "
+          + "individual reading also its kind, the year for a year reading, who the people are to each "
+          + "other and, optionally, the customer's question. ",
           { b: "Works" }, " — adaptation and modification of a web page to the task given. ",
           { b: "Result of the works" }, " — a personal copy of the web page (an HTML document) and its "
           + "PDF version."],
+      },
+      {
+        p: [{ b: "Automatic reading" }, " — a result of the works that the contractor's software creates "
+          + "without a specialist's involvement. ", { b: "Individual reading" }, " — a result of the works "
+          + "whose text the contractor's software, including artificial intelligence systems, prepares from "
+          + "the whole matrix by the contractor's method, and which a specialist of the contractor checks "
+          + "and approves before it is delivered to the customer."],
       },
       { h2: "2. Subject" },
       {
@@ -168,31 +229,38 @@ export const TERMS: LegalDocs = {
           + "birth — the octagram of the 22 arcana, the positions of the chart and the map of energies "
           + "by chakras (for a compatibility reading, the couple's matrix from two dates of birth) — and "
           + "creates a personal copy of the web page with the layout, design and text blocks for this "
-          + "calculation, as well as its PDF version. In the fiscal receipt these works are named "
+          + "calculation, as well as its PDF version. In an individual reading the page contains a full "
+          + "text on the whole matrix — personal, a couple's or for the chosen year — and the answer to "
+          + "the customer's question, if one is given. In the fiscal receipt these works are named "
           + "“Web page adaptation: personal destiny matrix calculation by date of birth”."],
       },
       {
         p: ["The works are performed remotely, without a specialist's visit and without personal "
-          + "consultations. The contractor's software makes the calculation automatically and selects "
-          + "ready text blocks by its numbers, including the interpretations of the couple's chakras. "
-          + "The result of the works is delivered to the customer electronically in the personal "
-          + "account."],
+          + "consultations. The contractor's software performs an automatic reading by itself: it "
+          + "calculates the matrix and selects ready text blocks by its numbers, including the "
+          + "interpretations of the couple's chakras. An individual reading is checked and approved by "
+          + "a specialist of the contractor before delivery. The result of the works is delivered to "
+          + "the customer electronically in the personal account."],
       },
-      { h2: "3. Scope and price" },
+      { h2: "3. Scope of works and price" },
       {
         p: ["The calculation of the chart (the octagram, all positions, the map of energies by chakras) "
           + "and two sections of the page — “Character and personal qualities” and “The centre and the "
           + "inner points” — are performed by the contractor free of charge and without registration, "
           + "for demonstration purposes. The other twenty sections are part of the paid scope of works."],
       },
-      { tariffs: "table" },
       {
-        p: ["Prices are in roubles. VAT is not charged because the contractor applies a special tax "
-          + "regime — the patent taxation system for the activity “development of computer software, "
-          + "including adaptation and modification” (subparagraph 62 of paragraph 2 of Article 346.43 "
-          + "of the Tax Code of the Russian Federation). The prices on the website, in this offer and in "
-          + "advertisements are the same; a price change does not affect works already paid for and "
-          + "performed."],
+        p: ["An individual reading is a separate paid scope of works: personal, a couple's compatibility "
+          + "or for a year. A paid order of an individual reading also includes the automatic reading of "
+          + "the same dates — personal or a couple's compatibility."],
+      },
+      {
+        p: ["The scope of works, the period of access to the result and the price are shown on the payment "
+          + "page before payment; the price is fixed at the moment of payment, and a later change does not "
+          + "affect works already paid for. Prices are in roubles. VAT is not charged because the "
+          + "contractor applies a special tax regime — the patent taxation system for the activity "
+          + "“development of computer software, including adaptation and modification” (subparagraph 62 "
+          + "of paragraph 2 of Article 346.43 of the Tax Code of the Russian Federation)."],
       },
       { h2: "4. Conclusion of the contract" },
       {
@@ -219,10 +287,17 @@ export const TERMS: LegalDocs = {
       },
       { h2: "6. Time of performance and delivery of the result" },
       {
-        p: ["Immediately after a successful payment, usually within a few seconds, the following are "
-          + "performed automatically: the calculation and all sections of the personal destiny matrix "
-          + "reading; the calculation and all sections of the couple compatibility reading, including "
-          + "the interpretations of the map of energies by chakras; the PDF version of the result."],
+        p: ["An automatic reading is performed immediately after a successful payment, usually within a "
+          + "few seconds: the calculation and all sections of the personal destiny matrix reading; the "
+          + "calculation and all sections of the couple compatibility reading, including the "
+          + "interpretations of the map of energies by chakras; the PDF version of the result. The "
+          + "automatic reading included in an individual order is performed in the same way."],
+      },
+      {
+        p: ["An individual reading is delivered usually within 1 business day after payment and not later "
+          + "than 3 business days; the latest date is shown in the order. While the reading is being "
+          + "prepared, its status is visible in the personal account; the contractor reports that it is "
+          + "ready by email to the customer."],
       },
       {
         p: ["The result is delivered to the customer in the personal account: the personal web page and "
@@ -231,7 +306,7 @@ export const TERMS: LegalDocs = {
           + "chakras — at the moment it appears in the reading."],
       },
       {
-        p: ["The period of access to the delivered result is stated in the scope of works: “forever” "
+        p: ["The period of access to the delivered result is shown on the payment page: “forever” "
           + "means indefinite storage of the result on the contractor's side as long as the service "
           + "operates, but not less than 12 months from the payment. A downloaded copy remains with the "
           + "customer without time limit."],
@@ -254,7 +329,7 @@ export const TERMS: LegalDocs = {
       },
       { h2: "8. Nature of the materials and limitation of liability" },
       {
-        p: ["The text blocks with which the contractor's software fills the page are for information "
+        p: ["The texts of the readings — both automatic and individual — are for information "
           + "and entertainment. The contractor does not guarantee that any events will happen, does not "
           + "give medical, psychological, legal or financial advice and is not liable for decisions made "
           + "by the customer on the basis of these materials. The contractor's liability is limited to "

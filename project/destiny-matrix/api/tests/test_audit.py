@@ -67,3 +67,14 @@ def test_security_audit_default_page_contains_ten_rows(client, auth, db, audit_d
     assert body["page_size"] == 10
     assert len(body["items"]) == 10
     assert body["total"] == 13
+
+
+def test_security_audit_names_the_site_or_the_mobile_app(client, auth, audit_db):
+    """Источник попытки: приложение помечает BFF, всё остальное — сайт."""
+    client.post("/api/auth/login", json={"email": "phone@example.ru", "password": "wrong"}, headers={"X-Arcana-Client": "mobile"})
+    client.post("/api/auth/login", json={"email": "desk@example.ru", "password": "wrong"})
+    rows = {r.email: r.source for r in audit_db.scalars(select(SecurityAudit)).all()}
+    assert rows["phone@example.ru"] == "mobile" and rows["desk@example.ru"] == "site"
+    admin = auth(settings.admins[0])
+    items = client.get("/api/admin/security-audit", headers=admin).json()["items"]
+    assert {i["email"]: i["source"] for i in items}["phone@example.ru"] == "mobile"

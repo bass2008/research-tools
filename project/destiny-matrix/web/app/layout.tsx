@@ -4,6 +4,7 @@ import { resolveMetrika } from "@/lib/siteProfile.config";
 import TariffsProvider from "@/components/pay/TariffsProvider";
 import Footer from "@/components/ui/Footer";
 import Header from "@/components/ui/Header";
+import { IN_APP_SCRIPT } from "@/lib/inApp";
 import LocaleProvider from "@/components/ui/LocaleProvider";
 import Metrika from "@/components/ui/Metrika";
 import PulseBeacon from "@/components/ui/PulseBeacon";
@@ -69,6 +70,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang={D.meta.htmlLang[L]} className={FONT_CLASS} data-metrika-id={site.metrikaId ?? 0} suppressHydrationWarning>
       <head>
         <style dangerouslySetInnerHTML={{ __html: FONT_VARS }} />
+        <script dangerouslySetInnerHTML={{ __html: IN_APP_SCRIPT }} />
       </head>
       <body>
         <LocaleProvider locale={L} site={site}>

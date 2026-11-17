@@ -22,7 +22,7 @@ export function ReadingPlinth({ sections, readKeys, params, onRead, actions }: {
   const open = sections.filter(section => !section.locked);
   const locked = sections.length - open.length;
   const next = open.find(section => !readKeys.includes(section.key)) ?? sections.find(section => section.locked) ?? sections[0];
-  const price = billing.canPurchase && !session?.deletion && locked > 0 ? billing.price('single') : null;
+  const price = billing.canBuy && locked > 0 ? billing.price('single') : null;
   const query = new URLSearchParams({ product: 'single' });
   if (params.id) query.set('id', params.id);
   else for (const key of ['birth', 'sex'] as const) if (params[key]) query.set(key, params[key]!);

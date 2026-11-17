@@ -8,11 +8,12 @@ import { isReadingList } from '../../native/contracts';
 import { usePeople } from '../../native/people';
 
 export type Close = Person;
+export type Member = Close & { me?: boolean };
 
 // the reading of this couple: the saved one when there is one, otherwise the calculator with both dates
-export function openCouple(me: string, partner: Close) {
-  if (partner.readingId) router.push(`/reading/${partner.readingId}`);
-  else router.navigate({ pathname: '/compatibility', params: { a: me, b: partner.birth } });
+export function openCouple(a: Member, b: Member) {
+  if (a.me && b.readingId) router.push(`/reading/${b.readingId}`);
+  else router.navigate({ pathname: '/compatibility', params: { a: a.birth, b: b.birth } });
 }
 
 export function useClose(me?: string) {

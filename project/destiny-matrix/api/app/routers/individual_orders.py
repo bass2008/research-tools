@@ -72,7 +72,7 @@ def _start(db: Session, payload: orders.OrderIn, connection: sites.Connection) -
                             reading_id=None, amount=amount, currency=offer.currency, channel=offer.channel)
         db.add(purchase)
         db.flush()
-    payment = pay.begin_attempt(db, purchase, user, provider, connection)
+    payment = pay.begin_attempt(db, purchase, user, provider, connection, app=payload.app)
     db.refresh(user)
     if autoregistered:
         pay.offer_confirmation(db, user)

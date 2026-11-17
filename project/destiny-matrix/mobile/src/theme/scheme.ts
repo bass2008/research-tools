@@ -7,9 +7,9 @@ const KEY = 'arcana.scheme';
 
 function stored(): Scheme {
   try {
-    return SecureStore.getItem(KEY) === 'gold' ? 'gold' : 'light';
+    return SecureStore.getItem(KEY) === 'light' ? 'light' : 'gold';
   } catch {
-    return 'light';
+    return 'gold';
   }
 }
 

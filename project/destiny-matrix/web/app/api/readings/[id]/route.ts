@@ -16,7 +16,9 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   if (!/^\d+$/.test(id)) return jsonError(D.bffErrors.matrixNotFound, await requestLocale(req), 404);
   const body = await readJson(req);
   const title = body.title === undefined || body.title === null ? null : String(body.title).slice(0, 200);
-  return forward(`/readings/${id}`, { source: req, method: "PATCH", auth: true, body: { title } });
+  const given = body.names && typeof body.names === "object" ? body.names as Record<string, unknown> : null;
+  const names = given ? { a: String(given.a ?? "").slice(0, 200), b: String(given.b ?? "").slice(0, 200) } : null;
+  return forward(`/readings/${id}`, { source: req, method: "PATCH", auth: true, body: names ? { names } : { title } });
 }
 
 export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }> }) {

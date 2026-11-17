@@ -14,12 +14,13 @@ import { f1 } from './dialGeometry';
 import type { Close } from './close';
 import { MiniMatrix } from './MiniMatrix';
 import { todayUi } from '@/lib/today/ui';
+import { SwipeLock } from '../../native/SwipeLock';
 
 const ITEM = 72, GAP = 6, SEAL = 56, PAD = 2;
 const centre = (i: number) => PAD + i * (ITEM + GAP) + ITEM / 2;
 
-export function PeopleRow({ me, close, chosen, dateKey, adding, onChoose, onAdd, onRemove }: {
-  me: string; close: Close[]; chosen: string; dateKey: string; adding: boolean;
+export function PeopleRow({ me, close, couple, dateKey, adding, onChoose, onAdd, onRemove }: {
+  me: string; close: Close[]; couple: string[]; dateKey: string; adding: boolean;
   onChoose: (id: string) => void; onAdd: () => void; onRemove: (person: Close) => void;
 }) {
   const { pair } = useCards();
@@ -41,7 +42,7 @@ export function PeopleRow({ me, close, chosen, dateKey, adding, onChoose, onAdd,
   const arcs = useMemo(() => groupArcs(sameDayGroups(rows.map(row => row.n))), [rows]);
   const count = rows.length + (adding ? 0 : 1), width = PAD * 2 + count * ITEM + (count - 1) * GAP;
   const top = arcs.length ? 30 : 14, y = top + 1;
-  return <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.scroll}>
+  return <SwipeLock mode="row" style={s.scroll}><ScrollView horizontal showsHorizontalScrollIndicator={false}>
     <View testID="pair-people" style={{ width, paddingTop: top, paddingBottom: 6 }}>
       {count > 1 && <View style={[s.thread, { top: top + SEAL / 2, left: centre(0), width: centre(count - 1) - centre(0) }]} />}
       {arcs.length > 0 && <Svg pointerEvents="none" width={width} height={top + SEAL} style={StyleSheet.absoluteFill}>
@@ -58,7 +59,8 @@ export function PeopleRow({ me, close, chosen, dateKey, adding, onChoose, onAdd,
       </Svg>}
       <View style={s.row}>
         {rows.map(row => {
-          const active = row.person.id === chosen;
+          // with one close person the pair is obvious; from three people on, the chosen two are marked
+          const inPair = couple.includes(row.person.id), active = rows.length >= 3 && inPair;
           const body = <>
             <View style={[s.seal, active && s.sealActive]}>
               <MiniMatrix lit={row.lit} style={s.oct} />
@@ -68,12 +70,11 @@ export function PeopleRow({ me, close, chosen, dateKey, adding, onChoose, onAdd,
             <Text numberOfLines={2} style={s.name}>{row.person.name}{row.person.demo && <Text style={{ color: lux.muted }}>*</Text>}</Text>
             <Text numberOfLines={1} style={[s.sub, row.soon && s.subSoon]}>{row.sub}</Text>
           </>;
-          if (row.me) return <View key="me" testID="pair-person-me" style={s.item}>{body}</View>;
           return <View key={row.person.id} style={s.item}>
-            <Pressable testID={`pair-person-${row.person.id}`} accessibilityRole="button" accessibilityState={{ selected: active }}
+            <Pressable testID={row.me ? 'pair-person-me' : `pair-person-${row.person.id}`} accessibilityRole="button" accessibilityState={{ selected: active }}
               accessibilityLabel={`${row.person.name}: ${row.n}`} onPress={() => onChoose(row.person.id)}
               style={({ pressed }) => [s.press, pressed && { opacity: 0.7 }]}>{body}</Pressable>
-            {active && !row.person.demo && <Pressable testID={!row.person.saved ? 'pair-person-remove' : 'pair-person-hide'} accessibilityRole="button"
+            {inPair && !row.me && !row.person.demo && <Pressable testID={!row.person.saved ? 'pair-person-remove' : 'pair-person-hide'} accessibilityRole="button"
               accessibilityLabel={!row.person.saved ? todayUi(locale).people.editAria(row.person.name) : todayUi(locale).people.hideAria(row.person.name)}
               hitSlop={8} onPress={() => onRemove(row.person)} style={s.cross}>
               <Text style={s.crossText}>×</Text>
@@ -88,7 +89,7 @@ export function PeopleRow({ me, close, chosen, dateKey, adding, onChoose, onAdd,
         </Pressable>}
       </View>
     </View>
-  </ScrollView>;
+  </ScrollView></SwipeLock>;
 }
 
 // before the date, as the site's hero: «Я» with an unknown number and empty places for the people close

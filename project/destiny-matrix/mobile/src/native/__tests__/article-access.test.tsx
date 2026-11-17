@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, jest } from '@jest/globals';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import type { MobileArticle } from '@/lib/mobileContentContract';
 import { D } from '@/lib/i18n';
@@ -13,7 +13,7 @@ let mockLocale: 'ru' | 'en' = 'en';
 let mockDimensions = { width: 393, height: 852, fontScale: 1, scale: 2.75 };
 const mockNavigate = jest.fn<(href: string) => Promise<void>>(() => Promise.resolve());
 const mockRemote = jest.fn<(path: string, guard: Guard<MobileArticle>) => void>();
-jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+jest.mock('expo-router', () => ({ router: { push: jest.fn() }, useFocusEffect: () => {} }));
 jest.mock('../../state/useRemote', () => ({ useRemote: (path: string, guard: Guard<MobileArticle>) => {
   mockRemote(path, guard);
   return { data: mockArticle, loading: false, offline: false, reload: jest.fn() };
@@ -92,17 +92,14 @@ it.each([
   expect(StyleSheet.flatten(screen.getByTestId('arcanum-image-5').props.style).width).toBe(168);
 });
 
-it('filters the existing encyclopedia catalogue without hiding the article prose', async () => {
+it('lists the whole encyclopedia catalogue with the article prose, without a search field', async () => {
   mockArticle = { ...mockArticle, access: 'public', path: '/encyclopedia/arcanum', blocks: [
     { type: 'paragraph', text: 'Canonical explanation of the 22 arcana' },
     ...Array.from({ length: 22 }, (_, i) => ({ type: 'link' as const, label: `Card ${i + 1}`, href: `/encyclopedia/arcanum/${i + 1}`, list: {} })),
   ] };
   await render(<Article path={mockArticle.path} />);
   expect(screen.getAllByTestId(/^arcanum-image-/)).toHaveLength(22);
-  await fireEvent.changeText(screen.getByTestId('encyclopedia-search'), 'Card 5');
-  expect(screen.getByRole('link', { name: 'Card 5' })).toBeTruthy();
-  expect(screen.queryByRole('link', { name: 'Card 4' })).toBeNull();
-  expect(screen.getAllByTestId(/^arcanum-image-/).map(image => image.props.testID)).toEqual(['arcanum-image-5']);
+  expect(screen.queryByTestId('encyclopedia-search')).toBeNull();
   expect(screen.getByText('Canonical explanation of the 22 arcana')).toBeTruthy();
 });
 
@@ -162,7 +159,6 @@ it('puts the card catalogue before the complete reference introduction', async (
   ] };
   await render(<Article path={mockArticle.path} />);
   const tree = JSON.stringify(screen.toJSON());
-  expect(tree.indexOf('encyclopedia-search')).toBeLessThan(tree.indexOf('arcanum-grid'));
   expect(tree.indexOf('arcanum-grid')).toBeLessThan(tree.indexOf('Complete canonical catalogue lead'));
   expect(screen.getByText('Complete canonical catalogue lead')).toBeTruthy();
   expect(screen.getByText('Complete canonical reference paragraph')).toBeTruthy();
@@ -255,4 +251,39 @@ it('keeps a couple caption inside its card', async () => {
   await render(<Article path={mockArticle.path} />);
   expect(screen.getByText('The Magician and The Priestess')).toBeTruthy();
   expect(screen.getByText('idea and intuition')).toBeTruthy();
+});
+
+it('gives a long article the contents of its sections, as the matrix reading has', async () => {
+  mockLocale = 'ru';
+  mockArticle = { ...mockArticle, access: 'public', path: '/encyclopedia/method', title: 'Метод', lead: '', blocks: [
+    { type: 'paragraph', text: 'Вступление' },
+    { type: 'heading', level: 2, text: 'Как считается' }, { type: 'paragraph', text: 'Первый раздел' },
+    { type: 'heading', level: 2, text: 'Что значит' }, { type: 'paragraph', text: 'Второй раздел' },
+  ] } as MobileArticle;
+  await render(<Article path="/encyclopedia/method" />);
+  expect(await screen.findByTestId('reader-toolbar')).toHaveTextContent(/Разделы статьи/);
+  expect(screen.getByTestId('reader-section-s1')).toHaveTextContent(/Как считается/);
+  expect(screen.getByTestId('reader-section-s2')).toHaveTextContent(/Второй раздел/);
+});
+
+it('keeps a short article without contents', async () => {
+  mockArticle = { ...mockArticle, access: 'public', blocks: [{ type: 'heading', level: 2, text: 'One' }, { type: 'paragraph', text: 'Text' }] } as MobileArticle;
+  await render(<Article path={mockArticle.path} />);
+  expect(screen.queryByTestId('reader-toolbar')).toBeNull();
+});
+
+it('lists a section by its short name in the contents and keeps the full heading in the text', async () => {
+  mockArticle = { ...mockArticle, access: 'public', blocks: [
+    { type: 'heading', level: 2, text: 'What Sahasrara is: from the thousand-petalled lotus to the question “what for”', toc: 'What Sahasrara is' },
+    { type: 'paragraph', text: 'First section text' },
+    { type: 'heading', level: 2, text: 'Short heading' },
+    { type: 'paragraph', text: 'Second section text' },
+  ] };
+  await render(<Article path={mockArticle.path} />);
+  expect(screen.getByText('What Sahasrara is: from the thousand-petalled lotus to the question “what for”')).toBeTruthy();
+  await fireEvent.press(screen.getByTestId('reader-contents'));
+  const sheet = within(screen.getByTestId('reader-contents-sheet'));
+  expect(sheet.getByText('What Sahasrara is')).toBeTruthy();
+  expect(sheet.getByText('Short heading')).toBeTruthy();
+  expect(sheet.queryByText(/thousand-petalled/)).toBeNull();
 });

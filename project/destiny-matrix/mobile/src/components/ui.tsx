@@ -41,8 +41,10 @@ export interface PageProps {
   onScroll?: ScrollViewProps['onScroll']; onContentSizeChange?: ScrollViewProps['onContentSizeChange']; footer?: ReactNode;
   header?: ReactNode;
   scene?: DesignScene; reveal?: boolean;
+  // false when the screen puts the app's own bottom panel under the page: the panel keeps the system inset
+  bottomInset?: boolean;
 }
-export function Page({ title, children, tab = false, scrollRef, onScroll, onContentSizeChange, footer, header, scene, reveal = false }: PageProps) {
+export function Page({ title, children, tab = false, scrollRef, onScroll, onContentSizeChange, footer, header, scene, reveal = false, bottomInset = true }: PageProps) {
   const scroll = useSharedValue(0);
   const top = useTabTop(scrollRef, tab);
   const headerHeight = useContext(HeaderHeightContext) ?? 0;
@@ -52,7 +54,7 @@ export function Page({ title, children, tab = false, scrollRef, onScroll, onCont
   return <DesignSurface kind="canvas">
     <LinearGradient colors={[c('#fffaf0'), design.background, c('#e3d4b8')]} locations={[0, 0.55, 1]} style={{ flex: 1 }}>
     <SafeAreaView testID={scene ? `design-ready-atelier-${scene}-${locale}` : undefined} style={{ flex: 1 }}
-      edges={tab ? ['top', 'left', 'right'] : ['left', 'right', 'bottom']}>
+      edges={tab ? ['top', 'left', 'right'] : bottomInset ? ['left', 'right', 'bottom'] : ['left', 'right']}>
     <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding" keyboardVerticalOffset={headerHeight}>
     {tab && topBar}
     {header}

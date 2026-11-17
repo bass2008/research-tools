@@ -48,17 +48,19 @@ export function ReadingActions({ id, unlocked, until, night = false }: { id: num
     else await Sharing.shareAsync(output.uri, { mimeType: 'application/pdf' });
   }
   const tone = night ? 'night' : undefined;
-  const pdfAction = unlocked && <Action secondary tone={tone} testID="reading-pdf" title={night ? 'PDF' : t('Открыть / сохранить PDF', 'Open / save PDF')} onPress={pdf} />;
+  const pdfAction = unlocked && <Action secondary tone={tone} testID="reading-pdf" title={night ? 'PDF' : t('Скачать PDF', 'Download the PDF')} onPress={pdf} />;
   const note = saved && <Body muted>{t('PDF сохранён в приложении. Экспортированный файл останется у получателя после выхода из аккаунта.', 'PDF saved in the app. An exported copy remains with the recipient after you sign out.')}</Body>;
-  const shareAction = <Action secondary tone={tone} testID="reading-share" title={t('Поделиться', 'Share')} onPress={async () => {
+  // as on the site: only a bought or open reading is shared, and as a link to it
+  const shareAction = unlocked && <Action secondary tone={tone} testID="reading-share" title={t('Поделиться', 'Share')} onPress={async () => {
     const result = await api(`/readings/${id}/share`, isRecord, { method: 'POST', body: {} });
     if (typeof result.token !== 'string') throw new Error(t('Не удалось получить ссылку', 'Unable to create the link'));
     await Share.share({ message: `${base}/${locale}/s/${encodeURIComponent(result.token)}` });
   }} />;
+  if (night && !unlocked) return null;
   if (night) return <View style={{ flex: 1, gap: 8 }}>
     <View style={{ flexDirection: 'row', gap: 8 }}>
       {pdfAction && <View style={{ flex: 1 }}>{pdfAction}</View>}
-      <View style={{ flex: 1 }}>{shareAction}</View>
+      {shareAction && <View style={{ flex: 1 }}>{shareAction}</View>}
     </View>
     {saved && <Text style={{ fontFamily: fonts.body, fontSize: 12.5, lineHeight: 19, color: c('#c9d6de') }}>{t('PDF сохранён в приложении. Экспортированный файл останется у получателя после выхода из аккаунта.', 'PDF saved in the app. An exported copy remains with the recipient after you sign out.')}</Text>}
   </View>;

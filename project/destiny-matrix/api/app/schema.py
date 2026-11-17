@@ -393,6 +393,12 @@ def checkout_pending(cur: sqlite3.Cursor) -> dict:
     return {"checkout_pending_at": "added"}
 
 
+def audit_source(cur: sqlite3.Cursor) -> dict:
+    if "source" not in {r[1] for r in cur.execute("PRAGMA table_info(security_audit)")}:
+        cur.execute("ALTER TABLE security_audit ADD COLUMN source VARCHAR(8)")
+    return {"source": "added"}
+
+
 MIGRATIONS: list[tuple[str, Callable[[sqlite3.Cursor], dict]]] = [
     ("001_products", migrate_products),
     ("002_subscription_price", subscription_price),
@@ -410,6 +416,7 @@ MIGRATIONS: list[tuple[str, Callable[[sqlite3.Cursor], dict]]] = [
     ("016_today_hidden", today_hidden),
     ("017_today_person", today_person),
     ("018_checkout_pending", checkout_pending),
+    ("019_audit_source", audit_source),
 ]
 
 

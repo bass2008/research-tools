@@ -1,6 +1,6 @@
 import { useContext, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { NavigationContext } from 'expo-router/react-navigation';
-import { Alert, Pressable, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import { D } from '@/lib/i18n';
 import { isMobileArticle, type ContentBlock, type MobileArticle } from '@/lib/mobileContentContract';
 import { forLocale as navigationForLocale } from '@/lib/encyclopediaNavigation';
@@ -17,6 +17,7 @@ import { Action, Body, Page, Paper, RemoteStatus, RichText, colors, fonts } from
 import { GoldText, LuxCard, LuxSkeleton, NightSurface, Ornament, Reveal, TarotCard, lux } from './lux';
 import { c, themed } from '../theme/scheme';
 import type { JumpTarget } from './today/scroll';
+import { ReaderAnchor, ReaderPage, useReaderSections } from './ReaderNavigation';
 
 // This reader uses the shared public cache. Private reports have their own
 // account-scoped reader and must never be admitted by this cache's guard.
@@ -65,15 +66,12 @@ const pairOf = (href: string) => /\/combination\/(\d{1,2})-(\d{1,2})$/.exec(href
 function Catalog({ links, head = [], groups = [] }: { links: ArticleLink[]; head?: ContentBlock[]; groups?: CatalogGroup[] }) {
   const { t } = useApp();
   const { design } = useDesign();
-  const [query, setQuery] = useState('');
   const [limit, setLimit] = useState(24);
   const [arcanum, setArcanum] = useState<number | null>(null);
   const pairs = links.length > 0 && links.every(link => pairOf(link.href));
-  const needle = query.trim().toLocaleLowerCase();
-  const filtered = links.filter(link => `${link.label} ${link.caption ?? ''} ${link.href}`.toLocaleLowerCase().includes(needle)
-    && (!arcanum || pairOf(link.href)!.includes(arcanum)));
+  const filtered = links.filter(link => !arcanum || pairOf(link.href)!.includes(arcanum));
   let left = limit;
-  const shown = needle || !groups.length ? [] : groups.flatMap(group => {
+  const shown = !groups.length ? [] : groups.flatMap(group => {
     if (left <= 0) return [];
     const part = group.links.slice(0, left);
     left -= part.length;
@@ -87,11 +85,6 @@ function Catalog({ links, head = [], groups = [] }: { links: ArticleLink[]; head
         style={[s.pick, { borderColor: design.border, backgroundColor: arcanum === n ? colors.teal : design.paper }]}>
         <Text style={[s.pickText, arcanum === n && { color: colors.white }]}>{n}</Text>
       </Pressable>)}</View>}
-    {links.length > 12 && <View style={[s.searchBox, { backgroundColor: design.paper, borderColor: design.border, borderRadius: design.radius }]}><TextInput testID="encyclopedia-search" value={query}
-      onChangeText={value => { setQuery(value); setLimit(24); }} autoCorrect={false} returnKeyType="search"
-      accessibilityLabel={t('Поиск по энциклопедии', 'Search the encyclopedia')}
-      placeholder={t('Аркан, число или тема', 'Arcanum, number or topic')} placeholderTextColor={colors.muted}
-      style={s.search} /><Text style={s.count}>{filtered.length}</Text></View>}
     {shown.length ? shown.map((group, i) => <View key={i} style={s.catalog}>
       {!!group.title && <GoldText style={[s.heading, s.subheading]}>{group.title}</GoldText>}
       <Links links={group.links} />
@@ -142,6 +135,22 @@ function Blocks({ blocks, arcanum, anchor, anchorRef }: { blocks: ContentBlock[]
   }
   return <View style={s.prose}>{result}</View>;
 }
+// The site's contents column (h2 of the article) as the reader's contents, the way a matrix reading is read
+function sectionsOf(blocks: ContentBlock[]) {
+  const intro: ContentBlock[] = [], sections: { key: string; title: string; blocks: ContentBlock[] }[] = [];
+  for (const block of blocks) {
+    if (block.type === 'heading' && block.level === 2) sections.push({ key: `s${sections.length + 1}`, title: block.toc ?? block.text, blocks: [block] });
+    else (sections.at(-1)?.blocks ?? intro).push(block);
+  }
+  return { intro, sections };
+}
+function ArticleSections({ path, sections, arcanum, anchor, anchorRef }: { path: string; sections: ReturnType<typeof sectionsOf>['sections']; arcanum?: number; anchor?: string; anchorRef?: JumpTarget }) {
+  useReaderSections(sections.map(({ key, title }) => ({ key, title })), path);
+  return <>{sections.map(section => <ReaderAnchor key={section.key} sectionKey={section.key} open>
+    <Blocks blocks={section.blocks} arcanum={arcanum} anchor={anchor} anchorRef={anchorRef} />
+  </ReaderAnchor>)}</>;
+}
+
 // The article mounts after the push animation: mounting it inside the first frames stalls the slide.
 function useTransitionSettled() {
   const navigation = useContext(NavigationContext);
@@ -190,7 +199,10 @@ export function Article({ path, tab = false }: { path: string; tab?: boolean }) 
     }, 400);
     return () => clearTimeout(id);
   }, [anchor, article, settled]);
-  return <Page reveal tab={tab} scrollRef={scrollRef} scene={isLibrary ? 'library' : undefined} title={article || isLibrary ? undefined : t('Энциклопедия', 'Encyclopedia')}>
+  const split = sectionsOf(body);
+  const reading = !isLibrary && !isCatalog && split.sections.length >= 2;
+  const pageProps = { reveal: true, tab, scrollRef, scene: isLibrary ? 'library' as const : undefined, title: article || isLibrary ? undefined : t('Энциклопедия', 'Encyclopedia') };
+  const content = <>
     {isLibrary && <LibraryTopics
       links={article ? catalog.filter(link => libraryHead < 0 || article.blocks.indexOf(link) < libraryHead) : navigationForLocale(locale).ENCYCLOPEDIA_SECTIONS.flatMap(item => 'hub' in item ? [{ href: item.hub, label: item.title }] : [])}
       articles={article && libraryHead >= 0 ? catalog.filter(link => article.blocks.indexOf(link) > libraryHead) : []}
@@ -214,9 +226,16 @@ export function Article({ path, tab = false }: { path: string; tab?: boolean }) 
         <GoldText style={[s.heading]}>{t('О разделе', 'About this section')}</GoldText>
         <RichText text={article.lead} />
       </View>}
-      <Blocks blocks={body} arcanum={arcanum ? Number(arcanum) : undefined} anchor={anchor} anchorRef={anchorRef} />
+      {reading ? <>
+        {split.intro.length > 0 && <Blocks blocks={split.intro} arcanum={arcanum ? Number(arcanum) : undefined} />}
+        <ArticleSections path={articlePath} sections={split.sections} arcanum={arcanum ? Number(arcanum) : undefined} anchor={anchor} anchorRef={anchorRef} />
+      </> : <Blocks blocks={body} arcanum={arcanum ? Number(arcanum) : undefined} anchor={anchor} anchorRef={anchorRef} />}
     </>}
-  </Page>;
+  </>;
+  return reading
+    ? <ReaderPage {...pageProps} readerKey={`article:${articlePath}`} restorePosition={false} contentsTitle={article?.title}
+        sectionsLabel={t('Разделы статьи', 'Article sections')} statuses={false}>{content}</ReaderPage>
+    : <Page {...pageProps}>{content}</Page>;
 }
 
 const s = themed(() => StyleSheet.create({
@@ -246,9 +265,6 @@ const s = themed(() => StyleSheet.create({
   arrow: { color: colors.gold, fontFamily: fonts.display, fontVariant: ['lining-nums'], fontSize: 26 },
   linkNumber: { width: 28, color: colors.gold, fontFamily: fonts.display, fontVariant: ['lining-nums'], fontSize: 24 },
   catalog: { gap: 16 },
-  searchBox: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.border, borderRadius: 12, paddingHorizontal: 14 },
-  search: { flex: 1, minWidth: 0, minHeight: 48, fontFamily: fonts.body, fontSize: 14, lineHeight: 21, color: colors.ink },
-  count: { fontFamily: fonts.bold, fontSize: 11, color: colors.muted },
   tableCard: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 4 },
   tableField: { paddingVertical: 9, gap: 2 },
   tableLabel: { fontFamily: fonts.bold, fontSize: 10.5, lineHeight: 16, letterSpacing: 1, textTransform: 'uppercase', color: lux.muted },

@@ -2,18 +2,19 @@ import { beforeEach, expect, it, jest } from '@jest/globals';
 import type { ComponentType } from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import Purchase from '../../app/purchase';
-import Report from '../../app/report';
+import { PersonalReport } from '../PersonalReport';
 import Reading from '../../app/reading/[id]';
 import Compatibility from '../../app/(tabs)/compatibility';
 import { safeAuthReturn } from '../../native/authReturn';
 
-const mockPush = jest.fn(), mockReplace = jest.fn(), mockPurchase = jest.fn<(...args: unknown[]) => Promise<void>>();
+const mockPush = jest.fn(), mockReplace = jest.fn(), mockNavigate = jest.fn(), mockSetParams = jest.fn(), mockPurchase = jest.fn<(...args: unknown[]) => Promise<void>>();
 const mockApi = jest.fn<(...args: unknown[]) => Promise<{ id: number }>>();
 const mockReload = jest.fn(), mockInvalidate = jest.fn();
 let mockParams: Record<string, string | string[]> = {};
 let mockSession: { user: { id: number } } | null = null;
 jest.mock('expo-router', () => ({
-  router: { push: (...args: unknown[]) => mockPush(...args), replace: (...args: unknown[]) => mockReplace(...args), setParams: jest.fn() },
+  router: { push: (...args: unknown[]) => mockPush(...args), replace: (...args: unknown[]) => mockReplace(...args),
+    navigate: (...args: unknown[]) => mockNavigate(...args), setParams: (...args: unknown[]) => mockSetParams(...args) },
   useLocalSearchParams: () => mockParams, useFocusEffect: jest.fn(), Redirect: () => null,
 }));
 jest.mock('../../state/AppState', () => ({ useApp: () => ({
@@ -40,6 +41,9 @@ beforeEach(() => {
   jest.clearAllMocks(); mockParams = {}; mockSession = null;
   mockApi.mockResolvedValue({ id: 54 }); mockPurchase.mockResolvedValue();
 });
+
+// /report only sends a matrix on to the «Матрица» tab; what it shows is the report itself
+function Report() { return <PersonalReport params={mockParams as Record<string, string>} />; }
 
 function returnFromLastLink() {
   const href = mockPush.mock.calls.at(-1)?.[0];
@@ -72,7 +76,7 @@ it('lets a guest calculate a couple, then saves it right after the login the sav
   expect(mockApi).toHaveBeenCalledWith('/readings', expect.any(Function), { method: 'POST', body: {
     product: 'pair', inputs: { a: { birth: '1987-06-14' }, b: { birth: '1999-05-27' } }, title: '',
   } });
-  expect(mockPush).toHaveBeenLastCalledWith('/reading/54');
+  expect(mockNavigate).toHaveBeenLastCalledWith({ pathname: '/compatibility', params: { id: '54' } });
 });
 
 it('restores the personal birth date and sex before an explicit save', async () => {
@@ -90,7 +94,7 @@ it('restores the personal birth date and sex before an explicit save', async () 
   expect(mockApi).toHaveBeenCalledWith('/readings', expect.any(Function), { method: 'POST', body: {
     product: 'personal', inputs: { birth: '1987-06-14', sex: 'm' }, title: '',
   } });
-  expect(mockReplace).toHaveBeenCalledWith({ pathname: '/report', params: { id: 54 } });
+  expect(mockSetParams).toHaveBeenCalledWith({ id: '54', birth: undefined, sex: undefined });
 });
 
 it('returns to the selected couple offer without purchasing on login', async () => {

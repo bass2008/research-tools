@@ -334,7 +334,7 @@ def _body(db: Session, payment: Payment, user: User, reading: Reading | None,
 
 
 def begin_attempt(db: Session, purchase: Purchase, user: User, provider: payments.Provider,
-                  connection: sites.Connection) -> Payment:
+                  connection: sites.Connection, app: bool = False) -> Payment:
     """A new attempt to pay the order: the provider's form and its first outcome through apply().
     Every purchase goes this way — automatic offers and individual orders alike."""
     site = sites.current()
@@ -346,9 +346,15 @@ def begin_attempt(db: Session, purchase: Purchase, user: User, provider: payment
 
     order = payments.order_id(payment.id)
     query = urlencode({"order": order})
-    urls = PaymentUrls(success=f"{site.origin}/{current_locale()}/pay/done?{query}",
-                       fail=f"{site.origin}/{current_locale()}/pay/fail?{query}",
-                       notification=connection.notification_url)
+    if app:
+        # the bank's page runs in the phone's browser tab: this address sends the buyer back to the app
+        back = f"{site.origin}/api/payments/app-return?{query}"
+        urls = PaymentUrls(success=f"{back}&outcome=done", fail=f"{back}&outcome=fail",
+                           notification=connection.notification_url)
+    else:
+        urls = PaymentUrls(success=f"{site.origin}/{current_locale()}/pay/done?{query}",
+                           fail=f"{site.origin}/{current_locale()}/pay/fail?{query}",
+                           notification=connection.notification_url)
     try:
         started = provider.start(order, purchase.amount, purchase.body()["name"], user.email, urls=urls)
     except payments.PaymentError as exc:
@@ -399,7 +405,7 @@ def _open(db: Session, payload: PaymentIn, connection: sites.Connection) -> dict
         db.flush()
 
     try:
-        payment = begin_attempt(db, purchase, user, provider, connection)
+        payment = begin_attempt(db, purchase, user, provider, connection, app=payload.app)
     except AlreadyGranted as exc:
         db.rollback()
         code = offer.product_list()[0] if offer.per_reading else None

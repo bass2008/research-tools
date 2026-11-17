@@ -28,7 +28,7 @@ const mockApi = async () => mockCorpus;
 jest.mock('../../state/AppState', () => ({ useApp: () => ({ locale: 'ru', session: null, base: 'https://arcana-sense.com', t: (ru: string) => ru, api: mockApi }) }));
 jest.mock('expo-router', () => ({ router: { navigate: jest.fn(), push: jest.fn() }, useFocusEffect: jest.fn() }));
 jest.mock('../AppLink', () => ({ useNavigate: () => async () => {} }));
-jest.mock('../../state/Billing', () => ({ useBilling: () => ({ canPurchase: true, price: () => null }) }));
+jest.mock('../../state/Billing', () => ({ useBilling: () => ({ canPurchase: true, canBuy: true, price: () => null }) }));
 jest.mock('../../state/useProductAccess', () => ({ useProductAccess: () => ({ unlimited: false, loading: false }) }));
 jest.mock('../../state/useRemote', () => ({
   useRemote: (p: string | null) => ({ data: p === '/individual-orders/terms' ? { prices: { first: 1990 }, max_days: 3 } : undefined, loading: false, offline: false, reload: () => {} }),
@@ -86,7 +86,7 @@ describe.each(['day', 'evening'] as const)('the app shows what the site shows ·
   it('the day of someone close, the couple offer, the week and birthdays', async () => {
     const view = await at(moment, <>
       <CloseDay person={CLOSE} dateKey={DATE_KEY} />
-      <PairOffer me={ME} partner={CLOSE} people={2} dateKey={DATE_KEY} />
+      <PairOffer a={{ id: 'me', name: 'Я', birth: ME, me: true }} b={CLOSE} people={2} dateKey={DATE_KEY} />
       <PairWeek dateKey={DATE_KEY} people={[{ id: 'me', name: 'Я', birth: ME, me: true }, ANYA, CLOSE]} chosen={CLOSE.id} />
       <Birthdays dateKey={DATE_KEY} people={[ANYA, CLOSE]} />
     </>);

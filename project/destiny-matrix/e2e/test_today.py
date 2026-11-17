@@ -106,15 +106,13 @@ def test_narrow_window_moves_sections_to_the_bottom_bar_without_hydration_errors
     assert not [e for e in errors if "hydrat" in e.lower() or "didn't match" in e], errors
 
 
-def test_share_theme_copies_the_text_when_the_share_sheet_refuses(page: Page):
-    page.context.grant_permissions(["clipboard-read", "clipboard-write"])
-    page.add_init_script("navigator.share = () => Promise.reject(Object.assign(new Error('no'), {name: 'NotAllowedError'}));")
+def test_theme_of_the_day_has_nothing_to_share(page: Page):
+    # owner 15.11.2026: only a bought matrix, pair or individual reading is shared, never the theme of the day
     open_today(page)
     enter_date(page)
     page.locator("#today .modetabs a[data-mode=pair]").click()
-    page.locator("#today [data-act=share]").click()
-    expect(page.locator("#today #toast")).to_contain_text("Текст темы скопирован")
-    assert "/ru/encyclopedia/day" in page.evaluate("() => navigator.clipboard.readText()")
+    expect(page.locator("#today #theme")).to_be_visible()
+    expect(page.locator("#today [data-act=share]")).to_have_count(0)
 
 
 def test_bought_pair_opens_its_spheres_without_a_subscription(page: Page, mail):

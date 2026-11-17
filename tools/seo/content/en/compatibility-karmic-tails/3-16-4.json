@@ -24,6 +24,7 @@
   "sections": [
     {
       "h2": "How the 3-16-4 tail is formed: a worked example",
+      "toc": "How the 3-16-4 tail is formed",
       "paragraphs": [
         "Every point of a couple's matrix is the sum of the same points in two personal matrices, reduced to 22: if the sum is above 22, its digits are added. The middle of the couple's tail is also built from the partners' middles, not worked out from the two outer numbers.",
         "The example uses two dates, 07.01.1976 (7 January 1976) and 11.02.1976 (11 February 1976). The first person has the personal tail 21-7-13 (The World, The Chariot, Death) and centre 8. The second has 9-9-18 (The Hermit, The Hermit, The Moon) and centre 9.",
@@ -65,6 +66,7 @@
     },
     {
       "h2": "The first clue: the Chariot could have stood where the Tower is",
+      "toc": "The first clue",
       "paragraphs": [
         "Add the outer numbers of the tail the way a personal matrix does: 3 + 4 = 7, the seventh arcanum, The Chariot. Between the Empress and the Emperor the arithmetic of the matrix leaves exactly two options. In every personal tail the middle is the reduced sum of the entry and the task, and reduction never changes the remainder after division by nine. So the couple's middle leaves the same remainder as 3 + 4: it can only be 7 or 16. The tail 3-7-4, with the Chariot, occurs in one couple in 217. The tail 3-16-4, with the Tower, in one in 1,712 — eight times rarer.",
         "And the Chariot is here. It stands in the middle of one partner's personal tail, 21-7-13. The other partner simply brings a Hermit to the same point, and 7 + 9 make 16. **This couple's Tower is built from a chariot that drives off and a lantern that stays at home.**",
@@ -81,6 +83,7 @@
     },
     {
       "h2": "Entry to the task — The Empress: a palace with one unfinished window",
+      "toc": "Entry to the task — The Empress",
       "paragraphs": [
         "The entry point is what the couple wants together, its shared wishes and agreements. In the relationship section of the reading the same point is labelled \"Common language\". For a 3-16-4 couple the common language is abundance. A home they want furnished at once. Gifts that speak instead of words. Plans in which everything is big: a flat, children, travel, a business of their own. The urge to build is shared from the first day, and it easily turns into action.",
         "Galland gives this wish an exact shape. Aladdin puts off the wedding: first there must be a palace \"worthy to receive the princess\". The genie builds it overnight — porphyry, jasper, agate, and at the top a domed hall with twenty-four windows set with diamonds, rubies and emeralds; a garden, kitchens, storerooms, stables and, as a separate line of the order, \"not forgetting a hunting train\". The Chariot is built into the house from day one.",
@@ -91,6 +94,7 @@
     },
     {
       "h2": "Middle of the task — The Tower: \"Who will exchange old lamps for new?\"",
+      "toc": "Middle of the task — The Tower",
       "paragraphs": [
         "The middle of a couple's tail is how the couple lives the road from the shared wish to the main task. Lisovskaya gives this point no meaning of its own — it only adds to the main task; we read it as the road. For 3-16-4 the road runs through the Tower.",
         "Galland stages the scene with a watchmaker's precision. Aladdin goes hunting for eight days — he goes hunting every week. The lamp without which he would have neither palace nor wife he puts on the cornice of the hall of twenty-four windows himself, \"for fear of losing it\". The rest of the time he carries it on him. In his absences neither the maids nor the eunuchs nor the princess herself had ever paid it any attention.",
@@ -102,6 +106,7 @@
     },
     {
       "h2": "After the lightning: taking the blame on yourself",
+      "toc": "After the lightning",
       "paragraphs": [
         "Lisovskaya's key to the Tower in a couple is that an ordeal survived together makes the union stronger. Galland shows where \"together\" begins. Aladdin finds the princess in Africa, and the first thing he asks is where the old lamp from the cornice went. What follows is a dialogue that children's versions cut down to a single line.",
         "The princess: \"I did suspect that our shared misfortune came from that lamp, and what torments me most is that I am the cause of it myself!\"",
@@ -112,6 +117,7 @@
     },
     {
       "h2": "The roc's egg: when a shared wish becomes resistance",
+      "toc": "The roc's egg",
       "paragraphs": [
         "The entry point stands on the line of tasks, and so it has a second face: the wish that leads the couple can become its resistance. Galland shows this in an episode that cartoons usually leave out.",
         "The magician had a younger brother. He kills the holy woman Fatima, a recluse who left her cell only on Mondays and Fridays, puts on her dress and veil, and the princess, who has long wanted to meet the saint, herself gives her rooms in the palace. Aladdin is out hunting again, for the sixth day. The false Fatima looks round the hall and says humbly: \"As far as a recluse who knows nothing of what the world calls beautiful can judge, one thing is missing here.\" A roc's egg hanging from the dome.",
@@ -121,6 +127,7 @@
     },
     {
       "h2": "Main task — The Emperor: \"They reigned together\"",
+      "toc": "Main task — The Emperor",
       "paragraphs": [
         "The main point of the tail is the couple's main task, and it is read mostly through its downside: what does not work and what has to be learned. Here it is the Emperor: power, structure, rules, responsibility. Waite's Emperor is \"Stability, power, protection, realization… also authority and will\". Waite himself stresses that this card and the Empress \"do not precisely represent the condition of married life, though this state is implied\", and in his historical survey he calls the Emperor \"by imputation the spouse of the former\". The tail 3-16-4 is the road from a queen to her husband, and it leads through the Tower.",
         "Here is Galland's ending. A few years later the sultan dies at a great age. He has no sons, and the princess, \"as lawful heir\", succeeds him and shares the supreme power with Aladdin. \"They reigned together for many years.\"",
@@ -132,6 +139,7 @@
     },
     {
       "h2": "The Star in the centre: what Waite saw in the Hermit's lantern",
+      "toc": "The Star in the centre",
       "paragraphs": [
         "The centre of a couple's matrix is the shared atmosphere, what lies between the two and is not on show. In every 3-16-4 couple the Star stands there, 17. No person ever has 17 in the centre: this card appears in the centre only for a couple. It is built from the partners' personal centres — Justice (8) for the owner of the tail 21-7-13 and the Hermit (9) for the owner of 9-9-18.",
         "In the deck the Star comes straight after the Tower: the sixteenth card is the lightning, the seventeenth is the light that follows it. This couple's atmosphere is the card that arrives after the collapse.",
@@ -142,6 +150,7 @@
     },
     {
       "h2": "The couple's values: The Lovers or The Devil",
+      "toc": "The couple's values",
       "paragraphs": [
         "The couple's values are one more answer to the question of what the two are together for. In 3-16-4 couples one of two cards stands there.",
         "**The Lovers, 6 — in 75.5% of such couples.** Waite gives them the list \"Attraction, love, beauty, trials overcome\" and recalls an old title of the card, Simulacrum fidei, \"the symbol of conjugal faith\". This is the value of choice: the union holds because the two choose each other again, including after the Tower. In Africa the princess chooses Aladdin while the magician tells her every day that her husband is dead.",
@@ -150,6 +159,7 @@
     },
     {
       "h2": "How to recognise yourselves in this tale",
+      "toc": "Recognising yourselves",
       "paragraphs": [
         "The tale is not a prediction. The Tower in the tail does not promise that the home will vanish, nor the Emperor that someone will become a tyrant. It is the outline of a task, and it is usually recognised by small things.",
         {
@@ -167,6 +177,7 @@
     },
     {
       "h2": "What changes the script: an inventory of lamps",
+      "toc": "What changes the script",
       "paragraphs": [
         "The strong version of the tail 3-16-4 is Galland's ending: the same palace, ruled by two. In Lisovskaya the Emperor at his best is a couple whose rules suit both, where each has an area of responsibility and strictness never turns into fanaticism. For a 3-16-4 couple it is made of a few habits.",
         {

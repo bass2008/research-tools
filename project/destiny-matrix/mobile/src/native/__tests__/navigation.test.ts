@@ -35,8 +35,15 @@ it('uses the fragment token if an old query token is also present', () => {
   expect(result).toEqual({ locale: 'ru', path: '/reset?token=new' });
 });
 
-it.each(['/support', '/contacts', '/privacy', '/terms', '/refund'])('opens shared article content natively: %s', path => {
-  expect(internalTarget(`/en${path}`)).toEqual({ locale: 'en', path: `/article?path=${encodeURIComponent(path)}` });
+it.each(['/support', '/contacts', '/privacy', '/terms', '/refund'])('opens the site’s own legal page inside the app: %s', path => {
+  expect(internalTarget(`/en${path}`)).toEqual({ locale: 'en', path: `/web?path=${encodeURIComponent(path)}` });
+});
+
+it('opens individual readings, their samples and the bank return inside the app', () => {
+  expect(internalTarget('https://arcana-sense.com/ru/matrix/individual/7')).toEqual({ locale: 'ru', path: `/web?path=${encodeURIComponent('/matrix/individual/7')}` });
+  expect(internalTarget('/en/matrix/individual-example/child')).toEqual({ locale: 'en', path: `/web?path=${encodeURIComponent('/matrix/individual-example/child')}` });
+  expect(internalTarget('/ru/pay/done?order=arcana-12-0123abcd')).toEqual({ locale: 'ru', path: '/payment?order=arcana-12-0123abcd&outcome=done' });
+  expect(internalTarget('/ru/pay/fail')).toEqual({ locale: 'ru', path: '/payment?latest=1' });
 });
 
 it('sends the old year address to the encyclopedia article', () => {

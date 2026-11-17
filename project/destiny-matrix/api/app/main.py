@@ -9,7 +9,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from . import errors, offers, payments, presence, products, sites, store
+from . import audit, errors, offers, payments, presence, products, sites, store
 from .config import settings
 from .db import get_db
 from .deps import ghost_session, optional_user
@@ -31,6 +31,11 @@ def create_app() -> FastAPI:
     async def lifespan(_: FastAPI):
         startup()
         yield
+        # a release restarts the api: what the hourly flush has not written yet would be lost
+        try:
+            presence.flush()
+        except Exception:  # noqa: BLE001 — stopping must not hang on a failed write
+            presence.log.exception("последнее появление пользователей не записано при остановке")
 
     app = FastAPI(title=settings.app_name, version="0.1.0",
                   docs_url="/api/docs", openapi_url="/api/openapi.json", lifespan=lifespan)
@@ -74,10 +79,14 @@ def create_app() -> FastAPI:
                 return JSONResponse({"detail": messages[locale], "messages": messages}, status_code=400)
         if site and (not request.headers.get("accept-language") or locale not in site.locales):
             locale = site.default_locale
-        with using_locale(locale), sites.using_site(site):
-            response = await call_next(request)
-            response.headers["Content-Language"] = locale
-            return response
+        marked = audit.client.set(audit.client_of(request))
+        try:
+            with using_locale(locale), sites.using_site(site):
+                response = await call_next(request)
+        finally:
+            audit.client.reset(marked)
+        response.headers["Content-Language"] = locale
+        return response
 
     @app.post(f"{settings.api_prefix}/pulse", tags=["service"])
     def pulse(body: PulseIn, request: Request,

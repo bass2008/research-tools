@@ -102,7 +102,7 @@ export default function TodayHome({ prices }: { prices: TodayDeps["prices"] }) {
     const carry = (event: Event) => {
       const a = (event.target as Element).closest<HTMLElement>("a[data-pair-a]");
       if (!a?.dataset.pairA || !a.dataset.pairB) return;
-      savePair({ a: { birth: a.dataset.pairA }, b: { birth: a.dataset.pairB, name: a.dataset.pairBn } });
+      savePair({ a: { birth: a.dataset.pairA, name: a.dataset.pairAn }, b: { birth: a.dataset.pairB, name: a.dataset.pairBn } });
     };
     shadow.addEventListener("click", carry, true);
     // the widget writes site paths as /report; the locale's own prefix goes on top

@@ -20,9 +20,16 @@ class MatrixIn(BirthIn):
     title: str | None = Field(default=None, max_length=200)
 
 
+class PairNamesIn(BaseModel):
+    a: str = Field(default="", max_length=200)
+    b: str = Field(default="", max_length=200)
+
+
 class MatrixTitleIn(BaseModel):
     # пустая строка — сброс подписи: в кабинете тогда снова показывается дата
     title: str | None = Field(default=None, max_length=200)
+    # a pair is named by its partners, not by a title of its own
+    names: PairNamesIn | None = None
 
 
 class PersonIn(BaseModel):
@@ -122,6 +129,8 @@ class PaymentIn(BaseModel):
     matrix_id: int | None = None
     birth: dt.date | None = None
     sex: Sex | None = None
+    # bought inside the mobile app: the bank returns the buyer to the app, not to the site
+    app: bool = False
     @field_validator("email")
     @classmethod
     def _normalize(cls, v: str) -> str:

@@ -50,27 +50,4 @@ appId: com.arcanasense.app
     direction: DOWN
     timeout: 30000
 - takeScreenshot: 11-daily-theme-end
-- scrollUntilVisible:
-    element:
-      id: share-daily-open
-    direction: UP
-    timeout: 30000
-- tapOn:
-    id: share-daily-open
-- extendedWaitUntil:
-    visible:
-      id: share-daily-card
-    timeout: 10000
-- waitForAnimationToEnd
-- takeScreenshot: 12-share-card
-- tapOn:
-    id: share-daily-send
-- extendedWaitUntil:
-    notVisible:
-      id: share-daily-send
-    timeout: 10000
-- waitForAnimationToEnd
-- takeScreenshot: 12-share-sheet
-- back
-- back
 - back

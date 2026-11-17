@@ -3,6 +3,7 @@ import { router, type Href } from 'expo-router';
 import { useApp } from '../state/AppState';
 import { useUnread } from '../state/unread';
 import { BrandLogo, Icon } from './BrandArt';
+import { PaletteSwitch } from './PaletteSwitch';
 import { fonts } from './ui';
 import { lux } from './lux/palette';
 import { c, themed } from '../theme/scheme';
@@ -17,6 +18,7 @@ export function TopBar() {
       <BrandLogo compact />
     </Pressable>
     <View style={s.actions}>
+      <PaletteSwitch />
       {!!session && <Pressable testID="top-bell" accessibilityRole="button" hitSlop={4}
         accessibilityLabel={t('Уведомления', 'Notifications') + (unread > 0 ? ` (${unread})` : '')}
         onPress={() => go('/account?tab=notifications')} style={({ pressed }) => [s.bell, pressed && s.pressed]}>
@@ -38,16 +40,16 @@ export function TopBar() {
 const s = themed(() => StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingTop: 6, paddingBottom: 8 },
   actions: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 8 },
-  bell: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  bell: { width: 40, height: 44, alignItems: 'center', justifyContent: 'center' },
   login: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
   loginText: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 19, color: lux.teal },
   badge: { position: 'absolute', top: 6, right: 4, minWidth: 17, height: 17, borderRadius: 9, paddingHorizontal: 4,
     backgroundColor: lux.teal, alignItems: 'center', justifyContent: 'center' },
   badgeText: { fontFamily: fonts.bold, fontSize: 10, lineHeight: 13, color: c('#ffffff') },
-  account: { minHeight: 40, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1, borderColor: c('#c8ac70'),
+  account: { minHeight: 40, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: c('#c8ac70'),
     backgroundColor: c('#fffdf6'), alignItems: 'center', justifyContent: 'center' },
   accountText: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 19, color: lux.ink },
-  buy: { minHeight: 40, paddingHorizontal: 16, borderRadius: 12, backgroundColor: lux.teal, alignItems: 'center', justifyContent: 'center' },
+  buy: { minHeight: 40, paddingHorizontal: 14, borderRadius: 12, backgroundColor: lux.teal, alignItems: 'center', justifyContent: 'center' },
   buyText: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 19, color: c('#ffffff') },
   pressed: { opacity: 0.7 },
 }));

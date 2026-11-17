@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ipaddress
 import logging
+from contextvars import ContextVar
 
 from fastapi import Request
 
@@ -11,6 +12,14 @@ from .db import SessionLocal
 from .models import SecurityAudit
 
 log = logging.getLogger("audit")
+
+CLIENT_HEADER = "x-arcana-client"
+# Where the attempt came from: the BFF marks the mobile app's requests, everything else is the site.
+client: ContextVar[str] = ContextVar("audit_client", default="site")
+
+
+def client_of(request: Request) -> str:
+    return "mobile" if request.headers.get(CLIENT_HEADER, "").strip().lower() == "mobile" else "site"
 
 
 def client_ip(request: Request) -> str | None:
@@ -45,7 +54,7 @@ def record(action: str, outcome: str, email: str | None = None, ip: str | None =
     try:
         with SessionLocal() as db:
             db.add(SecurityAudit(action=action, outcome=outcome,
-                                 email=email[:320] if email else None, ip=ip))
+                                 email=email[:320] if email else None, ip=ip, source=client.get()))
             db.commit()
     except Exception as exc:                       # noqa: BLE001 — журнал не имеет права ломать ответ
         log.warning("аудит не записан: %s", exc)

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useLocale } from "@/components/ui/LocaleProvider";
+import { useLocale, useSite } from "@/components/ui/LocaleProvider";
 import Link from "@/components/ui/LocalizedLink";
 import { ApiError, forLocale, type MeResponse } from "@/lib/api";
 import { D } from "@/lib/i18n";
@@ -10,12 +10,18 @@ import { operationText, profileNotices } from "@/lib/i18n/dict/accountOperations
 import { useSession } from "./useSession";
 import PasswordSetup from "./PasswordSetup";
 import PasswordInput from "@/components/ui/PasswordInput";
+import LanguageLink from "@/components/ui/LanguageLink";
+import { useBirth } from "@/lib/useBirth";
+import { clearBirth } from "@/lib/storage";
+import { forLocale as matrixForLocale } from "@/lib/matrix";
 
 export default function AccountProfile() {
   const L = useLocale();
   const en = L === "en";
   const { api } = forLocale(L);
   const session = useSession();
+  const site = useSite();
+  const birth = useBirth();
   const [me, setMe] = useState<MeResponse | null>(null);
   const [form, setForm] = useState<"password" | "email" | null>(null);
   const [oldPassword, setOldPassword] = useState("");
@@ -224,15 +230,39 @@ export default function AccountProfile() {
         </p>)}
         <a href="https://play.google.com/store/account/subscriptions">{en ? "Manage in Google Play" : "Управлять в Google Play"}</a>
       </div>}
-      {!session.admin && <div className="cabinet-profile-panel">
+      {/* the date of this browser, as the app's «Моя дата»: «Мой разбор» and «Сегодня» are built from it */}
+      <div className="cabinet-profile-panel" data-testid="profile-my-date">
+        <h2>{en ? "My birth date" : "Моя дата"}</h2>
+        <div className="profile-row">
+          <div>
+            {birth ? <strong>{matrixForLocale(L).birthLabel(birth.birth)}</strong> : <strong>{en ? "Not set" : "Не указана"}</strong>}
+            <p className="small">{birth ? (birth.sex === "m" ? D.calc.maleChartLabel[L] : D.calc.femaleChartLabel[L]) + " · " : ""}{en ? "Kept in this browser" : "Хранится в этом браузере"}</p>
+          </div>
+          <span className="profile-actions">
+            <Link className="btn ghost sm" href="/#calc" data-testid="profile-my-date-edit">{birth ? (en ? "Change" : "Изменить") : (en ? "Set" : "Указать")}</Link>
+            {birth && <button className="btn ghost sm" onClick={() => clearBirth()} data-testid="profile-my-date-forget">{en ? "Forget" : "Забыть"}</button>}
+          </span>
+        </div>
+      </div>
+      {site.locales.length > 1 && <div className="cabinet-profile-panel" data-testid="profile-language">
+        <h2>{en ? "Language" : "Язык"}</h2>
+        <div className="profile-row">
+          <div><strong>{en ? "English" : "Русский"}</strong></div>
+          <LanguageLink className="btn ghost sm" />
+        </div>
+      </div>}
+      <div className="cabinet-profile-panel">
         <h2>{en ? "Delete account" : "Удаление аккаунта"}</h2>
         <div className="profile-row">
           <div>
             <p className="small">{D.account.deleteShared[en ? "en" : "ru"]}. {D.account.deleteTerms[en ? "en" : "ru"]}</p>
+            {session.admin && <p className="small">{en ? "The administrator account cannot be deleted here." : "Аккаунт администратора здесь удалить нельзя."}</p>}
           </div>
-          <Link className="btn ghost sm" href="/account/delete" data-testid="profile-delete-account">{en ? "Delete" : "Удалить"}</Link>
+          {session.admin
+            ? <button className="btn ghost sm" disabled data-testid="profile-delete-account">{en ? "Delete" : "Удалить"}</button>
+            : <Link className="btn ghost sm" href="/account/delete" data-testid="profile-delete-account">{en ? "Delete" : "Удалить"}</Link>}
         </div>
-      </div>}
+      </div>
     </section>
   );
 }

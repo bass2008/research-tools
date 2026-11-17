@@ -3,16 +3,18 @@ import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { useApp } from '../state/AppState';
 import { useRemote } from '../state/useRemote';
+import { useMe } from '../state/Me';
 import { isReading, isReadingList } from '../native/contracts';
 import { authHref } from '../native/authReturn';
 import { savedMatrix } from '../native/personalReading';
 import { Action, Field, fonts } from './ui';
 import { AppLink, useNavigate } from './AppLink';
-import { LuxButton, NightSurface, lux } from './lux';
+import { LuxButton, LuxCard, NightSurface, lux } from './lux';
 import { c, themed } from '../theme/scheme';
 
 export function SaveMatrix({ birth, sex }: { birth: string; sex: string }) {
   const { session, api, t } = useApp();
+  const { me } = useMe();
   const navigate = useNavigate();
   const [title, setTitle] = useState('');
   const readings = useRemote(session && !session.deletion ? '/readings' : null, isReadingList, { private: true });
@@ -25,15 +27,16 @@ export function SaveMatrix({ birth, sex }: { birth: string; sex: string }) {
     <Text style={s.savedText}>{t('Сохранено в кабинете', 'Saved to your account')}</Text>
     <AppLink href="/account" label={t('Кабинет', 'Account')} />
   </View>;
-  return <View style={s.card}>
+  return <LuxCard style={s.card}>
     <Field label={t('Имя или подпись (необязательно)', 'Name or label (optional)')} value={title} onChangeText={setTitle} maxLength={200} />
     <Action testID="save-reading" title={t('Сохранить в кабинет', 'Save to my account')} disabled={readings.loading} onPress={async () => {
       const row = await api('/readings', isReading, { method: 'POST',
         body: { product: 'personal', inputs: { birth, sex }, title } });
       readings.reload();
-      router.replace({ pathname: '/report', params: { id: row.id } });
+      // stays on the «Матрица» tab: my own date returns to my matrix, another one opens as the saved reading
+      router.setParams(me?.birth === birth && me?.sex === sex ? { birth: undefined, sex: undefined } : { id: String(row.id), birth: undefined, sex: undefined });
     }} />
-  </View>;
+  </LuxCard>;
 }
 
 const s = themed(() => StyleSheet.create({

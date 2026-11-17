@@ -92,7 +92,7 @@ export default function EncFrame({ locale: requestedLocale, ...localeProps }: ({
     const collect = () => {
       frame = 0;
       const heads = box.querySelector("[data-toc-root]") ? [...box.querySelectorAll<HTMLElement>("[data-toc]")] : [];
-      const next = heads.map((head) => ({ id: head.id, title: head.textContent?.trim() ?? "" }));
+      const next = heads.map((head) => ({ id: head.id, title: head.dataset.toc || (head.textContent?.trim() ?? "") }));
       setToc((prev) => {
         const same = (prev?.length ?? 0) === next.length
           && next.every((item, i) => item.id === prev![i].id && item.title === prev![i].title);

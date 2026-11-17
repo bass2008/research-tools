@@ -59,6 +59,8 @@ export const ADMIN_EN = {
   "сброс": "password reset",
   "имперсонированный вход": "impersonated login",
   "вход по ссылке из письма": "login by email link",
+  "сайт": "website",
+  "приложение": "mobile app",
   "успех": "success",
   "отказ": "failed",
   "лимит": "rate limited",

@@ -323,6 +323,7 @@ class Purchase(Base):
                 "reading": self.reading.item() if self.reading else None,
                 "product": (offer.get("products") or [None])[0] if offer.get("per_reading") else None,
                 "external_id": attempt.external_id if attempt else None,
+                "order_id": attempt.order_id if attempt else None,
                 "provider": attempt.provider if attempt else None,
                 "status": attempt.status if attempt else "NEW", "state": self.state(),
                 "created_at": iso(self.created_at), "paid_at": iso(self.paid_at),
@@ -596,14 +597,15 @@ class SecurityAudit(Base):
     outcome: Mapped[str] = mapped_column(String(16), nullable=False, index=True)  # success | failed | throttled
     email: Mapped[str | None] = mapped_column(String(320), index=True)
     ip: Mapped[str | None] = mapped_column(String(64))
+    source: Mapped[str | None] = mapped_column(String(8))                    # site | mobile
 
     def item(self) -> dict:
         return {"id": self.id, "at": iso(self.at), "action": self.action,
-                "outcome": self.outcome, "email": self.email, "ip": self.ip}
+                "outcome": self.outcome, "email": self.email, "ip": self.ip, "source": self.source}
 
 
-AUDIT_ACTIONS = ("login", "register", "reset", "impersonate", "password_change", "email_verify", "email_change")
-AUDIT_OUTCOMES = ("success", "failed", "throttled")
+AUDIT_ACTIONS = ("login", "mail_login", "register", "reset", "impersonate", "password_change", "email_verify", "email_change")
+AUDIT_OUTCOMES = ("success", "failed", "throttled", "pending")
 
 
 class AccountOperation(Base):

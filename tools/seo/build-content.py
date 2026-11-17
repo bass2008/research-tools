@@ -50,6 +50,27 @@ def fail(problems: list[str], where: str, text: str) -> None:
     problems.append(f"{where}: {text}")
 
 
+# A long h2 crowds the contents and the app's reader: `toc` gives the section its short name there
+# (references/content-format.md, «Короткое имя главы»). Missing it is a recommendation, not an error.
+TOC_ADVISED_FROM = 32
+long_without_toc: list[str] = []
+
+
+def check_toc(section: dict, where: str, path: str, problems: list[str]) -> None:
+    h2 = str(section["h2"]).strip()
+    if "toc" not in section:
+        if len(h2) > TOC_ADVISED_FROM:
+            long_without_toc.append(f"{where}: {h2}")
+        return
+    toc = section["toc"]
+    if not isinstance(toc, str) or not toc.strip():
+        fail(problems, where, f"{path}.toc должен быть непустой строкой")
+        return
+    check_marks(toc, where, f"{path}.toc", problems, rich=False)
+    if len(toc.strip()) >= len(h2):
+        fail(problems, where, f"{path}.toc «{toc}» не короче самого h2")
+
+
 def hygiene(value: object, where: str, path: str, warnings: list[str], lang: str) -> None:
     if isinstance(value, str):
         found = blocked_match(value, "content", lang)
@@ -224,6 +245,7 @@ def check_article(item: dict, where: str, problems: list[str]) -> None:
                 fail(problems, where, f"sections[{i}] без h2 или без paragraphs")
                 continue
             check_marks(str(s["h2"]), where, f"sections[{i}].h2", problems, rich=False)
+            check_toc(s, where, f"sections[{i}]", problems)
             check_paragraphs(s["paragraphs"], where, f"sections[{i}].paragraphs", problems)
     faq = item.get("faq")
     if faq is not None and not isinstance(faq, list):
@@ -350,6 +372,7 @@ def check_enrichment(item: dict, where: str, base_keys: set, key: str, problems:
         else:
             for i, section in enumerate(sections):
                 check_marks(section["h2"], where, f"article_sections[{i}].h2", problems, rich=False)
+                check_toc(section, where, f"article_sections[{i}]", problems)
                 check_paragraphs(section["paragraphs"], where, f"article_sections[{i}].paragraphs", problems)
     if "faq" in item:
         faq = item["faq"]
@@ -557,6 +580,12 @@ def main() -> int:
         for p in problems:
             print(f"  ✗ {p}")
         return 1
+
+    if long_without_toc:
+        print(f"\nдлинные главы без короткого имени toc ({len(long_without_toc)}): в оглавлении и в приложении "
+              f"они займут несколько строк, первые:")
+        for line in long_without_toc[:10]:
+            print(f"  · {line}")
 
     if warnings:
         print(f"\nслова из text-policy.json ({len(warnings)}): сайт выведет их как есть, проверьте смысл:")

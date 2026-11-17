@@ -11,24 +11,24 @@ import { Kick, TextLink } from './parts';
 import { c, themed } from '../../theme/scheme';
 import { coupleOpen } from '@/lib/today/close';
 import { addDays, dayNumber, noon } from '@/lib/today/model';
-import { openCouple, type Close } from './close';
+import { openCouple, type Member } from './close';
 import { useCards } from './corpus';
 import { useJump, type JumpTarget } from './scroll';
 
-export function PairOffer({ me, partner, people, dateKey }: { me: string; partner: Close; people: number; dateKey: string }) {
+export function PairOffer({ a, b, people, dateKey }: { a: Member; b: Member; people: number; dateKey: string }) {
   const { session } = useApp();
   const { pair } = useCards();
   const billing = useBilling();
   const rights = useProductAccess('pair');
-  const paid = coupleOpen(rights.unlimited, partner);
-  const sell = billing.canPurchase && !session?.deletion && !rights.unlimited && !rights.loading;
+  const paid = coupleOpen(rights.unlimited, a.me ? b : {});
+  const sell = billing.canBuy && !rights.unlimited && !rights.loading;
   const total = people + 1, price = billing.price('month');
   const subscribe = () => router.push('/purchase?product=month' as Href);
   const [y, mo, d] = dateKey.split('-').map(Number), today = noon(y, mo - 1, d);
-  const same30 = Array.from({ length: 30 }, (_, i) => addDays(today, i)).filter(day => dayNumber(me, day) === dayNumber(partner.birth, day)).length;
-  const sameToday = dayNumber(me, today) === dayNumber(partner.birth, today) ? dayNumber(me, today) : null;
+  const same30 = Array.from({ length: 30 }, (_, i) => addDays(today, i)).filter(day => dayNumber(a.birth, day) === dayNumber(b.birth, day)).length;
+  const sameToday = dayNumber(a.birth, today) === dayNumber(b.birth, today) ? dayNumber(a.birth, today) : null;
   const subRef: JumpTarget = useRef(null), jump = useJump();
-  const offer = pair.offer({ name: partner.name, paid, saved: !!partner.readingId, sameToday, same30 });
+  const offer = pair.offer({ first: a.me ? null : a.name, name: b.name, paid, saved: !!(a.me && b.readingId), sameToday, same30 });
   const sub = pair.subscription({ total, price, perDay: null, renews: null });
   return <View style={s.stack}>
     <View testID="pair-full"><LuxCard style={s.card}>
@@ -37,11 +37,11 @@ export function PairOffer({ me, partner, people, dateKey }: { me: string; partne
         <Text accessibilityRole="header" style={s.title}>{offer.title}</Text>
       </View>
       {!!offer.fact && <Text testID="pair-full-fact" style={s.fact}>{offer.fact}</Text>}
-      {paid ? <TextLink testID="pair-full-open" title={offer.read?.label ?? ''} onPress={() => openCouple(me, partner)} /> : <>
+      {paid ? <TextLink testID="pair-full-open" title={offer.read?.label ?? ''} onPress={() => openCouple(a, b)} /> : <>
         <View style={s.tier}>
           <Text style={s.free}>{offer.free.label}</Text>
           <Text style={s.body}>{offer.free.text}</Text>
-          <TextLink testID="pair-full-free" title={offer.free.link.label} onPress={() => openCouple(me, partner)} />
+          <TextLink testID="pair-full-free" title={offer.free.link.label} onPress={() => openCouple(a, b)} />
         </View>
         {sell && <View style={s.tier}>
           <Text style={s.paid}>{offer.full.label}</Text>

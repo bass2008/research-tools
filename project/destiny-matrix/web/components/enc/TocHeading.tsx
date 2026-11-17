@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 // only on pages whose article carries a `data-toc-root` — the server decides, so nothing shifts.
 export const TOC_MIN = 5;
 
-export default function TocHeading({ id, children }: { id: string; children: ReactNode }) {
-  return <h2 id={id} data-toc="">{children}</h2>;
+// `label` is the section's short name for the menu; the heading on the page keeps its full text
+export default function TocHeading({ id, label, children }: { id: string; label?: string; children: ReactNode }) {
+  return <h2 id={id} data-toc={label ?? ""}>{children}</h2>;
 }

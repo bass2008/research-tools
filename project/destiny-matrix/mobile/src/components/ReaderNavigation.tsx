@@ -40,6 +40,8 @@ interface ReaderPageProps extends PageProps {
   readerKey: string; positionKey?: string; publicExample?: boolean;
   restorePosition?: boolean; initialSection?: string; fallbackSection?: string;
   contentsTitle?: string;
+  sectionsLabel?: string;
+  statuses?: boolean;
 }
 export function ReaderPage({ readerKey, positionKey = readerKey, publicExample = false, ...props }: ReaderPageProps) {
   const { session, base } = useApp();
@@ -48,7 +50,7 @@ export function ReaderPage({ readerKey, positionKey = readerKey, publicExample =
   // Remount before another owner's/report's children can receive the old open key.
   return <ReaderPageState key={JSON.stringify([readerKey, position?.key, epoch])} position={position} progressKey={positionKey} {...props} />;
 }
-function ReaderPageState({ position, progressKey, contentsTitle, restorePosition = true, initialSection, fallbackSection, scrollRef: externalRef, onScroll: externalScroll, onContentSizeChange: externalSize, footer, ...props }: Omit<ReaderPageProps, 'readerKey' | 'positionKey' | 'publicExample'> & { position: ReaderPosition | null; progressKey: string }) {
+function ReaderPageState({ position, progressKey, contentsTitle, sectionsLabel, statuses, restorePosition = true, initialSection, fallbackSection, scrollRef: externalRef, onScroll: externalScroll, onContentSizeChange: externalSize, footer, ...props }: Omit<ReaderPageProps, 'readerKey' | 'positionKey' | 'publicExample'> & { position: ReaderPosition | null; progressKey: string }) {
   const { readKeys, complete: saveComplete } = useReadingProgress(progressKey);
   const scrollRef = useRef<ScrollViewInstance | null>(null);
   useImperativeHandle(externalRef, () => scrollRef.current!, []);
@@ -160,7 +162,7 @@ function ReaderPageState({ position, progressKey, contentsTitle, restorePosition
   return <ReaderContext.Provider value={reader}>
     <Page {...props} scrollRef={scrollRef} onScroll={onScroll} onContentSizeChange={(width, height) => { externalSize?.(width, height); jumpAfterLayout(); }}
       footer={<>{footer}{items.length > 0 && <ReadingNavigation items={items} activeKey={activeKey} contentsOpen={contentsOpen}
-        onContents={setContentsOpen} onSelect={select} readKeys={readKeys} title={contentsTitle} />}</>} />
+        onContents={setContentsOpen} onSelect={select} readKeys={readKeys} title={contentsTitle} sectionsLabel={sectionsLabel} statuses={statuses} />}</>} />
   </ReaderContext.Provider>;
 }
 
@@ -176,9 +178,16 @@ export function ReaderContentsButton() {
   </Pressable>;
 }
 /** Place directly in the Page scroll content so y is a content coordinate. */
-export function ReaderAnchor({ sectionKey, children }: { sectionKey: string; children: ReactNode }) {
+export function ReaderAnchor({ sectionKey, children, open = false }: { sectionKey: string; children: ReactNode; open?: boolean }) {
   const reader = useContext(ReaderContext);
-  return <View testID={`reader-section-${sectionKey}`} onLayout={event => reader?.onSectionLayout(sectionKey, reader.openKey === sectionKey, event)}>{children}</View>;
+  const layout = useRef<LayoutChangeEvent['nativeEvent']['layout'] | null>(null);
+  const chosen = reader?.openKey === sectionKey;
+  const report = reader?.onSectionLayout;
+  // a section that is always open (an article's) does not lay out again when chosen: its last place is the target
+  useEffect(() => {
+    if (open && chosen && layout.current && report) report(sectionKey, true, { nativeEvent: { layout: layout.current } } as LayoutChangeEvent);
+  }, [open, chosen, report, sectionKey]);
+  return <View testID={`reader-section-${sectionKey}`} onLayout={event => { layout.current = event.nativeEvent.layout; reader?.onSectionLayout(sectionKey, open || chosen, event); }}>{children}</View>;
 }
 export function ReaderSectionEnd({ sectionKey }: { sectionKey: string }) {
   const reader = useContext(ReaderContext);

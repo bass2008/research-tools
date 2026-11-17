@@ -26,3 +26,8 @@ it.each(["ru", "en"] as const)("offers Google-only users the existing email pass
   expect(html).toContain(locale === "en" ? "Email a password setup link" : "Получить ссылку для установки пароля");
   expect(html).not.toContain('type="password"');
 });
+it.each(["login", "register"] as const)("offers password recovery on the %s form before any error", mode => {
+  const html = renderToStaticMarkup(<AuthForm mode={mode} locale="ru" />);
+  expect(html).toMatch(/href="[^"]*\/forgot/);
+  expect(html).toContain("Восстановить");
+});

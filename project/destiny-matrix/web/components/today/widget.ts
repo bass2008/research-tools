@@ -379,10 +379,11 @@ function renderKnown(reveal: boolean) {
   const warn = storageBlocked ? `<span class="warnline">${UI.date.noStorage}</span>` : '';
   deps.root.classList.toggle('evening', EVENING);
   const hint = `<span class="rl">${ringIcon('week')}${esc(CD.ui.week)}</span><span class="rl">${ringIcon('month')}${cap(PH.month(TODAY.getMonth()))}</span><span class="rl">${ringIcon('year')}${esc(CD.ui.year(TODAY.getFullYear()))}</span><span class="rl-t">${UI.tapRing}</span>`;
-  app.innerHTML = `<div class="dayhead">${EVENING ? `<p class="dh-k">${UI.evening(HOUR)}</p>` : ''}<p class="dh-date">${cap(longDate(TODAY))}</p><p class="dh-meta">${meta}${warn}</p></div>
-    <div id="changebox" class="changebox"></div>${first ? '<div class="toast" id="ask" role="status"></div>' : ''}
-    <div class="layout">
+  // the date heads the dial column: on a wide screen the day's card stands beside it instead of below an empty row
+  app.innerHTML = `<div class="layout">
       <div class="col-dial">
+        <div class="dayhead">${EVENING ? `<p class="dh-k">${UI.evening(HOUR)}</p>` : ''}<p class="dh-date">${cap(longDate(TODAY))}</p><p class="dh-meta">${meta}${warn}</p></div>
+        <div id="changebox" class="changebox"></div>${first ? '<div class="toast" id="ask" role="status"></div>' : ''}
         <div class="dialbox" id="dialbox">${dialSVG(false)}</div>
         <div class="pager"><div class="rail" id="rail" role="group" aria-label="${UI.daysOfWeek}"></div><button class="pg" type="button" id="prev" aria-label="${esc(CD.ui.prevDay)}">${esc(CD.ui.back)}</button><div class="pg-mid" id="pgmid" aria-live="polite"></div><button class="pg" type="button" id="next" aria-label="${esc(CD.ui.nextDay)}">${esc(CD.ui.next)}</button></div>
         <p class="ringhint rlegend rh-d">${hint}</p>

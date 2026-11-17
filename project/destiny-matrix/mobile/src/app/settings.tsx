@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { D } from '@/lib/i18n';
 import { todayPhrases } from '@/lib/today/phrases';
-import { Alert, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { usePalette } from '../state/Design';
 import { router } from 'expo-router';
 import { useMe } from '../state/Me';
 import { useApp } from '../state/AppState';
@@ -14,7 +15,8 @@ import { sendErrorProbe, sendNativeCrashProbe } from '../native/errors';
 import { AppLink } from '../components/AppLink';
 import { ReminderSetting } from '../components/ReminderSetting';
 import { Action, Body, Field, Page, RemoteStatus, Segments, styles } from '../components/ui';
-import { setScheme, useScheme } from '../theme/scheme';
+import { useScheme } from '../theme/scheme';
+import { changeScheme } from '../theme/schemeSwitch';
 
 import { GoldText, LuxCard, NightSurface, Ornament, Reveal, TarotCard } from '../components/lux';
 import { CARD } from '../components/cardSize';
@@ -28,7 +30,8 @@ export default function Settings() {
   const scheme = useScheme();
   const [current, setCurrent] = useState(''), [password, setPassword] = useState(''), [email, setEmail] = useState('');
   const [emailCurrent, setEmailCurrent] = useState(''), [deleteCurrent, setDeleteCurrent] = useState('');
-  const [base, setBase] = useState(app.base), [notice, setNotice] = useState('');
+  const [base, setBase] = useState(app.base), [notice, setNotice] = useState(''), [passwordOpen, setPasswordOpen] = useState(false);
+  const palette = usePalette();
   const me = useRemote(session && !session.deletion ? '/auth/me' : null, isUser, { private: true });
   const hasPassword = (me.data?.user.has_password ?? session?.user.has_password) !== false;
   const deletion = useRemote(session?.deletion ? '/mobile/account/deletion' : null, isRecord, { cache: false });
@@ -52,7 +55,7 @@ export default function Settings() {
     <Segments value={locale} onChange={setLocale} options={[{ value: 'ru', label: 'Русский', testID: 'language-ru' }, { value: 'en', label: 'English', testID: 'language-en' }]} />
   </LuxCard></Reveal>
     <Reveal><LuxCard><GoldText style={s.heading}>{t('Оформление', 'Appearance')}</GoldText>
-    <Segments value={scheme} onChange={setScheme} options={[{ value: 'light', label: t('Светлое, как сайт', 'Light, like the site'), testID: 'scheme-light' }, { value: 'gold', label: t('Золотое', 'Gold'), testID: 'scheme-gold' }]} />
+    <Segments value={scheme} onChange={changeScheme} options={[{ value: 'gold', label: t('Золотое', 'Gold'), testID: 'scheme-gold' }, { value: 'light', label: t('Серебристое', 'Silver'), testID: 'scheme-light' }]} />
   </LuxCard></Reveal>{notice && <Body>{notice}</Body>}
     {session?.deletion ? <Reveal><LuxCard><GoldText style={s.heading}>{t('Удаление аккаунта запрошено', 'Account deletion requested')}</GoldText>
       <Body>{`${D.account.deleteShared[locale]}. ${D.account.deleteTerms[locale]}`}</Body>
@@ -93,12 +96,19 @@ export default function Settings() {
             setNotice(t('Письмо со ссылкой для создания пароля отправлено. Проверьте также папку «Спам».', 'A link to set your password has been sent. Check your spam folder too.'));
           }} />
         </>}
-        {hasPassword && <>
+        {hasPassword && <View style={s.row}>
+          <Body>{t('Пароль', 'Password')}</Body>
+          <Pressable accessibilityRole="button" testID="open-password" onPress={() => setPasswordOpen(v => !v)}
+            style={({ pressed }) => ({ minWidth: 44, minHeight: 44, justifyContent: 'center', opacity: pressed ? 0.55 : 1 })}>
+            <Text style={[styles.link, { color: palette.accent }]}>{t('Изменить', 'Change')}</Text>
+          </Pressable>
+        </View>}
+        {hasPassword && passwordOpen && <>
           <Field label={t('Текущий пароль', 'Current password')} testID="current-password" value={current} onChangeText={setCurrent} secureTextEntry autoCapitalize="none" />
           <Field label={t('Новый пароль', 'New password')} testID="new-password" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" />
-          <Action secondary testID="change-password" title={t('Изменить пароль', 'Change password')} onPress={async () => {
+          <Action secondary testID="change-password" title={t('Сохранить пароль', 'Save password')} onPress={async () => {
             const result = await api('/auth/password/change', isSession, { method: 'POST', body: { current_password: current, new_password: password } });
-            await app.authenticate(result); setCurrent(''); setPassword(''); setNotice(t('Пароль изменён.', 'Password changed.'));
+            await app.authenticate(result); setCurrent(''); setPassword(''); setPasswordOpen(false); setNotice(t('Пароль изменён.', 'Password changed.'));
           }} />
         </>}
       </LuxCard></Reveal>
@@ -146,4 +156,5 @@ export default function Settings() {
 
 const s = StyleSheet.create({
   heading: { fontSize: 27, lineHeight: 33 },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
 });

@@ -23,6 +23,7 @@
     },
     {
       "h2": "How the couple’s tail is calculated",
+      "toc": "How the tail is calculated",
       "paragraphs": [
         "Each number of a couple’s tail is the sum of the matching numbers of two personal tails. If the sum is above 22, its digits are added. The middle of the tail is not recalculated from the ends, as in a personal matrix: it too is the sum of the partners’ middles.",
         {
@@ -65,6 +66,7 @@
     },
     {
       "h2": "97 couple tails and 26 personal ones",
+      "toc": "97 couple tails, 26 personal",
       "paragraphs": [
         "We went through every pair of dates of birth from 1900 to 2026. There turned out to be 97 different couple tails, while one person can have only 26. All 26 personal tails occur in couples too, and the other 71 never appear in a personal matrix at all. In 50 of them the middle is not the reduced sum of the ends — the personal formula cannot produce such a tail.",
         "**Two couples in three — 66% — get a tail that exists in no personal matrix.** For the remaining third the tail matches some personal one in its numbers, but even then it describes something else: a personal tail is about one person, a couple’s tail is about two. Readings of [personal karmic tails](/encyclopedia/karmic-tail) are not carried over to a couple; they can be read for each partner separately."
@@ -72,6 +74,7 @@
     },
     {
       "h2": "Which couple tails are most common",
+      "toc": "Most common couple tails",
       "paragraphs": [
         "Couple tails are spread unevenly: the ten most common cover more than a third of all couples. Shares are of all pairs of dates of birth from 1900 to 2026.",
         {
@@ -152,6 +155,7 @@
     },
     {
       "h2": "How to read the three points of the tail",
+      "toc": "Reading the three points",
       "paragraphs": [
         {
           "ul": [

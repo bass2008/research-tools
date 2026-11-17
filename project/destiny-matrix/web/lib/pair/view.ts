@@ -17,15 +17,12 @@ export interface PairLabel {
 
 const typed = (p: Partner | undefined) => (typeof p?.name === "string" ? p.name.trim() : "");
 
-/** How each person of a pair is called on every screen: the typed name, then «Вы» for one's own date, then the
- *  name the pair was given in the account — it names the other person, as on «Сегодня». */
+/** How each person of a pair is called on every screen: the typed name, then «Вы» for one's own date. A pair has no
+ *  title of its own for the partners: the names are edited in the account. */
 export function pairNames(a: Partner | undefined, b: Partner | undefined, L: Locale, label: PairLabel = {}): { a: string; b: string } {
   const names = { a: typed(a), b: typed(b) };
   const me = label.me ? (a?.birth === label.me ? "a" : b?.birth === label.me ? "b" : null) : null;
   if (me && !names[me]) names[me] = DP.you[L];
-  const given = label.renamed && typeof label.title === "string" ? label.title.trim() : "";
-  const other = me === "a" ? "b" : me === "b" ? "a" : !names.b ? "b" : !names.a ? "a" : null;
-  if (given && other && !names[other]) names[other] = given;
   return { a: names.a || DP.partnerA[L], b: names.b || DP.partnerB[L] };
 }
 

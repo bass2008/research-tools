@@ -18,6 +18,7 @@
   "article_sections": [
     {
       "h2": "The three points: who are the parents, and who are the children",
+      "toc": "The three points",
       "paragraphs": [
         {
           "table": {
@@ -60,6 +61,7 @@
     },
     {
       "h2": "Where to find the parent-child line in the destiny matrix",
+      "toc": "Where to find the line",
       "paragraphs": [
         "The matrix is drawn as an eight-pointed star. The upright square has four corners: the day of birth A on the left, the month B at the top, the year C on the right and the karmic task D at the bottom, with the centre E in the middle. The parent-child line is the **left-hand spoke**, running from the day corner to the centre. The outer point is the corner A itself. The point nearest the centre is J. O sits between them.",
         "Going from the edge to the centre, the order is A — O — J — E. The triple is written the same way, **A–O–J**, but read in reverse, starting from J. This is how Yuliana Lisovskaya reads the line: first the atmosphere a person grew up in, then what they carried from it into their attitude to children, and finally how all of this comes out into the world. The centre E is used in the calculation, but it does not become a fourth role in the line.",
@@ -110,6 +112,7 @@
     },
     {
       "h2": "How to calculate parent-child karma from your date of birth",
+      "toc": "How to calculate it",
       "paragraphs": [
         "Every sum is reduced the same way: **a number above 22 is replaced by the sum of its digits.** 29 → 2 + 9 = 11, 32 → 3 + 2 = 5, while 22 stays as the twenty-second arcanum, The Fool. Here is the line for 12 April 2016 — five additions in all.",
         {
@@ -170,6 +173,7 @@
     },
     {
       "h2": "The line, the \"Parents and children\" section and compatibility: what's the difference",
+      "toc": "Line, section, compatibility",
       "paragraphs": [
         "The words \"parents\" and \"children\" turn up in several places in the matrix, and a search for a \"parent-child destiny matrix\" can mean any of them. All four speak about parent-child relationships, but each answers a different question.",
         {
@@ -212,6 +216,7 @@
     },
     {
       "h2": "Three roles: parents, attitude to children, outer expression",
+      "toc": "Three roles",
       "paragraphs": [
         {
           "h3": "J — parents and the atmosphere of childhood"
@@ -241,6 +246,7 @@
     },
     {
       "h2": "Reading parent-child karma: what each arcanum means",
+      "toc": "Reading parent-child karma",
       "paragraphs": [
         "Find your three numbers, each in its own column. These are anchors, not a finished reading: how to join three keys into one idea is shown further on.",
         {
@@ -400,6 +406,7 @@
     },
     {
       "h2": "How to join three arcana into one idea",
+      "toc": "Three arcana as one idea",
       "paragraphs": [
         "A list like \"The Star — a home of hopes, Strength — protection, The Hanged Man — waiting\" doesn't explain anything yet: it doesn't show how these three things live together in one person. The meaning appears when the cards answer a shared question — what you took from home and how it lives in you now.",
         {
@@ -417,6 +424,7 @@
     },
     {
       "h2": "A worked date, 12.04.2016: The Hanged Man, Strength and The Star",
+      "toc": "A worked date, 12.04.2016",
       "paragraphs": [
         "The 12-11-17 line turns up on 169 dates, 0.36% of them, roughly one in 274. Every one of them falls on the 12th: no other day gives a portrait of 12. And all of these dates share the same centre — 5.",
         {
@@ -430,6 +438,7 @@
     },
     {
       "h2": "The Fool in the attitude to children: The Hierophant, The Fool and The Star",
+      "toc": "The Fool and children",
       "paragraphs": [
         "The 5-22-17 line from the second worked date, 05.09.1990, turns up on 116 dates, 0.25% of them, roughly one in 399. All of these dates fall on the 5th or the 23rd, for people born between 1906 and 1993. The rule of twenty-two is easy to see here: 5 + 17 gives exactly 22, and The Fool stays The Fool.",
         {
@@ -443,6 +452,7 @@
     },
     {
       "h2": "How many parent-child lines there are and how common yours is",
+      "toc": "How common yours is",
       "paragraphs": [
         "We went through all 46,334 dates from 1 January 1900 to 9 November 2026. They produce **255 different A–O–J triples**. Half occur on more than 169 dates, half on fewer. Thirty-six triples occur on fewer than 50 dates, eleven on fewer than ten.",
         {
@@ -492,6 +502,7 @@
     },
     {
       "h2": "How an adult reads the line, and how a parent reads it for a child",
+      "toc": "For an adult and for a parent",
       "paragraphs": [
         "**An adult reading for themselves.** The line describes you even if you have no children and don't plan to. O then means how you behave with everyone younger who depends on you: nephews and nieces, pupils, trainees, friends' children. It also covers how you react to someone else's noisy child on a train, and the private rule you once made for yourself. And J is not a verdict on your parents but the atmosphere you absorbed. It is easiest to recognise in small things: what was normal at home, what nobody talked about, what earned praise.",
         "**A parent reading for a child.** If you calculate the line from your son's or daughter's date, J does not say what kind of parents you are; it says through which energy the child perceives home. Take it as a prompt to notice what matters to them in the family atmosphere, not as a verdict on your parenting. In a child, O is how they treat those younger and weaker than themselves: toddlers, pets, the toys in their games. It says nothing about their future children. How to read a child's whole chart is covered in a separate article on the child destiny matrix.",
@@ -500,6 +511,7 @@
     },
     {
       "h2": "What the parent-child line does not show",
+      "toc": "What it does not show",
       "paragraphs": [
         {
           "ul": [
@@ -514,6 +526,7 @@
     },
     {
       "h2": "Free calculation and full reading: what you see where",
+      "toc": "Free and full reading",
       "paragraphs": [
         "For free you get the diagram with the label \"Attitude to children\" at point O, and the \"Parent-child line\" section with your three cards and the names of their roles. This article explains what each arcanum means in each role.",
         "The full reading adds a connected text about your triple, built like the two examples above:",

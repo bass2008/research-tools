@@ -18,7 +18,7 @@ let mockReading: Record<string, unknown>;
 let mockDeletion: Record<string, unknown>;
 let mockRights: Record<string, unknown>;
 let mockBilling: Record<string, unknown>;
-jest.mock('expo-router', () => ({ router: { dismissTo: (...args: unknown[]) => mockDismissTo(...args), push: (...args: unknown[]) => mockPush(...args), replace: (...args: unknown[]) => mockReplace(...args) }, useLocalSearchParams: () => mockParams }));
+jest.mock('expo-router', () => ({ router: { dismissTo: (...args: unknown[]) => mockDismissTo(...args), push: (...args: unknown[]) => mockPush(...args), replace: (...args: unknown[]) => mockReplace(...args) }, useLocalSearchParams: () => mockParams, useFocusEffect: () => {} }));
 jest.mock('../../state/AppState', () => ({ useApp: () => ({ session: mockSession, locale: mockLocale, t: (ru: string, en: string) => mockLocale === 'ru' ? ru : en,
   invalidateAccess: mockInvalidate, base: 'http://localhost', setLocale: jest.fn(), api: mockAccountApi }) }));
 jest.mock('../../state/Billing', () => ({ useBilling: () => mockBilling }));
@@ -402,4 +402,32 @@ it('returns from a confirmed purchase to the chapter that prompted it', async ()
   await render(<Purchase />);
   await fireEvent.press(screen.getByTestId('purchase-read'));
   expect(mockDismissTo).toHaveBeenCalledWith('/encyclopedia/reading?chapter=purpose&id=42');
+});
+
+describe('T-Bank: the site’s own checkout inside the app', () => {
+  const page = (path: string) => `http://localhost/api/mobile/web-session?next=${encodeURIComponent(`/ru${path}`)}`;
+  beforeEach(() => { mockLocale = 'ru'; mockBilling = { ...mockBilling, canPurchase: false, channel: 'tbank', canBuy: true }; });
+
+  it('opens the form of a saved reading and of the subscription without saving anything', async () => {
+    const view = await render(<Purchase />);
+    expect(screen.getByTestId('web-window')).toHaveTextContent(page('/pay/single?m=42'));
+    await view.unmount();
+    mockParams = { product: 'month' };
+    await render(<Purchase />);
+    expect(screen.getByTestId('web-window')).toHaveTextContent(page('/pay/month'));
+    expect(mockAccountApi).not.toHaveBeenCalled();
+  });
+
+  it('saves unsaved dates first, then opens their form; a guest is sent to sign in', async () => {
+    mockParams = { product: 'pair', a: '1990-01-02', b: '1991-03-04' };
+    mockAccountApi.mockResolvedValueOnce({ id: 77, product: 'pair', inputs: {}, title: null, created_at: '2026-11-15T00:00:00Z' });
+    const view = await render(<Purchase />);
+    expect(mockAccountApi).toHaveBeenCalledWith('/readings', expect.any(Function), expect.objectContaining({ method: 'POST',
+      body: { product: 'pair', inputs: { a: { birth: '1990-01-02' }, b: { birth: '1991-03-04' } }, title: '' } }));
+    expect(await screen.findByTestId('web-window')).toHaveTextContent(page('/pay/pair?r=77'));
+    await view.unmount();
+    mockSession = null;
+    await render(<Purchase />);
+    expect(screen.getByTestId('purchase-sign-in')).toBeTruthy();
+  });
 });

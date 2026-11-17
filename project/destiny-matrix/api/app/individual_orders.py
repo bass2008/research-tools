@@ -102,6 +102,7 @@ class OrderIn(BaseModel):
     question: str = Field(default="", max_length=5000)
     # automatic readings of the order's dates, built by the site: `personal_<i>`, `pair_<i>_<j>`
     snapshots: dict = Field(default_factory=dict)
+    app: bool = False
 
     @field_validator("email")
     @classmethod

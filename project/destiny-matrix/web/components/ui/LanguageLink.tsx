@@ -7,7 +7,7 @@ import { useLocale, useRefreshLocale, useSite } from "./LocaleProvider";
 import { navigationHref, splitPublicPath } from "@/lib/publicRouting";
 
 /** Every page switches its URL language on the current host without dropping form state. */
-export default function LanguageLink({ plain = false }: { plain?: boolean } = {}) {
+export default function LanguageLink({ plain = false, className = "language-switch" }: { plain?: boolean; className?: string } = {}) {
   const locale = useLocale();
   const site = useSite();
   const refreshLocale = useRefreshLocale();
@@ -19,7 +19,7 @@ export default function LanguageLink({ plain = false }: { plain?: boolean } = {}
         <button
           key={next}
           type="button"
-          className="language-switch"
+          className={className}
           data-testid={`language-${next}`}
           lang={next}
           disabled={pending}

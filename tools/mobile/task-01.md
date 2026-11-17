@@ -2,7 +2,7 @@
 
 Работаешь в `project/destiny-matrix/mobile/` (Expo 58, React Native 0.88). Сначала прочитай
 `mobile/AGENTS.md`, `mobile/README.md` (сборка и окружение) и раздел «Принятые решения» в
-`docs/mobile-plan.md`. Прежняя версия скопирована в `out/mobile-astra-snapshot/`, её можно смотреть.
+`docs/mobile-requirements.md`. Прежняя версия скопирована в `out/mobile-astra-snapshot/`, её можно смотреть.
 
 ## Почему переделываем
 

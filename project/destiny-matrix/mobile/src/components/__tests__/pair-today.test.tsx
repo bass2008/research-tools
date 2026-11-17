@@ -34,7 +34,7 @@ jest.mock('../../state/useRemote', () => ({
   },
 }));
 let mockCanPurchase = false;
-jest.mock('../../state/Billing', () => ({ useBilling: () => ({ canPurchase: mockCanPurchase, price: () => null }) }));
+jest.mock('../../state/Billing', () => ({ useBilling: () => ({ canPurchase: mockCanPurchase, canBuy: mockCanPurchase, price: () => null }) }));
 const mockOpen = jest.fn();
 jest.mock('../AppLink', () => ({ useNavigate: () => (href: string) => mockOpen(href) }));
 jest.mock('../../native/cache', () => ({
@@ -56,8 +56,12 @@ it('starts empty, adds someone close on this device only and builds the couple d
   await fireEvent.press(screen.getByTestId('pair-add-save'));
   await act(async () => {});
   expect(JSON.parse(mockFiles.get('arcana.people.v1')!).people).toEqual([expect.objectContaining({ name: 'Аня', birth: partner })]);
-  expect(screen.getByTestId('pair-today-title')).toHaveTextContent('Вы и Аня');
+  expect(screen.getByTestId('pair-today-title')).toHaveTextContent('Я и Аня');
   expect(screen.getByTestId('pair-dial')).toBeTruthy();
+  // two people: the pair is obvious, nobody is marked, the cross stays
+  expect(screen.getByTestId('pair-person-me').props.accessibilityState.selected).toBe(false);
+  expect(screen.getByLabelText(/^Аня: /).props.accessibilityState.selected).toBe(false);
+  expect(screen.getByTestId('pair-person-remove')).toBeTruthy();
   expect(mockPaths.some(path => path.startsWith('/pair/preview?') && !path.includes(partner) && !path.includes(me))).toBe(true);
 });
 
@@ -67,7 +71,7 @@ it('shows a free sphere in full and only the title of a locked one', async () =>
   expect(screen.getByTestId('pair-sphere-title')).toHaveTextContent('Ради чего встретились');
   expect(screen.getByTestId('pair-sphere-free')).toBeTruthy();
   expect(screen.getByText('Открытый текст сферы')).toBeTruthy();
-  expect(screen.getAllByText(new RegExp(`вы ${pair.a.A} \\+ Аня ${pair.b.A} = `)).length).toBeGreaterThan(0);
+  expect(screen.getAllByText(new RegExp(`я ${pair.a.A} \\+ Аня ${pair.b.A} = `)).length).toBeGreaterThan(0);
   for (let i = 0; i < 6; i++) await fireEvent.press(screen.getByTestId('pair-sphere-next'));
   expect(screen.getByTestId('pair-sphere-title')).toHaveTextContent('Деньги пары');
   expect(screen.getByTestId('pair-sphere-locked')).toBeTruthy();
@@ -98,12 +102,37 @@ it('offers a couple saved in the account next to the people on this device', asy
   await render(<PairToday me={me} dateKey="2026-11-12" />);
   await act(async () => {});
   await fireEvent.press(screen.getByTestId('pair-person-r7'));
-  expect(screen.getByTestId('pair-today-title')).toHaveTextContent('Вы и Олег');
+  expect(screen.getByTestId('pair-today-title')).toHaveTextContent('Я и Олег');
+  expect(screen.getByTestId('pair-person-me').props.accessibilityState.selected).toBe(true);
+  expect(screen.getByTestId('pair-person-r7').props.accessibilityState.selected).toBe(true);
+  expect(screen.getByTestId('pair-person-r9').props.accessibilityState.selected).toBe(false);
   expect(screen.queryByTestId('pair-person-remove')).toBeNull();
   expect(screen.getByTestId('pair-person-hide')).toBeTruthy();
   expect(screen.queryByTestId('pair-person-r8')).toBeNull();
   expect(screen.getByTestId('pair-person-me')).toHaveTextContent(/^Я\d+Я/);
   expect(screen.getByTestId('pair-full-free')).toBeTruthy();
+  mockSession = null;
+});
+
+it('builds the couple dial for two close people without me and brings me back with a tap', async () => {
+  mockSession = { user: { id: 1 } };
+  await render(<PairToday me={me} dateKey="2026-11-12" />);
+  await act(async () => {});
+  await fireEvent.press(screen.getByTestId('pair-person-r7'));
+  await fireEvent.press(screen.getByTestId('pair-person-r9'));
+  expect(screen.getByTestId('pair-today-title')).toHaveTextContent('Олег и Вика');
+  expect(screen.getByText(/^Сегодня: Олег — \d+ · .+, Вика — \d+ · /)).toBeTruthy();
+  expect(screen.getByTestId('pair-person-me').props.accessibilityState.selected).toBe(false);
+  expect(screen.getByTestId('pair-person-r7').props.accessibilityState.selected).toBe(true);
+  expect(screen.getByTestId('pair-person-r9').props.accessibilityState.selected).toBe(true);
+  expect(screen.getAllByTestId('pair-person-hide')).toHaveLength(2);
+  expect(screen.getByText('Совместимость · Олег и Вика')).toBeTruthy();
+  // Вика's couple with me is bought, this one is not: the calculator opens with both dates
+  await fireEvent.press(screen.getByTestId('pair-full-free'));
+  expect(mockNavigate).toHaveBeenLastCalledWith({ pathname: '/compatibility', params: { a: '1990-07-20', b: '1994-12-28' } });
+  await fireEvent.press(screen.getByTestId('pair-person-me'));
+  expect(screen.getByTestId('pair-today-title')).toHaveTextContent('Я и Вика');
+  expect(screen.getByTestId('pair-full-open')).toBeTruthy();
   mockSession = null;
 });
 
@@ -184,8 +213,8 @@ describe('everyone together', () => {
     await act(async () => {});
     await fireEvent.press(screen.getByTestId(`pair-person-${id}`));
     expect(screen.getByTestId(`pair-person-${id}`)).toHaveTextContent(/^Б\d+Близкий \d/);
-    expect(screen.getByTestId('pair-today-title')).toHaveTextContent(/^Вы и Близкий \d$/);
-    expect(screen.getAllByText(/^вы \d+ \+ Близкий \d · \d+ = /).length).toBeGreaterThan(0);
+    expect(screen.getByTestId('pair-today-title')).toHaveTextContent(/^Я и Близкий \d$/);
+    expect(screen.getAllByText(/^я \d+ \+ Близкий \d · \d+ = /).length).toBeGreaterThan(0);
     expect(screen.getByTestId(`birthday-${id}`)).toHaveTextContent(/^ББлизкий \d28 ноября · исполнится 38/);
     await people.remove(id, 'ru');
   });

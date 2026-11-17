@@ -15,6 +15,7 @@ if str(API_DIR) not in sys.path:
     sys.path.insert(0, str(API_DIR))
 
 from app.db import Base, get_db  # noqa: E402
+from app import audit, presence  # noqa: E402
 from app.main import create_app  # noqa: E402
 from app import offers  # noqa: E402
 
@@ -80,9 +81,12 @@ def db(db_engine) -> Session:
 
 
 @pytest.fixture()
-def client(db_engine) -> TestClient:
+def client(db_engine, monkeypatch) -> TestClient:
     app = create_app()
     maker = sessionmaker(bind=db_engine, autoflush=False, expire_on_commit=False)
+    # the last-seen flush and the security log open their own sessions: into this test's database, never api/var/api.db
+    monkeypatch.setattr(presence, "SessionLocal", maker)
+    monkeypatch.setattr(audit, "SessionLocal", maker)
 
     def override():
         with maker() as session:

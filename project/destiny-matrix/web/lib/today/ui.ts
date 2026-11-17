@@ -9,7 +9,6 @@ export function todayUi(lang: Lang) {
     prevDay: t("Предыдущий день", "Previous day"), nextDay: t("Следующий день", "Next day"),
     week: t("Неделя", "Week"), year: (y: number) => t(`${y} год`, String(y)), weekCells: t("Неделя клетками", "The week in cells"),
     modes: { aria: t("Какое «Сегодня» показать", "Which “Today” to show"), personal: t("Личный", "Personal"), pair: t("Совместимость", "Compatibility") },
-    h1: t("Матрица судьбы по дате рождения — и ваш день сегодня", "Destiny matrix by date of birth — and your day today"),
     newDay: t("Наступил новый день", "A new day has begun"),
     newDayOn: (date: string) => t(`Наступил новый день — ${date}`, `A new day has begun — ${date}`),
     refresh: t("Обновить", "Refresh"),
@@ -79,7 +78,6 @@ export function todayUi(lang: Lang) {
       kick: t("Матрица судьбы по дате рождения", "Destiny matrix by date of birth"), title: t("Ваш день и дни ваших близких", "Your day and the days of people close to you"),
       lead: t("Каждый день у вас и у тех, кто рядом, своя энергия и своя точка в матрице. Начните со своей даты — близких добавите потом.",
         "Every day you and the people around you have your own energy and your own point in the matrix. Start with your date — add people close to you later."),
-      short: t(" — ваш день и дни близких", " — your day and the days of people close to you"),
       see: [[t("Ваш день", "Your day"), t(" — энергия и точка, где она стоит в вашей матрице. Каждый день другая.", " — the energy and the point where it stands in your matrix. A different one every day.")],
         [t("Дни близких рядом с вашим", "The days of people close to you next to yours"), t(" — у каждого своё число, неделя вперёд и дни рождения.", " — everyone has their own number, a week ahead and birthdays.")],
         [t("Ваш месяц и год", "Your month and year"), t(" — аркан месяца, аркан года и три его периода.", " — the arcanum of the month, the arcanum of the year and its three periods.")]],
@@ -88,7 +86,7 @@ export function todayUi(lang: Lang) {
     },
     couple: {
       aria: t("Матрица пары: каждая точка — сумма ваших точек", "The couple’s matrix: each point is the sum of your points"),
-      values: t("ценности", "values"), atmosphere: t("атмосфера", "atmosphere"), withWhom: t("С кем", "With whom"), who: t("Кто", "Who"),
+      values: t("ценности", "values"), atmosphere: t("атмосфера", "atmosphere"), who: t("Кто", "Who"),
       dial: t("Циферблат пары", "The couple dial"),
     },
     theme: {

@@ -96,6 +96,22 @@ export const canAddHand = (list: Person[]) => list.filter((p) => !p.demo).length
 // a couple is open with a subscription or when this very pair is bought
 export const coupleOpen = (subscribed: boolean, person: Pick<Person, "paid">) => subscribed || !!person.paid;
 
+// The two of the couple dial, in the order they were picked: with two people it is them, from three on the last two
+// picked. A pair that lost someone is filled from the row's start, so «Я» comes back first.
+export function pairIds(all: string[], picked: string[]): string[] {
+  if (all.length < 2) return [];
+  const ids = picked.filter((id, i, list) => list.indexOf(id) === i && all.includes(id)).slice(-2);
+  for (let i = 0; ids.length < 2 && i < all.length; i++) if (!ids.includes(all[i])) ids.unshift(all[i]);
+  return ids;
+}
+
+// a tap puts the person into the pair instead of the one picked earlier
+export function pickInto(all: string[], picked: string[], id: string): string[] {
+  if (all.length < 3) return picked;
+  const ids = pairIds(all, picked);
+  return ids.includes(id) ? [...ids.filter((x) => x !== id), id] : [ids[1], id];
+}
+
 export const initialOf = (name: string) => (Array.from(name.trim())[0] ?? "?").toUpperCase();
 
 const unnamedWord = (lang: Lang) => (lang === "ru" ? "Близкий " : "Someone close ");

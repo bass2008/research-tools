@@ -13,7 +13,7 @@ import { DailyTheme } from '../DailyTheme';
 import { useRemote } from '../../state/useRemote';
 import { people as peopleStore } from '../../native/people';
 import { dayNumber } from '@/lib/today/model';
-import { coupleOpen, demoPeople, sameDayGroups } from '@/lib/today/close';
+import { coupleOpen, demoPeople, pairIds, pickInto, sameDayGroups } from '@/lib/today/close';
 import { todayPhrases } from '@/lib/today/phrases';
 import titles from '../../daily/pair-titles.json';
 import { isUnits } from '../PairReading';
@@ -31,7 +31,7 @@ import { Birthdays } from './Birthdays';
 import { CloseDay } from './CloseDay';
 import { PairOffer } from './PairOffer';
 import { PeopleRow } from './PeopleRow';
-import { openCouple, useClose, type Close } from './close';
+import { openCouple, useClose, type Close, type Member } from './close';
 import { record } from '../../native/http';
 import { c, themed } from '../../theme/scheme';
 import { CARD } from '../cardSize';
@@ -50,68 +50,75 @@ export function PairToday({ me, dateKey }: { me: string; dateKey: string }) {
   const hide = (item: Close) => {
     if (!item.readingId) return;
     void api(`/readings/${item.readingId}/today`, isHidden, { method: 'POST', body: { shown: false } })
-      .then(() => { setChosen(null); reload(); return peopleStore.forget(item.birth, locale); }).catch(() => {});
+      .then(() => { reload(); return peopleStore.forget(item.birth, locale); }).catch(() => {});
   };
-  const [chosen, setChosen] = useState<string | null>(null);
+  // picked: the couple dial's two in the order they were tapped; focus: the one tapped last, for the day and the week
+  const [picked, setPicked] = useState<string[]>([]);
+  const [focus, setFocus] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<Close | null>(null);
-  const partner = close.find(item => item.id === chosen) ?? close[0];
   const mine = useMemo(() => personalPoints(me, locale) as Record<string, number>, [me, locale]);
   const { pair: texts } = useCards();
   const labels = SPHERES.map(sphere => texts.sphereShort(sphere.id));
-  const week = useMemo(() => [{ id: 'me', name: texts.me, birth: me, me: true }, ...close], [close, me, texts]);
+  const everyone = useMemo<Member[]>(() => [{ id: 'me', name: texts.me, birth: me, me: true }, ...close], [close, me, texts]);
+  const ids = everyone.map(person => person.id), two = pairIds(ids, picked);
+  const [a, b] = everyone.filter(person => two.includes(person.id));
+  const choose = (id: string, all = ids) => { setPicked(prev => pickInto(all, prev, id)); setFocus(id); };
   if (!ready) return null;
   const sheet = <AddCloseSheet open={adding || !!editing} me={me} editing={editing} onClose={() => { setAdding(false); setEditing(null); }}
-    onSaved={id => { setAdding(false); setEditing(null); setChosen(id); }} />;
-  if (!partner) return <View testID="pair-today-empty" style={s.stack}>
+    onSaved={id => { setAdding(false); setEditing(null); choose(id, ids.includes(id) ? ids : [...ids, id]); }} />;
+  if (!b) return <View testID="pair-today-empty" style={s.stack}>
     <LuxCard>
       <View style={{ gap: 6 }}>
         <Kick>{texts.emptyDial.kick}</Kick>
         <Text accessibilityRole="header" style={s.title}>{texts.emptyDial.title}</Text>
         <Text style={s.body}>{texts.emptyDial.text}</Text>
       </View>
-      <PeopleRow me={me} close={[]} chosen="" dateKey={dateKey} adding={adding} onChoose={() => {}} onAdd={() => setAdding(true)} onRemove={() => {}} />
+      <PeopleRow me={me} close={[]} couple={[]} dateKey={dateKey} adding={adding} onChoose={() => {}} onAdd={() => setAdding(true)} onRemove={() => {}} />
       <View style={s.blank}><BlankPairDial mine={mine} labels={labels} /></View>
       <TextLink testID="pair-sample" title={texts.emptyDial.sample} onPress={() => setDemo(true)} />
     </LuxCard>
-    <DailyTheme compact shared />
+    <DailyTheme compact />
     {sheet}
   </View>;
+  const focused = everyone.find(person => person.id === focus);
+  // the day of someone on the dial is always there: the one tapped last, or the other one when that was me
+  const day = focused && !focused.me ? focused : a.me ? b : a;
   return <View style={s.stack}>
     {demo && <View testID="pair-demo" style={s.demo}>
       <Text style={s.body}><Text style={s.demoTag}>{`${ui.demo.sample}  `}</Text>{ui.demo.starred}<Text style={{ fontFamily: fonts.bold }}>{ui.demo.madeUp}</Text>{ui.demo.invented}</Text>
-      <TextLink testID="pair-demo-off" title={ui.demo.removeSample} onPress={() => { setDemo(false); setChosen(null); }} />
+      <TextLink testID="pair-demo-off" title={ui.demo.removeSample} onPress={() => { setDemo(false); setPicked([]); setFocus(null); }} />
     </View>}
-    <PairDialCard key={partner.id} me={me} dateKey={dateKey} partner={partner} close={close} labels={labels}
-      onChoose={id => { void Haptics.selectionAsync().catch(() => {}); setChosen(id); }} onHide={hide}
+    <PairDialCard key={`${a.id}+${b.id}`} me={me} dateKey={dateKey} a={a} b={b} close={close} labels={labels}
+      onChoose={id => { void Haptics.selectionAsync().catch(() => {}); choose(id); }} onHide={hide}
       onAdd={() => setAdding(true)} onEdit={setEditing} adding={adding} />
-    <CloseDay key={`day-${partner.id}`} person={partner} dateKey={dateKey} />
-    <PairOffer me={me} partner={partner} people={close.length} dateKey={dateKey} />
+    <CloseDay key={`day-${day.id}`} person={day} dateKey={dateKey} />
+    <PairOffer a={a} b={b} people={close.length} dateKey={dateKey} />
     {/* as on the site: the week starts on «Я» until someone is picked in the row */}
-    <PairWeek dateKey={dateKey} people={week} chosen={chosen && close.some(item => item.id === chosen) ? chosen : 'me'} />
-    <DailyTheme compact shared />
+    <PairWeek dateKey={dateKey} people={everyone} chosen={focused?.id ?? 'me'} />
+    <DailyTheme compact />
     <Birthdays dateKey={dateKey} people={close} />
     {sheet}
   </View>;
 }
 
-function PairDialCard({ me, dateKey, partner, close, labels, onChoose, onAdd, onEdit, onHide, adding }: {
-  me: string; dateKey: string; partner: Close; close: Close[]; labels: string[];
+function PairDialCard({ me, dateKey, a, b, close, labels, onChoose, onAdd, onEdit, onHide, adding }: {
+  me: string; dateKey: string; a: Member; b: Member; close: Close[]; labels: string[];
   onChoose: (id: string) => void; onAdd: () => void; onEdit: (item: Close) => void; onHide: (item: Close) => void; adding: boolean;
 }) {
   const { locale, session } = useApp();
   const rights = useProductAccess('pair');
   const billing = useBilling();
-  const paid = coupleOpen(rights.unlimited, partner);
+  const paid = coupleOpen(rights.unlimited, a.me ? b : {});
   const [index, setIndex] = useState(0);
   const [whole, setWhole] = useState(false);
-  const pair = useMemo(() => computePair(me, partner.birth, locale), [me, partner.birth, locale]);
+  const pair = useMemo(() => computePair(a.birth, b.birth, locale), [a.birth, b.birth, locale]);
   const values = pair.p as Record<string, number>;
   const query = new URLSearchParams(Object.fromEntries(['A', 'B', 'E', 'M', 'N', 'D', 'spiritual'].map(key => [key, String(values[key])])));
   const preview = useRemote(`/pair/preview?${query}`, isUnits);
   const catalog = arcanaForLocale(locale);
   const [y, m, d] = dateKey.split('-').map(Number), today = new Date(y, m - 1, d, 12);
-  const myDay = dayNumber(me, today), theirDay = dayNumber(partner.birth, today);
+  const myDay = dayNumber(me, today), firstDay = dayNumber(a.birth, today), secondDay = dayNumber(b.birth, today);
   const { pair: texts } = useCards();
   const phrases = todayPhrases(locale);
   const row = [{ name: phrases.you, n: myDay }, ...close.map(item => ({ name: item.name, n: dayNumber(item.birth, today) }))];
@@ -124,11 +131,11 @@ function PairDialCard({ me, dateKey, partner, close, labels, onChoose, onAdd, on
   const unit = free && unitKey ? preview.data?.units[unitKey] : null;
   const lockedTitle = !free && unitKey ? lockedTitles[locale][unitKey] : null;
   const go = (next: number) => { void Haptics.selectionAsync().catch(() => {}); setIndex((next + 12) % 12); setWhole(false); };
-  const openReading = () => openCouple(me, partner);
-  const dial = texts.dial({ name: partner.name, myN: myDay, theirN: theirDay, index, total: 12, sphere: { id: sphere.id, free },
+  const openReading = () => openCouple(a, b);
+  const dial = texts.dial({ first: a.me ? null : a.name, name: b.name, myN: firstDay, theirN: secondDay, index, total: 12, sphere: { id: sphere.id, free },
     cards: (sphere.cards ?? []).map(([key, role]) => ({ key, role, n: pair.p[key], a: pair.a[key], b: pair.b[key] })),
     unit: free ? { t: unit?.title ?? null, m: unit?.meaning ?? null, x: null } : lockedTitle ? { t: lockedTitle } : null,
-    paid, saved: !!partner.readingId });
+    paid, saved: !!(a.me && b.readingId) });
   const paragraphs = unit ? (typeof unit.text === 'string' ? [unit.text] : unit.text ?? []) : [];
   return <View testID="pair-today" style={s.stack}>
     <LuxCard>
@@ -137,7 +144,7 @@ function PairDialCard({ me, dateKey, partner, close, labels, onChoose, onAdd, on
         <Text testID="pair-today-title" accessibilityRole="header" style={s.title}>{dial.title}</Text>
         <Text style={s.body}>{dial.today}</Text>
       </View>
-      <PeopleRow me={me} close={close} chosen={partner.id} dateKey={dateKey} adding={adding} onChoose={onChoose} onAdd={onAdd}
+      <PeopleRow me={me} close={close} couple={[a.id, b.id]} dateKey={dateKey} adding={adding} onChoose={onChoose} onAdd={onAdd}
         onRemove={person => !person.saved
           ? Alert.alert(person.name, undefined, [
             { text: todayUi(locale).form.cancel, style: 'cancel' },
@@ -195,7 +202,7 @@ function PairDialCard({ me, dateKey, partner, close, labels, onChoose, onAdd, on
           <LockNote open={paid}>{dial.unit.lock}</LockNote>
           <Text style={s.body}>{dial.unit.text}</Text>
           {dial.unit.links.map(link => link.to.kind === 'page' && link.to.path === '/pay/month'
-            ? (billing.canPurchase && !session?.deletion ? <TextLink key={link.label} testID="pair-sphere-subscribe" title={link.label} onPress={() => router.push('/purchase?product=month' as Href)} /> : null)
+            ? (billing.canBuy ? <TextLink key={link.label} testID="pair-sphere-subscribe" title={link.label} onPress={() => router.push('/purchase?product=month' as Href)} /> : null)
             : <TextLink key={link.label} testID="pair-open-reading" title={link.label} onPress={openReading} />)}
         </>}
       </View>}

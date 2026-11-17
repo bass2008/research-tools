@@ -203,7 +203,8 @@ export default function AuthForm({ locale: requestedLocale, ...localeProps }: ({
       <p className="hint">
         {isRegister ? (
           <>
-            {D.auth.haveAccount[L]} <Link href={`/login${back}`}>{D.auth.signIn[L]}</Link>
+            {D.auth.haveAccount[L]} <Link href={`/login${back}`}>{D.auth.signIn[L]}</Link>{" "}
+            {D.auth.forgotQuestion[L]} <Link data-testid="register-forgot" href={`/forgot${email ? `?email=${encodeURIComponent(normalizeEmail(email))}` : ""}`}>{D.auth.restore[L]}</Link>
           </>
         ) : (
           <>

@@ -82,16 +82,18 @@ export function pairCards(lang: Lang, data: TodayData | null) {
       sample: t("Посмотреть на примере →", "See an example →"),
     },
 
-    dial(o: { name: string; myN: number; theirN: number; index: number; total: number; sphere: { id: string; free: boolean }; cards: { key: PointKey; role: RoleId; n: number; a: number; b: number }[];
+    // first: the pair's first person when it is not me; without it the pair reads «Я и …»
+    dial(o: { first?: string | null; name: string; myN: number; theirN: number; index: number; total: number; sphere: { id: string; free: boolean }; cards: { key: PointKey; role: RoleId; n: number; a: number; b: number }[];
       unit: { t?: string | null; m?: string | null; x?: string[] | null } | null; paid: boolean; saved: boolean }) {
       const them = /\d$/.test(o.name) ? `${o.name} ·` : o.name;
+      const one = o.first ? (/\d$/.test(o.first) ? `${o.first} ·` : o.first) : t("я", "me");
       const s = DP.sphere[o.sphere.id as keyof typeof DP.sphere];
       const couple: Link = { label: o.saved ? t("Открыть пару →", "Open the couple →") : t("Посчитать пару →", "Calculate the couple →"), to: { kind: "page", path: "/compatibility" } };
       const free = o.sphere.free && !!o.unit;
       return {
         kick: t("Циферблат пары", "The couple dial"),
-        title: t(`Вы и ${o.name}`, `You and ${o.name}`),
-        today: t(`Сегодня: вы — ${nt(o.myN)}, ${o.name} — ${nt(o.theirN)}`, `Today: you — ${nt(o.myN)}, ${o.name} — ${nt(o.theirN)}`),
+        title: `${o.first ?? t("Я", "Me")} ${t("и", "and")} ${o.name}`,
+        today: t(`Сегодня: ${o.first ?? "я"} — ${nt(o.myN)}, ${o.name} — ${nt(o.theirN)}`, `Today: ${o.first ?? "me"} — ${nt(o.myN)}, ${o.name} — ${nt(o.theirN)}`),
         hint: t("Каждая точка — сумма ваших точек. По кругу — 12 сфер разбора пары: нажмите на сферу или точку.",
           "Each point is the sum of your points. Around the circle are the 12 spheres of the couple reading: tap a sphere or a point."),
         nav: t(`Сфера ${o.index + 1} из ${o.total}`, `Sphere ${o.index + 1} of ${o.total}`),
@@ -100,7 +102,7 @@ export function pairCards(lang: Lang, data: TodayData | null) {
         cards: o.cards.map((c) => {
           const raw = c.a + c.b;
           return { role: DP.role[c.role][lang], n: c.n, name: title(c.n),
-            sum: c.key === "spiritual" ? DP.merged[lang] : t(`вы ${c.a} + ${them} ${c.b} = ${raw}${raw > 22 ? ` → ${c.n}` : ""}`, `you ${c.a} + ${them} ${c.b} = ${raw}${raw > 22 ? ` → ${c.n}` : ""}`) };
+            sum: c.key === "spiritual" ? DP.merged[lang] : `${one} ${c.a} + ${them} ${c.b} = ${raw}${raw > 22 ? ` → ${c.n}` : ""}` };
         }),
         unit: free ? {
           free: true as const, badge: o.paid ? null : t("Открыто бесплатно", "Open for free"),
@@ -121,9 +123,9 @@ export function pairCards(lang: Lang, data: TodayData | null) {
       };
     },
 
-    offer(o: { name: string; paid: boolean; saved: boolean; sameToday: number | null; same30: number }) {
+    offer(o: { first?: string | null; name: string; paid: boolean; saved: boolean; sameToday: number | null; same30: number }) {
       return {
-        kick: t(`Совместимость · вы и ${o.name}`, `Compatibility · you and ${o.name}`),
+        kick: t(`Совместимость · ${o.first ?? "я"} и ${o.name}`, `Compatibility · ${o.first ?? "me"} and ${o.name}`),
         title: t("Полный разбор пары", "The full couple reading"),
         fact: o.sameToday === null ? null : t(`✧ Сегодня у вас одна энергия — ${nt(o.sameToday)}.${o.same30 >= 20 ? ` В ближайшие 30 дней она совпадёт ${o.same30} раз.` : ""}`,
           `✧ Today you share one energy — ${nt(o.sameToday)}.${o.same30 >= 20 ? ` In the next 30 days it will match ${o.same30} times.` : ""}`),

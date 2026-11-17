@@ -74,7 +74,6 @@ function MyDayContent({ birth, points, dateKey, sections = [], onChapter, onSele
   const fold = () => setDayOpen(open => !open);
   const monthName = capital(todayPhrases(locale).month(today.getMonth()));
   return <View style={s.stack}>
-    <Text style={s.legendHint}>{todayUi(locale).tapRing}</Text>
     <View style={s.dialWrap}>
       <TodayDial points={points} week={week} weekdays={weekdays} month={base.month} year={base.year} period={base.period}
         today={today} selected={selected} lit={day.where} evening={evening}
@@ -175,7 +174,7 @@ function MyDayContent({ birth, points, dateKey, sections = [], onChapter, onSele
 
 const s = themed(() => StyleSheet.create({
   stack: { gap: 14 },
-  dialWrap: { marginHorizontal: -10 },
+  dialWrap: { marginHorizontal: -10, marginBottom: -3 },
   plinth: { borderRadius: 24, padding: 10, gap: 10, backgroundColor: c('#0b3a3c'), borderWidth: 1, borderColor: c('#b69a5c80'),
     boxShadow: c('0 18px 30px -18px #05272fcc') },
   rail: { flexDirection: 'row', gap: 4 },
@@ -192,7 +191,7 @@ const s = themed(() => StyleSheet.create({
   navMid: { flex: 1, alignItems: 'center' },
   navKick: { fontFamily: fonts.bold, fontSize: 10, lineHeight: 15, letterSpacing: 1.8, textTransform: 'uppercase', color: c('#9ff0e8') },
   navDate: { fontFamily: fonts.body, fontSize: 13.5, lineHeight: 19, color: c('#c9d6de'), textAlign: 'center' },
-  legend: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', columnGap: 14, rowGap: 4 },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', columnGap: 14, rowGap: 4, marginTop: -6 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   legendText: { fontFamily: fonts.bold, fontSize: 12, lineHeight: 18, color: lux.muted },
   legendHint: { textAlign: 'center', fontFamily: fonts.body, fontSize: 12, lineHeight: 18, color: c('#8c8270') },

@@ -10,12 +10,15 @@ import { AccountDates } from '../../components/today/AccountDates';
 export default function MyMatrix() {
   const { t } = useApp();
   const { me, params } = useMyReading();
-  const { point, chapter, selection } = useLocalSearchParams<{ point?: string; chapter?: string; selection?: string }>();
-  if (!me) return <LuxPage>
+  const { point, chapter, selection, id, birth, sex } = useLocalSearchParams<{ point?: string; chapter?: string; selection?: string; id?: string; birth?: string; sex?: string }>();
+  // another date or a saved reading opened from the account, a link or a payment; otherwise my own matrix
+  const other = id ? { id } : birth ? { birth, sex } : null;
+  if (!me && !other) return <LuxPage>
     <TabHeading title={t('Матрица', 'Matrix')} luxury />
     <AccountDates what="matrix" />
     <LuxCard><MyDateForm luxury /></LuxCard>
   </LuxPage>;
-  return <PersonalReport key={JSON.stringify([params, chapter, point, selection])}
-    tab params={{ ...params, point, chapter: point ? undefined : chapter, selection }} />;
+  const shown = other ?? params;
+  return <PersonalReport key={JSON.stringify([shown, chapter, point, selection])} other={!!other}
+    tab params={{ ...shown, point, chapter: point ? undefined : chapter, selection }} />;
 }

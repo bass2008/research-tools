@@ -7,7 +7,8 @@ import type { SectionOut } from "./publicSpec";
 export type ListItem = { group?: string };
 export type ContentBlock =
   | { type: "paragraph"; text: string; list?: "head" }
-  | { type: "heading"; text: string; level: 2 | 3; list?: "head" | "group" }
+  // toc: the section's short name for the contents and the reader's pager; the heading keeps its full text
+  | { type: "heading"; text: string; level: 2 | 3; list?: "head" | "group"; toc?: string }
   | { type: "list"; items: string[]; ordered: boolean }
   | { type: "table"; head: string[]; rows: string[][] }
   | { type: "link"; label: string; href: string; caption?: string; list?: ListItem }
@@ -38,7 +39,8 @@ export function isContentBlock(value: unknown): value is ContentBlock {
   switch (value.type) {
     case "paragraph": return typeof value.text === "string" && (value.list === undefined || value.list === "head");
     case "heading": return typeof value.text === "string" && (value.level === 2 || value.level === 3)
-      && (value.list === undefined || value.list === "head" || value.list === "group");
+      && (value.list === undefined || value.list === "head" || value.list === "group")
+      && (value.toc === undefined || typeof value.toc === "string");
     case "list": return strings(value.items) && typeof value.ordered === "boolean";
     case "table": return strings(value.head) && Array.isArray(value.rows) && value.rows.every(strings);
     case "link": return link(value) && typeof value.href === "string" && (value.caption === undefined || typeof value.caption === "string")

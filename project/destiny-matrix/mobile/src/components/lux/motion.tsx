@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, AppState, View, useWindowDimensions } from 'react-native';
 import { NavigationContext } from 'expo-router/react-navigation';
+import { schemeSettling } from '../../theme/schemeSwitch';
 import Animated, {
   cancelAnimation, measure, useAnimatedReaction, useAnimatedRef, useAnimatedStyle,
   useSharedValue, withDelay, withTiming, type SharedValue,
@@ -60,7 +61,10 @@ export function useMotion() {
 }
 
 export function Reveal({ children, order = 0 }: { children: ReactNode; order?: number }) {
-  const { running } = useMotion();
+  const motion = useMotion();
+  // a block remounted by a palette change is already on screen: no entrance again
+  const [settled] = useState(schemeSettling);
+  const running = motion.running && !settled;
   const scroll = useContext(ScrollMotion);
   const ref = useAnimatedRef<View>();
   const ready = useSharedValue(0);
@@ -68,13 +72,16 @@ export function Reveal({ children, order = 0 }: { children: ReactNode; order?: n
   const progress = useSharedValue(running ? 0 : 1);
   const revealed = useSharedValue(0);
   const { height } = useWindowDimensions();
+  const known = motion.ready;
   useEffect(() => {
     if (revealed.value) return;
     cancelAnimation(progress);
+    // a block already drawn without motion stays drawn: a tab the pager mounted ahead must not hide and fade in again
+    if (!running && known) { shown.value = 1; progress.value = 1; revealed.value = 1; return; }
     shown.value = running ? 0 : 1;
     progress.value = running ? 0 : 1;
     ready.value += 1;
-  }, [running, progress, shown, ready, revealed]);
+  }, [running, known, progress, shown, ready, revealed]);
   useEffect(() => () => cancelAnimation(progress), [progress]);
   const checked = useSharedValue(-1000);
   useAnimatedReaction(() => (scroll?.value ?? 0) + ready.value, current => {

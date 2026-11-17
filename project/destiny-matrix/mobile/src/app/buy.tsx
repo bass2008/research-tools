@@ -19,7 +19,11 @@ import { LuxCard } from '../components/lux/Surfaces';
 import { LuxButton } from '../components/lux/LuxButton';
 import { lux } from '../components/lux/palette';
 import { Kick } from '../components/today/parts';
-import { c, themed } from '../theme/scheme';
+import { themed } from '../theme/scheme';
+import { WebPage } from '../components/WebPage';
+
+// the gold section is gold in both schemes, as on the site: these colours bypass c()
+const GOLD_INK = '#8a6a1f';
 
 // «Купить» of the top bar: the site's /pay — the automatic readings, then the gold section of the individual ones.
 // Google Play buys in the app where it is available; elsewhere the same page of the site opens in the browser.
@@ -52,6 +56,8 @@ export default function Buy() {
   const unpayable = !billing.canPurchase && personal.data?.payment_providers?.length === 0;
   const premium = items.reduce<TariffItem | undefined>((a, b) => (!a || b.price > a.price ? b : a), undefined);
   const one = terms.data ? (terms.data.bought >= 3 ? terms.data.prices.after_three : terms.data.prices.first) : null;
+  // T-Bank: the site's /pay itself, one to one; its «Купить» goes through the app's payment
+  if (billing.channel === 'tbank') return <WebPage path="/pay" />;
   return <Page>
     <RemoteStatus {...personal} />
     <Text style={s.lead}>{subscribed ? T.leadSubscribed[L] : T.lead[L]}</Text>
@@ -68,10 +74,10 @@ export default function Buy() {
     </LuxCard>)}
     {!billing.canPurchase && !unpayable && <Text style={s.note}>{t('Оплата откроется на сайте — войдите там тем же аккаунтом.', 'Payment opens on the website — sign in there with the same account.')}</Text>}
     </>}
-    <Text style={[s.divider, { color: lux.goldDark }]}>{T.goldDivider[L]}</Text>
+    <Text style={[s.divider, { color: GOLD_INK }]}>{T.goldDivider[L]}</Text>
     <Pressable testID="buy-individual" accessibilityRole="link" onPress={() => router.navigate('/individual' as Href)}>
       <LuxCard style={[s.card, s.gold]}>
-        <Kick>{`${T.goldCapLeft[L]} · ${T.goldCapRight[L]}`}</Kick>
+        <Kick style={{ color: GOLD_INK }}>{`${T.goldCapLeft[L]} · ${T.goldCapRight[L]}`}</Kick>
         <Text style={s.title}>{T.heading[L]}</Text>
         {one !== null && <Text style={s.price}>{`${t('от', 'from')} ${rub(one, L)}`}</Text>}
         <Text style={s.feature}>{`${T.setOne[L]} · ${T.setSelfYear[L](defaultYearFor(moscowDay()))} · ${T.setCouple[L]}`}</Text>
@@ -85,7 +91,7 @@ const s = themed(() => StyleSheet.create({
   lead: { fontFamily: fonts.body, fontSize: 15, lineHeight: 22, color: lux.ink },
   divider: { fontFamily: fonts.bold, fontSize: 12, lineHeight: 18, letterSpacing: 1, textTransform: 'uppercase', color: lux.muted },
   card: { gap: 8 },
-  gold: { borderWidth: 1.5, borderColor: c('#c9a24f') },
+  gold: { borderWidth: 1.5, borderColor: '#c9a24f' },
   title: { fontFamily: fonts.display, fontSize: 24, lineHeight: 29, color: lux.ink },
   price: { fontFamily: fonts.bold, fontSize: 22, lineHeight: 28, color: lux.ink },
   period: { fontFamily: fonts.body, fontSize: 14, color: lux.muted },

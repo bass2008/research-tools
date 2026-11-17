@@ -27,6 +27,7 @@
   "sections": [
     {
       "h2": "What is the day matrix: general and personal energy",
+      "toc": "What is the day matrix",
       "paragraphs": [
         "The day matrix is nine points calculated for one date. In ‘Prognostics Using the Destiny Matrix’, Lisovskaya builds forecasts for a year, a month and a day in this way: the period gets its own ‘date’, which can be added to your date of birth, and the points are then calculated in the usual way. The centre of this chart is the day’s backdrop, where both sides of the card can be seen: what comes easily and what you might stumble over. This is what we call day energy.",
         "The book lists possible events for each energy, but the author immediately adds a caveat: this kind of forecast ‘has nothing to do with fortune-telling’, the meanings should not be taken categorically, and an event is the result of actions. We follow the same line: the centre suggests what the day is attuned to and what task it sets, and promises nothing. For a year or a month the date has to be constructed by rules; a day already has one, which makes it the quickest to calculate.",
@@ -41,6 +42,7 @@
     },
     {
       "h2": "How to calculate the general energy of a day",
+      "toc": "General day energy",
       "paragraphs": [
         "Anything greater than 22 is reduced by adding its digits: 32 → 3 + 2 = 5, 37 → 3 + 7 = 10. Do not subtract 22: that gives a different number.",
         "An example — 11 November 2026:",
@@ -59,6 +61,7 @@
     },
     {
       "h2": "How to calculate your personal day energy from your date of birth",
+      "toc": "Your personal day energy",
       "paragraphs": [
         "Let’s take a sample date of birth, 28 June 1979, and the same day, 11 November 2026.",
         "**Step 1. Three sums.** Add part by part: the day to your birth day, the month number to your birth month, the year to your birth year.",
@@ -133,6 +136,7 @@
     },
     {
       "h2": "Day energy and similar numbers: birth day arcanum, arcanum of the month, digit sum of the date",
+      "toc": "Day energy and similar numbers",
       "paragraphs": [
         "Online, ‘day energy’ and ‘day arcanum’ cover different calculations. Let’s compare them using one example — 28.06.1979, 11 November 2026:",
         {
@@ -190,6 +194,7 @@
     },
     {
       "h2": "Destiny matrix forecast for the day: what day energy shows",
+      "toc": "What day energy shows",
       "paragraphs": [
         "In Lisovskaya’s book, the forecast points for a year, a month and a day mean the same thing. The centre covers the general backdrop: what to expect on the plus side and the minus side and what to look at more closely, so it names both sides at once. Points B and F carry only the plus, C and D only the minus, and the rest — A, G, H and I — are read by their roles.",
         "You cannot do much in a day, so day energy is most useful read as a hint for a single action: the mood the day will take, what you can lean on, where it is easy to go astray and what to do about it. That is how the meanings below are written: each has a step for the day that ten minutes is enough for.",
@@ -198,6 +203,7 @@
     },
     {
       "h2": "The meanings of the 22 day energies in the destiny matrix",
+      "toc": "The 22 day energies",
       "paragraphs": [
         "All 22 energies in numerical order. They rest on the lists of positive and negative sides in chapter three of ‘Prognostics’: we retell the events in them as tendencies and tasks for the day, without predictions. The everyday scenes and steps are our adaptation. Each text has two sides: what the day lets you lean on and where it is easy to be carried off course — into unnecessary tasks, resentment, haste. Personal days most often go to the arcana from 5 to 11: together, that is three days out of four.",
         "There are 22 meanings, even though The Magician, The High Priestess, The Star, The Sun and The World never come up at the centre of a day: these cards sit at other points of the day matrix, and other methods of calculation also give them.",
@@ -304,6 +310,7 @@
     },
     {
       "h2": "How to read day energy together with the other points",
+      "toc": "Day energy and other points",
       "paragraphs": [
         "Besides the centre, the day matrix has eight more points. The corner points are pairwise sums with reduction: F = A + B, G = B + C, H = C + D, I = D + A. The roles come from ‘Prognostics’:",
         {
@@ -373,6 +380,7 @@
     },
     {
       "h2": "How many day energies are there and how often does each come up?",
+      "toc": "How often each comes up",
       "paragraphs": [
         "To find out which energies come up at all, we used the site’s engine to calculate the personal energy of every day of 2026 for every date of birth from 1900 to 2025: 46,021 dates × 365 days, almost 16.8 million combinations. The general energy we calculated for every day of 2026 and, for comparison, every day from 2000 to 2050.",
         {
@@ -484,6 +492,7 @@
     },
     {
       "h2": "The rhythm of day energy: plus two and a repeat after nine days",
+      "toc": "The rhythm of day energy",
       "paragraphs": [
         "Here is November 2026 for 28.06.1979, split into nine-day runs:",
         {
@@ -508,6 +517,7 @@
     },
     {
       "h2": "Day energy within the month and the year",
+      "toc": "Within the month and year",
       "paragraphs": [
         "Lisovskaya’s three forecasts — [for the year](/encyclopedia/year), [for the month](/encyclopedia/month) and for the day — are built in the same way and differ only in the period’s date; point C, the sum of the digits of two years, is the same for all three throughout the year. The personal year reading on the site calculates the year and twelve months, but not days: you calculate the day yourself using this page."
       ]
@@ -529,6 +539,7 @@
     },
     {
       "h2": "How to test day energy on yourself",
+      "toc": "Test it on yourself",
       "paragraphs": [
         {
           "ol": [

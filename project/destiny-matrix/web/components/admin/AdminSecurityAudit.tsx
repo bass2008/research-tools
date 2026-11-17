@@ -10,6 +10,7 @@ import { ApiError, type AuditCategory, type SecurityAuditRow } from "@/lib/api";
 
 const ACTION: Record<string, string> = { login: "вход", mail_login: "вход по ссылке из письма", register: "регистрация", reset: "сброс",
                                         impersonate: "имперсонированный вход" };
+const SOURCE: Record<string, string> = { site: "сайт", mobile: "приложение" };
 const OUTCOME: Record<string, string> = { success: "успех", failed: "отказ", throttled: "лимит", pending: "ждёт письма" };
 
 // Отбора «Отсечённые лимитом» здесь нет: такой исход продукт не записывает, и отбор всегда
@@ -133,18 +134,19 @@ export default function AdminSecurityAudit() {
                   <th>{t("Событие")}</th>
                   <th>{t("Исход")}</th>
                   <th>{t("Почта")}</th>
+                  <th>{t("Источник")}</th>
                   <th>IP</th>
                 </tr>
               </thead>
               <tbody>
                 {rows === null ? (
                   <tr>
-                    <td colSpan={5} className="skeleton">
+                    <td colSpan={6} className="skeleton">
                       {t("Загружаем…")}</td>
                   </tr>
                 ) : rows.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="dim">
+                    <td colSpan={6} className="dim">
                       {t("Событий нет.")}</td>
                   </tr>
                 ) : (
@@ -154,6 +156,7 @@ export default function AdminSecurityAudit() {
                       <td>{t(ACTION[r.action] ?? r.action)}</td>
                       <td>{t(OUTCOME[r.outcome] ?? r.outcome)}</td>
                       <td>{r.email ?? "—"}</td>
+                      <td data-testid="audit-source">{r.source ? t(SOURCE[r.source] ?? r.source) : "—"}</td>
                       <td className="small">{r.ip ?? "—"}</td>
                     </tr>
                   ))

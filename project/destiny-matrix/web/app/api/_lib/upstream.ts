@@ -1,4 +1,5 @@
 import { requestSiteHeaders } from "@/lib/siteProfile.server";
+import { isAppRequest } from "@/lib/inApp";
 import { requestLocale } from "@/lib/i18n/request";
 // BFF: единственный путь браузера к api. Адрес апстрима — серверная переменная
 // API_INTERNAL_URL (в бандл не попадает, префикса NEXT_PUBLIC_ у неё нет намеренно), токен
@@ -110,6 +111,16 @@ export function trustedClientIp(req: Request): string | null {
   return isIP(value) ? value : null;
 }
 
+// The security log names its source: the app marks its requests, its BFF routes are its own (older builds).
+export function requestClient(req: Request): "mobile" | "site" {
+  if (req.headers.get("x-arcana-client")?.trim().toLowerCase() === "mobile" || isAppRequest(req)) return "mobile";
+  try {
+    return new URL(req.url).pathname.startsWith("/api/mobile/") ? "mobile" : "site";
+  } catch {
+    return "site";
+  }
+}
+
 /** Проксировать запрос в api. Тело всегда JSON, ошибки — в форме контракта `{detail}`. */
 export async function forward(path: string, opts: ForwardOptions = {}): Promise<NextResponse> {
   const L = await requestLocale(opts.source);
@@ -118,6 +129,7 @@ export async function forward(path: string, opts: ForwardOptions = {}): Promise<
 
   const clientIp = opts.source ? trustedClientIp(opts.source) : null;
   if (clientIp) headers["X-Real-IP"] = clientIp;
+  if (opts.source && requestClient(opts.source) === "mobile") headers["X-Arcana-Client"] = "mobile";
 
   if (opts.auth || opts.optionalAuth) {
     const token = await sessionToken(opts.source);

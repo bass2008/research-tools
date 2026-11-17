@@ -22,6 +22,7 @@
    "sections": [
     {
      "h2": "What an arcanum is in the destiny matrix",
+     "toc": "What an arcanum is",
      "paragraphs": [
       "The arcanum is the unit of the language the chart is written in. There are 22 of them, and each one stands for a recognisable way of acting: how a person takes on a task, what they avoid, what they treat as normal. The names of the arcana match the major cards of the tarot, because the scheme borrowed its labels from there, but the calculation is not a card spread: the numbers come out of the date by arithmetic.",
       "The range is exactly 1 to 22 because of the rule for reducing a number: any sum that goes past 22 is replaced by the sum of its own digits, and the step repeats until the result is 22 or less. The number 22 is kept as it is at that point and does not turn into 4."
@@ -29,6 +30,7 @@
     },
     {
      "h2": "Where the numbers of the chart come from",
+     "toc": "Where the numbers come from",
      "paragraphs": [
       "Three arcana come straight from the date: the day gives point A, the month gives point B, and the sum of the digits of the year gives point C. The fourth one, D, comes from reducing their sum, and the centre of the chart, E, from reducing all four. After that, every next point is put together from two points that are already known.",
       "One thing follows from this, and it matters: the chart depends not on the date as such, but on the three reduced numbers. People with different birthdays can end up with the same matrix, if their day, month and year reduced to the same three arcana."
@@ -36,6 +38,7 @@
     },
     {
      "h2": "Why the same arcanum reads differently",
+     "toc": "One arcanum, many readings",
      "paragraphs": [
       "The meaning of an arcanum is always completed by its position. The number 8 at the centre of the chart and the number 8 on the money line are one energy in two different roles: in the first case it describes what a person counts as their normal state, in the second, how income comes to them and goes away again.",
       "So the page of an arcanum answers the question “what kind of energy is this”, and the page of a position answers the question “what does it do right here”. Both are worth reading: a meaning without a position stays a general description of character, and a position without a meaning is an empty frame.",
@@ -121,6 +124,7 @@
     },
     {
      "h2": "What a strong or an empty chakra means",
+     "toc": "Strong and empty chakras",
      "paragraphs": [
       "A chakra is called “strong” when its numbers repeat the arcana of the main points of the chart: the theme of the level is backed up and easy to notice. It is called “empty” when its numbers appear nowhere else in the chart: the level is described, but it has no support in any other position.",
       "Neither of the two is a verdict. An empty chakra is not a breakdown and not a shortage, but a sign that a person usually does not notice this layer and does not use it as a tool. A strong chakra is no merit either, but the place where energy is spent first, sometimes at the cost of the other levels.",
@@ -199,6 +203,7 @@
     },
     {
      "h2": "Which links of the chart a pair is read in",
+     "toc": "Where a pair is read",
      "paragraphs": [
       "The page of a pair covers nine links, grouped into three themes.",
       "Character: the personality portrait A, the spiritual task B and the material task C — the links A–B, B–C and A–C.",
@@ -222,6 +227,7 @@
     },
     {
      "h2": "Why a pair is not the sum of two descriptions",
+     "toc": "Not a sum of two",
      "paragraphs": [
       "It is tempting to read a combination as “the description of the first arcanum plus the description of the second”, but this gives the wrong result. An arcanum in a pair behaves differently from how it behaves alone: the same energy that looks like support on its own becomes a source of friction next to a certain number — and the other way round.",
       "So the page of a pair talks about what happens between two points: how one quality turns into another and where this move breaks down."
@@ -237,6 +243,7 @@
     },
     {
      "h2": "Combinations and compatibility: common mistakes",
+     "toc": "Combinations and compatibility",
      "paragraphs": [
       "“I can calculate compatibility with my partner here.” No. The catalogue covers pairs inside one chart. Compatibility of two people from two dates of birth is a separate calculation: [destiny matrix compatibility](/compatibility).",
       "“There are good pairs and bad pairs.” The method has no such division: every pair describes both a resource and a cost.",
@@ -300,6 +307,7 @@
     },
     {
      "h2": "How the couple’s tail is calculated",
+     "toc": "How the tail is calculated",
      "paragraphs": [
       "Each number of a couple’s tail is the sum of the matching numbers of two personal tails. If the sum is above 22, its digits are added. The middle of the tail is not recalculated from the ends, as in a personal matrix: it too is the sum of the partners’ middles.",
       {
@@ -342,6 +350,7 @@
     },
     {
      "h2": "97 couple tails and 26 personal ones",
+     "toc": "97 couple tails, 26 personal",
      "paragraphs": [
       "We went through every pair of dates of birth from 1900 to 2026. There turned out to be 97 different couple tails, while one person can have only 26. All 26 personal tails occur in couples too, and the other 71 never appear in a personal matrix at all. In 50 of them the middle is not the reduced sum of the ends — the personal formula cannot produce such a tail.",
       "**Two couples in three — 66% — get a tail that exists in no personal matrix.** For the remaining third the tail matches some personal one in its numbers, but even then it describes something else: a personal tail is about one person, a couple’s tail is about two. Readings of [personal karmic tails](/encyclopedia/karmic-tail) are not carried over to a couple; they can be read for each partner separately."
@@ -349,6 +358,7 @@
     },
     {
      "h2": "Which couple tails are most common",
+     "toc": "Most common couple tails",
      "paragraphs": [
       "Couple tails are spread unevenly: the ten most common cover more than a third of all couples. Shares are of all pairs of dates of birth from 1900 to 2026.",
       {
@@ -429,6 +439,7 @@
     },
     {
      "h2": "How to read the three points of the tail",
+     "toc": "Reading the three points",
      "paragraphs": [
       {
        "ul": [
@@ -519,6 +530,7 @@
     },
     {
      "h2": "How an arcanum gets into a couple’s matrix",
+     "toc": "How an arcanum gets in",
      "paragraphs": [
       "The sum of two points ranges from 2 to 44. Everything up to 22 stays as it is; everything above is reduced to a number from 3 to 12: 23 → 5, 30 → 3, 39 → 12, 44 → 8. This simple rule produces several features that a personal chart does not have.",
       {
@@ -535,6 +547,7 @@
     },
     {
      "h2": "The points of a couple’s matrix and what they show",
+     "toc": "Points of a couple’s matrix",
      "paragraphs": [
       "In our couple reading the points are grouped into spheres. Here is where each point is, what it shows and how it is read; in brackets is the point’s letter in Lisovskaya’s book, transliterated from Russian.",
       {
@@ -651,6 +664,7 @@
     },
     {
      "h2": "What each arcanum means in a couple",
+     "toc": "Each arcanum in a couple",
      "paragraphs": [
       "In brief, the essence of each arcanum in a couple’s matrix. In detail, point by point, it is on each arcanum’s own compatibility page: the list is below.",
       {
@@ -826,6 +840,7 @@
    "sections": [
     {
      "h2": "What is the day matrix: general and personal energy",
+     "toc": "What is the day matrix",
      "paragraphs": [
       "The day matrix is nine points calculated for one date. In ‘Prognostics Using the Destiny Matrix’, Lisovskaya builds forecasts for a year, a month and a day in this way: the period gets its own ‘date’, which can be added to your date of birth, and the points are then calculated in the usual way. The centre of this chart is the day’s backdrop, where both sides of the card can be seen: what comes easily and what you might stumble over. This is what we call day energy.",
       "The book lists possible events for each energy, but the author immediately adds a caveat: this kind of forecast ‘has nothing to do with fortune-telling’, the meanings should not be taken categorically, and an event is the result of actions. We follow the same line: the centre suggests what the day is attuned to and what task it sets, and promises nothing. For a year or a month the date has to be constructed by rules; a day already has one, which makes it the quickest to calculate.",
@@ -840,6 +855,7 @@
     },
     {
      "h2": "How to calculate the general energy of a day",
+     "toc": "General day energy",
      "paragraphs": [
       "Anything greater than 22 is reduced by adding its digits: 32 → 3 + 2 = 5, 37 → 3 + 7 = 10. Do not subtract 22: that gives a different number.",
       "An example — 11 November 2026:",
@@ -858,6 +874,7 @@
     },
     {
      "h2": "How to calculate your personal day energy from your date of birth",
+     "toc": "Your personal day energy",
      "paragraphs": [
       "Let’s take a sample date of birth, 28 June 1979, and the same day, 11 November 2026.",
       "**Step 1. Three sums.** Add part by part: the day to your birth day, the month number to your birth month, the year to your birth year.",
@@ -932,6 +949,7 @@
     },
     {
      "h2": "Day energy and similar numbers: birth day arcanum, arcanum of the month, digit sum of the date",
+     "toc": "Day energy and similar numbers",
      "paragraphs": [
       "Online, ‘day energy’ and ‘day arcanum’ cover different calculations. Let’s compare them using one example — 28.06.1979, 11 November 2026:",
       {
@@ -989,6 +1007,7 @@
     },
     {
      "h2": "Destiny matrix forecast for the day: what day energy shows",
+     "toc": "What day energy shows",
      "paragraphs": [
       "In Lisovskaya’s book, the forecast points for a year, a month and a day mean the same thing. The centre covers the general backdrop: what to expect on the plus side and the minus side and what to look at more closely, so it names both sides at once. Points B and F carry only the plus, C and D only the minus, and the rest — A, G, H and I — are read by their roles.",
       "You cannot do much in a day, so day energy is most useful read as a hint for a single action: the mood the day will take, what you can lean on, where it is easy to go astray and what to do about it. That is how the meanings below are written: each has a step for the day that ten minutes is enough for.",
@@ -997,6 +1016,7 @@
     },
     {
      "h2": "The meanings of the 22 day energies in the destiny matrix",
+     "toc": "The 22 day energies",
      "paragraphs": [
       "All 22 energies in numerical order. They rest on the lists of positive and negative sides in chapter three of ‘Prognostics’: we retell the events in them as tendencies and tasks for the day, without predictions. The everyday scenes and steps are our adaptation. Each text has two sides: what the day lets you lean on and where it is easy to be carried off course — into unnecessary tasks, resentment, haste. Personal days most often go to the arcana from 5 to 11: together, that is three days out of four.",
       "There are 22 meanings, even though The Magician, The High Priestess, The Star, The Sun and The World never come up at the centre of a day: these cards sit at other points of the day matrix, and other methods of calculation also give them.",
@@ -1103,6 +1123,7 @@
     },
     {
      "h2": "How to read day energy together with the other points",
+     "toc": "Day energy and other points",
      "paragraphs": [
       "Besides the centre, the day matrix has eight more points. The corner points are pairwise sums with reduction: F = A + B, G = B + C, H = C + D, I = D + A. The roles come from ‘Prognostics’:",
       {
@@ -1172,6 +1193,7 @@
     },
     {
      "h2": "How many day energies are there and how often does each come up?",
+     "toc": "How often each comes up",
      "paragraphs": [
       "To find out which energies come up at all, we used the site’s engine to calculate the personal energy of every day of 2026 for every date of birth from 1900 to 2025: 46,021 dates × 365 days, almost 16.8 million combinations. The general energy we calculated for every day of 2026 and, for comparison, every day from 2000 to 2050.",
       {
@@ -1283,6 +1305,7 @@
     },
     {
      "h2": "The rhythm of day energy: plus two and a repeat after nine days",
+     "toc": "The rhythm of day energy",
      "paragraphs": [
       "Here is November 2026 for 28.06.1979, split into nine-day runs:",
       {
@@ -1307,6 +1330,7 @@
     },
     {
      "h2": "Day energy within the month and the year",
+     "toc": "Within the month and year",
      "paragraphs": [
       "Lisovskaya’s three forecasts — [for the year](/encyclopedia/year), [for the month](/encyclopedia/month) and for the day — are built in the same way and differ only in the period’s date; point C, the sum of the digits of two years, is the same for all three throughout the year. The personal year reading on the site calculates the year and twelve months, but not days: you calculate the day yourself using this page."
      ]
@@ -1328,6 +1352,7 @@
     },
     {
      "h2": "How to test day energy on yourself",
+     "toc": "Test it on yourself",
      "paragraphs": [
       {
        "ol": [
@@ -1426,6 +1451,7 @@
    "sections": [
     {
      "h2": "Where to find the energy field in the destiny matrix",
+     "toc": "Where to find the energy field",
      "paragraphs": [
       "The destiny matrix is drawn as an eight-pointed star: corners, a centre, inner points, lines. The energy field is not on this star. You will not find it in a corner, in the centre or on the lines, however long you look at the picture. It lives somewhere else — in the **chakra table**, which is worked out from the points of the star. The seven rows of this table are the seven chakras, and the three columns are Physics, Energy and Emotions. Under the seven rows there is an eighth one, with no chakra name. That is the overall energy field: the total of each column.",
       "In our reading the table is called “Chakras and your arcana”. The rows go from Muladhara (01) up to Sahasrara (07), and under them is a row marked **Σ** — “Overall energy field”. The sum sign is meant literally: the row is added up from all seven rows above it.",
@@ -1505,6 +1531,7 @@
     },
     {
      "h2": "How to calculate the overall energy field from your birth date",
+     "toc": "How to calculate the field",
      "paragraphs": [
       "There is one rule for the whole calculation: **if a number is greater than 22, add its digits**. 29 → 2 + 9 = 11, 43 → 4 + 3 = 7. Let’s go through the same date step by step: 10 March 1984.",
       "**Step 1. Three numbers from the date.**",
@@ -1624,6 +1651,7 @@
     },
     {
      "h2": "The energy field is not an eighth chakra",
+     "toc": "Not an eighth chakra",
      "paragraphs": [
       "Next to the seven rows, the totals row looks like one more chakra. It is not, and the difference goes beyond the name.",
       "**Each chakra has its own theme.** Muladhara is everyday support, Svadhisthana desire and pleasure, Manipura will and independence, Anahata closeness, Vishuddha speech and influence, Ajna understanding, Sahasrara meaning and direction. The energy field has no theme of its own. It is not about home, not about work and not about love. It is about **how you sound in all of it at once**.",
@@ -1725,6 +1753,7 @@
     },
     {
      "h2": "Physics, Energy and Emotions in the energy field: rhythm, breath and tone",
+     "toc": "Physics, Energy, Emotions",
      "paragraphs": [
       "In a chakra, the columns answer questions about one area. In the energy field, the same questions are asked about your whole life at once.",
       {
@@ -1755,6 +1784,7 @@
     },
     {
      "h2": "Energy field meaning: what each arcanum stands for",
+     "toc": "Energy field meaning",
      "paragraphs": [
       "Below are the keys for every arcanum that occurs in the energy field. Find your three numbers, each in its own column. These are footholds for reading, not a finished interpretation: how to join three keys into one thought is shown in the next section.",
       {
@@ -1896,6 +1926,7 @@
     },
     {
      "h2": "How to read the three numbers together",
+     "toc": "The three numbers together",
      "paragraphs": [
       "Three keys side by side are not yet an interpretation. “Wheel: catching the moment. Wheel: strength from change. Strength: holding a feeling in your hands” — this reads like a dictionary, and the reader is left to guess how the words connect. Interpretation begins when the three cards come together into one thought.",
       {
@@ -1912,6 +1943,7 @@
     },
     {
      "h2": "Energy field 10-10-11: Wheel of Fortune, Wheel of Fortune, Strength",
+     "toc": "Energy field 10-10-11",
      "paragraphs": [
       "The most common energy field: 1.15% of dates, roughly one person in 87. For example, people born on 10 March 1984, 13 March 1990 and 11 June 1986. 14-9-14 is almost as common.",
       {
@@ -1925,6 +1957,7 @@
     },
     {
      "h2": "Energy field 9-9-9: the only one made of three identical numbers",
+     "toc": "Energy field 9-9-9",
      "paragraphs": [
       "People search for it in exactly this form: “energy field 999”. And it really is a special combination: **9-9-9 is the only energy field where all three numbers are the same.** No other “triple of one number” exists. The reason is the same rule of nine: if all three numbers are equal, their check x + x − x = x must divide by nine. Only 9 and 18 qualify, and 18-18-18 does not occur for any date.",
       "9-9-9 is not rare: 1.06% of dates, eleventh place out of 363, roughly one person in 94. For example, people born on 2, 11, 20 and 29 June 1975.",
@@ -1940,6 +1973,7 @@
     },
     {
      "h2": "Six energy fields people ask about",
+     "toc": "Common energy fields",
      "paragraphs": [
       "People bring these combinations to search engines and forums: “what does my energy field mean?” Below is the idea that ties each one together, and the place where it starts to get in the way. The full texts, with captions for all three cards, are in the reading.",
       {
@@ -1970,6 +2004,7 @@
     },
     {
      "h2": "How many energy fields there are and how common yours is",
+     "toc": "How common yours is",
      "paragraphs": [
       "We went through all 46,298 dates from 1 January 1900 to 4 October 2026. They produced **363 different energy fields**. For comparison, the same dates have 5,544 different chakra tables. On average, one energy field covers fifteen different tables.",
       "Energy fields are spread more evenly than chakras. Manipura has only 16 variants, and the most common ones go to one person in nine. In the energy field, even the most common combination belongs to one person in 87.",
@@ -2070,6 +2105,7 @@
     },
     {
      "h2": "One energy field, different people",
+     "toc": "One field, different people",
      "paragraphs": [
       "The energy field 10-10-11 belongs to 61 different chakra tables. Here are two of them:",
       {
@@ -2131,6 +2167,7 @@
     },
     {
      "h2": "What the energy field does not show",
+     "toc": "What it does not show",
      "paragraphs": [
       "The word “field” is misleading. It suggests an aura or biofield that can be measured, pierced or strengthened. In the destiny matrix the energy field is three numbers added up from the table. So:",
       {
@@ -2148,6 +2185,7 @@
     },
     {
      "h2": "How to test the energy field on yourself: a week of observation",
+     "toc": "Test it on yourself",
      "paragraphs": [
       "The energy field describes what repeats everywhere. So you can catch it in an ordinary week.",
       {
@@ -2313,6 +2351,7 @@
     },
     {
      "h2": "What Arcana Sense calls the karmic tail",
+     "toc": "What a karmic tail is",
      "paragraphs": [
       "The karmic tail is a positional triple on the lower ray of the matrix. The tradition of the method ties it to the tasks of past lives or to inherited scenarios. It is more practical to read it as a language for watching a repeat: a familiar reaction that switches on without a separate decision and leads again to a similar result. It is not a verdict and not proof of past events, but an interpretive model inside an esoteric system.",
       "The meaning of the tail does not come from three arcana entries placed next to each other. The first arcanum shows the habitual way into the scenario, the second is the mechanism that helps the repeat hold, the third is the root task the whole chain keeps returning to. A good reading therefore answers more than “what do these cards mean”: it shows the movement between them — where the circle starts, what feeds it, and at which point you can notice it earlier than usual."
@@ -2320,6 +2359,7 @@
     },
     {
      "h2": "Why the positions M–N–D and the order of the numbers matter",
+     "toc": "M–N–D and the order",
      "paragraphs": [
       "After the calculation the product stores and shows the tail in M–N–D order. M is the inner lower point and the way into the repeating scenario. N is the middle derived point that links the entry to the base. D is the outer lower point, which the method treats as the root karmic task. These roles are not interchangeable: 18-9-9, 9-18-9 and 9-9-18 are made of the same numbers but describe three different sequences.",
       "Position counts for more than a matching set. The same combination of arcana can turn up in relationships, money, talents or somewhere else in the chart and get a different reading. For the same reason you cannot sort the numbers, move the “result” to the front, or merge search variants onto one page. An article about a particular tail applies only to the exact order in its address and heading.",
@@ -2335,6 +2375,7 @@
     },
     {
      "h2": "Why search shows more triples than the calculator produces",
+     "toc": "Search triples and tails",
      "paragraphs": [
       "Search mixes several different things together: tails from different schools, programs from other places in the chart, combinations with no position at all, and various reorderings of one set. A popular query on its own is therefore no proof that such a triple can appear on the lower ray in Arcana Sense. Our list of tails comes not from what people search for most but from running real dates through the M–N–D formula. Some triples in search are couple tails: a compatibility matrix has 97 of them, and 71 never occur in one person. They are covered in the section [“Couple karmic tails”](/encyclopedia/compatibility/tails).",
       "That is why the Arcana Sense encyclopedia publishes only the 26 sequences the current formula really produces. If a similar triple belongs to another position or another system of calculation, it cannot be offered to a person as a result of this matrix, or called an alternative way of writing their tail."
@@ -2342,6 +2383,7 @@
     },
     {
      "h2": "How to read the tail as one scenario",
+     "toc": "The tail as one scenario",
      "paragraphs": [
       "Begin with the move from one role to the next. What a person usually does, or imagines, first is the entry M. Why they go back to the same move even after they have seen it is the mechanism N. Which independent reaction is hardest to choose, and what the repeat teaches, is the task D. A general article about an arcanum is useful as a dictionary, but it does not replace this positional reading.",
       "Then look for the circle rather than a label. Reaction M starts, mechanism N makes it steady, the unsolved task D brings the person back to a similar situation — and the new turn looks like confirmation of the old belief. The weak spot of the circle usually sits between the automatic reaction and the habitual follow-up: catch that moment and a choice appears where there seemed to be none.",
@@ -2350,6 +2392,7 @@
     },
     {
      "h2": "How to use the reading in practice",
+     "toc": "Using the reading",
      "paragraphs": [
       "It helps to recall not one vivid episode but two or three similar storylines. Write down what you knew at the start, which first reaction you chose, what stopped you from pausing, and how it all ended. Then match your notes against the roles M, N and D. If a description only fits everything in hindsight, it is too general; the value appears where you recognise one specific move you keep making.",
       "Your next step should be small and checkable: ask a direct question instead of guessing, name a date instead of waiting forever, ask for help instead of putting up with things in silence, make one decision instead of weighing it up again. A reading does not replace action and does not promise a set outcome. It offers a hypothesis about your habitual point of choice, and you can test it in your own life.",
@@ -2425,6 +2468,7 @@
    "sections": [
     {
      "h2": "Where to find your monthly arcanum",
+     "toc": "Where to find it",
      "paragraphs": [
       "Your monthly arcanum is not on your matrix star chart. Every point there is calculated from your date of birth and stays the same from year to year and month to month. Each calendar month has a separate matrix, calculated afresh using your birth date.",
       "The point most often mistaken for it is B at the top of the star, labelled ‘Spiritual task’. People searching online call this the birth month arcanum: it is the number of the month you were born in, from 1 to 12, and stays with you for life. Everyone born in January has The Magician there. This point does not describe the theme of the current month.",
@@ -2434,6 +2478,7 @@
     },
     {
      "h2": "How to calculate your monthly arcanum from your birth date",
+     "toc": "How to calculate it",
      "paragraphs": [
       "One rule applies throughout: **if a number is greater than 22, add its digits together**. 30 → 3, 44 → 4 + 4 = 8, 4,001 → 4 + 0 + 0 + 1 = 5. Do not subtract 22: this method reduces numbers by adding their digits, so 30 becomes 3, not 8.",
       "Let’s work out January 2026 for someone born on 19 January 1975.",
@@ -2525,6 +2570,7 @@
     },
     {
      "h2": "Monthly arcanum, birth month and year arcanum: six numbers for one date",
+     "toc": "Six numbers for one date",
      "paragraphs": [
       "Online, ‘monthly arcanum’ can mean several different numbers, and two yearly numbers can easily be mistaken for the starting point of a monthly calculation. Here are all six for the same birth date: 19.01.1975, January 2026.",
       {
@@ -2583,6 +2629,7 @@
     },
     {
      "h2": "What the monthly centre tells you",
+     "toc": "The monthly centre",
      "paragraphs": [
       "In Lisovskaya’s book, forecast points are read in the same way for a year, a month or a day. The centre covers the period’s main events and overall backdrop: its positive and negative possibilities, and what deserves closer attention. Some other points cover just one side: the top point and upper left corner show only the positive, while the right and bottom points show only the negative. The centre is the only point where the card speaks in full, with both sides present at once.",
       "A month is a short time, and that changes the question. A year under one card can take many forms; a month has room for one or two substantial undertakings. So the most useful way to read the monthly centre is as **a task for thirty days**: what theme comes to the fore, where you might stumble over it, and what step you can take before the month ends. That is how the meanings below are organised.",
@@ -2591,6 +2638,7 @@
     },
     {
      "h2": "What each arcanum means at the monthly centre",
+     "toc": "Each arcanum at the centre",
      "paragraphs": [
       "Below are all seventeen arcana that can appear at the monthly centre, in numerical order. Their positive and negative sides come from Lisovskaya’s lists in her chapter on the twenty-two energies in forecasts; the underlying meanings of the cards draw on Waite and Wen. The monthly tasks and action steps are our adaptation. We have not turned the events in Lisovskaya’s lists, from weddings to inheritances, into tasks: one card cannot predict an event. Arcana 7 to 11 are the most common, each appearing in exactly one month out of nine.",
       {
@@ -2679,6 +2727,7 @@
     },
     {
      "h2": "Read the centre alongside the month’s other points",
+     "toc": "The centre and other points",
      "paragraphs": [
       "The centre is the main one of the month’s nine points, but it is not the only one. The others are just as easy to calculate: F = A + B, G = B + C, H = C + D, I = D + A, reducing each sum where needed. Their roles come from Lisovskaya’s book; the labels follow the year reading on our site:",
       {
@@ -2748,6 +2797,7 @@
     },
     {
      "h2": "How many monthly arcana are possible, and how often does yours appear?",
+     "toc": "How often yours appears",
      "paragraphs": [
       "We checked every birth date from 1 January 1900 to 31 December 2025 — 46,021 dates — and calculated all twelve months of 2026 for each, giving 552,252 months in total. There are **17** possible centres: 3 to 16, plus 18, 20 and 22.",
       {
@@ -2909,6 +2959,7 @@
     },
     {
      "h2": "What your monthly arcanum cannot tell you",
+     "toc": "What it cannot tell you",
      "paragraphs": [
       {
        "ul": [
@@ -2924,6 +2975,7 @@
     },
     {
      "h2": "Try it for a month and see what you notice",
+     "toc": "Try it for a month",
      "paragraphs": [
       {
        "ol": [
@@ -2938,6 +2990,7 @@
     },
     {
      "h2": "What you will find in the year reading",
+     "toc": "In the year reading",
      "paragraphs": [
       "The free calculation shows your permanent matrix; it does not include months. Those are calculated in the personal year reading: your yearly matrix from Lisovskaya’s book — the centre, the year divided into thirds, and all twelve months — read alongside your personal chart. Each month has its own chapter:",
       {
@@ -3051,6 +3104,7 @@
     },
     {
      "h2": "Inner points, money and relationships",
+     "toc": "Inner points and money",
      "paragraphs": [
       "The inner points J, K, L and M are made from the outer points together with the centre, and they describe what happens closer to the core: where a person gets their strength back, where an automatic reaction switches on, how resources arrive and what happens in closeness.",
       "From the points L and M two more lines grow — the money line and the line of relationships — through the intermediate points R, R1 and R2. That is exactly why money and relationships are linked in this scheme: both lines meet at one crossing point."
@@ -3125,6 +3179,7 @@
    "sections": [
     {
      "h2": "What a personal year in the destiny matrix is",
+     "toc": "What a personal year is",
      "paragraphs": [
       "An ordinary destiny matrix chart is permanent: the arcana of the centre, of relationships and of purpose are worked out once from the date of birth and describe what stays with a person for life. A personal year is built differently. It is a temporary layer that is different every year: one arcanum switches on for the current year, works through its theme and gives way to the next one. So the query “destiny matrix for the year” is always about a period, never about character.",
       "The idea of the personal year is that life runs in cycles, and the method gives each cycle its own arcanum. The arcanum of the year does not rewrite your chart and does not cancel your basic traits — it lies on top and highlights which theme comes to the front right now: where the main growth will be, what to be ready for, what this year asks you to work through. The same person lives through different year arcana in different years while staying themselves.",
@@ -3133,6 +3188,7 @@
     },
     {
      "h2": "The year arcanum and the birth-year arcanum are not the same",
+     "toc": "Two different year arcana",
      "paragraphs": [
       "There are two different things in the matrix that both get called “the arcanum of the year”, and they are constantly mixed up. The first is point C, made from the digits of the year of birth: it describes the material task, belongs to the permanent chart and does not change over time.",
       "The second is the arcanum of the personal year: it is worked out afresh for each calendar year and lives exactly one cycle. This is what “destiny matrix for the year” means. The difference is simple: the permanent point C answers a question about a practical lesson, while the arcanum of the personal year answers a question about the theme of one particular period. The first stays part of the original chart, the second is more like the weather of a season.",
@@ -3141,6 +3197,7 @@
     },
     {
      "h2": "How to work out your arcanum of the year",
+     "toc": "Your arcanum of the year",
      "paragraphs": [
       "The arcanum of the personal year is made up of three numbers: the number of the day of birth, the number of the month of birth and the arcanum of the current calendar year. They are added together and brought into the range of the arcana, from 1 to 22.",
       "You get the arcanum of the current year by reducing it digit by digit: 2026 is 2 + 0 + 2 + 6 = 10. The number of the day is reduced by the same rule if it is greater than 22: the 29th, for example, gives 2 + 9 = 11. The month already fits the range on its own.",
@@ -3150,6 +3207,7 @@
     },
     {
      "h2": "How to read your year: theme, focus, tasks",
+     "toc": "How to read your year",
      "paragraphs": [
       "The arcanum of the year is read from the same meaning as any other arcanum, only translated into the language of a period. Every number has a character, a strong side and a weak one — and for a year that character becomes the theme of twelve months. A year under an “active” arcanum is about action and result; a year under a “quiet” one is about a pause, rest and rethinking. You take the meaning of the number itself ready-made from the arcanum page, but turning it into the task of the year is your own work.",
       "It is useful to read a year on three levels. The theme is what the period is about at all, in one phrase. The focus is where to put your effort so that you move along the theme rather than against it. The tasks and risks are what the arcanum asks you to work through and where the resistance will be if you ignore the theme. That turns a forecast from a label of “good year or bad year” into a plan you can follow: strengthen what the year supports, and do not spin your wheels where it slows you down.",

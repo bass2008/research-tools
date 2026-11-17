@@ -18,6 +18,9 @@ interface NavigationProps {
   onSelect: (key: string) => void;
   readKeys?: string[];
   title?: string;
+  sectionsLabel?: string;
+  // an article has no locked or paid sections: its contents carry no access statuses
+  statuses?: boolean;
 }
 
 export function ReadingNavigation(props: NavigationProps) {
@@ -47,7 +50,7 @@ export function ReadingNavigation(props: NavigationProps) {
           </View>
           <View style={{ paddingHorizontal: 20, paddingBottom: 8 }}><Ornament /></View>
           <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 20 }}>
-            <ChapterContents sections={items} readKeys={readKeys} selected={activeKey ?? undefined}
+            <ChapterContents sections={items} readKeys={readKeys} selected={activeKey ?? undefined} statuses={props.statuses ?? true}
               onSelect={key => { onContents(false); onSelect(key); }} />
           </ScrollView>
         </View>
@@ -56,8 +59,9 @@ export function ReadingNavigation(props: NavigationProps) {
   </>;
 }
 
-function ReaderToolbar({ items, activeKey, onContents, onSelect }: NavigationProps) {
+function ReaderToolbar({ items, activeKey, onContents, onSelect, sectionsLabel }: NavigationProps) {
   const { t } = useApp();
+  const sections = sectionsLabel ?? t('Разделы разбора', 'Reading sections');
   const { width, fontScale } = useWindowDimensions();
   const compact = width / Math.max(1, fontScale) < 350;
   const [keyboard, setKeyboard] = useState(Keyboard.isVisible());
@@ -80,11 +84,11 @@ function ReaderToolbar({ items, activeKey, onContents, onSelect }: NavigationPro
       <Text style={s.previousLabel}>{t('Назад', 'Back')}</Text>
     </Pressable>}
     <Pressable testID="reader-contents" accessibilityRole="button"
-      accessibilityLabel={current ? `${t('Оглавление', 'Contents')}: ${current.title}` : t('Разделы разбора', 'Reading sections')}
+      accessibilityLabel={current ? `${t('Оглавление', 'Contents')}: ${current.title}` : sections}
       onPress={() => onContents(true)} style={({ pressed }) => [s.current, pressed && s.pressed]}>
       {!compact && <View style={s.bookRing}><Icon name="book" color={lux.gold} size={17} /></View>}
       <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
-        <Text style={s.progress}>{current ? `${index + 1} / ${items.length} · ${t('Оглавление', 'Contents')}` : t('Разделы разбора', 'Reading sections')}</Text>
+        <Text style={s.progress}>{current ? `${index + 1} / ${items.length} · ${t('Оглавление', 'Contents')}` : sections}</Text>
         <Text testID="reader-current-title" style={s.currentTitle}>{current?.title ?? t('Выбрать раздел', 'Choose a section')}</Text>
       </View>
     </Pressable>

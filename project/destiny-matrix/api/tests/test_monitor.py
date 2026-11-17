@@ -147,6 +147,21 @@ def test_authenticated_pulse_is_buffered_until_hourly_flush(client, auth, db, db
     assert presence.flush(maker) == 0, "сброшенный пакет остался в памяти"
 
 
+def test_last_seen_is_flushed_when_the_api_stops(auth, db, db_engine, monkeypatch):
+    """Выкладка перезапускает api: появления с последнего часового сброса не должны пропадать."""
+    from fastapi.testclient import TestClient
+    from app.main import create_app
+
+    auth("restart@example.ru")
+    user = db.scalar(select(User).where(User.email == "restart@example.ru"))
+    assert user is not None and user.last_seen_at is None
+    monkeypatch.setattr(presence, "SessionLocal", sessionmaker(bind=db_engine, autoflush=False, expire_on_commit=False))
+    with TestClient(create_app()):
+        presence.touch_user(user.id)
+    db.refresh(user)
+    assert user.last_seen_at is not None, "остановка api потеряла накопленное появление"
+
+
 def test_last_seen_flush_keeps_latest_value_across_workers(auth, db, db_engine):
     """Старый пакет другого воркера не должен откатить уже записанное новое появление."""
     auth("latest@example.ru")

@@ -14,12 +14,12 @@ import { TabHeading } from './TabHeading';
 import { ChartCover } from './ChartCover';
 import { ReadingActions } from './ReadingActions';
 import { ChapterContents } from './ChapterContents';
-import { ShareCard } from './ShareCard';
 import { LuxCard, LuxPage, LuxSkeleton, Reveal, lux } from './lux';
 import { ReadingPlinth } from './ReadingPlinth';
 import { SaveMatrix } from './SaveMatrix';
+import { TextLink } from './today/parts';
 
-export function PersonalReport({ params, tab = false }: { params: ReportParams; tab?: boolean }) {
+export function PersonalReport({ params, tab = false, other = false }: { params: ReportParams; tab?: boolean; other?: boolean }) {
   const { session, t } = useApp();
   const { calculation, sections, remote, saved, rights, readerKey, engine } = usePersonalReport(params);
   const { readKeys } = useReadingProgress(readerKey);
@@ -29,36 +29,37 @@ export function PersonalReport({ params, tab = false }: { params: ReportParams; 
   useEffect(() => {
     if (initialHref) router.push(initialHref as Href);
   }, [initialHref]);
-  return <Screen tab={tab} title={tab ? undefined : saved.data?.row.title ?? t('Ваша матрица', 'Your matrix')}>
+  // a Page reveals its blocks only while it tracks the scroll: without it the plinth below the chart stayed invisible
+  return <Screen tab={tab} reveal title={tab ? undefined : saved.data?.row.title ?? t('Ваша матрица', 'Your matrix')}>
     {tab && <Reveal><View style={{ gap: 3 }}>
       <TabHeading title={t('Матрица', 'Matrix')} luxury />
       {calculation && <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
         <Text style={{ flex: 1, fontFamily: fonts.body, fontSize: 14, lineHeight: 22, color: lux.muted }}>
           {engine.birthLabel(calculation.birth)}
         </Text>
-        <AppLink href="/my-date" label={t('Изменить', 'Edit')} />
+        {other ? <TextLink testID="my-matrix" title={t('Моя матрица', 'My matrix')}
+          onPress={() => router.setParams({ id: undefined, birth: undefined, sex: undefined })} />
+          : <AppLink href="/my-date" label={t('Изменить', 'Edit')} />}
       </View>}
     </View></Reveal>}
     {tab && calculation && <Reveal order={1}><PersonalChart points={pointsOf(calculation)} sections={sections}
       birthLabel={engine.birthLabel(calculation.birth)} initialPoint={params.point} onReadChapter={openChapter} luxury /></Reveal>}
-    {tab && calculation && !saved.data && !sections && <ShareCard content={{ kind: 'matrix', birth: calculation.birth, points: pointsOf(calculation) }} />}
     {!tab && calculation && <ChartCover title={t('Личная матрица', 'Personal matrix')}
       dates={calculation.birth ? [engine.birthLabel(calculation.birth)] : []} points={pointsOf(calculation)}
       subtitle={saved.data?.row.unlocked || rights.unlimited ? t('Полный разбор', 'Full reading') : t('Знакомство с собой', 'Getting to know yourself')} />}
+    {/* as on the site: saving, the PDF and sharing sit right under the chart */}
+    {!params.id && calculation && !params.slug && <SaveMatrix birth={calculation.birth} sex={calculation.sex} />}
+    {saved.data && <ReadingActions id={saved.data.row.id} unlocked={!!saved.data.row.unlocked} until={saved.data.row.access_until} />}
     {params.id && !session ? <AppLink testID="report-auth"
       href={authHref('login', `/report?${new URLSearchParams({ id: params.id })}`)}
       label={t('Войти, чтобы открыть разбор', 'Sign in to open your reading')} />
       : tab && remote.loading ? <LuxSkeleton /> : <RemoteStatus {...remote} />}
     {!calculation && !remote.loading && !remote.error && (!params.id || session)
       && <Body>{t('Проверьте дату рождения', 'Check the birth date')}</Body>}
-    {saved.data && !sections && <ReadingActions id={saved.data.row.id} unlocked={!!saved.data.row.unlocked} until={saved.data.row.access_until} />}
-    {sections && <Reveal order={2}><ReadingPlinth sections={sections} readKeys={readKeys} params={params} onRead={openChapter}
-      actions={saved.data ? <ReadingActions night id={saved.data.row.id} unlocked={!!saved.data.row.unlocked} until={saved.data.row.access_until} />
-        : tab && calculation ? <ShareCard light content={{ kind: 'matrix', birth: calculation.birth, points: pointsOf(calculation) }} /> : undefined} /></Reveal>}
+    {sections && <Reveal order={2}><ReadingPlinth sections={sections} readKeys={readKeys} params={params} onRead={openChapter} /></Reveal>}
     {sections && <LuxCard style={s.contents}>
       <ChapterContents sections={sections} readKeys={readKeys} onSelect={openChapter} />
     </LuxCard>}
-    {!params.id && calculation && !params.slug && <SaveMatrix birth={calculation.birth} sex={calculation.sex} />}
   </Screen>;
 }
 

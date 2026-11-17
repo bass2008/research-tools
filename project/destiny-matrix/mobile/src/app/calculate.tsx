@@ -26,7 +26,7 @@ export default function Calculator() {
       router.replace({ pathname: '/matrix', params: { point: '', chapter: '', selection: String(Date.now()) } });
       return;
     }
-    router.push({ pathname: '/report', params: { birth: value, sex } });
+    router.navigate({ pathname: '/matrix', params: { birth: value, sex } });
   }} />;
   return <Page scene="date">
     <>

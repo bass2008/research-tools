@@ -22,11 +22,13 @@ export function ChapterFan({ section, luxury = false }: { section: ContentsItem;
   </View>;
 }
 
-export function ChapterContents({ sections, readKeys = [], selected, onSelect, order = sections, luxury = false }: {
-  sections: ContentsItem[]; luxury?: boolean; order?: ContentsItem[]; readKeys?: string[]; selected?: string;
+export function ChapterContents({ sections, readKeys = [], selected, onSelect, order = sections, luxury = false, statuses = true }: {
+  sections: ContentsItem[]; luxury?: boolean; order?: ContentsItem[]; readKeys?: string[]; selected?: string; statuses?: boolean;
   onSelect?: (key: string) => void;
 }) {
   const { t } = useApp();
+  // an article's sections have no cards: no empty column for them, the title follows the number
+  const fans = sections.some(section => section.positions?.length);
   return <View testID="chapter-contents">
     {sections.map(section => {
       const title = chapterTitle(section.title);
@@ -36,17 +38,17 @@ export function ChapterContents({ sections, readKeys = [], selected, onSelect, o
         : read ? t('Прочитан', 'Read') : t('Открыт', 'Open');
       const content = <>
         <Text style={s.number}>{String(index + 1).padStart(2, '0')}</Text>
-        <ChapterFan section={section} luxury={luxury} />
+        {fans && <ChapterFan section={section} luxury={luxury} />}
         <View style={{ flex: 1, gap: 3 }}>
           <Text style={s.title}>{title}</Text>
-          <Text style={[s.status, read && { color: c('#087b75') }]}>{status}</Text>
+          {statuses && <Text style={[s.status, read && { color: c('#087b75') }]}>{status}</Text>}
         </View>
         <Icon name={section.locked ? 'lock' : 'arrow'}
           size={15} color={section.locked ? colors.gold : c('#087b75')} />
       </>;
-      const style = [s.row, selected === section.key && { backgroundColor: colors.card2 }];
+      const style = [s.row, !fans && s.plain, selected === section.key && { backgroundColor: colors.card2 }];
       return onSelect ? <Pressable key={section.key} testID={`contents-${section.key}`}
-        accessibilityRole="button" accessibilityLabel={`${index + 1}. ${title}. ${status}`}
+        accessibilityRole="button" accessibilityLabel={statuses ? `${index + 1}. ${title}. ${status}` : `${index + 1}. ${title}`}
         accessibilityState={{ selected: selected === section.key }}
         onPress={() => onSelect(section.key)} style={style}>{content}</Pressable>
         : <View key={section.key} style={style}>{content}</View>;
@@ -57,6 +59,7 @@ export function ChapterContents({ sections, readKeys = [], selected, onSelect, o
 const s = themed(() => StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 13,
     borderBottomWidth: 1, borderColor: colors.border, minHeight: 78 },
+  plain: { minHeight: 56, gap: 14 },
   number: { width: 25, fontFamily: fonts.display, fontVariant: ['lining-nums'], fontSize: 23, color: c('#8c6c29') },
   title: { fontFamily: fonts.bold, fontSize: 13, lineHeight: 20, color: c('#243632') },
   status: { fontFamily: fonts.body, fontSize: 10, lineHeight: 16, color: colors.muted },

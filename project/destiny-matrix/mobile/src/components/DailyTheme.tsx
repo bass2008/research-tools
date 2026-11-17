@@ -9,15 +9,14 @@ import type { DailySelection } from '../daily/calendar';
 import { ArcanumImage } from './ArcanumImage';
 import { Action, Body, Card, Heading, fonts } from './ui';
 import { Kicker } from './DesignElements';
-import { ShareCard } from './ShareCard';
 import { GoldText, LuxButton, LuxCard, NightSurface, Ornament, TarotCard, lux } from './lux';
 import { c } from '../theme/scheme';
 import { CARD } from './cardSize';
 import { useCards } from './today/corpus';
 import { todayUi } from '@/lib/today/ui';
 
-export function DailyTheme({ showAction = true, children, luxury = false, compact = false, shared = false, selection, offset = 0 }: {
-  showAction?: boolean; children?: ReactNode; luxury?: boolean; compact?: boolean; shared?: boolean;
+export function DailyTheme({ showAction = true, children, luxury = false, compact = false, selection, offset = 0 }: {
+  showAction?: boolean; children?: ReactNode; luxury?: boolean; compact?: boolean;
   // another day than today: its theme and how far it is, «Для всех · 15 ноября»
   selection?: DailySelection; offset?: number;
 }) {
@@ -50,11 +49,7 @@ export function DailyTheme({ showAction = true, children, luxury = false, compac
       style={({ pressed }) => [{ minHeight: 40, justifyContent: 'center', alignSelf: 'flex-start' }, pressed && { opacity: 0.6 }]}>
       <Text style={{ fontFamily: fonts.bold, fontSize: 14, lineHeight: 21, color: lux.teal }}>{`${card.more.label}\u00A0→`}</Text>
     </Pressable>}
-    {shared ? <View style={{ gap: 6, borderTopWidth: 1, borderColor: c('#d6bb7e66'), paddingTop: 10 }}>
-      <Text style={{ fontFamily: fonts.body, fontSize: 12.5, lineHeight: 18, color: lux.muted }}>{card.shareNote}</Text>
-      <ShareCard content={{ kind: 'daily', arcanum: day.arcanum, dateKey: day.dateKey }} />
-    </View> : <Text style={{ fontFamily: fonts.body, fontSize: 12.5, lineHeight: 18, color: lux.muted }}>
-      {card.forAll}</Text>}
+    <Text style={{ fontFamily: fonts.body, fontSize: 12.5, lineHeight: 18, color: lux.muted }}>{card.forAll}</Text>
     {children}
   </LuxCard></View>;
   if (luxury) return <View testID="daily-theme"><NightSurface>
@@ -75,7 +70,6 @@ export function DailyTheme({ showAction = true, children, luxury = false, compac
     <Text style={{ fontFamily: fonts.body, fontSize: 15, lineHeight: 24, color: c('#f1ecdc') }}>{content.question}</Text>
     {showAction && <LuxButton testID="open-daily-theme" title={todayUi(locale).theme.read}
       onPress={() => router.push(selection ? { pathname: '/encyclopedia/today', params: { date: day.dateKey } } : '/encyclopedia/today')} />}
-    <ShareCard content={{ kind: 'daily', arcanum: day.arcanum, dateKey: day.dateKey }} light />
     {children}
   </NightSurface></View>;
   return <View testID="daily-theme">
@@ -89,7 +83,6 @@ export function DailyTheme({ showAction = true, children, luxury = false, compac
       <Body>{content.question}</Body>
       {showAction && <Action testID="open-daily-theme" title={todayUi(locale).theme.read}
         onPress={() => router.push(selection ? { pathname: '/encyclopedia/today', params: { date: day.dateKey } } : '/encyclopedia/today')} />}
-      <ShareCard content={{ kind: 'daily', arcanum: day.arcanum, dateKey: day.dateKey }} />
       {children}
     </Card>
   </View>;

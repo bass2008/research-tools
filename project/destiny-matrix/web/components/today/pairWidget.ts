@@ -1,4 +1,4 @@
-import { applyChange, BIRTHDAY_SOON, canAddHand, demoPeople, coupleOpen, groupArcs, initialOf, joinPeople, newPersonId, nextBirthday, sameDayGroups, shownPeople, steadyPairs } from "@/lib/today/close";
+import { applyChange, BIRTHDAY_SOON, canAddHand, demoPeople, coupleOpen, groupArcs, initialOf, joinPeople, newPersonId, nextBirthday, pairIds as pickedPair, pickInto, sameDayGroups, shownPeople, steadyPairs } from "@/lib/today/close";
 import { addDays, checkBirth, dayNumber, dmy, isEvening, keyOf, noon, PAIR_ORDER, parseBirth, type BirthCheck, type TodayView } from "@/lib/today/model";
 import { cap, escHtml as esc } from "@/lib/today/text";
 import { LINK } from "@/lib/richText";
@@ -71,13 +71,16 @@ type RenderOptions = { keepScroll?: boolean; focus?: string; scrollTo?: string }
 
   let saved: Person[] = (deps.people || []).filter(function (p) { return p && p.id && validIsoBirth(p.birth); });
 
-  const state: { sel: string; wk: number; cell: Cell | null; panel: Panel | null; justEntered: boolean; pairWith: string | null; first: boolean; sph: number; whole: string | null } = {
+  const state: { sel: string; wk: number; cell: Cell | null; panel: Panel | null; justEntered: boolean; pair: string[]; first: boolean; sph: number; whole: string | null } = {
     sel: 'me', wk: 0, cell: null, panel: null, justEntered: false,
-    pairWith: null, first: true, sph: 0, whole: null
+    pair: [], first: true, sph: 0, whole: null
   };
-  const kept = deps.restore as { date?: string; sel?: unknown } | null;
-  if (kept && kept.date === keyOf(TODAY) && typeof kept.sel === 'string') state.sel = kept.sel;
-  deps.keepPick(function () { return { date: keyOf(TODAY), sel: state.sel }; });
+  const kept = deps.restore as { date?: string; sel?: unknown; pair?: unknown } | null;
+  if (kept && kept.date === keyOf(TODAY)) {
+    if (typeof kept.sel === 'string') state.sel = kept.sel;
+    if (Array.isArray(kept.pair)) state.pair = kept.pair.filter(function (id): id is string { return typeof id === 'string'; });
+  }
+  deps.keepPick(function () { return { date: keyOf(TODAY), sel: state.sel, pair: state.pair }; });
 
   function people(): Who[] { return (DEMO ? DEMO_PEOPLE.filter(function (p) { return validIsoBirth(p.birth); }) : []).concat(saved); }
   function meObj(): Who { return { id: 'me', name: PC.me, birth: birth ?? '', me: true, demo: birthSource === 'demo' }; }
@@ -194,7 +197,7 @@ type RenderOptions = { keepScroll?: boolean; focus?: string; scrollTo?: string }
   function enterMe(iso: string) {
     birth = iso; cache = {};
     deps.saveBirth(iso); birthSource = LS_OK ? 'local' : 'session';
-    state.justEntered = true; state.panel = null; state.sel = 'me'; paramError = null; prefill = null;
+    state.justEntered = true; state.panel = null; state.sel = 'me'; state.pair = []; paramError = null; prefill = null;
     window.scrollTo(0, 0); render({ keepScroll: false });
   }
   function mineHTML() {
@@ -223,21 +226,23 @@ type RenderOptions = { keepScroll?: boolean; focus?: string; scrollTo?: string }
   }
 
   // --- знакомый: шапка с людьми ----------------------------------------------
-  function personBtn(p: Who, sel: boolean, idx: number) {
+  function personBtn(p: Who, sel: boolean, cross: boolean, idx: number) {
     let r = calc(p.birth), n = r.day.n, bd = p.me ? null : nextBday(p);
     let ps = PH.personSub({ evening: EVENING, tomorrow: r.week[1].n, birthdayIn: bd ? bd.days : null, title: title(n) });
     let sub = ps.text, bdCls = ps.birthday ? ' bd' : '';
     return '<span class="pbox"><button class="person' + (sel ? ' is-sel' : '') + (p.demo ? ' is-demo' : '') + '" type="button" data-act="sel" data-id="' + esc(p.id) + '" data-i="' + idx + '" aria-pressed="' + sel + '" aria-label="' + esc(p.name + ': ' + nt(n)) + '">' +
       '<span class="seal">' + oct(r.points, r.day.where, 'seal') + '<span class="ini" aria-hidden="true">' + esc(initial(p)) + '</span><span class="badge" aria-hidden="true">' + n + '</span></span>' +
       '<span class="pname">' + esc(p.name) + '</span><span class="psub' + bdCls + '">' + esc(sub) + '</span></button>' +
-      (sel && !p.me && !p.demo ? '<button class="pdel" type="button" data-act="remove" data-id="' + esc(p.id) + '" aria-label="' + esc(p.saved ? UI.people.hideAria(p.name) : UI.people.removeAria(p.name)) + '">×</button>' : '') + '</span>';
+      (cross && !p.me && !p.demo ? '<button class="pdel" type="button" data-act="remove" data-id="' + esc(p.id) + '" aria-label="' + esc(p.saved ? UI.people.hideAria(p.name) : UI.people.removeAria(p.name)) + '">×</button>' : '') + '</span>';
   }
 
   function heroKnown() {
     let all = everyone(), ppl = people();
+    // with one close person the pair is obvious; from three people on, the chosen two are marked
+    const two = pairIds(), choosing = all.length >= 3;
     let groups = sameDayGroups(all.map(function (p) { return calc(p.birth).day.n; })), arcs = groupArcs(groups);
     let row = '<div class="prow' + (arcs.length ? ' has-arcs' : '') + '" data-arcs=\'' + JSON.stringify(arcs) + '\'><span class="thread"></span><svg class="arcs" aria-hidden="true"></svg>' +
-      all.map(function (p, i) { return personBtn(p, state.sel === p.id, i); }).join('') +
+      all.map(function (p, i) { const inPair = two.indexOf(p.id) >= 0; return personBtn(p, choosing && inPair, inPair, i); }).join('') +
       (canAddHand(saved) ? '<button class="person add' + (state.justEntered && !ppl.length ? ' pulse' : '') + '" type="button" data-act="add-open"><span class="seal" aria-hidden="true">+</span><span class="pname">' + esc(PC.add.label) + '</span><span class="psub">' + esc(PC.add.sub) + '</span></button>' : '') +
       '</div>';
     let coText = '';
@@ -270,7 +275,6 @@ type RenderOptions = { keepScroll?: boolean; focus?: string; scrollTo?: string }
     }
 
     return '<section class="hero hero-known is-dark"><div class="wrap">' +
-      '<h1 class="h1-small">' + esc(UI.intro.kick) + '<span class="h1-tail">' + esc(UI.intro.short) + '</span></h1>' +
       '<div class="hero-top"><div class="fade">' + '<p class="date-k' + (EVENING ? '' : ' date-k-day') + '">' + esc(PC.dateKick(EVENING, HOUR)) + '</p>' +
       '<p class="date-h">' + cap(PH.weekday(TODAY.getDay())) + ', ' + dayMonth(TODAY) + '</p>' + acts + '</div>' +
       '<div class="people fade d1">' + row + coText +
@@ -292,30 +296,28 @@ type RenderOptions = { keepScroll?: boolean; focus?: string; scrollTo?: string }
       : '<div class="point none"><div><p class="pk">' + esc(m.point.kick) + '</p><p class="pt">' + esc(m.point.head) + '</p></div></div>';
     let pm = m.both ? '<details class="more"><summary>' + esc(m.both.summary) + '</summary><ul class="chips">' + m.both.words.map(li).join('') + '</ul><div class="pm2"><div><h3>' + esc(m.both.plus.head) + '</h3><ul>' + m.both.plus.items.map(li).join('') + '</ul></div><div><h3>' + esc(m.both.minus.head) + '</h3><ul>' + m.both.minus.items.map(li).join('') + '</ul></div></div></details>' : '';
     return '<article class="card paper day fade" id="day" aria-label="' + esc(m.kick + ' · ' + nt(n)) + '">' + who +
-      '<div class="dtop"><div class="dnum" aria-hidden="true">' + n + '</div><div class="dname">' + head + '</div>' + img(n) + '</div>' +
-      tomorrow + (D ? '<p class="dshort">' + esc(m.short) + '</p>' : noText()) + co + point + '<div class="links">' + linkHTML(m.link, 'lnk') + '</div>' + pm + HONEST + '</article>';
+      '<div class="dtop"><div class="dnum" aria-hidden="true">' + n + '</div><div class="dname">' + head + '</div>' + img(n) +
+      tomorrow + (D ? '<p class="dshort">' + esc(m.short) + '</p>' : noText()) + '</div>' + co + point + '<div class="links">' + linkHTML(m.link, 'lnk') + '</div>' + pm + HONEST + '</article>';
   }
 
-  // a couple is open with a subscription or when this very pair is bought
-  function couplePaid(p: Who) { return coupleOpen(PAID, p); }
-  function coupleHref(p: Who) { return p.reading || '/compatibility'; }
+  // a couple is open with a subscription or when this very pair is bought; only a pair with me can be bought or saved
+  function coupleReading(a: Who, b: Who) { return a.me ? b.reading : undefined; }
+  function couplePaid(a: Who, b: Who) { return coupleOpen(PAID, a.me ? b : {}); }
+  function coupleHref(a: Who, b: Who) { return coupleReading(a, b) || '/compatibility'; }
   // a link to the calculator carries both dates: the page opens the couple, not the sample
-  function pairData(p: Who) {
-    if (p.reading) return '';
-    let nm = p.name && !/^\d/.test(p.name) ? ' data-pair-bn="' + esc(p.name) + '"' : '';
-    return ' data-pair-a="' + esc(meObj().birth) + '" data-pair-b="' + esc(p.birth) + '"' + nm;
+  function pairData(a: Who, b: Who) {
+    if (coupleReading(a, b)) return '';
+    const named = function (attr: string, p: Who) { return p.name && !p.me && !/^\d/.test(p.name) ? ' data-pair-' + attr + '="' + esc(p.name) + '"' : ''; };
+    return ' data-pair-a="' + esc(a.birth) + '" data-pair-b="' + esc(b.birth) + '"' + named('an', a) + named('bn', b);
   }
 
   // --- вы и близкий -------------------------------------------------------------
   function pairCard() {
-    let ppl = people(); if (!ppl.length) return '';
-    let partner = state.sel !== 'me' ? personById(state.sel) : (state.pairWith ? personById(state.pairWith) : null);
-    if (!partner || partner.me) partner = ppl[0];
-    const p2 = partner;
-    const me = meObj(), rm = calc(me.birth), rp = calc(p2.birth);
-    let same = 0; for (let i = 0; i < 30; i++) { const t = addDays(TODAY, i); if (dayNumber(me.birth, t) === dayNumber(p2.birth, t)) same++; }
-    const m = PC.offer({ name: p2.name, paid: couplePaid(p2), saved: !!p2.reading, sameToday: rm.day.n === rp.day.n ? rm.day.n : null, same30: same });
-    const couple = function (label: string) { return '<a class="lnk" href="' + esc(coupleHref(p2)) + '"' + pairData(p2) + '>' + esc(label) + '</a>'; };
+    const two = pdPair(); if (!two) return '';
+    const a = two[0], b = two[1], ra = calc(a.birth), rb = calc(b.birth);
+    let same = 0; for (let i = 0; i < 30; i++) { const t = addDays(TODAY, i); if (dayNumber(a.birth, t) === dayNumber(b.birth, t)) same++; }
+    const m = PC.offer({ first: a.me ? null : a.name, name: b.name, paid: couplePaid(a, b), saved: !!coupleReading(a, b), sameToday: ra.day.n === rb.day.n ? ra.day.n : null, same30: same });
+    const couple = function (label: string) { return '<a class="lnk" href="' + esc(coupleHref(a, b)) + '"' + pairData(a, b) + '>' + esc(label) + '</a>'; };
     let head = '<section class="card pair fade" id="pair" aria-labelledby="pair-h"><span class="kicker">' + esc(m.kick) + '</span><h2 id="pair-h">' + esc(m.title) + '</h2>' +
       (m.fact ? '<p class="pair-fact">' + esc(m.fact) + '</p>' : '');
     if (m.read) return head + couple(m.read.label) + '</section>';
@@ -344,12 +346,15 @@ type RenderOptions = { keepScroll?: boolean; focus?: string; scrollTo?: string }
     const pd = PD;
     deps.loadPairTexts([key]).then(function (units) { if (units[key]) { pd.units[key] = units[key]; render(); } });
   }
-  function pdPartner(): Who | null {
-    let ppl = people(); if (!ppl.length) return null;
-    let partner = state.sel !== 'me' ? personById(state.sel) : (state.pairWith ? personById(state.pairWith) : null);
-    if (!partner || partner.me) partner = ppl[0];
-    return partner;
+  function everyIds() { return everyone().map(function (p) { return p.id; }); }
+  function pairIds() { return pickedPair(everyIds(), state.pair); }
+  // in the row's order, so «Я» always comes first
+  function pdPair(): [Who, Who] | null {
+    const ids = pairIds(); if (ids.length < 2) return null;
+    const two = everyone().filter(function (p) { return ids.indexOf(p.id) >= 0; });
+    return [two[0], two[1]];
   }
+  function pick(id: string) { state.pair = pickInto(everyIds(), state.pair, id); }
   function pdSVG(pr: Couple, sph: Sphere, spheres: Sphere[]) {
     const p = pr.p, a = pr.a, b = pr.b;
     const n = spheres.length, on: Record<string, boolean> = {};
@@ -434,24 +439,22 @@ type RenderOptions = { keepScroll?: boolean; focus?: string; scrollTo?: string }
   function pairDialCard() {
     if (!PD || !E.pair) return '';
     const pd = PD;
-    const partner = pdPartner(); if (!partner) return pairDialEmpty();
-    const me = meObj(), pr = E.pair(me.birth, partner.birth);
+    const two = pdPair(); if (!two) return pairDialEmpty();
+    const a = two[0], b = two[1], pr = E.pair(a.birth, b.birth);
     const idx = Math.max(0, Math.min(pd.spheres.length - 1, state.sph || 0)), sph = pd.spheres[idx];
-    let ppl = people();
-    let sw = ppl.length > 1 ? '<div class="pair-with" role="group" aria-label="' + esc(UI.couple.withWhom) + '">' + ppl.map(function (q) { return '<button class="pill" type="button" data-act="pair-with" data-id="' + esc(q.id) + '" aria-pressed="' + (q.id === partner.id) + '">' + esc(q.name) + '</button>'; }).join('') + '</div>' : '';
-    let rm = calc(me.birth), rp = calc(partner.birth);
+    let ra = calc(a.birth), rb = calc(b.birth);
     let spec = SPHERES.filter(function (x) { return x.id === sph.id; })[0];
     const key = pdUnitKey(sph.id, pr.p), u = key ? pd.units[key] : undefined;
     if (sph.free && u && u.m == null && u.x == null) needText(key);
-    let paid = couplePaid(partner), href = esc(coupleHref(partner));
-    const m = PC.dial({ name: partner.name, myN: rm.day.n, theirN: rp.day.n, index: idx, total: pd.spheres.length, sphere: { id: sph.id, free: sph.free },
+    let paid = couplePaid(a, b), href = esc(coupleHref(a, b));
+    const m = PC.dial({ first: a.me ? null : a.name, name: b.name, myN: ra.day.n, theirN: rb.day.n, index: idx, total: pd.spheres.length, sphere: { id: sph.id, free: sph.free },
       cards: ((spec && spec.cards) || []).map(function (c) { return { key: c[0], role: c[1], n: pr.p[c[0]], a: pr.a[c[0]], b: pr.b[c[0]] }; }),
-      unit: u || null, paid: paid, saved: !!partner.reading });
+      unit: u || null, paid: paid, saved: !!coupleReading(a, b) });
     let cards = m.cards.map(function (c) {
       return '<div class="pd-c">' + img(c.n, 's46') + '<span><span class="k">' + esc(c.role) + '</span><span class="n">' + esc(c.n + ' · ' + c.name) + '</span><span class="sum">' + esc(c.sum) + '</span></span></div>';
     }).join('');
-    const couple = function (label: string) { return '<a class="lnk" href="' + href + '"' + pairData(partner) + '>' + esc(label) + '</a>'; };
-    const wholeKey = partner.id + '|' + key, whole = state.whole === wholeKey;
+    const couple = function (label: string) { return '<a class="lnk" href="' + href + '"' + pairData(a, b) + '>' + esc(label) + '</a>'; };
+    const wholeKey = a.id + '+' + b.id + '|' + key, whole = state.whole === wholeKey;
     let unit = m.unit.free
       ? (m.unit.badge ? '<span class="pd-free">' + esc(m.unit.badge) + '</span>' : '') + '<div class="pd-unit">' + (m.unit.title ? '<p class="tt">' + esc(m.unit.title) + '</p>' : '') + (m.unit.meaning ? '<p class="mn">' + esc(m.unit.meaning) + '</p>' : '') + unitText(m.unit.text, whole) + '</div>' +
         '<div class="pd-acts">' + (!whole && m.unit.text && m.unit.text.length > 1 ? '<button class="lnk" type="button" data-act="unit-more" data-id="' + esc(wholeKey) + '">' + esc(m.unit.more) + '</button>' : '') + couple(m.unit.link.label) + '</div>'
@@ -460,7 +463,7 @@ type RenderOptions = { keepScroll?: boolean; focus?: string; scrollTo?: string }
         '<div class="pd-acts" style="margin:4px 0 0">' + m.unit.links.map(function (l) { return l.to.kind === 'page' && l.to.path === '/pay/month' ? linkHTML(l, 'lnk') : couple(l.label); }).join('') + '</div></div>';
     return '<section class="card pdial fade" id="pdial" aria-labelledby="pd-h">' +
       '<div class="pd-top"><span class="kicker">' + esc(m.kick) + '</span><h2 id="pd-h">' + esc(m.title) + '</h2>' +
-      '<p class="pd-today">' + esc(m.today) + '</p>' + sw + '</div>' +
+      '<p class="pd-today">' + esc(m.today) + '</p></div>' +
       '<div class="pd-stage">' + pdSVG(pr, sph, pd.spheres) + '</div>' +
       '<p class="pd-hint">' + esc(m.hint) + '</p>' +
       '<div class="pd-panel" aria-live="polite"><div class="pd-nav"><button class="pg" type="button" data-act="sph-prev">' + esc(m.back) + '</button><span class="mid">' + esc(m.nav) + '</span><button class="pg" type="button" data-act="sph-next">' + esc(m.next) + '</button></div>' +
@@ -518,11 +521,10 @@ type RenderOptions = { keepScroll?: boolean; focus?: string; scrollTo?: string }
   // --- тема дня -------------------------------------------------------------------
   function themeCard() {
     let th = E.themeOfDay(TODAY), m = CD.theme({ i: 0, date: TODAY, n: th, points: {}, lit: [] });
-    let share = '<div class="share"><p>' + esc(m.shareNote) + '</p><div class="row"><button class="pill" type="button" data-act="share" data-id="">' + esc(m.share) + '</button></div></div>';
     return '<section class="card theme fade" id="theme" aria-labelledby="th-h"><div class="th-top">' + img(th, 's46') + '<div><span class="kicker">' + esc(m.head) + '</span>' +
       '<h2 id="th-h">' + esc(m.title) + '</h2></div></div>' +
       (D ? '<p class="qq">' + esc(m.question) + '</p><p class="step"><b>' + esc(m.step.label) + '</b> ' + esc(m.step.text) + '</p>' : noText()) +
-      (D ? '<details class="th-more"><summary>' + esc(m.more.label) + '</summary>' + m.more.paragraphs.map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('') + '</details>' : '') + share + '</section>';
+      (D ? '<details class="th-more"><summary>' + esc(m.more.label) + '</summary>' + m.more.paragraphs.map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('') + '</details>' : '') + '</section>';
   }
 
   // --- месяц и год ----------------------------------------------------------------
@@ -555,16 +557,16 @@ type RenderOptions = { keepScroll?: boolean; focus?: string; scrollTo?: string }
     let sel = personById(state.sel) || meObj();
     if (sel.id !== state.sel) state.sel = 'me';
     let ppl = people();
-    const partnerDay = pdPartner();
+    const two = pdPair(), other = two ? (two[0].me ? two[1] : two[0]) : null;
     const S = {
-      // the day of the person on the dial is always there, as in the app
-      day: sel.me ? (partnerDay ? dayCard(partnerDay) : '') : dayCard(sel),
+      // the day of someone on the dial is always there, as in the app
+      day: sel.me ? (other ? dayCard(other) : '') : dayCard(sel),
       dial: pairDialCard(), pair: pairCard(), week: weekCard(), sub: subCard(), theme: themeCard(), bd: bdCard()
     };
     let body: string;
     if (wideMq.matches) {
-      body = '<div class="cols"><div class="colL">' + S.dial + S.day + S.theme + '</div>' +
-        '<div class="colR">' + S.week + S.pair + S.sub + S.bd + '</div></div>';
+      body = '<div class="cols"><div class="colL">' + S.dial + S.day + '</div>' +
+        '<div class="colR">' + S.week + S.pair + S.sub + S.bd + S.theme + '</div></div>';
     } else {
       body = '<div class="cols"><div class="colL">' + S.dial + S.day + S.pair + S.sub + S.week + S.theme + S.bd + '</div></div>';
     }
@@ -644,7 +646,7 @@ type RenderOptions = { keepScroll?: boolean; focus?: string; scrollTo?: string }
     const act = el.getAttribute('data-act'), id = el.getAttribute('data-id') ?? '';
     switch (act) {
       case 'sel':
-        state.sel = id; state.cell = null; state.wk = 0;
+        state.sel = id; pick(id); state.cell = null; state.wk = 0;
         render(); break;
       case 'add-open':
         state.panel = { type: 'add' }; render({ focus: '#panel input[name="name"]' });
@@ -661,7 +663,7 @@ type RenderOptions = { keepScroll?: boolean; focus?: string; scrollTo?: string }
           deps.hidePerson(id).then(function (ok) { if (!ok) toast(UI.people.hideFail); });
         } else changePeople({ kind: 'remove', id: id });
         if (state.sel === id) state.sel = 'me';
-        if (state.pairWith === id) state.pairWith = null;
+        state.pair = state.pair.filter(function (x) { return x !== id; });
         state.panel = null; render();
         if (who) toast(who.saved ? UI.people.hidden(who.name) : UI.people.removed(who.name));
         break;
@@ -677,7 +679,6 @@ type RenderOptions = { keepScroll?: boolean; focus?: string; scrollTo?: string }
       case 'wk-prev': state.wk = Math.max(-8, state.wk - 1); state.cell = null; render(); break;
       case 'wk-next': state.wk = Math.min(8, state.wk + 1); state.cell = null; render(); break;
       case 'cell': state.cell = { pid: id, i: Number(el.getAttribute('data-i')) }; render(); break;
-      case 'pair-with': state.pairWith = id; if (state.sel !== 'me') state.sel = id; render(); break;
       case 'sph': keepDial(function () { state.sph = +id; }); break;
       case 'mine': if (id) enterMe(id); break;
       case 'unit-more': keepDial(function () { state.whole = id; }); break;
@@ -726,11 +727,11 @@ type RenderOptions = { keepScroll?: boolean; focus?: string; scrollTo?: string }
         const pid = form.getAttribute('data-pid');
         if (pid) {
           changePeople({ kind: 'edit', id: pid, name: val.name ?? '', birth: isoB });
-          state.sel = pid;
+          state.sel = pid; pick(pid);
         } else {
           const nid = newPersonId();
           changePeople({ kind: 'add', id: nid, name: val.name ?? '', birth: isoB });
-          state.sel = nid;
+          state.sel = nid; pick(nid);
         }
         state.panel = null; state.cell = null; render();
         toast(pid ? UI.people.saved : UI.people.added);

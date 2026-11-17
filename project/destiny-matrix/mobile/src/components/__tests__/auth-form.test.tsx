@@ -108,3 +108,21 @@ it('asks for consent before creating an account', async () => {
   expect(await screen.findByText('Нужно согласие на обработку персональных данных.')).toBeTruthy();
   expect(mockApi).not.toHaveBeenCalled();
 });
+
+it('ends a registration with the letter: no session until its link is opened', async () => {
+  mockApi.mockResolvedValueOnce({ ok: true, verification_sent: true, email: 'new@gmail.com' });
+  await render(<AuthForm mode="register" />);
+  await fireEvent.changeText(screen.getByTestId('auth-email'), 'New@gmail.com');
+  await fireEvent.changeText(screen.getByTestId('auth-password'), 'new-password');
+  await fireEvent.press(screen.getByTestId('auth-consent'));
+  await fireEvent.press(screen.getByTestId('auth-submit'));
+  await waitFor(() => expect(screen.getByTestId('signup-sent')).toHaveTextContent(/Подтвердите почту.*new@gmail\.com/));
+  expect(mockAuthenticate).not.toHaveBeenCalled();
+  expect(mockDismissTo).not.toHaveBeenCalled();
+  expect(screen.queryByTestId('auth-submit')).toBeNull();
+});
+
+it.each(['login', 'register'] as const)('offers «Забыли пароль?» on the %s screen', async mode => {
+  await render(<AuthForm mode={mode} />);
+  expect(screen.getByText('Забыли пароль?')).toBeTruthy();
+});

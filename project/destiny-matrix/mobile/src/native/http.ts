@@ -16,7 +16,8 @@ export async function request<T>(connection: Connection, path: string, guard: Gu
   options.signal?.addEventListener('abort', cancel);
   if (options.signal?.aborted) abort.abort();
   const timer = setTimeout(cancel, options.timeout ?? 20000);
-  const headers: Record<string, string> = { Accept: 'application/json', 'Accept-Language': connection.locale };
+  // the security log tells the app from the site (web/app/api/_lib/upstream.ts requestClient)
+  const headers: Record<string, string> = { Accept: 'application/json', 'Accept-Language': connection.locale, 'X-Arcana-Client': 'mobile' };
   if (connection.token && !options.anonymous) headers['X-Arcana-Session'] = connection.token;
   if (connection.basic) headers.Authorization = `Basic ${connection.basic}`;
   if (options.body !== undefined) headers['Content-Type'] = 'application/json';

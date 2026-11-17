@@ -10,5 +10,5 @@ module.exports = {
     '^react-native$': '<rootDir>/node_modules/react-native',
     '^@babel/runtime/(.*)$': '<rootDir>/node_modules/@babel/runtime/$1',
   },
-  transformIgnorePatterns: ['node_modules/(?!((jest-)?react-native|@react-native(-community)?|expo.*|@expo(nent)?/.*|@react-navigation/.*|react-native-reanimated|react-native-worklets|react-native-svg|react-native-view-shot|react-native-android-widget)/)'],
+  transformIgnorePatterns: ['node_modules/(?!((jest-)?react-native|@react-native(-community)?|expo.*|@expo(nent)?/.*|@react-navigation/.*|react-native-reanimated|react-native-worklets|react-native-svg|react-native-webview|react-native-android-widget)/)'],
 };

@@ -109,16 +109,10 @@ def test_documents_do_not_contradict_each_other(page):
     # сроки ответа: 10 рабочих дней по претензиям в обоих документах
     assert "10 рабочих дней" in terms and "10 рабочих дней" in contacts
 
-    # состав договора читается и на телефоне: строка тарифа становится карточкой, и у состава
-    # остаётся своя подпись вместо спрятанной шапки
-    page.set_viewport_size({"width": 390, "height": 900})
-    page.goto(f"{BASE}/terms", wait_until="domcontentloaded")
-    page.wait_for_timeout(400)
-    composition = page.locator("table.postab td.vl").first
-    assert composition.is_visible(), "состав тарифа скрыт"
-    label = composition.evaluate("cell => getComputedStyle(cell, '::before').content")
-    assert "входит" in label.lower(), f"у состава тарифа нет подписи: {label}"
-    page.set_viewport_size({"width": 1360, "height": 950})
+    # цена живёт на странице оплаты, а не в тексте договора: второй прайс в оферте расходился бы с
+    # первым; индивидуальный разбор продаётся, значит и описан в договоре
+    assert "указываются на странице оплаты до оплаты" in terms
+    assert "Индивидуальный разбор" in terms and "не позднее 3 рабочих дней" in terms
 
 
 def test_pages_promise_only_what_they_give(page):

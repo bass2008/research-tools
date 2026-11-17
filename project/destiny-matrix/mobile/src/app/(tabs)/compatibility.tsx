@@ -1,13 +1,13 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler, Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { computePair } from '@/lib/pair/engine';
 import { DP } from '@/lib/i18n/dict/pair';
 import { useMe } from '../../state/Me';
 import { useApp } from '../../state/AppState';
 import { DateFields, birthCheck, isoDate } from '../../components/DateFields';
-import { Field, Page, fonts, styles } from '../../components/ui';
+import { Field, Page, RemoteStatus, fonts, styles } from '../../components/ui';
 import { ArcanumImage } from '../../components/ArcanumImage';
 import { GoldText } from '../../components/lux/GoldText';
 import { LuxButton } from '../../components/lux/LuxButton';
@@ -21,6 +21,11 @@ import { useClose, type Close } from '../../components/today/close';
 import { TextLink } from '../../components/today/parts';
 import { c, themed } from '../../theme/scheme';
 import { CARD } from '../../components/cardSize';
+import { useRemote } from '../../state/useRemote';
+import { isReading } from '../../native/contracts';
+import { pairView } from '@/lib/pair/view';
+import { authHref } from '../../native/authReturn';
+import { AppLink } from '../../components/AppLink';
 
 function linkedDates(a?: string, b?: string) {
   if (typeof a !== 'string' || typeof b !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(a) || !/^\d{4}-\d{2}-\d{2}$/.test(b)) return null;
@@ -35,9 +40,32 @@ function closeName(close: Close[], birth: string) {
 const SAMPLE = { a: '2000-01-01', b: '2000-06-01' };
 export default function Compatibility() {
   const { me } = useMe();
-  const params = useLocalSearchParams<{ a?: string; b?: string; save?: string }>();
+  const params = useLocalSearchParams<{ a?: string; b?: string; save?: string; id?: string }>();
+  if (params.id) return <SavedPair key={params.id} id={params.id} />;
   return <CompatibilityScreen key={JSON.stringify([params.a, params.b, me?.birth])} initial={linkedDates(params.a, params.b)} autoSave={params.save === '1'} />;
 }
+// A couple saved in the account opens here, on the «Пара» tab with the bottom panel, as on the site
+function SavedPair({ id }: { id: string }) {
+  const { session, t, locale, invalidateAccess } = useApp();
+  const { me } = useMe();
+  const row = useRemote(`/readings/${id}`, isReading, { private: true });
+  const data = row.data;
+  const savedId = data?.id, savedOpen = data?.unlocked;
+  const revoked = useRef<number | null>(null);
+  useEffect(() => {
+    if (savedId && savedOpen === false && revoked.current !== savedId) { revoked.current = savedId; invalidateAccess(savedId); }
+    else if (savedId && savedOpen) revoked.current = null;
+  }, [savedId, savedOpen, invalidateAccess]);
+  const view = data?.product === 'pair' ? pairView(data.inputs, locale, { title: data.title, renamed: data.renamed, me: me?.birth }) : null;
+  return <ReaderPage reveal tab contentsTitle={t('Разбор пары', 'Couple reading')} readerKey={`saved-pair:${id}:${session?.user.id ?? 'guest'}`}>
+    <ResultHeading luxury title={view?.title ?? data?.title ?? t('Разбор пары', 'Couple reading')} eyebrow={t('Отношения и общие задачи', 'Relationships & shared purpose')}
+      editLabel={t('Другие даты', 'Other dates')} onEdit={() => router.setParams({ id: undefined })} />
+    {!session ? <AppLink testID="reading-auth" href={authHref('login', `/reading/${id}`)} label={t('Войти', 'Sign in')} /> : <><RemoteStatus {...row} />
+      {data && view && <PairReading dates={view.dates} firstName={view.names.a} partnerName={view.names.b} id={data.id} unlocked={!!data.unlocked} until={data.access_until} />}
+    </>}
+  </ReaderPage>;
+}
+
 function CompatibilityScreen({ initial, autoSave }: { initial: { a: string; b: string } | null; autoSave: boolean }) {
   const { locale, t, session } = useApp();
   const { me } = useMe();

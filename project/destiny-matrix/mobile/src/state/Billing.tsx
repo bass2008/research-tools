@@ -5,6 +5,10 @@ import { useApp } from './AppState';
 import { config } from '../native/config';
 import { isRecord, record } from '../native/http';
 import { purchaseHaptic } from '../native/haptics';
+import { useRemote } from './useRemote';
+import { isTariffs } from '../native/contracts';
+import { forLocale as plansForLocale } from '@/lib/payPlans';
+import type { Tariff } from '@/lib/tariffs';
 
 export type ProductId = 'single' | 'pair' | 'month';
 type MockState = 'purchased' | 'pending' | 'canceled' | 'refunded' | 'renewed' | 'grace' | 'hold' | 'expired';
@@ -19,6 +23,8 @@ export const isStatus = (v: unknown): v is Status => record(v) && (v.provider ==
 export function purchaseAllowed(country: string | null, available: boolean) { return available && !!country && /^[A-Z]{2,3}$/.test(country) && !['RU', 'RUS'].includes(country); }
 interface BillingState {
   status: Status | null; country: string | null; canPurchase: boolean; products: ProductOrSubscription[];
+  // Google Play Billing where its rules allow it, the site's T-Bank checkout everywhere else
+  channel: 'google' | 'tbank'; canBuy: boolean;
   price: (product: ProductId) => string | null; error: string; busy: boolean; receipt: Receipt | null;
   purchase: (product: ProductId, target: { reading_id?: number; inputs?: Record<string, unknown> }, mockState?: MockState) => Promise<void>;
   restore: () => Promise<void>; refresh: () => Promise<void>; setMockCountry: (country: string) => Promise<void>;
@@ -93,7 +99,14 @@ export function BillingProvider({ children }: { children: ReactNode }) {
     return () => { live = false; purchased?.remove(); failed?.remove(); sdk.current = null; if (module) void module.endConnection(); };
   }, [app.ready, app.base, app.session?.user.id, app.session?.token, app.session?.deletion, refresh, restore, accept]);
   const canPurchase = !app.session?.deletion && purchaseAllowed(country, connected && !!status?.provider && (status.provider !== 'mock' || config.local));
-  const price = (id: ProductId) => status?.provider === 'mock' && config.local ? (id === 'month' ? '€8.00' : '€5.00') : products.find(p => p.id === id)?.displayPrice ?? null;
+  const channel = canPurchase ? 'google' : 'tbank';
+  const personal = useRemote(channel === 'tbank' ? '/tariffs' : null, isTariffs);
+  const pair = useRemote(channel === 'tbank' ? '/tariffs?product=pair' : null, isTariffs);
+  const rub = (id: ProductId) => {
+    const item = [...(personal.data?.items ?? []), ...(pair.data?.items ?? [])].find(x => x.id === id);
+    return item ? plansForLocale(app.locale).priceLabel(item as Tariff) : null;
+  };
+  const price = (id: ProductId) => channel === 'tbank' ? rub(id) : status?.provider === 'mock' && config.local ? (id === 'month' ? '€8.00' : '€5.00') : products.find(p => p.id === id)?.displayPrice ?? null;
   const purchase: BillingState['purchase'] = async (id, target, mockState = 'purchased') => {
     if (!canPurchase || !app.session) throw new Error(app.t('Покупка сейчас недоступна', 'Purchases are currently unavailable'));
     setBusy(true); setError(''); setReceipt(null);
@@ -115,7 +128,7 @@ export function BillingProvider({ children }: { children: ReactNode }) {
       // Entitlement and acknowledgement/consumption are handled by our server, after verification.
     } catch (e) { setBusy(false); throw e; }
   };
-  return <Context.Provider value={{ status, country, canPurchase, products, price, error, busy, receipt, purchase, restore, refresh,
+  return <Context.Provider value={{ status, country, canPurchase, channel, canBuy: !app.session?.deletion, products, price, error, busy, receipt, purchase, restore, refresh,
     setMockCountry: async value => { if (!config.local || status?.provider !== 'mock') return; await SecureStore.setItemAsync('arcana.mock-country', value); setCountry(value); },
     simulate: async state => { if (!config.local || status?.provider !== 'mock' || !receipt) return;
       accept(await app.api('/mobile/billing/mock', isReceipt, { method: 'POST', body: { order_id: receipt.order_id, state } })); await refresh(); },

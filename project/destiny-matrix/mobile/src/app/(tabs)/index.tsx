@@ -3,7 +3,7 @@ import { useCallback, useRef, useState } from 'react';
 import { router, useFocusEffect } from 'expo-router';
 import { Alert, Pressable, Text, View } from 'react-native';
 import type Animated from 'react-native-reanimated';
-import { dayLit, isEvening } from '@/lib/today/model';
+import { dayLit } from '@/lib/today/model';
 import { todayPhrases } from '@/lib/today/phrases';
 import { useCards } from '../../components/today/corpus';
 import { useApp } from '../../state/AppState';
@@ -21,7 +21,6 @@ import { Icon } from '../../components/BrandArt';
 import { DailyTheme } from '../../components/DailyTheme';
 import { AppLink, useNavigate } from '../../components/AppLink';
 import { MyDateForm } from '../../components/MyDateForm';
-import { TabHeading } from '../../components/TabHeading';
 import { TodayForecast } from '../../components/TodayForecast';
 import { chapterHref, chapterTitle } from '../../native/personalReading';
 import { MyDay } from '../../components/MyDay';
@@ -91,8 +90,6 @@ export default function Home() {
   </LuxPage>;
   const [year, month, date] = day.dateKey.split('-').map(Number);
   const now = new Date(year, month - 1, date, 12);
-  const clock = new Date(), evening = clock.getDate() === date && isEvening(clock);
-  const dateLabel = (evening ? `${cards.ui.evening(clock.getHours())} · ` : '') + todayPhrases(locale).dateLong(now);
   const pickedDate = new Date(year, month - 1, date + offset, 12);
   const theme = offset ? selectionForDate(pickedDate) : day;
   const matches = dayLit(points, theme.arcanum);
@@ -100,18 +97,19 @@ export default function Home() {
   const chapter = sections?.find(section => section.key === chapterKey);
   const matchLabel = mine ? `${mine.lead}${mine.label}${mine.more}` : '';
   return <TodayScroll.Provider value={page}><LuxPage key="me" scrollRef={page}>
-    <Reveal><TabHeading title={t('Сегодня', 'Today')} eyebrow={dateLabel} settings luxury /></Reveal>
-    <ModeTabs value={mode} onChange={setMode} />
-    <View testID="today-birth" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, marginTop: -6 }}>
-      <Text style={{ fontFamily: fonts.body, fontSize: 13.5, color: lux.muted }}>{me.birth.split('-').reverse().join('.')}</Text>
-      <Text style={{ color: lux.muted }}>·</Text>
-      <TextLink testID="today-change-date" title={todayUi(locale).date.change} onPress={() => router.push({ pathname: '/my-date', params: { day: '1' } })} />
-      <Text style={{ color: lux.muted }}>·</Text>
-      <TextLink testID="today-forget-date" title={todayUi(locale).date.forget} onPress={() => Alert.alert(
-        t('Забыть дату?', 'Forget the date?'), t('Дата рождения удалится.', 'The date of birth will be deleted.'), [
-          { text: t('Отмена', 'Cancel'), style: 'cancel' },
-          { text: t('Забыть', 'Forget'), style: 'destructive', onPress: () => { void forgetMe(); } },
-        ])} />
+    <View style={{ marginBottom: -16 }}>
+      <ModeTabs value={mode} onChange={setMode} />
+      <View testID="today-birth" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, marginTop: 4 }}>
+        <Text style={{ fontFamily: fonts.body, fontSize: 13.5, color: lux.muted }}>{me.birth.split('-').reverse().join('.')}</Text>
+        <Text style={{ color: lux.muted }}>·</Text>
+        <TextLink testID="today-change-date" title={todayUi(locale).date.change} onPress={() => router.push({ pathname: '/my-date', params: { day: '1' } })} />
+        <Text style={{ color: lux.muted }}>·</Text>
+        <TextLink testID="today-forget-date" title={todayUi(locale).date.forget} onPress={() => Alert.alert(
+          t('Забыть дату?', 'Forget the date?'), t('Дата рождения удалится.', 'The date of birth will be deleted.'), [
+            { text: t('Отмена', 'Cancel'), style: 'cancel' },
+            { text: t('Забыть', 'Forget'), style: 'destructive', onPress: () => { void forgetMe(); } },
+          ])} />
+      </View>
     </View>
     {mode === 'pair' && <PairToday me={me.birth} dateKey={day.dateKey} />}
     {mode === 'personal' && <>

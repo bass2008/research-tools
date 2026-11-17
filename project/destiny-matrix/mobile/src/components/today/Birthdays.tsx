@@ -27,7 +27,7 @@ export function Birthdays({ people, dateKey }: { people: BirthdayPerson[]; dateK
     const next = nextBirthday(person.birth, today);
     return next ? [{ person, ...next }] : [];
   }).sort((a, b) => a.days - b.days), [people, today]);
-  const gift = billing.canPurchase ? list.find(item => item.days <= BIRTHDAY_SOON) : undefined;
+  const gift = billing.canBuy ? list.find(item => item.days <= BIRTHDAY_SOON) : undefined;
   const terms = useRemote(gift ? '/individual-orders/terms' : null, isIndividualTerms);
   if (!list.length) return null;
   const tag = locale === 'ru' ? 'ru-RU' : 'en-GB';

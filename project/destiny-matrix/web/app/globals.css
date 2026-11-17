@@ -1964,7 +1964,7 @@ html:not([data-signed]) .bell-ghost, html:not([data-signed]) .checking .ghost-us
   .cabinet-subscription { border-left: 0; border-top: 1px solid var(--line); padding: 15px 0 0; }
   .cabinet-tabs { gap: 20px; margin-bottom: 22px; }
   .cabinet-tabs button { font-size: 12px; }
-  .cabinet-toolbar { align-items: flex-start; flex-wrap: wrap; }
+  .cabinet-toolbar { flex-wrap: wrap; }
   .cabinet-toolbar > .btn, .cabinet-toolbar > .cabinet-new { margin-left: auto; }
   .cabinet-filters button { padding: 7px 8px; font-size: 11px; }
   .cabinet-readings { grid-template-columns: minmax(0,1fr); }
@@ -2658,3 +2658,16 @@ html[data-bnav] .cabinet-session { display: flex; }
 .pw-eye:hover { color: var(--text); }
 .pw-eye:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
 .pw-eye[aria-pressed="true"] { color: var(--gold2); }
+
+/* inside the mobile app's window (lib/inApp.ts): the app draws its own bars */
+html.in-app .site-header,
+html.in-app .site-footer,
+html.in-app .bottomnav,
+html.in-app .crumbs { display: none !important; }
+html.in-app body { padding-bottom: 0 !important; }
+/* no site bottom bar in the app: what sits above it (the order bar) goes to the window's edge */
+html.in-app { --bnav: 0px; }
+html.in-app nextjs-portal { display: none !important; }
+.profile-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.matname.pair-names { flex-wrap: wrap; gap: 6px; }
+.matname.pair-names input { flex: 1 1 140px; min-width: 0; }

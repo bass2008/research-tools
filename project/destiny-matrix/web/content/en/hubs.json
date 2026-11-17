@@ -31,6 +31,7 @@
     },
     {
      "h2": "Our principles and where responsibility ends",
+     "toc": "Principles and limits",
      "paragraphs": [
       "We keep the destiny matrix as what it is — an esoteric tool for observing yourself. The readings describe tendencies and typical scenarios, but they promise no particular events and stand in for no specialist. Nothing on the site is professional advice, psychological or financial or from any licensed practitioner, and we do not undertake to predict the future from a date of birth.",
       "Hence our tone: confident about the meanings of the arcana, but with no scare stories about “dark” cards and no promises that “it will all happen exactly as written”. Not a single arcanum is served up as a verdict — each of them has a strong side, and in the end the person decides, not the card. If you have a question or an objection to a reading, you can reach us at the address on the contacts page."
@@ -77,6 +78,7 @@
    "sections": [
     {
      "h2": "How business compatibility differs from love compatibility",
+     "toc": "Business versus love",
      "paragraphs": [
       "In love compatibility every point of the couple’s matrix is the sum of the same points of two personal charts. That matrix describes a union: the atmosphere between the partners, their shared tasks, home life, family money.",
       "For business Lisovskaya takes another route. A deal, a joint project or a partnership is a third party with its own “date of birth”, and that date is found by adding the two dates together. So the same two people almost always have different love and business matrices: they may live together easily and work together with difficulty — or the other way round.",
@@ -85,6 +87,7 @@
     },
     {
      "h2": "How the business matrix is calculated",
+     "toc": "How it is calculated",
      "paragraphs": [
       "The dates are added part by part. The example from the book: 20.05.1987 and 29.12.1973.",
       {
@@ -129,6 +132,7 @@
     },
     {
      "h2": "Example: the two dates from the calculator",
+     "toc": "Example",
      "paragraphs": [
       "The dates 31.03.1993 and 28.12.1994 are the calculator’s example. Day: 31 + 28 = 59 → 14. Month: 3 + 12 = 15. Year: 1993 + 1994 = 3987 → 27 → 9. The business “date” is 14.15.9.",
       {
@@ -145,6 +149,7 @@
     },
     {
      "h2": "Where to calculate compatibility at work",
+     "toc": "Where to calculate it",
      "paragraphs": [
       "The “Compatibility at work” section is part of the [compatibility calculator](/compatibility): enter two dates of birth, and below the love part of the reading a business matrix appears with spheres of its own. Two are open without a purchase — what the partnership stands on and the upside of the deal; the other eight open with the full couple reading.",
       "The numbers in the points are ordinary arcana. What each number means on its own is on the arcana pages; what it means in a couple is in the section [“Arcana in compatibility”](/encyclopedia/compatibility)."
@@ -210,6 +215,7 @@
     },
     {
      "h2": "Why different dates can give one chart",
+     "toc": "Different dates, one chart",
      "paragraphs": [
       "The chart depends on the three reduced numbers, not on the date. If the day, month and year of two people reduce to the same three arcana, their charts match completely, with different birthdays. There are 5 544 such combinations in all.",
       "A practical consequence follows: the same chart does not mean the same life. The scheme describes a set of leanings rather than a biography, and two people with one chart usually recognise themselves in different parts of it."
@@ -217,6 +223,7 @@
     },
     {
      "h2": "What to read after the calculation",
+     "toc": "What to read next",
      "paragraphs": [
       "The order is the same as for any chart: the centre, then the three outer points it was built from, then the family line, money and relationships. Starting with a line and skipping the centre is the most common mistake: a line describes qualities, but it does not say whose they are.",
       "Calculation on the site is free and needs no sign-up, and the chart is built at once. After it, every number becomes a link to its own meaning, and it makes sense to read your own number rather than a general description of the arcanum."
@@ -282,6 +289,7 @@
    "sections": [
     {
      "h2": "Two child matrices: which one you need",
+     "toc": "Two child matrices",
      "paragraphs": [
       {
        "table": {
@@ -321,6 +329,7 @@
     },
     {
      "h2": "How to get your child's personal matrix",
+     "toc": "Your child's matrix",
      "paragraphs": [
       "Enter your child's date of birth into the calculation form, just as you would your own: it is the ordinary matrix calculation. You don't need the time or place of birth, and sex does not affect the numbers. You will get the same diagram as for an adult: the eight-pointed star of arcana, the chakra table and the sections of the reading.",
       "The site has no special children's report, and we won't pass off an adult text as a children's one. A child's numbers are the same as anyone's with that date, while the texts of the automatic reading are written for an adult reader. So read them as a description of energies that are still taking shape in the child, and translate them into the language of their age — how to do that is explained below.",
@@ -339,6 +348,7 @@
     },
     {
      "h2": "Where to start reading: portrait, centre and talents",
+     "toc": "Where to start reading",
      "paragraphs": [
       "The full reading order is the same for everyone and is set out in the general guide. With a child's chart it is easier to start from three places — they depend least on adult experience.",
       {
@@ -402,6 +412,7 @@
     },
     {
      "h2": "The 22 arcana in a child's chart: a pointer and a question",
+     "toc": "The 22 arcana in a child's chart",
      "paragraphs": [
       "This table is not 22 ready-made children's portraits but a hint about what to watch for. Each arcanum is covered in detail in its own article.",
       {
@@ -530,6 +541,7 @@
     },
     {
      "h2": "Parent–child compatibility: what the second date adds",
+     "toc": "Parent–child compatibility",
      "paragraphs": [
       "The compatibility matrix is built following Lisovskaya: the matching points of two personal charts are added together and reduced to 22 or less. The result is a third chart — not yours, not the child's, but shared. Lisovskaya says plainly that such a matrix can be made not only for spouses but also for friends, colleagues and other people.",
       "Take a pair of dates: the parent is born on 05.09.1990, the child on 12.04.2016. The parent's personal centre is 12, the child's is 5. The centre of their shared matrix is 12 + 5 = 17, The Star. The Star never appears in the centre of a personal chart, for any date, but in a matrix of two people it can. This shows clearly that compatibility is a separate chart with its own rules, not the sum of two descriptions.",
@@ -538,6 +550,7 @@
     },
     {
      "h2": "What a child's destiny matrix won't tell you",
+     "toc": "What it won't tell you",
      "paragraphs": [
       {
        "ul": [
@@ -632,6 +645,7 @@
     },
     {
      "h2": "How the couple’s centre is calculated",
+     "toc": "How it is calculated",
      "paragraphs": [
       "The couple’s centre is the sum of the two personal centres. If the sum is above 22, its digits are added. The partners’ personal centres stay their own: they describe each of them separately, while the couple’s centre is the space between them.",
       {
@@ -666,6 +680,7 @@
     },
     {
      "h2": "Which arcana appear in the couple’s centre",
+     "toc": "Which arcana appear",
      "paragraphs": [
       "Twenty arcana appear in a couple’s centre — from 3 to 22. A 1 or a 2 never does: a personal centre is never below three, and the sum of two centres does not reduce to 1 or 2. A 3 and a 4 are rare, 0.2% of couples each. Shares are of all pairs of dates of birth from 1900 to 2026; the atmosphere is the caption from our couple reading.",
       {
@@ -805,6 +820,7 @@
     },
     {
      "h2": "How to read the arcanum in the centre",
+     "toc": "How to read it",
      "paragraphs": [
       "Atmosphere is a background, not an event. The centre does not say what exactly will happen to the couple. It says in what mood the two go through everything else: money, daily life, the union’s tasks.",
       {
@@ -819,6 +835,7 @@
     },
     {
      "h2": "The centre and the couple’s other points",
+     "toc": "With other couple points",
      "paragraphs": [
       "The centre is not read on its own. For Lisovskaya it is one of five points read together with the couple’s spiritual purpose — its values: the centre, the image of the couple, why the couple met, what fills the union and what can spoil it.",
       {
@@ -832,6 +849,7 @@
     },
     {
      "h2": "Where to see your couple’s centre",
+     "toc": "Where to see it",
      "paragraphs": [
       "Enter two dates of birth into the [compatibility calculator](/compatibility). The couple’s centre and the sphere “The atmosphere inside the couple” are open free: the number, the card and the full text about what is between you. The full reading adds the other spheres, the couple’s karmic tail and the couple’s chakras."
      ]
@@ -898,6 +916,7 @@
     },
     {
      "h2": "The order of reading: from the centre to the lines",
+     "toc": "The order of reading",
      "paragraphs": [
       "The centre of the chart is point E, the reduction of the four outer points. It is the state a person comes back to after any load, and you start there, because every other point in the chart is read against it.",
       "Then come the three outer points the centre was built from: A from the day of birth — the personality portrait, how a person looks at first glance; B from the month — the spiritual task; C from the sum of the digits of the year — the material task. The fourth outer point, D, comes from their sum and describes the karmic task.",
@@ -921,6 +940,7 @@
     },
     {
      "h2": "How to read your own chart, not a general description",
+     "toc": "Your own chart",
      "paragraphs": [
       "The calculation from a date of birth on this site is free and needs no sign-up: the chart is built at once, and every number in it becomes a link to its own meaning. That is the only way to read your own arcanum instead of an abstract one.",
       "One check helps after that. Take a single episode from the past — a conversation, a decision, a refusal — and find in it what your centre and the line you need describe. If you recognise the description, you can read on calmly. If you recognise it in no episode at all, then the wrong point is being read: most often a person takes a line and skips the centre."
@@ -978,6 +998,7 @@
    "sections": [
     {
      "h2": "What people call an energy in the destiny matrix",
+     "toc": "What people call an energy",
      "paragraphs": [
       "The destiny matrix is built from the numbers 1 to 22 — these are the arcana. Each one lands in its own point: the centre, the corners, the family lines, the arcanum of the day, of the month and of the year. The word “energy” came into the method as a casual stand-in for the word “arcanum”: it is easier to say “my energy of the centre is such and such” than “the arcanum in the central position”. So the phrases “energy of the centre”, “energy of the year” and “energy by date of birth” are not different things, but one and the same arcanum, named after the point where it stands.",
       "From this comes a simple rule of reading: an energy always has two addresses — a number and a place. The number says which arcanum it is: its character, its strong and weak sides. The place sets the question: centre E is about the basic inner state, point C from the digits of the birth year is about the material task, the day arcanum A is about the personality portrait. The same arcanum reads differently in different points, because what changes is not the number but the role of the position."
@@ -985,6 +1006,7 @@
     },
     {
      "h2": "How an energy differs from an arcanum and from a program",
+     "toc": "Energy, arcanum, program",
      "paragraphs": [
       "An arcanum is the number itself and its meaning: what it carries in any position. The meaning of an arcanum does not depend on whose chart is being looked at, and it is set out on the page of that arcanum. An “energy” is the same arcanum, but taken at work, at a particular point of one chart. The difference is like the one between the dictionary meaning of a word and what that word means in a particular sentence: the dictionary stays the same, while the sense inside the phrase depends on the place.",
       "A program is the third term, and it is the one most often confused with an energy. In the product it is the reading of a repeating scenario through three positions that have already been calculated: the karmic task D, the centre E and the spiritual purpose. The karmic tail M–N–D is another named route with a strict order. So not every energy and not any random three numbers become a “program”: first you need the specific context of a position."
@@ -992,6 +1014,7 @@
     },
     {
      "h2": "The energy of the year: the fixed one and the personal one",
+     "toc": "The energy of the year",
      "paragraphs": [
       "People ask separately about the “energy of the year”, and two different things hide under that one name. The first is point C, calculated from the digits of the birth year: this is the fixed material task of the chart. The second is the arcanum of the personal calendar year, which is recalculated every year and sets the angle from which the period is read.",
       "The personal year is counted from the date of birth and the current year, so the “energy of the year” for the same person will be different in 2025 and in 2026. That is a big topic of its own — which arcanum comes for the year and how to fit in with it is covered in the “for the year” category; here the only thing that matters is not to confuse the fixed arcanum of the birth year with the shifting energy of the personal year."
@@ -1100,6 +1123,7 @@
     },
     {
      "h2": "Why 22 sections and not one long text",
+     "toc": "Why 22 sections",
      "paragraphs": [
       "Because each section reads its own points. Money is counted along the money line, relationships along the line of relationships, the family line along its four branches. Merging them into a single story would mean averaging them: the result would hang together, but say nothing definite about any one area.",
       "For the same reason the sections do not retell one another. The same number, landing in two different areas, is described differently in each of them, and that very difference is what carries the meaning."
@@ -1107,6 +1131,7 @@
     },
     {
      "h2": "What opens at once and what sits in the reading",
+     "toc": "What opens at once",
      "paragraphs": [
       "Building the chart is free and needs no sign-up. Two sections — character and the centre — open straight away: they answer the question “what am I like” and ask for no payment at all.",
       "The other twenty sections make up the full reading: material karma, money, relationships, purpose, the family line, the decades and the rest. The reading is printed on request and stays available in your personal account."
@@ -1114,6 +1139,7 @@
     },
     {
      "h2": "In what order to read the full reading",
+     "toc": "Reading order",
      "paragraphs": [
       "Not straight through. Character and the centre first — they set the frame of reference. Then the section the chart was opened for. The rest are better read one at a time, with a gap between them: the reading describes steady leanings, and they are easier to recognise when you check them against episodes that already happened, rather than reading every section in one evening.",
       "The reading by decades is worth leaving until the very end: it reads much more easily once it is already clear to you which points each ten-year period of a life is put together from."
@@ -1176,6 +1202,7 @@
     },
     {
      "h2": "Step two: the three points the centre is made of",
+     "toc": "Step two",
      "paragraphs": [
       "Point A comes from the day of birth and gives the personality portrait — how a person is seen at first glance, before anyone has met them. Point B comes from the month and gives the spiritual task, the pull that comes from inside with no outside reason. Point C comes from the digits of the year added up and gives the material task, the work that has to be done in the world of things and money. Material karma C → Q → L also begins at point C.",
       "These three are read together rather than one after another: quite often the gap between them is the real content of the chart. The portrait promises one thing, the spiritual task pulls towards another, and for years the person keeps explaining to themselves why it does not add up."
@@ -1183,6 +1210,7 @@
     },
     {
      "h2": "Step three: one line, not all of them",
+     "toc": "Step three",
      "paragraphs": [
       "After the centre and the three points you pick one line — the one the chart was opened for in the first place: money, material karma, relationships, the family line, purpose. Material karma and the money line are read separately: they share only point L and address different questions, as explained in [“Material karma in the destiny matrix”](/encyclopedia/position/material_karma). Reading all thirty-seven positions in a row is pointless: they do not carry equal weight, and some of them only add detail to what you have already read.",
       "A line is always the sum of two points, so its character is explained by exactly what was added together. It pays to look not only at the result but at the two parts that made it: they show where the described movement came from."
@@ -1190,6 +1218,7 @@
     },
     {
      "h2": "Four mistakes that stop a reading from working",
+     "toc": "Four mistakes",
      "paragraphs": [
       "Reading from a dictionary. A list like “1 — The Magician, 2 — The High Priestess” explains nothing: what matters in the chart is not the number but the place it stands in. The same energy in the centre and on the money line describes two different things.",
       "Starting with a line instead of the centre. Without the centre, a line turns into a set of qualities that belong to nobody in particular, and then absolutely any description of it starts to look like it fits you.",
@@ -1246,6 +1275,7 @@
    "sections": [
     {
      "h2": "What the karmic matrix is and what it is made of",
+     "toc": "What it is made of",
      "paragraphs": [
       "The karmic matrix is not some special scheme worked out apart from the “ordinary” one. It is part of the same destiny matrix, the set of its points that answer for the karmic and the family side. The word “karmic” here points not to a different calculation but to the angle of reading: we look at the chart asking “what was inherited and what is there to work through”, not “what is this person’s character and profession”. So it is more accurate to speak of one karmic layer inside a single chart than of two charts.",
       "The layer is made up of four parts, and each one has its own question. The karmic tail answers “which scenario is dragging on from the past”. Karmic tasks answer “what the person came to work through in this life”. Programs answer “which reactions switch on by themselves until they are noticed”. Family lines answer “what came down the father’s side and the mother’s side”. Below you can see how they are counted and read together; each of the four topics is opened up on a page of its own, so that this overview does not turn into a retelling."
@@ -1253,6 +1283,7 @@
     },
     {
      "h2": "How the karmic layer is worked out",
+     "toc": "How it is worked out",
      "paragraphs": [
       "There is no separate “formula of the karmic matrix”. It is one view of the same calculation from the date of birth. Inside it people usually look at karmic task D, the family points F–I, the section of repeating programs and the tail M–N–D. These elements sit in different places of the scheme, so reducing the karmic layer to “the lower part of the chart” is not accurate.",
       "The karmic tail has a strict order. First M is worked out from D and the centre E, then N from D and M, and the root task D closes the three. That gives M–N–D; the same numbers put in another order are no longer the same tail. The other karmic sections use their own sets of positions, and they do not create new tails merely because three arcana happen to be shown side by side."
@@ -1366,6 +1397,7 @@
     },
     {
      "h2": "How to check whether the chart is about you",
+     "toc": "Is the chart about you",
      "paragraphs": [
       "There is one check, and it is made on the past, not on the future. Take a specific episode — a decision, a refusal, a conversation — and find in it what is described in your centre of the chart. If you recognise it, the scheme works for you as a language of description.",
       "When nothing is recognised in any episode, the trouble is usually not a wrong chart but the order of reading: people read a line while skipping the centre, and end up with a set of qualities that belongs to nobody."
@@ -1509,6 +1541,7 @@
    "sections": [
     {
      "h2": "What programs are and where they come from",
+     "toc": "What programs are",
      "paragraphs": [
       "A program in the destiny matrix is a steady pattern of behaviour, not a one-off situation and not a character trait. Its main sign is repetition: the same ending comes back with different people and in different circumstances, as if the person builds it again each time out of their own decisions. Such scenarios are said to be passed down the family line, and for those who accept that frame, to come from past lives. The practical sense stays the same whichever reading you take: a program switches on by itself, without a conscious choice, and keeps working until someone names it.",
       "The accepted scheme has no universal bottom “point of programs”. The section in the report puts together D, E and the spiritual purpose: the root task, the state that keeps the habitual reaction alive, and a possible way out. The karmic tail has its own route, M–N–D. The word “program” adds no new arithmetic — it sets a way of reading positions that have already been calculated."
@@ -1516,6 +1549,7 @@
     },
     {
      "h2": "Which points of the chart programs are read in",
+     "toc": "Where programs are read",
      "paragraphs": [
       "In the report, “Programs: what keeps coming round” is a section, not a point of its own. It reads D as the root of the repeating theme, E as the state that holds it in place, and the spiritual purpose as the direction out. What stands in these positions for you is shown by the calculation; how the section is built is set out in detail on its own page.",
       "A request like “program 6” or “program N” needs to be separated out. Behind that wording there is no special entity, only a particular arcanum with that number standing in a karmic point. Reading a destiny matrix program in this case means reading the meaning of that arcanum in a karmic position, and you should read it on the page for the matching number (links are below). Here we talk about the mechanism shared by all programs, not about each number one by one."
@@ -1523,6 +1557,7 @@
     },
     {
      "h2": "How to tell a program from an ordinary character trait",
+     "toc": "Program or character trait",
      "paragraphs": [
       "A character trait is neutral and under your control: you can switch it on or leave it alone, and often it is simply your strong side. A program differs in three ways at once. First, repetition: the result is the same although the people and the situations change. Second, automatism: the scenario starts before you have had time to decide how to act. Third, a feeling of inevitability: from the inside it comes as “it is always like this with me” or “this is fate”, and that feeling is exactly what stops you noticing that there was a choice.",
       "A simple test: if the behaviour can calmly be chosen or left aside to fit the situation, it is a trait. If it fires by itself and drags you to a familiar ending against your intentions, it is a program. The difference is not whether the quality is “good” or “bad”, but whether you still have a real choice at that point or handed it to autopilot long ago."

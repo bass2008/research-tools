@@ -41,6 +41,8 @@ export type Paragraph = string | Block;
 
 export interface Section {
   h2: string;
+  // short name for the contents and the app's reader; the heading itself stays full (content-format.md)
+  toc?: string;
   paragraphs: Paragraph[];
 }
 
@@ -334,7 +336,8 @@ export function createContent(L: Locale, source: ContentSource) {
       if (!h2 || !paragraphs) {
         throw new Error(`[content] ${where}: раздел ${i + 1} «${h2}» — пустой h2, абзац короче 21 знака или неверный блок`);
       }
-      out.push({ h2, paragraphs });
+      const toc = typeof raw?.toc === "string" && raw.toc.trim() ? raw.toc.trim() : undefined;
+      out.push(toc ? { h2, toc, paragraphs } : { h2, paragraphs });
     }
     return out.length ? out : null;
   }

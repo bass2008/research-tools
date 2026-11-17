@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, View, Text, StyleSheet } from 'react-native';
 import Svg, { Circle, Defs, G, Line, LinearGradient, RadialGradient, Path, Polygon, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import { forLocale as mapForLocale } from '@/lib/matrixMap';
@@ -37,7 +37,7 @@ export function MatrixMap({ points, highlight = [], year = false, variant = 'per
   const map = mapForLocale(locale);
   const [localSelected, setSelected] = useState<string | null>(null);
   const selected = selectedPoint ?? localSelected;
-  const [reducedMotion, setReducedMotion] = useState(true);
+  const [reducedMotion, setReducedMotion] = useState<boolean | null>(null);
   const [reveal] = useState(() => new Animated.Value(1));
   const [pulse] = useState(() => new Animated.Value(0));
   const { running } = useMotion();
@@ -47,15 +47,20 @@ export function MatrixMap({ points, highlight = [], year = false, variant = 'per
     void AccessibilityInfo.isReduceMotionEnabled().then(value => { if (live) setReducedMotion(value); }).catch(() => {});
     return () => { live = false; listener.remove(); };
   }, []);
+  // The chart comes in once. A chart already drawn (a tab the pager mounted ahead, a focus coming back) never
+  // fades out again: on every visit to «Матрица» it vanished and grew back 320 ms after the turn.
+  const shown = useRef(false);
   useEffect(() => {
+    if (shown.current || reducedMotion === null) return;
+    shown.current = true;
     if (reducedMotion || miniature || (luxury && !running)) { reveal.setValue(1); return; }
     reveal.setValue(0);
     const animation = Animated.timing(reveal, { toValue: 1, duration: luxury ? 700 : 420, easing: Easing.out(Easing.cubic), useNativeDriver: true, isInteraction: false });
     animation.start();
-    return () => animation.stop();
+    return () => { animation.stop(); reveal.setValue(1); };
   }, [reducedMotion, reveal, luxury, running, miniature]);
   useEffect(() => {
-    if (reducedMotion || !selected || !luxury || !running) { pulse.setValue(0); return; }
+    if (reducedMotion !== false || !selected || !luxury || !running) { pulse.setValue(0); return; }
     pulse.setValue(0);
     const animation = Animated.loop(Animated.timing(pulse, { toValue: 1, duration: 1400,
       easing: Easing.out(Easing.quad), useNativeDriver: true, isInteraction: false }), { iterations: 3 });
@@ -152,7 +157,8 @@ export function MatrixMap({ points, highlight = [], year = false, variant = 'per
         const size = nodeSize(point, guide), linkColor = owners.get(point.symbol);
         const fill = guide ? focused ? colors.teal : c('#ced9e0') : year ? linkColor ? c('#ffffff') : point.size === 'big' ? c('#fff4dc') : c('#fffaf0') : color[point.symbol] ?? c('#7d92a1');
         const ink = guide ? focused ? c('#ffffff') : c('#60707c') : year ? linkColor ? c('#121b29') : c('#6b5a35') : c('#ffffff');
-        const opacity = !guide && selected && !focused ? 0.55 : !guide && highlight.length && !focused ? 0.35 : variant === 'pair' && ['S', 'T'].includes(point.symbol) && !focused ? 0.55 : 1;
+        // a selected point is marked by its ring; the rest stay clear (dimming them made the chart murky)
+        const opacity = !guide && !selected && highlight.length && !focused ? 0.35 : variant === 'pair' && ['S', 'T'].includes(point.symbol) && !focused ? 0.55 : 1;
         return <G key={point.symbol} accessible={false} opacity={opacity}>
           {luxury && <Circle cx={x} cy={y} r={size.radius + (focused ? 26 : 12)} fill={`url(#${gradientId}-glow)`} />}
           {focused && <Circle testID={`matrix-focus-${point.symbol}`} cx={x} cy={y} r={size.radius + 8}

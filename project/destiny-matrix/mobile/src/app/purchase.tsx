@@ -18,12 +18,45 @@ import { Entrance } from '../components/Entrance';
 import { authHref } from '../native/authReturn';
 import { chapterHref } from '../native/personalReading';
 import { PurchaseContents } from '../components/PurchaseContents';
+import { WebPage } from '../components/WebPage';
 
 type CheckoutParams = { id?: string; product?: string; birth?: string; sex?: string; a?: string; b?: string; chapter?: string };
 
 export default function Purchase() {
-  const { id, product = 'single', birth, sex, a, b, chapter } = useLocalSearchParams<CheckoutParams>();
+  const { id, product = 'single', birth, sex, a, b, chapter, site } = useLocalSearchParams<CheckoutParams & { site?: string }>();
+  const billing = useBilling();
+  if (billing.channel === 'tbank') return <SiteCheckout key={JSON.stringify([site, product, id, birth, sex, a, b])} site={site} id={id} product={product} birth={birth} sex={sex} a={a} b={b} />;
   return <Checkout key={JSON.stringify([product, id, birth, sex, a, b, chapter])} id={id} product={product} birth={birth} sex={sex} a={a} b={b} chapter={chapter} />;
+}
+
+// T-Bank: the site's own choice and form in the app's window; the bank and the result are the app's.
+function SiteCheckout({ site, id, product, birth, sex, a, b }: CheckoutParams & { site?: string }) {
+  const { t, session, api } = useApp();
+  const returnTo = `/purchase?${new URLSearchParams(Object.entries({ site, product, id, birth, sex, a, b }).filter((entry): entry is [string, string] => entry[1] !== undefined))}`;
+  const direct = site && /^\/pay(\/|\?|$)/.test(site) ? site : product === 'month' ? '/pay/month'
+    : id && /^[1-9]\d*$/.test(id) ? (product === 'pair' ? `/pay/pair?r=${id}` : `/pay/single?m=${id}`) : null;
+  // the site's form opens on a saved reading: unsaved dates are saved first (the server returns the same row for the same dates)
+  const dates = product === 'pair' ? (a && b ? JSON.stringify({ a: { birth: a }, b: { birth: b } }) : null) : birth ? JSON.stringify({ birth, sex: sex === 'm' ? 'm' : 'f' }) : null;
+  const [saved, setSaved] = useState<string | null>(null);
+  const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    if (direct || !dates || !session || session.deletion) return;
+    let alive = true;
+    void api('/readings', isReading, { method: 'POST', body: { product: product === 'pair' ? 'pair' : 'personal', inputs: JSON.parse(dates), title: '' } })
+      .then(row => { if (alive) setSaved(product === 'pair' ? `/pay/pair?r=${row.id}` : `/pay/single?m=${row.id}`); })
+      .catch(e => { if (alive) setError(e instanceof Error ? e.message : String(e)); });
+    return () => { alive = false; };
+  }, [direct, dates, session, product, api, attempt]);
+  const path = direct ?? (dates ? saved : '/pay');
+  if (!session) return <Page><OfferIntro /><Card>
+    <Body>{t('Один аккаунт для сайта и приложения. Войдите, чтобы купить: разбор сохранится в кабинете.', 'One account for the website and app. Sign in to buy: the reading is kept in your account.')}</Body>
+    <Action testID="purchase-sign-in" title={t('Войти', 'Sign in')} onPress={() => router.push(authHref('login', returnTo) as Href)} />
+  </Card></Page>;
+  if (session.deletion) return <Page><Card><Body>{t('Аккаунт ожидает удаления: покупки закрыты.', 'The account is pending deletion: purchases are closed.')}</Body><AppLink href="/settings" label={t('Восстановить аккаунт', 'Restore account')} /></Card></Page>;
+  if (error) return <Page><RemoteStatus loading={false} error={error} reload={() => { setError(''); setAttempt(n => n + 1); }} /></Page>;
+  if (!path) return <Page><RemoteStatus loading reload={() => undefined} /></Page>;
+  return <WebPage path={path} />;
 }
 
 function Checkout({ id, product, birth, sex, a, b, chapter }: CheckoutParams) {

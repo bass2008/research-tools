@@ -147,6 +147,38 @@ function MatrixName({ locale: requestedLocale, ...localeProps }: ({
   );
 }
 
+function PairName({ locale: L, item, onSave }: { locale: Locale; item: ReadingItem; onSave: (names: { a: string; b: string }) => Promise<Message | null> }) {
+  const en = L === "en";
+  const partner = (key: "a" | "b") => (item.inputs[key] ?? {}) as { birth?: string; name?: string | null };
+  const [editing, setEditing] = useState(false);
+  const [names, setNames] = useState({ a: partner("a").name ?? "", b: partner("b").name ?? "" });
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useMessage(L);
+  const { birthLabel } = localizedMatrixResult(L);
+  const save = async () => {
+    if (busy) return;
+    setBusy(true); setFailed(null);
+    try {
+      const problem = await onSave({ a: names.a.trim(), b: names.b.trim() });
+      if (problem) setFailed(problem); else setEditing(false);
+    } finally { setBusy(false); }
+  };
+  if (!editing) return <span className="matname">
+    <span>{item.title}</span>
+    <button type="button" className="iconbtn" data-testid="rename-pair" title={en ? "Partners' names" : "Имена партнёров"} aria-label={en ? "Partners' names" : "Имена партнёров"}
+      onClick={() => { setNames({ a: partner("a").name ?? "", b: partner("b").name ?? "" }); setFailed(null); setEditing(true); }}>✎</button>
+  </span>;
+  return <span className="matname pair-names">
+    {(["a", "b"] as const).map((key, i) => <input key={key} autoFocus={i === 0} data-testid={`pair-name-${key}`} maxLength={60} value={names[key]}
+      placeholder={`${en ? (i ? "Second partner" : "First partner") : (i ? "Второй партнёр" : "Первый партнёр")} · ${partner(key).birth ? birthLabel(partner(key).birth!) : ""}`}
+      onChange={(e) => { setFailed(null); setNames({ ...names, [key]: e.target.value }); }}
+      onKeyDown={(e) => { if (e.key === "Enter") void save(); if (e.key === "Escape") setEditing(false); }} />)}
+    <button type="button" className="btn sm" data-testid="pair-names-save" disabled={busy} onClick={() => void save()}>{busy ? "…" : D.account.save[L]}</button>
+    <button type="button" className="iconbtn" title={D.account.cancel[L]} onClick={() => setEditing(false)}>✕</button>
+    {failed ? <span className="err inline" data-testid="rename-error">{failed}</span> : null}
+  </span>;
+}
+
 export default function AccountView({ locale: requestedLocale }: { locale?: Locale } = {}) {
   const activeLocale = useLocale(), L = requestedLocale ?? activeLocale, en = L === "en";
   const { api, birthLabel } = forLocale(L);
@@ -181,6 +213,10 @@ export default function AccountView({ locale: requestedLocale }: { locale?: Loca
     try { const row = await api.renameReading(id, title); setItems(prev => prev?.map(x => x.id === id ? { ...x, title: row.title } : x) ?? prev); setNote(locale => D.account.renamed[locale]); return null; }
     catch (err) { return locale => err instanceof ApiError ? err.messageFor(locale) : D.account.renameFailed[locale]; }
   };
+  const namePair = async (id: number, names: { a: string; b: string }): Promise<Message | null> => {
+    try { const row = await api.namePair(id, names); setItems(prev => prev?.map(x => x.id === id ? { ...x, title: row.title, renamed: row.renamed, inputs: row.inputs } : x) ?? prev); setNote(locale => D.account.renamed[locale]); return null; }
+    catch (err) { return locale => err instanceof ApiError ? err.messageFor(locale) : D.account.renameFailed[locale]; }
+  };
   const showOnToday = async (id: number, shown: boolean) => {
     try { const row = await api.showOnToday(id, shown); setItems(prev => prev?.map(x => x.id === id ? { ...x, today_hidden: row.today_hidden } : x) ?? prev); }
     catch (err) { setError(locale => err instanceof ApiError ? err.messageFor(locale) : D.account.unavailable[locale]); }
@@ -213,7 +249,9 @@ export default function AccountView({ locale: requestedLocale }: { locale?: Loca
     const onToday = pairOnToday(it, known?.birth), toggle = todayPhrases(L).onToday(!!it.today_hidden);
     return <li className={`cabinet-reading ${it.access}`} key={`r${it.id}`} data-testid={pair ? "pair-card" : "matrix-card"} data-product={it.product} data-birth={it.birth} data-access={it.access}>
       <div className="cabinet-reading-kind">{symbol(trio, pair ? "∞" : "✧")}<span className="cabinet-reading-tags"><span>{pair ? DP.kind[L] : D.account.kindPersonal[L]}</span><AccessBadge locale={L} item={it} /></span></div>
-      <div className="cabinet-reading-name"><MatrixName locale={L} item={it} fallback={dates(it)} onSave={title => rename(it.id, title)} /></div>
+      <div className="cabinet-reading-name">{pair
+        ? <PairName locale={L} item={it} onSave={names => namePair(it.id, names)} />
+        : <MatrixName locale={L} item={it} fallback={dates(it)} onSave={title => rename(it.id, title)} />}</div>
       <p className="small">{dates(it)}</p>
       <div className="cabinet-reading-bottom"><span className="small">{it.access === "locked" ? en ? "Free sections" : "Бесплатные разделы" : en ? "Full reading" : "Полный разбор"}</span><Link href={open}><OpenReadingLabel locale={L} /> →</Link></div>
       {onToday && <div className="cabinet-reading-extra" data-testid="pair-today" data-hidden={it.today_hidden ? "" : undefined}>
@@ -256,7 +294,7 @@ export default function AccountView({ locale: requestedLocale }: { locale?: Loca
     ].map(([key, label]) => <button key={key} aria-current={tab === key ? "page" : undefined} onClick={() => selectTab(key)}>{label}{key === "notifications" && unread > 0 && <span>{unread}</span>}</button>)}</nav>
     {tab === "profile" ? <AccountProfile /> : tab === "notifications" ? <Notifications /> : <section aria-label={en ? "My readings" : "Мои разборы"}>
       <div className="cabinet-toolbar"><div className="cabinet-filters">{[["all", en ? "All" : "Все"], ["personal", en ? "Personal" : "Личные"], ["pair", en ? "Compatibility" : "Совместимость"], ["individual", en ? "Individual" : "Индивидуальные"]].map(([key, label]) => <button key={key} aria-pressed={filter === key} onClick={() => setFilter(key)}>{label}</button>)}</div>
-        <div className="cabinet-new"><button className="btn" aria-expanded={newOpen} onClick={() => setNewOpen(v => !v)}>＋ {en ? "New reading" : "Новый разбор"}</button>
+        <div className="cabinet-new"><button className="btn sm" aria-expanded={newOpen} onClick={() => setNewOpen(v => !v)}>＋ {en ? "New reading" : "Новый разбор"}</button>
           {newOpen && <div className="cabinet-new-menu"><Link href="/#calc">{en ? "Personal reading" : "Личный разбор"}</Link><Link href="/compatibility">{en ? "Compatibility" : "Совместимость"}</Link></div>}
         </div>
       </div>

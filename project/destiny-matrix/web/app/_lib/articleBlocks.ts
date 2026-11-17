@@ -10,7 +10,7 @@ import type { LinkPanel } from "@/lib/encyclopediaPanels";
 // The blocks /api/content builds the app's articles from; each page model turns into them.
 
 export function paragraph(text: string): ContentBlock[] { return text ? [{ type: "paragraph", text }] : []; }
-export function heading(text: string, level: 2 | 3 = 2): ContentBlock[] { return text ? [{ type: "heading", text, level }] : []; }
+export function heading(text: string, level: 2 | 3 = 2, toc?: string): ContentBlock[] { return text ? [{ type: "heading", text, level, ...(toc ? { toc } : {}) }] : []; }
 export function link(label: string, href: string, caption?: string): ContentBlock { return caption ? { type: "link", label, href, caption } : { type: "link", label, href }; }
 
 export interface ListGroup { title?: string; items: Array<{ label: string; href: string; caption?: string }> }
@@ -50,7 +50,7 @@ export function paragraphs(items: Paragraph[], locale: Lang, pairLink?: { label:
   });
 }
 export function sections(items: Section[], locale: Lang, pairLink?: { label: string; href: string }): ContentBlock[] {
-  return items.flatMap((item) => [...heading(item.h2), ...paragraphs(item.paragraphs, locale, pairLink)]);
+  return items.flatMap((item) => [...heading(item.h2, 2, item.toc), ...paragraphs(item.paragraphs, locale, pairLink)]);
 }
 export function faq(items: QA[], locale: Lang): ContentBlock[] {
   return items.length ? [...heading(D.octagram.faqTitle[locale]), ...items.flatMap((item) => [...heading(item.q, 3), ...paragraph(item.a)])] : [];

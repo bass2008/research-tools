@@ -1,3 +1,5 @@
+export const LEGAL = ['/support', '/contacts', '/privacy', '/terms', '/refund'];
+
 export function internalTarget(href: string): { locale?: 'ru' | 'en'; path: string; external?: boolean } {
   const url = new URL(href, 'https://arcana-sense.com');
   if (['mailto:', 'tel:'].includes(url.protocol)) return { path: url.href, external: true };
@@ -18,7 +20,12 @@ export function internalTarget(href: string): { locale?: 'ru' | 'en'; path: stri
   if (path === '/' && url.hash === '#calc') return { locale, path: '/calculate' };
   if (path === '/account/delete') return { locale, path: '/settings' + query };
   if (path === '/purchase') return { locale, path: path + query };
-  if (/^\/pay(?:\/|$)/.test(path)) return { locale, path: '/purchase' };
+  if (path === '/pay/done' || path === '/pay/fail') {
+    const order = search.get('order');
+    return { locale, path: order ? `/payment?order=${encodeURIComponent(order)}&outcome=${path.slice(5)}` : '/payment?latest=1' };
+  }
+  if (/^\/pay(?:\/|$)/.test(path)) return { locale, path: `/purchase?site=${encodeURIComponent(path + query)}` };
+  if (/^\/matrix\/individual\/[1-9]\d*$|^\/matrix\/individual-example\/[a-z-]+$/.test(path)) return { locale, path: `/web?path=${encodeURIComponent(path + query)}` };
   if (path === '/individual') return { locale, path: '/individual' + query };
   if (/^\/matrices\/\d+$/.test(path)) return { locale, path: `/report?id=${path.split('/').pop()}` };
   if (/^\/readings\/\d+$/.test(path)) return { locale, path: `/reading/${path.split('/').pop()}` };
@@ -26,7 +33,7 @@ export function internalTarget(href: string): { locale?: 'ru' | 'en'; path: stri
   if (/^\/encyclopedia(?:\/|$)/.test(path)) return { locale, path: path + query };
   if (path === '/report') return { locale, path: path + query };
   if (/^\/year\/[^/]+$/.test(path)) return { locale, path: `/encyclopedia${path}${query}` };
-  if (['/support', '/contacts', '/privacy', '/terms', '/refund'].includes(path))
-    return { locale, path: `/article?path=${encodeURIComponent(path + query)}` };
+  // the legal pages and support are the site's own: one text with the requisites, word for word
+  if (LEGAL.includes(path)) return { locale, path: `/web?path=${encodeURIComponent(path + query)}` };
   return { locale, path: url.href, external: true };
 }

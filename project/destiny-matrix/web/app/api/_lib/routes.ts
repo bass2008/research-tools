@@ -1,4 +1,5 @@
 import { forLocale as emailForLocale } from "@/lib/email";
+import { isAppRequest } from "@/lib/inApp";
 import { requestLocale } from "@/lib/i18n/request";
 // Общие обработчики BFF. Пути статические (без динамических сегментов) намеренно: rewrites из
 // next.config проверяются после файловых маршрутов, но до динамических, и динамический
@@ -80,6 +81,7 @@ export async function payment(req: Request, path = "/payments/mock") {
       ...(sex === undefined ? {} : { sex }),
       ...(readingId === undefined ? {} : { reading_id: readingId }),
       ...(inputs === undefined ? {} : { inputs }),
+      ...(body.app === true || isAppRequest(req) ? { app: true } : {}),
     },
     capture: true,
   });
@@ -146,6 +148,7 @@ export async function individualOrder(req: Request, path: string) {
       readings,
       question: String(body.question ?? "").slice(0, 5000),
       snapshots,
+      ...(body.app === true || isAppRequest(req) ? { app: true } : {}),
     },
     capture: true,
   });

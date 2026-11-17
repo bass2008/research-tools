@@ -23,6 +23,7 @@
   "sections": [
     {
       "h2": "Where to find your monthly arcanum",
+      "toc": "Where to find it",
       "paragraphs": [
         "Your monthly arcanum is not on your matrix star chart. Every point there is calculated from your date of birth and stays the same from year to year and month to month. Each calendar month has a separate matrix, calculated afresh using your birth date.",
         "The point most often mistaken for it is B at the top of the star, labelled ‘Spiritual task’. People searching online call this the birth month arcanum: it is the number of the month you were born in, from 1 to 12, and stays with you for life. Everyone born in January has The Magician there. This point does not describe the theme of the current month.",
@@ -32,6 +33,7 @@
     },
     {
       "h2": "How to calculate your monthly arcanum from your birth date",
+      "toc": "How to calculate it",
       "paragraphs": [
         "One rule applies throughout: **if a number is greater than 22, add its digits together**. 30 → 3, 44 → 4 + 4 = 8, 4,001 → 4 + 0 + 0 + 1 = 5. Do not subtract 22: this method reduces numbers by adding their digits, so 30 becomes 3, not 8.",
         "Let’s work out January 2026 for someone born on 19 January 1975.",
@@ -123,6 +125,7 @@
     },
     {
       "h2": "Monthly arcanum, birth month and year arcanum: six numbers for one date",
+      "toc": "Six numbers for one date",
       "paragraphs": [
         "Online, ‘monthly arcanum’ can mean several different numbers, and two yearly numbers can easily be mistaken for the starting point of a monthly calculation. Here are all six for the same birth date: 19.01.1975, January 2026.",
         {
@@ -181,6 +184,7 @@
     },
     {
       "h2": "What the monthly centre tells you",
+      "toc": "The monthly centre",
       "paragraphs": [
         "In Lisovskaya’s book, forecast points are read in the same way for a year, a month or a day. The centre covers the period’s main events and overall backdrop: its positive and negative possibilities, and what deserves closer attention. Some other points cover just one side: the top point and upper left corner show only the positive, while the right and bottom points show only the negative. The centre is the only point where the card speaks in full, with both sides present at once.",
         "A month is a short time, and that changes the question. A year under one card can take many forms; a month has room for one or two substantial undertakings. So the most useful way to read the monthly centre is as **a task for thirty days**: what theme comes to the fore, where you might stumble over it, and what step you can take before the month ends. That is how the meanings below are organised.",
@@ -189,6 +193,7 @@
     },
     {
       "h2": "What each arcanum means at the monthly centre",
+      "toc": "Each arcanum at the centre",
       "paragraphs": [
         "Below are all seventeen arcana that can appear at the monthly centre, in numerical order. Their positive and negative sides come from Lisovskaya’s lists in her chapter on the twenty-two energies in forecasts; the underlying meanings of the cards draw on Waite and Wen. The monthly tasks and action steps are our adaptation. We have not turned the events in Lisovskaya’s lists, from weddings to inheritances, into tasks: one card cannot predict an event. Arcana 7 to 11 are the most common, each appearing in exactly one month out of nine.",
         {
@@ -277,6 +282,7 @@
     },
     {
       "h2": "Read the centre alongside the month’s other points",
+      "toc": "The centre and other points",
       "paragraphs": [
         "The centre is the main one of the month’s nine points, but it is not the only one. The others are just as easy to calculate: F = A + B, G = B + C, H = C + D, I = D + A, reducing each sum where needed. Their roles come from Lisovskaya’s book; the labels follow the year reading on our site:",
         {
@@ -346,6 +352,7 @@
     },
     {
       "h2": "How many monthly arcana are possible, and how often does yours appear?",
+      "toc": "How often yours appears",
       "paragraphs": [
         "We checked every birth date from 1 January 1900 to 31 December 2025 — 46,021 dates — and calculated all twelve months of 2026 for each, giving 552,252 months in total. There are **17** possible centres: 3 to 16, plus 18, 20 and 22.",
         {
@@ -507,6 +514,7 @@
     },
     {
       "h2": "What your monthly arcanum cannot tell you",
+      "toc": "What it cannot tell you",
       "paragraphs": [
         {
           "ul": [
@@ -522,6 +530,7 @@
     },
     {
       "h2": "Try it for a month and see what you notice",
+      "toc": "Try it for a month",
       "paragraphs": [
         {
           "ol": [
@@ -536,6 +545,7 @@
     },
     {
       "h2": "What you will find in the year reading",
+      "toc": "In the year reading",
       "paragraphs": [
         "The free calculation shows your permanent matrix; it does not include months. Those are calculated in the personal year reading: your yearly matrix from Lisovskaya’s book — the centre, the year divided into thirds, and all twelve months — read alongside your personal chart. Each month has its own chapter:",
         {

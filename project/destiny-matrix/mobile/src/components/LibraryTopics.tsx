@@ -14,6 +14,7 @@ import { LuxCard, Ornament } from './lux/Surfaces';
 import { lux } from './lux/palette';
 import { c, themed } from '../theme/scheme';
 import { CARD } from './cardSize';
+import { SwipeLock } from '../native/SwipeLock';
 
 function Section({ title }: { title: string }) {
   return <View style={{ gap: 6 }}>
@@ -83,7 +84,7 @@ export function LibraryTopics({ links, articles = [], articlesTitle }: { links: 
       <View style={{ gap: 12 }}>
         <Section title={t('Арканы', 'Arcana')} />
         <View style={s.rail}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.railContent}>
+          <SwipeLock mode="row"><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.railContent}>
             {arcana.map(card => <Pressable key={card.n} testID={`library-arcanum-${card.n}`}
               accessibilityRole="link" accessibilityLabel={`${card.n} · ${card.label}`}
               onPress={() => go(card.href)} style={({ pressed }) => [{ width: (CARD.m + 16) * Math.max(1, fontScale), gap: 6, alignItems: 'center' }, pressed && { transform: [{ scale: 0.95 }] }]}>
@@ -91,7 +92,7 @@ export function LibraryTopics({ links, articles = [], articlesTitle }: { links: 
               <Text style={s.cardNumber}>{card.n}</Text>
               <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8} style={s.cardTitle}>{card.label}</Text>
             </Pressable>)}
-          </ScrollView>
+          </ScrollView></SwipeLock>
         </View>
       </View>
       <View style={{ gap: 12 }}>

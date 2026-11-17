@@ -15,7 +15,7 @@ docker, серверов, выкладки.
 поменялось по смыслу (какие наборы, сколько записей).
 
 Читать код, а не имена файлов: каждое утверждение о поведении — по diff и по месту использования
-(греп по проекту). Контекст: `docs/mobile-backend.md`, `docs/mobile-plan.md`, `docs/payments.md`,
+(греп по проекту). Контекст: `docs/mobile-backend.md`, `docs/mobile-requirements.md`, `docs/mobile-google.md`, `docs/payments.md`,
 `docs/release-process.md` (§0.5 — формат «файл → кто использует → что проверить»),
 `docs/decisions.md`.
 

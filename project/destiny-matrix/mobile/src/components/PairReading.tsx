@@ -48,7 +48,7 @@ function SphereCard({ title, lead, numbers, locked, cards, children, sectionKey,
   cards?: { n: number; role: string }[];
   sectionKey: string; open?: boolean; onOpenChange?: (open: boolean) => void; footer?: React.ReactNode;
 }) {
-  const { t, locale } = useApp(); const [localOpen, setLocalOpen] = useState(false); const { canPurchase } = useBilling();
+  const { t, locale } = useApp(); const [localOpen, setLocalOpen] = useState(false); const { canBuy: canPurchase } = useBilling();
   const [rowWidth, setRowWidth] = useState(0);
   const open = controlledOpen ?? localOpen;
   const arcana = (numbers.match(/\d+/g) ?? []).map(Number).filter(n => n > 0 && n <= 22).slice(0, 3);
@@ -157,8 +157,7 @@ export function PairReading({ dates, partnerName, firstName, sample = false, id,
   });
   const save = async () => {
     const row = await api('/readings', isReading, { method: 'POST', body: { product: 'pair', inputs: { a: firstName ? { birth: dates.a, name: firstName } : { birth: dates.a }, b: partnerName ? { birth: dates.b, name: partnerName } : { birth: dates.b } }, title } });
-    router.setParams({ save: undefined });
-    router.push(`/reading/${row.id}`);
+    router.navigate({ pathname: '/compatibility', params: { id: String(row.id) } });
   };
   const saving = useRef(false);
   const [autoError, setAutoError] = useState('');
@@ -206,7 +205,7 @@ export function PairReading({ dates, partnerName, firstName, sample = false, id,
     <RemoteStatus {...units} />
     {sample ? null : id ? <ReadingActions id={id} unlocked={unlocked} until={until} /> : known ? <View testID="pair-saved"><Card>
       <Body>{known.title || DP.savedAlready[locale]}</Body>
-      <TextLink testID="pair-saved-open" title={DP.openSaved[locale]} onPress={() => { router.setParams({ save: undefined }); router.push(`/reading/${known.id}`); }} /></Card></View> : session ? <Card>
+      <TextLink testID="pair-saved-open" title={DP.openSaved[locale]} onPress={() => router.navigate({ pathname: '/compatibility', params: { id: String(known.id) } })} /></Card></View> : session ? <Card>
       {!!autoError && <Text testID="save-pair-error" accessibilityRole="alert" style={styles.error}>{autoError}</Text>}
       <Field label={t('Подпись пары (необязательно)', 'Couple label (optional)')} value={title} onChangeText={setTitle} maxLength={200} />
       <Action testID="save-pair" title={DP.saveToAccount[locale]} onPress={save} /></Card> : <AppLink testID="save-pair-auth" href={authHref('login', `/compatibility?${new URLSearchParams({ ...dates, save: '1' })}`)} label={t('Войти и сохранить пару', 'Sign in to save this couple')} />}
@@ -214,7 +213,7 @@ export function PairReading({ dates, partnerName, firstName, sample = false, id,
     <GoldText style={{ fontSize: 34, lineHeight: 40 }}>{DP.readingTitle[locale]}</GoldText>
     <Ornament />
     <ReaderContentsButton />
-    {!sample && billing.canPurchase && !unlocked && <AppLink href={`/purchase?product=pair&${id ? `id=${id}` : `a=${dates.a}&b=${dates.b}`}`} label={DP.openFull[locale]} />}
+    {!sample && billing.canBuy && !unlocked && <AppLink href={`/purchase?product=pair&${id ? `id=${id}` : `a=${dates.a}&b=${dates.b}`}`} label={DP.openFull[locale]} />}
     {spheres.map(s => <ReaderAnchor key={s.id} sectionKey={`pair-${s.id}`}><SphereCard {...navigation(`pair-${s.id}`)} title={DP.sphere[s.id].title[locale]} lead={DP.sphere[s.id].lead[locale]}
       numbers={s.nums?.(result.p) ?? ''} locked={!unlocked && !FREE.includes(s.id)}
       cards={sphereCards(s, result.a, result.b, result.p).map(card => ({ n: card.n, role: DP.role[card.role][locale] }))}>

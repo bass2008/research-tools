@@ -13,7 +13,6 @@ import { ArcanumCards } from './ArcanumCards';
 import { ArcanumImage } from './ArcanumImage';
 import { ReadingNavigation } from './ReadingNavigation';
 import { ReadingSectionBody } from './ReadingSections';
-import { ReadingActions } from './ReadingActions';
 import { Icon } from './BrandArt';
 import { chapterHaptic } from '../native/haptics';
 import { GoldText } from './lux/GoldText';
@@ -22,6 +21,7 @@ import { lux } from './lux/palette';
 import { useSwipePages } from './useSwipePages';
 import { c, themed } from '../theme/scheme';
 import { CARD } from './cardSize';
+import { SwipeLock } from '../native/SwipeLock';
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI', 'XXII', 'XXIII', 'XXIV'];
 
@@ -30,7 +30,7 @@ function ChapterCards({ section }: { section: SectionOut }) {
     label: section.locked ? String(p.arcanum) : p.label }));
   if (cards.length <= 4) return <ArcanumCards maxWidth={92}
     columns={cards.length === 4 && section.locked ? 4 : undefined} cards={cards} />;
-  return <ScrollView horizontal showsHorizontalScrollIndicator={false}
+  return <SwipeLock mode="row"><ScrollView horizontal showsHorizontalScrollIndicator={false}
     contentContainerStyle={{ gap: 16, paddingVertical: 8 }}>
     {cards.map((card, index) => <View key={index} style={{ width: 92, alignItems: 'center', gap: 8 }}>
       <ArcanumImage n={card.arcanum} width={CARD.m} decorative />
@@ -38,7 +38,7 @@ function ChapterCards({ section }: { section: SectionOut }) {
         {card.arcanum} · {card.label}
       </Text>
     </View>)}
-  </ScrollView>;
+  </ScrollView></SwipeLock>;
 }
 
 export function LockedChapter({ section, sections, params }: {
@@ -47,7 +47,7 @@ export function LockedChapter({ section, sections, params }: {
   const { t, session } = useApp();
   const billing = useBilling();
   const count = sections.filter(s => s.locked).length;
-  const price = billing.canPurchase && !session?.deletion ? billing.price('single') : null;
+  const price = billing.canBuy ? billing.price('single') : null;
   const query = new URLSearchParams({ product: 'single', chapter: section.key });
   if (params.id) query.set('id', params.id);
   else for (const key of ['birth', 'sex'] as const) if (params[key]) query.set(key, params[key]!);
@@ -62,7 +62,7 @@ export function LockedChapter({ section, sections, params }: {
         <Text style={s.nightKicker}>{t('Полный разбор', 'Full reading')}</Text>
         <Text style={s.nightBody}>{t('Этот раздел входит в полный разбор вашей даты.', 'This section is part of your date’s full reading.')}</Text>
       </View>
-      {billing.canPurchase && !session?.deletion && target && <>
+      {billing.canBuy && target && <>
         <Ornament light />
         <Text accessibilityRole="header" style={s.offerTitle}>{t(`Откроются все закрытые разделы · ${count}`, `Unlock every locked section · ${count}`)}</Text>
         <Text style={s.nightMuted}>{t('Разовая покупка: все разделы этой даты и PDF без ограничения срока.',
@@ -87,7 +87,7 @@ export function ChapterReader({ params }: { params: ReportParams }) {
   const scroll = useRef<ScrollViewInstance | null>(null);
   const completed = useRef(false);
   const endY = useRef<{ key: string; y: number } | null>(null);
-  const { sections = [], calculation, saved, remote } = report;
+  const { sections = [], calculation, remote } = report;
   const index = sections.findIndex(section => section.key === params.chapter);
   const section = sections[index], next = sections[index + 1], previous = index > 0 ? sections[index - 1] : undefined;
   const contentY = useRef(0);
@@ -156,7 +156,6 @@ export function ChapterReader({ params }: { params: ReportParams }) {
           </Pressable> : <Action secondary title={t('К оглавлению', 'Back to contents')}
             onPress={() => { if (!section.locked) void complete(section.key); setContents(true); }} />}
         </View>
-        {saved.data?.row.unlocked && <ReadingActions id={saved.data.row.id} unlocked until={saved.data.row.access_until} />}
       </Animated.View>}
       {!section && !remote.loading && !remote.error && <AppLink href="/matrix"
         label={t('Открыть оглавление моей матрицы', 'Open my matrix contents')} />}

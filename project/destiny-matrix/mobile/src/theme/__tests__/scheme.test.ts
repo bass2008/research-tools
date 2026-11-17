@@ -10,8 +10,8 @@ jest.mock('expo-secure-store', () => ({
 
 afterEach(() => setScheme('light'));
 
-it('starts in the light scheme when nothing was chosen', () => {
-  expect(getScheme()).toBe('light');
+it('starts in the gold scheme when nothing was chosen', () => {
+  expect(getScheme()).toBe('gold');
 });
 
 it('maps gold colours to the site palette and keeps alpha and unknown colours', () => {

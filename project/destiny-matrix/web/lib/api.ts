@@ -302,6 +302,7 @@ export interface SecurityAuditRow {
   outcome: "success" | "failed" | "throttled";
   email: string | null;
   ip: string | null;
+  source: "site" | "mobile" | null;
 }
 
 export interface SecurityAuditPage {
@@ -510,6 +511,9 @@ export const forLocale = localized((L: Locale) => {
 
     renameReading: (id: number, title: string) =>
       request<ReadingItem>(`/readings/${id}`, { method: "PATCH", body: JSON.stringify({ title }) }),
+    // a pair is named by its partners: the title is built from their names
+    namePair: (id: number, names: { a: string; b: string }) =>
+      request<ReadingItem>(`/readings/${id}`, { method: "PATCH", body: JSON.stringify({ names }) }),
 
     /** Сохранить разбор: дата уходит на сервер только по явному действию вошедшего человека. */
     saveReading: (product: string, inputs: unknown) =>

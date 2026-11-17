@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import json
+
 from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import access, readings
+from .. import access, products, readings
 from ..db import begin_write, get_db
 from ..deps import current_user, ghost_session, writable_user
 from ..http_errors import error
@@ -51,7 +53,16 @@ def rename(reading_id: int, payload: MatrixTitleIn, user: User = Depends(current
            db: Session = Depends(get_db)) -> dict:
     """Подписать разбор. Кроме имени менять нечего: ввод — это и есть сам разбор."""
     row = readings.own(db, user, reading_id)
-    row.title = (payload.title or "").strip() or None
+    if payload.names is not None:
+        if row.product != "pair":
+            raise error(400, "Имена задаются только у пары.", "Names are set only for a couple.")
+        data = row.data()
+        for key in ("a", "b"):
+            data[key]["name"] = products._name(getattr(payload.names, key))
+        row.inputs = json.dumps(data, ensure_ascii=False)
+        row.title = None
+    else:
+        row.title = (payload.title or "").strip() or None
     db.commit()
     db.refresh(row)
     return readings.card(db, user, row)

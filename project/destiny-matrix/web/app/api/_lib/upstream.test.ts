@@ -132,3 +132,19 @@ describe("необязательная сессия BFF", () => {
     expect(new Headers(init?.headers).get("authorization")).toBeNull();
   });
 });
+
+describe("источник попытки для журнала безопасности", () => {
+  it("marks the app by its header or its own routes, the site otherwise", async () => {
+    for (const [url, extra, expected] of [
+      ["https://arcana-sense.ru/api/auth/reset/request", { "X-Arcana-Client": "mobile" }, "mobile"],
+      ["https://arcana-sense.ru/api/mobile/auth/login", {}, "mobile"],
+      ["https://arcana-sense.ru/api/auth/register", { "User-Agent": "Mozilla/5.0 (Linux; Android 15) ArcanaSenseApp/1" }, "mobile"],
+      ["https://arcana-sense.ru/api/auth/login", {}, null],
+    ] as const) {
+      const spy = stubUpstream();
+      await forward("/auth/login", { method: "POST", body: {}, source: new Request(url, { method: "POST", headers: extra }) });
+      expect(new Headers(spy.mock.calls[0][1]?.headers).get("X-Arcana-Client"), url).toBe(expected);
+      vi.unstubAllGlobals();
+    }
+  });
+});

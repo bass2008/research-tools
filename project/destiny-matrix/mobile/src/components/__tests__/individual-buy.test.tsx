@@ -18,7 +18,8 @@ const TARIFFS: Record<string, unknown> = {
   '/tariffs?product=pair': { items: [{ id: 'pair', name: 'Совместимость пары', price: 39000, scope: ['single'], period_days: null, products: ['pair'], per_reading: true }] },
   '/individual-orders/terms': { prices: { first: 1990, second: 2990, third: 3590, next: 1190, after_three: 1190 }, bought: 0, max_days: 3 },
 };
-jest.mock('expo-router', () => ({ router: { push: (...a: unknown[]) => mockPush(...a), navigate: (...a: unknown[]) => mockNavigate(...a) }, useLocalSearchParams: () => ({}) }));
+let mockParams: Record<string, string> = {};
+jest.mock('expo-router', () => ({ router: { push: (...a: unknown[]) => mockPush(...a), navigate: (...a: unknown[]) => mockNavigate(...a) }, useLocalSearchParams: () => mockParams, useFocusEffect: () => {} }));
 jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn(async () => ({})) }));
 jest.mock('../../state/AppState', () => ({ useApp: () => ({ locale: 'ru', base: BASE, session: null, t: (ru: string) => ru }) }));
 jest.mock('../../state/Me', () => ({ useMe: () => ({ me: { birth: '1993-03-31', sex: 'f' } }) }));
@@ -28,26 +29,15 @@ jest.mock('../AppLink', () => ({ useNavigate: () => async (href: string) => { mo
 jest.mock('../../state/useProductAccess', () => ({ useProductAccess: () => mockAccess }));
 
 
-beforeEach(() => { mockCanPurchase = false; mockAccess = { unlimited: false, until: null }; mockOpen.mockClear(); delete (TARIFFS['/tariffs'] as Record<string, unknown>).payment_providers; mockPush.mockClear(); mockNavigate.mockClear(); (WebBrowser.openBrowserAsync as jest.Mock).mockClear(); });
+beforeEach(() => { mockParams = {}; mockCanPurchase = false; mockAccess = { unlimited: false, until: null }; mockOpen.mockClear(); delete (TARIFFS['/tariffs'] as Record<string, unknown>).payment_providers; mockPush.mockClear(); mockNavigate.mockClear(); (WebBrowser.openBrowserAsync as jest.Mock).mockClear(); });
 
-it('prices the sets of «Для вас» with the site ladder and orders them on the site', async () => {
+it('opens «Для вас» as the site’s own /individual in the app window, with the set a link carries', async () => {
+  const view = await render(<Individual />);
+  expect(screen.getByTestId('web-window')).toHaveTextContent(`${BASE}/api/mobile/web-session?next=${encodeURIComponent('/ru/individual')}`);
+  await view.unmount();
+  mockParams = { personal: '1', year: '1', y: '2027' };
   await render(<Individual />);
-  expect(screen.getByTestId('individual-set-one')).toHaveTextContent(/1\s990 ₽/);
-  expect(screen.getByTestId('individual-set-couple')).toHaveTextContent(/3\s590 ₽/);
-  await fireEvent.press(screen.getByTestId('individual-kind-pair'));
-  await fireEvent.press(screen.getByTestId('individual-choose-one'));
-  await waitFor(() => expect(WebBrowser.openBrowserAsync).toHaveBeenLastCalledWith(`${BASE}/ru/individual?pair=1#order`));
-  // the kind belongs to the single reading only: the ready sets stay the site's
-  await fireEvent.press(screen.getByTestId('individual-choose-selfYear'));
-  await waitFor(() => expect(WebBrowser.openBrowserAsync).toHaveBeenLastCalledWith(expect.stringMatching(/\/ru\/individual\?personal=1&year=1&y=\d{4}#order$/)));
-  await fireEvent.press(screen.getByTestId('individual-choose-couple'));
-  await waitFor(() => expect(WebBrowser.openBrowserAsync).toHaveBeenLastCalledWith(`${BASE}/ru/individual?personal=2&pair=1#order`));
-  await fireEvent.press(screen.getByTestId('individual-kind-year'));
-  await fireEvent.press(screen.getByTestId('individual-choose-one'));
-  await waitFor(() => expect(WebBrowser.openBrowserAsync).toHaveBeenLastCalledWith(expect.stringMatching(/\/ru\/individual\?year=1&y=\d{4}#order$/)));
-  await fireEvent.press(screen.getByTestId('individual-kind-child'));
-  await fireEvent.press(screen.getByTestId('individual-choose-one'));
-  await waitFor(() => expect(WebBrowser.openBrowserAsync).toHaveBeenLastCalledWith(`${BASE}/ru/individual?personal=1&for=child#order`));
+  expect(screen.getByTestId('web-window')).toHaveTextContent(`${BASE}/api/mobile/web-session?next=${encodeURIComponent('/ru/individual?personal=1&year=1&y=2027')}`);
 });
 
 it('sends «Купить» to the site without Google Play and to the app checkout with it', async () => {
@@ -97,12 +87,9 @@ it('shows an individual reading as the site cabinet does: a reading in progress 
   expect(mockOpen).toHaveBeenCalledWith(`${BASE}/ru/matrix/individual/7`);
 });
 
-it('says there is no payment for the region when individual orders are not payable, as the site does', async () => {
+it('says in «Купить» there is no payment for the region when individual orders are not payable, as the site does', async () => {
   const terms = TARIFFS['/individual-orders/terms'] as Record<string, unknown>;
   terms.payable = false;
-  const view = await render(<Individual />);
-  expect(screen.getByTestId('individual-region')).toHaveTextContent(/нет доступной оплаты/);
-  await view.unmount();
   await render(<Buy />);
   expect(screen.getByTestId('buy-individual-region')).toBeTruthy();
   delete terms.payable;

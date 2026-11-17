@@ -1,8 +1,8 @@
 import { Stack, useGlobalSearchParams, type ErrorBoundaryProps } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, Animated, StyleSheet, Text, View } from 'react-native';
 import { AppProvider, useApp } from '../state/AppState';
 import { BillingProvider } from '../state/Billing';
 import { Action, Body, Card, Heading, colors, fonts } from '../components/ui';
@@ -15,6 +15,7 @@ import { arcanumTitle } from '../daily/arcanumTitles';
 import { ReminderProvider } from '../state/Reminder';
 import { PeopleSync } from '../state/PeopleSync';
 import { useScheme } from '../theme/scheme';
+import { applyScheme, onSchemeChange } from '../theme/schemeSwitch';
 
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   useEffect(() => reportError(error), [error]);
@@ -22,6 +23,23 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
     <View style={{ alignItems: 'center' }}><BrandLogo /></View><Card><Heading>Не удалось открыть экран</Heading><Body muted>Unable to open this screen</Body>
       <Action title="Повторить / Retry" onPress={retry} /></Card>
   </View>;
+}
+
+// The palette remounts every screen: the old background covers it and fades away over the new one
+function SchemeVeil() {
+  const { design } = useDesign();
+  const [veil, setVeil] = useState<string | null>(null);
+  const [opacity] = useState(() => new Animated.Value(0));
+  useEffect(() => onSchemeChange(next => {
+    setVeil(design.background);
+    opacity.setValue(0);
+    Animated.timing(opacity, { toValue: 1, duration: 140, useNativeDriver: true }).start(() => {
+      applyScheme(next);
+      setTimeout(() => Animated.timing(opacity, { toValue: 0, duration: 260, useNativeDriver: true }).start(() => setVeil(null)), 90);
+    });
+  }), [design.background, opacity]);
+  if (!veil) return null;
+  return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: veil, opacity }]} />;
 }
 
 function Navigation() {
@@ -41,7 +59,7 @@ function Navigation() {
     login: t('Вход', 'Sign in'), register: t('Регистрация', 'Create account'),
     forgot: t('Восстановление пароля', 'Reset password'), reset: t('Новый пароль', 'New password'),
     'account/confirm': t('Подтверждение', 'Confirmation'), purchase: t('Полный разбор', 'Full reading'),
-    buy: t('Купить', 'Buy'),
+    buy: t('Купить', 'Buy'), payment: t('Оплата', 'Payment'),
     'encyclopedia/today': t('Тема дня', 'Today’s theme'),
     'encyclopedia/demo': t('Пример разбора', 'Sample reading'),
     'encyclopedia/reading': t('Мой разбор', 'My reading'),
@@ -80,6 +98,7 @@ function Navigation() {
     })}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
     </Stack>
+    <SchemeVeil />
   </>;
 
 }

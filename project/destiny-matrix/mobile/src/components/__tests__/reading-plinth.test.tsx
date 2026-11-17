@@ -9,7 +9,7 @@ const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ router: { push: (...args: unknown[]) => mockPush(...args) } }));
 jest.mock('../../state/AppState', () => ({ useApp: () => ({ locale: mockLocale, session: null,
   t: (ru: string, en: string) => mockLocale === 'ru' ? ru : en }) }));
-jest.mock('../../state/Billing', () => ({ useBilling: () => ({ canPurchase: mockAllowed, price: () => '€5.00' }) }));
+jest.mock('../../state/Billing', () => ({ useBilling: () => ({ canPurchase: mockAllowed, canBuy: mockAllowed, price: () => '€5.00' }) }));
 
 const section = (key: string, locked = false): SectionOut => ({ key, title: `Title ${key}`, access: locked ? 'paid' : 'free',
   lead: '', locked, positions: [{ arcanum: 3, label: 'Public', href: '/encyclopedia/arcanum/3' }] });

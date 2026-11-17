@@ -239,7 +239,7 @@ export default async function ArcanumPage({ params }: { params: Promise<Params> 
                   slots={{ pair: pairLink }}
                   head={
                     <>
-                      <TocHeading id={`s${i + 1}`}>{section.h2}</TocHeading>
+                      <TocHeading id={`s${i + 1}`} label={section.toc}>{section.h2}</TocHeading>
                       {i === waiteAt ? (
                         <figure className="arc-waite">
                           <img src={`/img/arcana/waite/${n}.webp`} width={360} height={620} loading="lazy" decoding="async"

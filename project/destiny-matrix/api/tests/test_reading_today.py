@@ -28,3 +28,18 @@ def test_only_the_owner_hides(client, auth):
     assert client.post(f"/api/readings/{rid}/today", json={"shown": False}, headers=auth("b@example.ru")).status_code == 404
     assert client.post(f"/api/readings/{rid}/today", json={"shown": False}).status_code == 401
     assert client.post(f"/api/readings/{rid}/today", json={}, headers=owner).status_code == 422
+
+
+def test_a_pair_is_named_by_its_partners_not_by_a_title(client, auth):
+    headers = auth()
+    rid = pair_id(client, headers)
+    client.patch(f"/api/readings/{rid}", json={"title": "Старое название"}, headers=headers)
+    named = client.patch(f"/api/readings/{rid}", json={"names": {"a": "  Сергей ", "b": "Вика"}}, headers=headers)
+    assert named.status_code == 200, named.text
+    row = named.json()
+    assert row["inputs"]["a"]["name"] == "Сергей" and row["inputs"]["b"]["name"] == "Вика"
+    assert row["title"] == "Сергей и Вика" and row["renamed"] is False
+    cleared = client.patch(f"/api/readings/{rid}", json={"names": {"a": "", "b": ""}}, headers=headers).json()
+    assert cleared["inputs"]["a"]["name"] is None and "Сергей" not in cleared["title"]
+    personal = client.post("/api/readings", json={"product": "personal", "inputs": {"birth": "1990-01-02", "sex": "f"}}, headers=headers).json()
+    assert client.patch(f"/api/readings/{personal['id']}", json={"names": {"a": "X"}}, headers=headers).status_code == 400

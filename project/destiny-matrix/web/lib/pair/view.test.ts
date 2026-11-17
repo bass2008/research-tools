@@ -4,9 +4,9 @@ import { pairNames, pairView } from "./view";
 const a = { birth: "1993-03-31" }, b = { birth: "1990-10-10" };
 
 describe("one name of a pair on every screen", () => {
-  it("calls the other person by the name the pair got in the account", () => {
-    expect(pairNames(a, b, "ru", { title: "Олег", renamed: true })).toEqual({ a: "Партнёр 1", b: "Олег" });
-    expect(pairNames(a, b, "ru", { title: "Олег", renamed: true, me: "1990-10-10" })).toEqual({ a: "Олег", b: "Вы" });
+  it("never takes a partner's name from the pair's title: names are the partners' own", () => {
+    expect(pairNames(a, b, "ru", { title: "Сергей и Вика", renamed: true })).toEqual({ a: "Партнёр 1", b: "Партнёр 2" });
+    expect(pairNames(a, b, "ru", { title: "Олег", renamed: true, me: "1990-10-10" })).toEqual({ a: "Партнёр 1", b: "Вы" });
   });
 
   it("keeps typed names and ignores a title that was never given", () => {

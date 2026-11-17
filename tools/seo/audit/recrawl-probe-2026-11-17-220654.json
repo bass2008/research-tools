@@ -1,0 +1,51 @@
+{
+  "checked_utc": "2026-11-17T22:06:54.688045+00:00",
+  "url": "https://arcana-sense.ru/ru/encyclopedia/position/material_karma",
+  "post_attempts": 1,
+  "authentication": {
+    "status": 200,
+    "body": {
+      "ok": true
+    }
+  },
+  "site": {
+    "status": 200,
+    "body": {
+      "found": true,
+      "verified": true
+    }
+  },
+  "quota_before": {
+    "status": 200,
+    "body": {
+      "daily_quota": 150,
+      "quota_remainder": 150
+    }
+  },
+  "page": {
+    "status": 200,
+    "body": {
+      "canonical": [
+        "https://arcana-sense.ru/ru/encyclopedia/position/material_karma"
+      ],
+      "robots": [
+        ""
+      ],
+      "h1": [
+        "Материальная карма в матрице судьбы"
+      ]
+    }
+  },
+  "submission": {
+    "status": 504,
+    "body": {},
+    "elapsed_seconds": 0.51
+  },
+  "quota_after": {
+    "status": 200,
+    "body": {
+      "daily_quota": 150,
+      "quota_remainder": 150
+    }
+  }
+}

@@ -120,7 +120,7 @@ export default function Sections({ items, slots, locale, idPrefix = "s", start =
     <div className="section-gap" data-toc-root={items.length >= TOC_MIN ? "" : undefined}>
       {items.map((s, i) => (
         <section key={s.h2}>
-          <Paragraphs items={s.paragraphs} head={<TocHeading id={`${idPrefix}${start + i + 1}`}>{s.h2}</TocHeading>} slots={slots} locale={locale} h3Anchor={h3Anchor} />
+          <Paragraphs items={s.paragraphs} head={<TocHeading id={`${idPrefix}${start + i + 1}`} label={s.toc}>{s.h2}</TocHeading>} slots={slots} locale={locale} h3Anchor={h3Anchor} />
         </section>
       ))}
     </div>

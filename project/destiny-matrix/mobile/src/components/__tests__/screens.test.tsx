@@ -15,7 +15,7 @@ let mockLocale: Lang = 'ru';
 let mockSession: { user: { id: number; email: string } } | null = null;
 const mockPush = jest.fn(), mockReplace = jest.fn(), mockApi = jest.fn<(...args: unknown[]) => Promise<unknown>>(), mockAuthenticate = jest.fn();
 let mockRemote: Record<string, unknown> = { loading: false, reload: jest.fn() };
-jest.mock('expo-router', () => ({ router: { dismissTo: (...args: unknown[]) => mockReplace(...args), push: (...args: unknown[]) => mockPush(...args), replace: (...args: unknown[]) => mockReplace(...args) }, useLocalSearchParams: () => ({}) }));
+jest.mock('expo-router', () => ({ router: { dismissTo: (...args: unknown[]) => mockReplace(...args), push: (...args: unknown[]) => mockPush(...args), navigate: (...args: unknown[]) => mockPush(...args), replace: (...args: unknown[]) => mockReplace(...args) }, useLocalSearchParams: () => ({}) }));
 jest.mock('../../state/AppState', () => ({ useApp: () => ({ locale: mockLocale, t: (ru: string, en: string) => mockLocale === 'ru' ? ru : en,
   api: mockApi, authenticate: mockAuthenticate, session: mockSession }) }));
 jest.mock('../../state/useRemote', () => ({ useRemote: () => mockRemote }));
@@ -32,7 +32,7 @@ it('keeps a date while changing language and calculates with the shared engine',
   mockLocale = 'en'; await view.rerender(<Calculator />);
   expect(screen.getByDisplayValue('1987')).toBeTruthy();
   await fireEvent.press(screen.getByTestId('calculate'));
-  await waitFor(() => expect(mockPush).toHaveBeenCalledWith({ pathname: '/report', params: { birth: '1987-06-14', sex: 'f' } }));
+  await waitFor(() => expect(mockPush).toHaveBeenCalledWith({ pathname: '/matrix', params: { birth: '1987-06-14', sex: 'f' } }));
 });
 it('rejects an impossible date before navigating', async () => {
   await render(<Calculator />);

@@ -16,6 +16,7 @@
  "sections": [
   {
    "h2": "How business compatibility differs from love compatibility",
+   "toc": "Business versus love",
    "paragraphs": [
     "In love compatibility every point of the couple’s matrix is the sum of the same points of two personal charts. That matrix describes a union: the atmosphere between the partners, their shared tasks, home life, family money.",
     "For business Lisovskaya takes another route. A deal, a joint project or a partnership is a third party with its own “date of birth”, and that date is found by adding the two dates together. So the same two people almost always have different love and business matrices: they may live together easily and work together with difficulty — or the other way round.",
@@ -24,6 +25,7 @@
   },
   {
    "h2": "How the business matrix is calculated",
+   "toc": "How it is calculated",
    "paragraphs": [
     "The dates are added part by part. The example from the book: 20.05.1987 and 29.12.1973.",
     {
@@ -68,6 +70,7 @@
   },
   {
    "h2": "Example: the two dates from the calculator",
+   "toc": "Example",
    "paragraphs": [
     "The dates 31.03.1993 and 28.12.1994 are the calculator’s example. Day: 31 + 28 = 59 → 14. Month: 3 + 12 = 15. Year: 1993 + 1994 = 3987 → 27 → 9. The business “date” is 14.15.9.",
     {
@@ -84,6 +87,7 @@
   },
   {
    "h2": "Where to calculate compatibility at work",
+   "toc": "Where to calculate it",
    "paragraphs": [
     "The “Compatibility at work” section is part of the [compatibility calculator](/compatibility): enter two dates of birth, and below the love part of the reading a business matrix appears with spheres of its own. Two are open without a purchase — what the partnership stands on and the upside of the deal; the other eight open with the full couple reading.",
     "The numbers in the points are ordinary arcana. What each number means on its own is on the arcana pages; what it means in a couple is in the section [“Arcana in compatibility”](/encyclopedia/compatibility)."
