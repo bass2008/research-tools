@@ -14,6 +14,7 @@ from email.message import EmailMessage
 import boto3
 from botocore.config import Config
 
+from . import mail_archive
 from .i18n import say, current_locale
 from .config import settings
 
@@ -45,11 +46,6 @@ def _by_smtp(msg: EmailMessage) -> None:
 
 
 def send(to: str, subject: str, body: str) -> bool:
-    if not enabled():
-        log.warning("письмо не отправлено (почта не настроена): %s → %s", subject, to)
-        if settings.mock_payments or settings.mail_to_log:   # на стенде письма читают из лога
-            log.warning("%s", body)
-        return False
     msg = EmailMessage()
     msg["From"] = f"{settings.mail_from_name} <{settings.mail_from}>"
     msg["To"] = to
@@ -57,16 +53,24 @@ def send(to: str, subject: str, body: str) -> bool:
     msg["Reply-To"] = settings.mail_reply_to
     msg["Subject"] = subject
     msg.set_content(body)
+    if not enabled():
+        log.warning("письмо не отправлено (почта не настроена): %s → %s", subject, to)
+        if settings.mock_payments or settings.mail_to_log:   # на стенде письма читают из лога
+            log.warning("%s", body)
+        mail_archive.save(msg, "unsent")
+        return False
     try:
         if settings.postbox_key_id and settings.postbox_secret:
             _by_api(msg)
         else:
             _by_smtp(msg)
-        return True
+        ok = True
     except Exception as exc:                      # noqa: BLE001
         # платёж и регистрация не должны падать из-за почты
         log.warning("письмо не ушло (%s → %s): %s", subject, to, exc)
-        return False
+        ok = False
+    mail_archive.save(msg, "sent" if ok else "failed")
+    return ok
 
 
 def purchase(to: str, tariff_name: str, payment_id: str, password: str | None = None,

@@ -84,7 +84,7 @@ export interface IndividualReading {
   id: number; kind: IndividualKind; product: "personal" | "pair"; inputs: Record<string, unknown>;
   year: number | null; matrix?: import("./matrix").Matrix | import("./pair/engine").PairResult;
   locale: Lang; status: "pending" | "review" | "done"; title: string | null;
-  created_at: string; approved_at: string | null; href: string;
+  created_at: string; approved_at: string | null; href: string; public_id?: string;
   email?: string; comment?: string; automatic_reading?: unknown;
   article?: IndividualArticle | IndividualReport | null; inserts?: ReportInserts;
   email_errors?: number; can_pdf?: boolean;

@@ -111,16 +111,16 @@ function freeSlot() {
   if (next) next();
 }
 
-async function toPdf(url) {
+async function toPdf(url, a4) {
   await takeSlot();
   try {
-    return await printPage(url);
+    return await printPage(url, a4);
   } finally {
     freeSlot();
   }
 }
 
-async function printPage(url) {
+async function printPage(url, a4) {
   const b = await live();
   const page = await b.newPage();
   const marks = [];
@@ -186,7 +186,7 @@ async function printPage(url) {
     // screen, а не print: PDF должен выглядеть страницей, а не её печатной версией
     await page.emulateMediaType("screen");
     t = Date.now();
-    const pdf = SINGLE_PAGE ? await onePage(page, marks) : await page.pdf({
+    const pdf = SINGLE_PAGE && !a4 ? await onePage(page, marks) : await page.pdf({
       format: "A4",
       printBackground: true,
       margin: { top: "10mm", bottom: "12mm", left: "8mm", right: "8mm" },
@@ -242,8 +242,10 @@ http.createServer(async (req, res) => {
     return json(res, 400, { detail: "нужен url" });
   }
 
+  // A caller may ask for A4 pages whatever the service default is.
+  const a4 = body.format === "a4";
   const started = Date.now();
-  const task = chain.then(() => toPdf(body.url));
+  const task = chain.then(() => toPdf(body.url, a4));
   chain = task.catch(() => {});
   try {
     const pdf = await task;

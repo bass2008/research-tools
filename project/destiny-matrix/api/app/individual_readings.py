@@ -196,8 +196,8 @@ class RequestIn(StrictModel):
     automatic_reading: dict
 
 
-def href(row_id: int) -> str:
-    return f"/matrix/individual/{row_id}"
+def href(row: IndividualReading) -> str:
+    return f"/matrix/individual/{row.public_id}"
 
 
 def inserts(snapshot: dict) -> dict:
@@ -216,7 +216,8 @@ def inserts(snapshot: dict) -> dict:
 def item(row: IndividualReading, *, article: bool = False, admin: bool = False) -> dict:
     result = {"id": row.id, "product": row.product, "kind": row.kind, "year": row.year, "inputs": json.loads(row.inputs),
               "locale": row.locale, "status": row.status, "title": row.title,
-              "created_at": iso(row.created_at), "approved_at": iso(row.approved_at), "href": href(row.id)}
+              "created_at": iso(row.created_at), "approved_at": iso(row.approved_at), "href": href(row),
+              "public_id": row.public_id}
     if article:
         result["article"] = json.loads(row.article) if row.article else None
         snapshot = json.loads(row.automatic_reading)
@@ -292,12 +293,13 @@ def link_token(row_id: int, user_id: int) -> str:
 
 
 def token_allows(token: str, row: IndividualReading) -> bool:
+    # The pass of an older email leads on to the reading's address for good, even after it expired.
     return (not row.user.deletion_requested_at and not row.user.deleted_at and
-            read_individual_token(token, "individual_reading") == (row.id, row.user_id) and row.status == "done")
+            read_individual_token(token, "individual_reading", expired_ok=True) == (row.id, row.user_id) and row.status == "done")
 
 
 # Bump after changing the print layout: PDFs are cached under this key and old files stay in use.
-PDF_REVISION = "v12"
+PDF_REVISION = "v13"
 
 
 def print_token(row: IndividualReading) -> str:
@@ -333,9 +335,11 @@ def pdf_key(row: IndividualReading) -> str:
 
 def _print_once(key: str, query: str, locale: str) -> None:
     # A click during the background print waits for that file instead of printing it again.
+    # Unlike the automatic reports, an individual reading is printed on A4: people print it, and it runs to 60+ pages.
     with _print_locks[key]:
         if not reports.store().exists(key):
-            reports.upload(key, reports.render(f"{settings.web_internal_url.rstrip('/')}/{locale}/print/individual?{query}"))
+            reports.upload(key, reports.render(f"{settings.web_internal_url.rstrip('/')}/{locale}/print/individual?{query}",
+                                               a4=True))
 
 
 def _printed(key: str, query: str, locale: str, filename: str) -> dict:
@@ -391,10 +395,46 @@ def example_pdf(slug: str, locale: str) -> dict:
                     f"Пример разбора — {ru}.pdf" if locale == "ru" else f"Sample reading — {en}.pdf")
 
 
+def public(db: Session, public_id: str) -> IndividualReading:
+    row = db.scalar(select(IndividualReading).where(IndividualReading.public_id == public_id))
+    if not row or row.user.deletion_requested_at or row.user.deleted_at:
+        raise error(404, "Разбор не найден.", "Reading not found.")
+    return row
+
+
+def _published_or_own(row: IndividualReading, user: User | None) -> None:
+    # The address opens the published article to anyone; a draft only to its owner and the admin.
+    if row.status == "done" and row.article:
+        return
+    if user is None or (user.id != row.user_id and not settings.is_admin(user.email)):
+        raise error(404, "Разбор не найден.", "Reading not found.")
+    if not row.article:
+        raise error(404, "Статья ещё не готова.", "The article is not ready yet.")
+
+
+def open_public(db: Session, public_id: str, user: User | None) -> dict:
+    row = public(db, public_id)
+    _published_or_own(row, user)
+    return {**item(row, article=True), "can_pdf": row.status == "done"}
+
+
+def pdf_public(db: Session, public_id: str, user: User | None) -> dict:
+    row = public(db, public_id)
+    _published_or_own(row, user)
+    if row.status != "done":
+        raise error(409, "PDF появится после публикации статьи.", "The PDF is available once the article is published.")
+    return _printed(pdf_key(row), f"r={row.id}&t={print_token(row)}", row.locale,
+                    f"{(row.title or 'Individual reading').replace('/', '-')}.pdf")
+
+
+# Reading 4's buyer was sent a numbered link before readings had addresses: that one number opens to anyone.
+PUBLIC_NUMBERS = frozenset({4})
+
+
 def open_article(db: Session, row_id: int, user: User | None, token: str) -> dict:
     row = get(db, row_id)
     own = user is not None and (user.id == row.user_id or settings.is_admin(user.email))
-    if not own and not token_allows(token, row):
+    if not own and row.id not in PUBLIC_NUMBERS and not token_allows(token, row):
         raise error(403, "Войдите в аккаунт владельца или откройте действующую ссылку из письма.",
                     "Sign in as the owner or use a valid link from your email.")
     if not row.article:
@@ -411,7 +451,7 @@ def approve(db: Session, row_id: int) -> dict:
     row.status = "done"
     row.approved_at = utcnow()
     ids = notifications.emit(db, "individual_reading_ready", f"individual:{row.id}",
-        {"individual_id": row.id, "locale": row.locale}, [row.user_id])
+        {"individual_id": row.id, "public_id": row.public_id, "locale": row.locale}, [row.user_id])
     db.commit()
     print_ahead(row)
     failed = notifications.deliver_emails(db, ids)

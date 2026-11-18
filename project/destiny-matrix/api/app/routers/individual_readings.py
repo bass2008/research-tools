@@ -42,6 +42,16 @@ def open_article(row_id: int, payload: OpenIn, user: User | None = Depends(optio
     return service.open_article(db, row_id, user, payload.token)
 
 
+@router.post("/individual-readings/public/{public_id}/open", dependencies=[Depends(private_response)])
+def open_public(public_id: str, user: User | None = Depends(optional_user), db: Session = Depends(get_db)):
+    return service.open_public(db, public_id, user)
+
+
+@router.post("/individual-readings/public/{public_id}/pdf", dependencies=[Depends(private_response)])
+def pdf_public(public_id: str, user: User | None = Depends(optional_user), db: Session = Depends(get_db)):
+    return service.pdf_public(db, public_id, user)
+
+
 @router.post("/individual-examples/{slug}/pdf", dependencies=[Depends(private_response)])
 def example_pdf(slug: str):
     return service.example_pdf(slug, current_locale())

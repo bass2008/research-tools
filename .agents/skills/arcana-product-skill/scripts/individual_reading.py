@@ -1328,7 +1328,7 @@ def shots(base, row_id, locale, out):
     print("скриншоты:", out)
 
 
-MIN_PAGES = 60
+MIN_PAGES = 70
 EXAMPLES = PROJECT / "web/content/individual-examples"
 
 
@@ -1404,7 +1404,10 @@ def pages(base, row_id, locale, out):
         page.wait_for_selector("[data-print-ready]", timeout=120_000)
         page.evaluate("async () => { const im = [...document.images]; im.forEach(i => { i.loading = 'eager'; });"
                       " await Promise.all(im.map(i => i.decode().catch(() => null))); }")
-        page.pdf(path=str(out), format="A4", print_background=True)
+        # the same sheet as compose/browser/server.mjs prints for the buyer
+        page.emulate_media(media="screen")
+        page.pdf(path=str(out), format="A4", print_background=True,
+                 margin={"top": "10mm", "bottom": "12mm", "left": "8mm", "right": "8mm"})
         browser.close()
     count = len(re.findall(rb"/Type\s*/Page(?![a-zA-Z])", out.read_bytes()))
     print(f"страниц A4: {count} (минимум {MIN_PAGES}); PDF: {out}")

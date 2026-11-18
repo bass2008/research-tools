@@ -266,10 +266,11 @@ def create_individual_token(typ: str, row_id: int, user_id: int, ttl: dt.timedel
                       settings.jwt_secret, algorithm=settings.jwt_algorithm)
 
 
-def read_individual_token(token: str, typ: str) -> tuple[int, int] | None:
+def read_individual_token(token: str, typ: str, *, expired_ok: bool = False) -> tuple[int, int] | None:
     """Возвращает id статьи и id владельца, на которые выдан пропуск этого типа."""
     try:
-        claims = jwt.decode(token, settings.jwt_secret, algorithms=[settings.jwt_algorithm])
+        claims = jwt.decode(token, settings.jwt_secret, algorithms=[settings.jwt_algorithm],
+                            options={"verify_exp": not expired_ok})
         if claims.get("typ") != typ:
             return None
         return int(claims["rid"]), int(claims["sub"])

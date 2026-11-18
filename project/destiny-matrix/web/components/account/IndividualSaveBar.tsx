@@ -21,7 +21,8 @@ export default function IndividualSaveBar({ row, compact = false }: { row: Indiv
     setBusy(true); setNote("");
     try {
       const { api } = forLocale(L);
-      const { url } = await (row.example ? api.examplePdf(row.example) : api.individualPdf(row.id));
+      const { url } = await (row.example ? api.examplePdf(row.example)
+        : row.public_id ? api.publicIndividualPdf(row.public_id) : api.individualPdf(row.id));
       window.open(url, "_blank", "noopener");
     } catch (err) {
       setNote(err instanceof ApiError ? err.messageFor(L) : D.report.pdfFailed[L]);
@@ -36,7 +37,8 @@ export default function IndividualSaveBar({ row, compact = false }: { row: Indiv
     </button>
     {row.example
       ? <ShareButton kind="example" href={publicPath(`/matrix/individual-example/${row.example}`, L)} label={individualKind(row, L)} />
-      : <ShareButton kind="individual" id={row.id} label={individualDates(row, birthLabel)} />}
+      : <ShareButton kind="individual" id={row.id} label={individualDates(row, birthLabel)}
+        href={row.public_id ? publicPath(`/matrix/individual/${row.public_id}`, L) : undefined} />}
     {note && <span className="err" role="status" data-testid="pdf-error">{note}</span>}
   </div>;
   if (compact) return actions ? <section className="ir-pdf" data-testid="individual-save">{actions}</section> : null;

@@ -15,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const L = await requestLocale();
-  return <IndividualReadingAccess id={Number((await params).id)}>
+  return <IndividualReadingAccess id={(await params).id}>
     <main id="content" className="page individual-page theme-gold"><div className="wrap">
       <EncFrame locale={L} tocOnly mobileToc><IndividualArticleView links={individualCardLinks(L)} /></EncFrame>
     </div></main>

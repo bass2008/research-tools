@@ -17,7 +17,7 @@ from .config import settings
 from .i18n import current_locale, using_locale
 from .db import SessionLocal, begin_write
 from .models import Entitlement, Notification, NotificationDelivery, Purchase, Reading, User, as_utc, iso, utcnow
-from .security import INDIVIDUAL_LINK_TTL, create_individual_token, create_mail_login_token
+from .security import create_mail_login_token
 
 log = logging.getLogger("arcana.notifications")
 ADMIN_TYPE = "admin_payment_succeeded"
@@ -120,7 +120,8 @@ def render(notification: Notification, locale: str, *, email: bool = False,
     elif kind == "individual_reading_ready":
         title = "Your individual reading is ready" if en else "Ваш индивидуальный разбор готов"
         body = "Your personal article is ready to read." if en else "Ваша персональная статья готова. Приятного чтения!"
-        href = f"/matrix/individual/{d['individual_id']}"
+        # older notifications carry only the number; its page sends the owner on to the address
+        href = f"/matrix/individual/{d.get('public_id') or d['individual_id']}"
         action = "Open" if en else "Открыть"
     elif kind == "individual_order_accepted":
         months = (["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
@@ -176,13 +177,7 @@ def deliver_emails(db: Session, ids: list[int]) -> int:
             else:
                 body = render(note, locale, email=True)
                 url = f"{mail.link_origin(data.get('site_origin'))}/{locale}{body['action']['href']}"
-                if note.type == "individual_reading_ready":
-                    token = create_individual_token("individual_reading", data["individual_id"], user.id,
-                                                    INDIVIDUAL_LINK_TTL)
-                    url += f"#token={token}"
                 text = body["text"] + f"\n\n{body['action']['label']}: {mail.signed(url, login)}"
-                if note.type == "individual_reading_ready":
-                    text += "\n\n" + ("This link is valid for 30 days." if locale == "en" else "Ссылка действует 30 дней.")
             # Release the DB transaction before waiting for SMTP/Postbox.
             db.commit()
             if paid:

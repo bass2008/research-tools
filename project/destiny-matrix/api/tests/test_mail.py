@@ -96,3 +96,18 @@ def test_mail_disabled_without_credentials(monkeypatch):
     monkeypatch.setattr(mail.settings, "smtp_user", "")
     assert mail.enabled() is False
     assert mail.send("a@b.ru", "тема", "текст") is False
+
+
+def test_every_letter_is_archived_whole(monkeypatch, tmp_path):
+    from app import mail_archive
+    from app.config import settings
+    monkeypatch.setattr(settings, "mail_to_log", True)
+    monkeypatch.setattr(settings, "reports_store", "local")
+    monkeypatch.setattr(settings, "mail_archive_dir", str(tmp_path))
+    assert mail.send("who@example.ru", "Тема", "Открыть: https://x/ru/matrix/individual/abc?login=KEY") is False
+    (letter,) = tmp_path.rglob("*.eml")
+    assert "-unsent-who@example.ru-" in letter.name
+    text = letter.read_bytes().decode()
+    assert "To: who@example.ru" in text and "login=KEY" in text
+    monkeypatch.setattr(settings, "mail_archive_dir", "/proc/forbidden")
+    assert mail.send("who@example.ru", "Тема", "текст") is False  # a broken archive does not break the letter

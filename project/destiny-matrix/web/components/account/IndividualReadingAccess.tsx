@@ -18,16 +18,23 @@ export function useIndividualReading() {
   return reading;
 }
 
-// Check email-token access before displaying the article or redirecting to login.
-export default function IndividualReadingAccess({ id, children }: { id: number; children: ReactNode }) {
+// The reading's address opens it to anyone. A number is the old address: it opens only for the owner or with
+// the pass of an older email, and moves on to the address.
+export default function IndividualReadingAccess({ id, children }: { id: string; children: ReactNode }) {
   const L = useLocale(), en = L === "en";
   const router = useRouter();
   const session = useSession();
   const [row, setRow] = useState<IndividualReading | null>(null);
   const [error, setError] = useState<{ status: number; message: string } | null>(null);
+  const legacy = /^\d+$/.test(id);
   useEffect(() => {
     let live = true;
     setRow(null); setError(null);
+    const fail = (e: unknown) => { if (live) setError({ status: e instanceof ApiError ? e.status : 0, message: e instanceof ApiError ? e.messageFor(L) : en ? "Unable to load the article." : "Не удалось загрузить статью." }); };
+    if (!legacy) {
+      forLocale(L).api.publicIndividual(id).then(value => { if (live) setRow(value); }).catch(fail);
+      return () => { live = false; };
+    }
     const key = `individual-reading:${id}`;
     const fragment = new URLSearchParams(window.location.hash.slice(1)).get("token");
     let token = fragment ?? "";
@@ -36,10 +43,13 @@ export default function IndividualReadingAccess({ id, children }: { id: number; 
       else token = sessionStorage.getItem(key) ?? "";
       if (fragment) history.replaceState(null, "", window.location.pathname + window.location.search);
     } catch { /* The original fragment remains usable when session storage is unavailable. */ }
-    forLocale(L).api.individualArticle(id, token).then(value => { if (live) setRow(value); })
-      .catch(e => { if (live) setError({ status: e instanceof ApiError ? e.status : 0, message: e instanceof ApiError ? e.messageFor(L) : en ? "Unable to load the article." : "Не удалось загрузить статью." }); });
+    forLocale(L).api.individualArticle(Number(id), token).then(value => {
+      if (!live) return;
+      if (value.public_id) router.replace(publicPath(`/matrix/individual/${value.public_id}`, L));
+      else setRow(value);
+    }).catch(fail);
     return () => { live = false; };
-  }, [id, L, en]);
+  }, [id, L, en, legacy, router]);
 
   const denied = error?.status === 401 || error?.status === 403;
   const redirectToLogin = denied && session.status === "guest";

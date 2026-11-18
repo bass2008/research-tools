@@ -326,6 +326,36 @@ with sync_playwright() as pw:
         return f"админка открывается, новый пользователь в списке; журнал безопасности: источник у {len(sources)} строк"
     check("админка", admin)
 
+    def individual_address():
+        # PDF here comes from the browser shared with prod, so its A4 sheets are checked on prod after release.
+        a = ctx(); p = a.new_page()
+        flows.login(p, "snborodaenko@mail.ru", ADMIN_PASSWORD)
+        sample = json.load(open(ROOT / "web/content/individual-examples/personal.json"))
+        same = {"Origin": RU}
+        uid = p.request.get(f"{RU}/api/auth/me").json()["user"]["id"]
+        made = p.request.post(f"{RU}/api/admin/individual-readings", headers=same, data={
+            "userId": uid, "kind": "personal", "inputs": sample["inputs"], "locale": "ru",
+            "comment": "приёмка релиза", "automatic_reading": {"matrix": sample["matrix"]}})
+        assert made.ok, made.text()[:200]
+        rid = made.json()["id"]
+        assert p.request.post(f"{RU}/api/admin/individual-readings/{rid}/article", headers=same, data=sample["article"]).ok
+        done = p.request.post(f"{RU}/api/admin/individual-readings/{rid}/approve", headers=same, data={}).json()
+        guid = done["public_id"]
+        p.goto(f"{RU}/admin?tab=individual", wait_until="domcontentloaded")
+        expect(p.locator('[role="tab"]')).to_have_count(5)
+        expect(p.locator(f'tr[data-individual-id="{rid}"]').get_by_test_id("individual-download-link")).to_have_text("Скопировать ссылку")
+        a.close()
+        g = ctx(); gp = g.new_page()
+        gp.goto(f"{RU}/matrix/individual/{guid}", wait_until="domcontentloaded")
+        expect(gp.get_by_test_id("save-pdf")).to_be_visible(timeout=30_000)
+        short = gp.request.get(f"{RU}/pdf/{guid}", max_redirects=0, timeout=180_000)
+        assert short.status == 302, short.status
+        gp.goto(f"{RU}/matrix/individual/{rid}", wait_until="domcontentloaded")
+        gp.wait_for_url(re.compile(r"/login"), timeout=30_000)
+        g.close()
+        return f"разбор {rid}: адрес открывается без входа с «Скачать PDF», /pdf/ → 302, номер без входа ведёт на вход; в админке 5 вкладок и «Скопировать ссылку»"
+    check("индивидуальный разбор по адресу", individual_address)
+
     browser.close()
 
 json.dump(results, open(OUT / "test-acceptance.json", "w"), ensure_ascii=False, indent=1)

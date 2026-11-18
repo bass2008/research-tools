@@ -290,12 +290,12 @@ export const individualLanding = {
     ru: (latest: string) => [
       ["Мгновенно", "Автоматический разбор этих дат открыт в кабинете — в подарок, пока пишется индивидуальный."],
       ["Обычно за 1 рабочий день", `Не позже ${latest} — это максимум, 3 рабочих дня. Автор пишет, вторая модель проверяет, человек из редакции одобряет. В кабинете статус «В работе».`],
-      ["Письмо и уведомление", "Разбор появляется в кабинете, во вкладке «Индивидуальные». Читаете на сайте, скачиваете PDF. Ссылка из письма открывается без входа 30 дней."],
+      ["Письмо и уведомление", "Разбор появляется в кабинете, во вкладке «Индивидуальные». Читаете на сайте, скачиваете PDF. Ссылка из письма открывает разбор без входа и не устаревает."],
     ],
     en: (latest: string) => [
       ["Instantly", "The automatic reading of these dates is open in your account — as a gift, while the individual one is being written."],
       ["Usually in 1 working day", `No later than ${latest} — that is the maximum, 3 working days. The author writes, the second model checks, a person from our editorial team approves. Your account shows the status “In progress”.`],
-      ["An email and a notice", "The reading appears in your account, under “Individual”. Read it on the site, download the PDF. The link from the email opens without signing in for 30 days."],
+      ["An email and a notice", "The reading appears in your account, under “Individual”. Read it on the site, download the PDF. The link from the email opens the reading without signing in and does not expire."],
     ],
   } satisfies Pair<(latest: string) => [string, string][]>,
   guarTitle: { ru: "Гарантии", en: "Guarantees" } satisfies Phrase,

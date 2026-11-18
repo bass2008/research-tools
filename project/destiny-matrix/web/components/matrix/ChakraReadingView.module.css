@@ -94,3 +94,11 @@ a.pill:hover { border-color: var(--gold); }
   .side, .cards, .copy p { break-inside: avoid; }
   .side { print-color-adjust: exact; }
 }
+/* In the individual reading's A4 print each chakra starts a sheet: tighter, so it fits on that one sheet. */
+:global(.printmode) :global(.ir-insert) .side { padding: 14px 20px; }
+:global(.printmode) :global(.ir-insert) .numbers { margin-top: 10px; padding-top: 8px; }
+:global(.printmode) :global(.ir-insert) .main { padding: 16px 20px; }
+:global(.printmode) :global(.ir-insert) .heading { font-size: 24px; margin-bottom: 14px; }
+:global(.printmode) :global(.ir-insert) .image { max-width: 128px; margin-bottom: 8px; }
+:global(.printmode) :global(.ir-insert) .cards figcaption { max-width: 128px; }
+:global(.printmode) :global(.ir-insert) .more { display: none; }

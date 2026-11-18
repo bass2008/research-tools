@@ -67,7 +67,7 @@ def test_admin_returns_a_payment_from_the_interface(page, mail):
 
     flows.logout(page)
     flows.login(page, *ADMIN)
-    page.goto(f"{BASE}/admin", wait_until="domcontentloaded")
+    page.goto(f"{BASE}/admin?tab=payments", wait_until="domcontentloaded")
     row = page.locator("[data-testid=admin-payment-row]", has_text=mail).first
     expect(row).to_be_visible(timeout=20_000)
 
@@ -108,7 +108,7 @@ def test_failed_refund_does_not_wipe_the_admin_screen(page, mail):
     flows.buy(page, mail, 9, 9, 1999)
     flows.logout(page)
     flows.login(page, *ADMIN)
-    page.goto(f"{BASE}/admin", wait_until="domcontentloaded")
+    page.goto(f"{BASE}/admin?tab=payments", wait_until="domcontentloaded")
     row = page.locator("[data-testid=admin-payment-row]", has_text=mail).first
     expect(row).to_be_visible(timeout=20_000)
 
@@ -119,7 +119,8 @@ def test_failed_refund_does_not_wipe_the_admin_screen(page, mail):
 
     expect(page.get_by_test_id("refund-error")).to_be_visible(timeout=20_000)
     expect(page.get_by_test_id("admin-payments")).to_be_visible()
-    expect(page.get_by_test_id("admin-users")).to_be_visible()
+    # the users list lives on another admin tab: it must still be there, not replaced by the error screen
+    expect(page.get_by_test_id("admin-users")).to_have_count(1)
     assert "Админка недоступна" not in page.inner_text("main")
     expect(row).to_contain_text("оплачен")
     assert row.get_by_test_id("payment-actions").count() == 1, "кнопка исчезла, хотя возврат не прошёл"
@@ -166,8 +167,11 @@ def test_admin_sees_lists_and_stranger_does_not(page, mail):
     page.wait_for_timeout(1500)
     expect(page.get_by_test_id("admin-users")).to_be_visible()
     expect(page.get_by_test_id("admin-users")).to_contain_text("Последнее появление")
+    page.locator("#tab-payments").click()
     expect(page.get_by_test_id("admin-payments")).to_contain_text(mail)
+    page.locator("#tab-reports").click()
     expect(page.get_by_test_id("admin-reports")).to_be_visible()
+    page.locator("#tab-main").click()
     # BFF объединяет startup-снимки двух процессов, но API возвращает секреты только обрезанными.
     settings = page.get_by_test_id("admin-settings")
     expect(settings).to_be_visible(timeout=20_000)

@@ -111,8 +111,23 @@ export default function AdminIndividualReadings() {
       <td><div className="individual-actions">
         {row.status === "review" && <button className="btn sm" disabled={busy} onClick={() => approve(row)}>{en ? "Approve" : "Одобрить"}</button>}
         {row.status !== "pending" && <button className="btn ghost sm" data-testid="individual-admin-pdf" disabled={busy}
-          onClick={() => openLater(() => api.individualPdf(row.id))}>{en ? "Download PDF" : "Скачать PDF"}</button>}</div></td>
+          onClick={() => openLater(() => api.individualPdf(row.id))}>{en ? "Download PDF" : "Скачать PDF"}</button>}
+        {row.status === "done" && row.public_id && <CopyLink publicId={row.public_id} en={en} />}</div></td>
     </tr>)}{!data?.items.length && <tr><td colSpan={5}>{en ? "No requests" : "Заявок пока нет"}</td></tr>}</tbody></table></div>}
     {data && <Pagination page={page} total={data.total} size={data.page_size} onChange={setPage} disabled={busy || loading} />}
   </section>;
+}
+
+// A permanent short link to the PDF: our address, which sends each visit on to a fresh signed file link.
+function CopyLink({ publicId, en }: { publicId: string; en: boolean }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => { if (!copied) return; const t = setTimeout(() => setCopied(false), 2000); return () => clearTimeout(t); }, [copied]);
+  // The clipboard is written inside the click itself: browsers allow it only on the user's gesture.
+  const copy = async () => {
+    const url = `${window.location.origin}/pdf/${publicId}`;
+    try { await navigator.clipboard.writeText(url); setCopied(true); }
+    catch { window.prompt(en ? "Copy the link" : "Скопируйте ссылку", url); }
+  };
+  return <button type="button" className="btn ghost sm" data-testid="individual-download-link" onClick={() => void copy()}>
+    {copied ? (en ? "Copied" : "Скопировано") : (en ? "Copy link" : "Скопировать ссылку")}</button>;
 }

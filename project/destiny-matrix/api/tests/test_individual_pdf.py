@@ -26,7 +26,7 @@ def reading(client, auth, db):
 def printer(monkeypatch):
     files, rendered = {}, []
     monkeypatch.setattr(type(settings), "pdf_enabled", property(lambda self: True))
-    monkeypatch.setattr(reports, "render", lambda url: rendered.append(url) or b"%PDF-1.7")
+    monkeypatch.setattr(reports, "render", lambda url, a4=False: rendered.append(url) or b"%PDF-1.7")
     monkeypatch.setattr(reports, "upload", lambda key, pdf: files.__setitem__(key, pdf))
     monkeypatch.setattr(reports, "link", lambda key, filename=None: f"https://files.test/{key}?name={filename}")
     monkeypatch.setattr(reports, "store", lambda: type("Store", (), {"exists": lambda self, key: key in files})())
@@ -50,6 +50,14 @@ def test_pdf_is_private(client, auth, reading, printer):
     assert client.post(f"/api/individual-readings/{row.id}/pdf").status_code == 401
     assert client.post(f"/api/individual-readings/{row.id}/pdf", headers=auth("stranger@example.ru")).status_code == 403
     assert printer[1] == []
+
+
+def test_the_address_downloads_the_pdf_without_signing_in(client, reading, printer):
+    row, _ = reading
+    anyone = client.post(f"/api/individual-readings/public/{row.public_id}/pdf")
+    assert anyone.status_code == 200 and anyone.json()["url"].endswith("name=Королю нужен Шут.pdf")
+    assert client.post("/api/individual-readings/public/00000000-0000-0000-0000-000000000000/pdf").status_code == 404
+    assert len(printer[1]) == 1
 
 
 def test_print_page_needs_a_pass_for_this_reading(client, reading, db):

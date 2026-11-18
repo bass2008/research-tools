@@ -13,7 +13,8 @@ export interface Tab {
 
 /** Вкладки рабочей области. Активная лежит в адресе (?tab=), поэтому обновление страницы и
  *  «Назад» с внутренней ссылки возвращают человека туда, где он был. */
-export default function Tabs({ items, param = "tab" }: { items: Tab[]; param?: string }) {
+// `bar` swaps the pill bar for another look, e.g. "cabinet-tabs" — the underlined tabs of the account.
+export default function Tabs({ items, param = "tab", bar }: { items: Tab[]; param?: string; bar?: string }) {
   const router = useRouter();
   const path = usePathname();
   const wanted = useUrlParam(param);
@@ -39,7 +40,7 @@ export default function Tabs({ items, param = "tab" }: { items: Tab[]; param?: s
 
   return (
     <div className="tabs">
-      <div className="tabbar" role="tablist">
+      <div className={bar ?? "tabbar"} role="tablist">
         {items.map((t) => (
           <button
             key={t.key}
@@ -49,7 +50,7 @@ export default function Tabs({ items, param = "tab" }: { items: Tab[]; param?: s
             aria-selected={t.key === current?.key}
             aria-controls={`tabpanel-${t.key}`}
             tabIndex={t.key === current?.key ? 0 : -1}
-            className={t.key === current?.key ? "tab on" : "tab"}
+            className={bar ? undefined : t.key === current?.key ? "tab on" : "tab"}
             onClick={() => open(t.key)}
             onKeyDown={(e) => {
               if (e.key === "ArrowRight") { e.preventDefault(); move(1); }

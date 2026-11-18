@@ -72,7 +72,7 @@ def test_double_click_makes_one_payment(page, mail):
         timeout=60_000)
     flows.logout(page)
     flows.login(page, *ADMIN)
-    page.goto(f"{BASE}/admin", wait_until="domcontentloaded")
+    page.goto(f"{BASE}/admin?tab=payments", wait_until="domcontentloaded")
     rows = page.locator("[data-testid=admin-payment-row]", has_text=mail)
     expect(rows.first).to_be_visible(timeout=20_000)
     assert rows.count() == 1, f"платежей {rows.count()}"

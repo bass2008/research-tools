@@ -41,6 +41,7 @@ def test_admin_opens_customer_reading_from_notification(page, mail, locale, prod
 
     # Обычный сайт: после выдачи обновляем таблицу уведомлений.
     page.reload()
+    page.locator("#tab-notifications").click()
     panel = page.get_by_test_id("admin-notifications")
     panel.locator("select").first.select_option("reading_available")
     panel.get_by_role("button", name="Apply" if en else "Показать", exact=True).click()

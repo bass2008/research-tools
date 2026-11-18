@@ -86,7 +86,7 @@ def test_refunded_receipt_does_not_promise_access(page: Page):
     from conftest import ADMIN
 
     flows.login(page, *ADMIN)
-    page.goto(f"{BASE}/admin", wait_until="domcontentloaded")
+    page.goto(f"{BASE}/admin?tab=payments", wait_until="domcontentloaded")
     row = page.locator("[data-testid=admin-payment-row]", has_text=mail).first
     row.wait_for(timeout=20_000)
     page.once("dialog", lambda d: d.accept())

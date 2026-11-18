@@ -182,7 +182,7 @@ export const individualSale = {
       ["У меня подписка — разве не входит?", "Нет. Подписка открывает все автоматические разборы на 3 месяца. Индивидуальный пишется отдельно для каждого и в неё не входит."],
       ["Когда он будет готов?", "Обычно через 1 рабочий день, самое позднее — через 3 рабочих дня. Обе даты видны при заказе. Когда разбор готов, придёт письмо, а сам он появится в кабинете, во вкладке «Индивидуальные»."],
       ["Что если у меня свой вопрос?", "Напишите его в заказе: на него ответят главы и раздел «Вопросы и ответы». Без вопроса разбор будет таким же полным. Новые вопросы потом можно задать в углублении."],
-      ["Кто увидит мои данные и разбор?", "Только вы. Страница разбора закрыта от поиска, ссылка из письма открывает только этот разбор и действует 30 дней."],
+      ["Кто увидит мои данные и разбор?", "Только те, кому вы дадите ссылку. Страница разбора закрыта от поиска, а её адрес — длинный случайный код, который не подобрать."],
       ["Будут ли там предсказания?", "Нет. Это символическое чтение для самопознания, а не прогноз и не диагноз: без приговоров, с вопросами к себе и шагами, которые можно сделать."],
     ],
     en: [
@@ -193,7 +193,7 @@ export const individualSale = {
       ["I have a subscription — is it not included?", "No. The subscription opens all automatic readings for 3 months. An individual reading is written separately for each person and is not included."],
       ["When will it be ready?", "Usually in 1 working day, at the latest in 3 working days. Both dates are shown when you order. When it is ready, you get an email, and the reading appears in your account, under “Individual”."],
       ["What if I have my own question?", "Write it in the order: the chapters and the “Questions and answers” section will answer it. Without a question the reading is just as complete. New questions can later go into a deep dive."],
-      ["Who will see my data and the reading?", "Only you. The reading page is closed to search engines; the link from the email opens only this reading and works for 30 days."],
+      ["Who will see my data and the reading?", "Only those you give the link to. The reading page is closed to search engines, and its address is a long random code that cannot be guessed."],
       ["Will there be predictions?", "No. It is a symbolic reading for self-knowledge, not a forecast or a diagnosis: no verdicts, with questions to yourself and steps you can take."],
     ],
   } satisfies Record<"ru" | "en", [string, string][]>,

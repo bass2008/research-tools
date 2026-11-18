@@ -185,7 +185,7 @@ def test_refund_refreshes_users_and_payments_from_the_same_moment(page: Page, br
     flows.buy(page, first, 7, 7, 1987)
     flows.logout(page)
     flows.login(page, *ADMIN)
-    page.goto(f"{BASE}/admin", wait_until="domcontentloaded")
+    page.goto(f"{BASE}/admin?tab=payments", wait_until="domcontentloaded")
     old = page.locator("[data-testid=admin-payment-row]", has_text=first).first
     expect(old).to_be_visible(timeout=20_000)
 

@@ -24,6 +24,7 @@ def test_admin_payment_notifications_stay_in_admin(page, mail):
     page.get_by_test_id("auth-submit").click()
     expect(page.locator(".cabinet-heading")).to_be_visible()
     page.get_by_role("link", name="Перейти в админку").click()
+    page.locator("#tab-notifications").click()
     panel = page.get_by_test_id("admin-notifications")
     payment = panel.locator("tr").filter(has_text=mail).filter(has_text="Новая успешная оплата")
     expect(payment).to_have_count(1)

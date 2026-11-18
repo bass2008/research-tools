@@ -115,7 +115,7 @@ def test_admin_downloads_any_report(page, mail):
 
     flows.logout(page)
     flows.login(page, *ADMIN)
-    page.goto(f"{BASE}/admin", wait_until="networkidle")
+    page.goto(f"{BASE}/admin?tab=reports", wait_until="networkidle")
     row = page.locator("[data-testid=admin-report-row]", has_text=mail).first
     expect(row).to_be_visible(timeout=20_000)
 

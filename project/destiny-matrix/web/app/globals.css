@@ -1322,6 +1322,8 @@ select:focus, input:focus { outline: 2px solid rgba(14, 143, 136, 0.45); outline
 body:has(.printmode) .site-header,
 body:has(.printmode) .site-footer,
 body:has(.printmode) .bottomnav { display: none !important; }
+/* next dev badge: the print service would put it into the PDF of a local stand */
+body:has(.printmode) nextjs-portal { display: none !important; }
 body:has(.printmode) { padding-bottom: 0 !important; }
 body:has(.printmode) { background: #fff; }
 .printmode .wrap { max-width: 1120px; }
@@ -1902,7 +1904,11 @@ table.mx td.self { background: var(--card2); }
 .cabinet-subscription .active::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 7px; border-radius: 50%; background: var(--ok); }
 .cabinet-tabs { display: flex; gap: 28px; border-bottom: 1px solid var(--line); margin: 18px 0 28px; }
 .cabinet-tabs button { border: 0; border-bottom: 2px solid transparent; background: none; font: 500 14px var(--sans); color: var(--dim); padding: 14px 0; cursor: pointer; }
-.cabinet-tabs button[aria-current] { color: var(--gold2); border-bottom-color: var(--gold); font-weight: 700; }
+.cabinet-tabs button[aria-current], .cabinet-tabs button[aria-selected="true"] { color: var(--gold2); border-bottom-color: var(--gold); font-weight: 700; }
+/* Tabs with the account look (the admin) may not fit a phone: the bar scrolls, the page does not. */
+.tabs > .cabinet-tabs { overflow-x: auto; scrollbar-width: none; }
+.tabs > .cabinet-tabs::-webkit-scrollbar { display: none; }
+.tabs > .cabinet-tabs button { flex: none; white-space: nowrap; }
 .cabinet-tabs button span { display: inline-block; margin-left: 5px; padding: 1px 5px; border-radius: 20px; background: #e5efec; font-size: 10px; }
 .cabinet-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
 .cabinet-filters { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
@@ -2425,13 +2431,28 @@ main.theme-gold { animation: gold-in .45s ease both; }
 .theme-gold .oct .axis { stroke: #ddd3bf; }
 .theme-gold .oct .age { fill: #a59c8a; }
 .theme-gold .oct .lbl { fill: #a09682; }
-.printmode .ir { max-width: 860px; margin-inline: auto; gap: 0; }
-.printmode .ir [data-toc-root] { gap: 0; }
+/* Block flow, not grid: Chrome lays a grid out on sheets with overlaps when a forced break meets an unbreakable block. */
+.printmode .ir { display: block; max-width: 860px; margin-inline: auto; }
+.printmode .ir [data-toc-root] { display: block; }
 .printmode .ir .panel { padding: 0; border: 0; box-shadow: none; background: none; }
 .printmode .ir-summary, .printmode .ir-chapter, .printmode .ir-faq, .printmode .ir-sources { margin-top: 36px; }
 .printmode .ir-formula, .printmode .ir-finding, .printmode .ir-sc, .printmode .ir-timeline li,
 .printmode .ir .individual-article-cards > li, .printmode .ir-actions { break-inside: avoid; }
 .printmode .ir-body .prose p { text-align: justify; hyphens: auto; }
+/* On paper the gold page fill and card shadows end at the sheet margins and frame each page unevenly. */
+main.printmode.theme-gold { background: #fff; }
+.printmode .ir-finding { box-shadow: none; }
+.printmode .ir-insert[data-insert="chakras"] [data-chakra] { break-before: page; }
+.printmode .ir-selfcheck { display: block; }
+.printmode .ir-sc + .ir-sc { margin-top: 14px; }
+.printmode .ir-sc .ir-sc-card .arccard { width: 112px; }
+.printmode .ir-sc-map .gold-scheme .lm-oct { width: 180px; max-width: 180px; }
+.printmode .ir-sc-map svg { width: 100%; max-width: none; }
+/* Each chapter opens a sheet under a large number and a gold rule. */
+.printmode .ir-summary, .printmode .ir-chapter, .printmode .ir-faq, .printmode .ir-sources { break-before: page; margin-top: 0; }
+.printmode .ir-chapter-kicker { align-items: center; gap: 14px; margin-bottom: 12px; font-size: 13px; }
+.printmode .ir-chapter-kicker .ir-num { display: inline-grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; font: 600 26px/1 var(--ser); color: #fff; background: var(--gold); }
+.printmode .ir-summary > h2, .printmode .ir-chapter > h2, .printmode .ir-faq > h2, .printmode .ir-sources > h2 { font-size: 36px; padding-bottom: 14px; margin-bottom: 22px; border-bottom: 2px solid var(--gold); }
 
 .ro-links { margin: 28px 0; }
 /* The individual block under the reading is gold, not the night of the landing. */

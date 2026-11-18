@@ -79,8 +79,8 @@ scp -q -o StrictHostKeyChecking=accept-new docker-compose.yml "$SSH_USER@$IP:/sr
 scp -q -o StrictHostKeyChecking=accept-new ../infra/prune-images.sh "$SSH_USER@$IP:/usr/local/bin/arcana-prune-images"
 ssh -o StrictHostKeyChecking=accept-new "$SSH_USER@$IP" "chmod 755 /usr/local/bin/arcana-prune-images"
 ssh -o StrictHostKeyChecking=accept-new "$SSH_USER@$IP" "cd /srv/arcana \
-  && sed -i '/^TAG=/d;/^REGISTRY=/d;/^BUILD_COMMIT=/d;/^SITE_LANG=/d;/^ALL_FREE_WITHOUT_PAYMENT=/d;/^SITE_URL=/d' .env \
-  && printf 'REGISTRY=%s\nTAG=%s\nBUILD_COMMIT=%s\nSITE_LANG=ru\nALL_FREE_WITHOUT_PAYMENT=0\nSITE_URL=https://arcana-sense.com\n' '$REGISTRY' '$TAG' '$TAG' >> .env \
+  && sed -i '/^TAG=/d;/^REGISTRY=/d;/^BUILD_COMMIT=/d;/^SITE_LANG=/d;/^ALL_FREE_WITHOUT_PAYMENT=/d;/^SITE_URL=/d;/^S3_MAIL_BUCKET=/d' .env \
+  && printf 'REGISTRY=%s\nTAG=%s\nBUILD_COMMIT=%s\nSITE_LANG=ru\nALL_FREE_WITHOUT_PAYMENT=0\nSITE_URL=https://arcana-sense.com\nS3_MAIL_BUCKET=arcana-mail\n' '$REGISTRY' '$TAG' '$TAG' >> .env \
   && (docker network create arcana-print >/dev/null 2>&1 || true) \
   && /usr/local/bin/arcana-registry-login \
   && docker compose pull -q \

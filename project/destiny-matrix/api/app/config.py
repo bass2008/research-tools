@@ -123,6 +123,9 @@ class Settings(BaseSettings):
     s3_endpoint: str = "https://storage.yandexcloud.net"
     s3_region: str = "ru-central1"
     s3_reports_bucket: str = ""
+    # private archive of sent letters (.eml); local stands keep it in mail_archive_dir
+    s3_mail_bucket: str = ""
+    mail_archive_dir: str = "/tmp/arcana-mail"
     s3_access_key: str = ""
     s3_secret_key: str = ""
     report_link_ttl_seconds: int = Field(default=3600, ge=60, le=86_400)

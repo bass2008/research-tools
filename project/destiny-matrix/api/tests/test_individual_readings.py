@@ -1,10 +1,11 @@
+import datetime as dt
 import pytest
 from sqlalchemy import func, select
 
 from app import mail
 from app.config import settings
 from app.models import Notification
-from app.security import create_worker_token
+from app.security import create_individual_token, create_worker_token
 
 ARTICLE = {"title": "Королю нужен Шут", "lead": "Лид.", "sections": [{"h2": "Глава", "paragraphs": ["Текст."]}]}
 REQUEST = {"kind": "personal", "year": None, "inputs": {"birth": "1993-03-31", "sex": "m"}, "locale": "ru",
@@ -43,6 +44,10 @@ def test_only_admin_creates_and_only_worker_reads_the_task(client, auth, request
     assert [x["id"] for x in client.get("/api/internal/individual-readings?status=pending", headers=worker).json()["items"]] == [rid]
 
 
+def user_id_of(client, owner) -> int:
+    return client.get("/api/auth/me", headers=owner).json()["user"]["id"]
+
+
 def test_draft_is_private_and_out_of_the_cabinet_until_approval(client, auth, request_id, worker):
     rid, owner, admin = request_id
     bad = client.post(f"/api/internal/individual-readings/{rid}/article", headers=worker, json={**ARTICLE, "html": "<b>"})
@@ -61,11 +66,15 @@ def test_draft_is_private_and_out_of_the_cabinet_until_approval(client, auth, re
     assert client.post(f"/api/individual-readings/{rid}/pdf", headers=owner).status_code == 409
     assert client.post(f"/api/individual-readings/{rid}/pdf", headers=admin).status_code != 409
     assert client.post(f"/api/individual-readings/{rid}/open", headers=auth("stranger@example.ru"), json={}).status_code == 403
+    public_id = opened["public_id"]
+    assert client.post(f"/api/individual-readings/public/{public_id}/open").status_code == 404
+    assert client.post(f"/api/individual-readings/public/{public_id}/open", headers=owner).json()["status"] == "review"
+    assert client.post(f"/api/individual-readings/public/{public_id}/pdf").status_code == 404
     listed = client.get("/api/individual-readings", headers=owner).json()["items"]
     assert [(x["id"], x["status"], x["title"]) for x in listed] == [(rid, "review", None)]
 
 
-def test_approval_notifies_once_and_the_email_link_opens_only_this_article(client, auth, request_id, worker, letters, db):
+def test_approval_notifies_once_and_the_email_link_opens_only_this_article(client, auth, request_id, worker, letters, db, monkeypatch):
     rid, owner, admin = request_id
     assert client.post(f"/api/admin/individual-readings/{rid}/approve", headers=admin).status_code == 409
     client.post(f"/api/internal/individual-readings/{rid}/article", headers=worker, json=ARTICLE)
@@ -74,17 +83,29 @@ def test_approval_notifies_once_and_the_email_link_opens_only_this_article(clien
     assert client.post(f"/api/admin/individual-readings/{rid}/approve", headers=admin).json()["already_approved"]
     assert db.scalar(select(func.count(Notification.id)).where(Notification.type == "individual_reading_ready")) == 1
     (to, subject, body), = [x for x in letters if x[0] == "owner@example.ru" and "индивидуальный" in x[1]]
-    token = body.split("#token=")[1].split()[0]
-    assert f"/matrix/individual/{rid}?login=" in body
-    login = body.split("?login=")[1].split("#")[0]
+    public_id = client.post(f"/api/individual-readings/{rid}/open", headers=owner, json={}).json()["public_id"]
+    assert f"/matrix/individual/{public_id}?login=" in body and "#token=" not in body and "действует" not in body
+    login = body.split("?login=")[1].split()[0]
     signed = client.post("/api/auth/mail-login", json={"token": login}).json()
     assert client.get("/api/auth/me", headers={"Authorization": f"Bearer {signed['token']}"}).json()["user"]["email"] == "owner@example.ru"
     assert client.post(f"/api/individual-readings/{rid}/open", headers=owner, json={}).json()["can_pdf"] is True
-    assert client.post(f"/api/individual-readings/{rid}/open", json={"token": token}).json()["can_pdf"] is False
+    anyone = client.post(f"/api/individual-readings/public/{public_id}/open")
+    assert anyone.json()["article"]["title"] == ARTICLE["title"] and anyone.json()["can_pdf"] is True
     stranger = auth("stranger@example.ru")
-    assert client.post(f"/api/individual-readings/{rid}/open", headers=stranger, json={"token": token}).json()["can_pdf"] is False
+    assert client.post(f"/api/individual-readings/public/{public_id}/open", headers=stranger).status_code == 200
+    # the number is not an address: only the owner may turn it into one
+    assert client.post(f"/api/individual-readings/{rid}/open", headers=stranger, json={}).status_code == 403
+    assert client.post(f"/api/individual-readings/{rid}/open", json={}).status_code == 403
     assert client.post(f"/api/individual-readings/{rid}/pdf", headers=stranger).status_code == 403
-    assert client.post(f"/api/individual-readings/{rid}/open", json={"token": "nonsense"}).status_code == 403
+    assert client.post("/api/individual-readings/public/nonsense/open").status_code == 404
+    # a link from an older email, even past its 30 days, still leads to the address; a forged one does not
+    expired = create_individual_token("individual_reading", rid, user_id_of(client, owner), dt.timedelta(days=-1))
+    assert client.post(f"/api/individual-readings/{rid}/open", json={"token": expired}).json()["public_id"] == public_id
+    assert client.post(f"/api/individual-readings/{rid}/open", json={"token": expired + "x"}).status_code == 403
+    # the one number once sent by email opens to anyone
+    from app import individual_readings
+    monkeypatch.setattr(individual_readings, "PUBLIC_NUMBERS", frozenset({rid}))
+    assert client.post(f"/api/individual-readings/{rid}/open", json={}).json()["public_id"] == public_id
     assert client.get("/api/individual-readings", headers=owner).json()["total"] == 1
     fixed = client.post(f"/api/internal/individual-readings/{rid}/article", headers=worker, json={**ARTICLE, "title": "Исправлено"})
     assert fixed.json()["status"] == "done"

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import uuid
 import sys
 from collections.abc import Callable
 
@@ -399,6 +400,17 @@ def audit_source(cur: sqlite3.Cursor) -> dict:
     return {"source": "added"}
 
 
+def individual_public_id(cur: sqlite3.Cursor) -> dict:
+    if "individual_readings" not in _tables(cur):
+        return {}
+    if "public_id" not in {r[1] for r in cur.execute("PRAGMA table_info(individual_readings)")}:
+        cur.execute("ALTER TABLE individual_readings ADD COLUMN public_id VARCHAR(36)")
+    ids = [r[0] for r in cur.execute("SELECT id FROM individual_readings WHERE public_id IS NULL")]
+    cur.executemany("UPDATE individual_readings SET public_id=? WHERE id=?", [(str(uuid.uuid4()), i) for i in ids])
+    cur.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_individual_readings_public_id ON individual_readings(public_id)")
+    return {"individual_readings.public_id": len(ids)}
+
+
 MIGRATIONS: list[tuple[str, Callable[[sqlite3.Cursor], dict]]] = [
     ("001_products", migrate_products),
     ("002_subscription_price", subscription_price),
@@ -417,6 +429,7 @@ MIGRATIONS: list[tuple[str, Callable[[sqlite3.Cursor], dict]]] = [
     ("017_today_person", today_person),
     ("018_checkout_pending", checkout_pending),
     ("019_audit_source", audit_source),
+    ("020_individual_public_id", individual_public_id),
 ]
 
 

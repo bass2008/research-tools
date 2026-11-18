@@ -170,7 +170,7 @@ def test_refund_dialog_says_what_really_happens_to_access(page: Page, mail: str)
     dialog.get_by_test_id("grant-submit").click()
     expect(page.get_by_test_id("grant-done")).to_be_visible()
 
-    page.goto(f"{BASE}/admin", wait_until="domcontentloaded")
+    page.goto(f"{BASE}/admin?tab=payments", wait_until="domcontentloaded")
     row = page.locator("[data-testid=admin-payment-row]", has_text=mail).first
     expect(row).to_be_visible(timeout=20_000)
     asked: list[str] = []
@@ -192,6 +192,7 @@ def test_subscriber_on_a_refunded_receipt_is_not_offered_anything(page: Page, ma
     open_actions(page, mail)
     page.get_by_test_id("action-grant-subscription").click()
     expect(page.get_by_test_id("grant-subscription-done")).to_be_visible()
+    page.locator("#tab-payments").click()
     row = page.locator("[data-testid=admin-payment-row]", has_text=mail).first
     page.once("dialog", lambda d: d.accept())
     row.get_by_test_id("payment-actions").click()

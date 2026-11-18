@@ -238,11 +238,21 @@ def test_empty_base_is_created_in_the_final_shape(tmp_path, monkeypatch):
     with engine.connect() as conn:
         applied = conn.exec_driver_sql("SELECT id FROM schema_migrations").scalars().all()
     assert applied == ["001_products", "002_subscription_price", "003_granted_beside_bought",
-                       "004_subscription_rename", "005_subscription_price_390", "006_prices_390_590", "007_unique_purchase_right", "008_static_pair_chakras", "010_account_notifications", "012_remove_task_queue", "013_individual_orders", "014_mobile_accounts", "015_google_sign_in", "016_today_hidden", "017_today_person", "018_checkout_pending", "019_audit_source"], \
+                       "004_subscription_rename", "005_subscription_price_390", "006_prices_390_590", "007_unique_purchase_right", "008_static_pair_chakras", "010_account_notifications", "012_remove_task_queue", "013_individual_orders", "014_mobile_accounts", "015_google_sign_in", "016_today_hidden", "017_today_person", "018_checkout_pending", "019_audit_source", "020_individual_public_id"], \
         "новая база не должна потом мигрировать сама себя"
     with maker() as db:
         assert {o.id: o.price for o in db.query(Offer)} == {"single": 39000, "month": 59000, "pair": 39000, "individual": 199000}
     engine.dispose()
+
+
+def test_existing_readings_get_their_own_addresses():
+    cur = sqlite3.connect(":memory:").cursor()
+    cur.execute("CREATE TABLE individual_readings (id INTEGER PRIMARY KEY)")
+    cur.executemany("INSERT INTO individual_readings (id) VALUES (?)", [(1,), (2,)])
+    assert schema.individual_public_id(cur) == {"individual_readings.public_id": 2}
+    ids = [r[0] for r in cur.execute("SELECT public_id FROM individual_readings")]
+    assert len(set(ids)) == 2 and all(len(i) == 36 for i in ids)
+    assert schema.individual_public_id(cur) == {"individual_readings.public_id": 0}
 
 
 def test_purchase_right_migration_preserves_history_and_blocks_duplicates(base, monkeypatch):
