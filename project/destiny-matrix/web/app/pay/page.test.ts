@@ -40,23 +40,38 @@ it("«Купить» without a product offers all three purchases", async () => 
   expect(ids(await page())).toEqual(["single", "pair", "month"]);
 });
 
-// One page wherever "Buy" was pressed (docs/individual-reading.md): the product only carries its record.
-it("a personal reading still shows all three offers and carries the saved matrix", async () => {
-  const node = await page({ m: "12" });
-  expect(ids(node)).toEqual(["single", "pair", "month"]);
-  expect(find(node as Node, "carry")).toEqual({ m: "12", r: undefined });
+// The page "Buy" was pressed on narrows the offers to its product and the subscription (docs/payments.md).
+it("a personal reading offers its date and the subscription, carrying the saved matrix", async () => {
+  for (const search of [{ m: "12" }, { for: "personal", m: "12" }] as Record<string, string>[]) {
+    const node = await page(search);
+    expect(ids(node)).toEqual(["single", "month"]);
+    expect(find(node as Node, "carry")).toEqual({ m: "12" });
+    expect(find(node as Node, "pair")).toBe(false);
+  }
 });
 
-it("a couple still shows all three offers and carries the saved reading", async () => {
-  const node = await page({ r: "7" });
-  expect(ids(node)).toEqual(["single", "pair", "month"]);
-  expect(find(node as Node, "carry")).toEqual({ m: undefined, r: "7" });
+it("a couple offers the pair and the subscription, carrying the saved reading", async () => {
+  for (const search of [{ r: "7" }, { for: "pair", r: "7" }] as Record<string, string>[]) {
+    const node = await page(search);
+    expect(ids(node)).toEqual(["pair", "month"]);
+    expect(find(node as Node, "carry")).toEqual({ r: "7" });
+    expect(find(node as Node, "pair")).toBe(true);
+  }
+});
+
+it("a product page without a saved record narrows the offers all the same", async () => {
+  expect(ids(await page({ for: "personal" }))).toEqual(["single", "month"]);
+  expect(ids(await page({ for: "pair" }))).toEqual(["pair", "month"]);
 });
 
 it("a broken record number is not carried into the form", async () => {
-  expect(find((await page({ m: "12abc" })) as Node, "carry")).toEqual({ m: undefined, r: undefined });
+  const node = await page({ m: "12abc" });
+  expect(ids(node)).toEqual(["single", "pair", "month"]);
+  expect(find(node as Node, "carry")).toEqual({});
 });
 
-it("the leftover product parameter changes nothing", async () => {
-  expect(find((await page({ for: "personal", m: "12" })) as Node, "carry")).toEqual({ m: "12", r: undefined });
+it("an individual set in the address goes to the landing's order form", async () => {
+  await expect(page({ personal: "1" })).rejects.toThrow("REDIRECT /ru/individual?personal=1");
+  await expect(page({ year: "1", y: "2027" })).rejects.toThrow("REDIRECT /ru/individual?year=1&y=2027");
+  await expect(page({ personal: "1", for: "child" })).rejects.toThrow("REDIRECT /ru/individual?personal=1&for=child");
 });

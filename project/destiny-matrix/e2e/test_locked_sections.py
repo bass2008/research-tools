@@ -112,7 +112,7 @@ def test_locked_sections_show_cards_but_not_paid_text(page, browser, mail):
     expect(guest.locator("[data-locked=true] .mp")).to_have_count(19)
     expect(guest.locator("[data-testid^=section-buy-]")).to_have_count(20)
     for link in guest.locator("[data-testid^=section-buy-]").all():
-        assert link.get_attribute("href") == "/ru/pay"
+        assert link.get_attribute("href") == "/ru/pay?for=personal"
 
     chakras = next(s for s in paid["ru"] if s["key"] == "chakras")["longform"]
     # восемь замков чакр и замки связных толкований материальной кармы и детско-родительской линии

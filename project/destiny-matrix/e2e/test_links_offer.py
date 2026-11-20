@@ -32,7 +32,7 @@ def test_report_shows_the_links_of_this_date_and_one_is_open(page: Page):
     expect(links.first.locator(".lm-free")).to_be_visible()
     expect(links.first.locator(".lm-rule")).to_contain_text("Лисовская советует сложить")
     expect(offer.locator(".lm-free")).to_have_count(1)
-    assert offer.get_by_test_id("report-offer-order").first.get_attribute("href").endswith("/pay?personal=1#order")
+    assert offer.get_by_test_id("report-offer-order").first.get_attribute("href").endswith("/individual?personal=1#order")
 
 
 def test_opening_the_next_link_brings_it_to_the_top(page: Page):
@@ -69,7 +69,7 @@ def test_couple_sees_the_links_of_their_matrix_and_orders_with_both_dates(page: 
     expect(links.nth(1).locator(".lm-lockp")).to_contain_text("в разборе пары")
 
     offer.get_by_test_id("pair-offer-order").first.click()
-    page.wait_for_url(re.compile(r"/pay\?pair=1"))
+    page.wait_for_url(re.compile(r"/individual\?pair=1"))
     for field, value in (("a0-d", "31"), ("a0-m", "3"), ("a0-y", "1993"), ("b0-d", "28"), ("b0-m", "12"), ("b0-y", "1994")):
         expect(page.locator(f"#lp-{field}")).to_have_value(value)
 

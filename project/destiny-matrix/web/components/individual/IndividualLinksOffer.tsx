@@ -25,14 +25,13 @@ export default function IndividualLinksOffer(props: { matrix: Matrix } | { pair:
   const birth = matrix?.birth, pa = pair?.a, pb = pair?.b, na = pair?.names.a, nb = pair?.names.b;
   const date = useMemo(() => { if (!birth) return undefined; const [y, m, d] = birth.split("-").map(Number); return { y, m, d }; }, [birth]);
   const couple = useMemo(() => pa && pb ? { a: pa, b: pb, names: { a: na ?? "", b: nb ?? "" } } : undefined, [pa, pb, na, nb]);
-  const shown = L === "ru" && terms.payable;
-  if (!shown) return null;
+  if (!terms.payable) return null;
   const order = () => {
     track("individual_report_order", { place });
     if (matrix) alignBirth({ birth: matrix.birth, sex: matrix.sex });
     if (pair) savePair({ a: { birth: pair.a }, b: { birth: pair.b } });
   };
-  const orderButton = <Link className="lm-btn lm-btn-gold" href={matrix ? "/pay?personal=1#order" : "/pay?pair=1#order"} onClick={order}
+  const orderButton = <Link className="lm-btn lm-btn-gold" href={matrix ? "/individual?personal=1#order" : "/individual?pair=1#order"} onClick={order}
     data-testid={`${place}-offer-order`}>{T.reportOfferOrder[L](rub(onePrice(terms), L))}</Link>;
   const exampleButton = <Link className="lm-btn lm-btn-ghost lm-ex" href={`/matrix/individual-example/${matrix ? "personal" : "pair"}`}
     data-testid={`${place}-offer-example`}>{matrix ? T.reportOfferExample[L] : `${D.individualLanding.exLabel[L].pair} →`}</Link>;

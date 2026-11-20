@@ -75,7 +75,7 @@ export function cartQuery(cart: Cart, year?: number, preset: OrderPreset = {}): 
   return parts.join("&");
 }
 
-// A set in the address (`personal=2&pair=1&y=2027`): the landing and /pay open it in the order form.
+// A set in the address (`personal=2&pair=1&y=2027`): the landing opens it in the order form, /pay sends it there.
 export function cartFromQuery(one: (key: string) => string): { cart: Cart | null; year?: number; preset: OrderPreset } {
   const cart: Cart = { ...EMPTY_CART };
   for (const k of CART_KINDS) cart[k] = Math.max(0, Math.min(MAX_PER_KIND, Math.trunc(Number(one(k))) || 0));

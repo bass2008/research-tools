@@ -37,25 +37,24 @@ def test_couple_set_is_ordered_from_the_landing(page, mail):
         expect(card.get_by_test_id("work-badge")).to_have_text("В работе")
         expect(card.locator(".afan img")).to_have_count(3)
 
-    for path, price in (("/pay", ".pw-iprice"), ("/individual", ".lp-price")):
-        page.goto(f"{BASE}{path}", wait_until="networkidle")
-        expect(page.get_by_test_id("isale-perk")).to_be_visible()
-        expect(page.get_by_test_id("iset-selfYear").locator(price)).to_have_text(re.compile(r"2\s380\s₽\s*2\s990\s₽"))
-        expect(page.get_by_test_id("iset-selfYear").locator(f"{price} s")).to_have_text(re.compile(r"2\s990\s₽"))
+    page.goto(f"{BASE}/individual", wait_until="networkidle")
+    expect(page.get_by_test_id("isale-perk")).to_be_visible()
+    expect(page.get_by_test_id("iset-selfYear").locator(".lp-price")).to_have_text(re.compile(r"2\s380\s₽\s*2\s990\s₽"))
+    expect(page.get_by_test_id("iset-selfYear").locator(".lp-price s")).to_have_text(re.compile(r"2\s990\s₽"))
 
 
-def test_a_set_from_the_pay_page_opens_the_form_in_place(page):
-    """Конструктор на странице оплаты открывает форму заказа тут же, с тем же набором."""
-    page.goto(f"{BASE}/pay", wait_until="networkidle")
-    expect(page.locator("#order")).to_have_count(0)
-    page.get_by_test_id("ibuilder").locator("a.pw-ibtn").click()
-    expect(page.locator('input[name="lp-set"][value="custom"]')).to_be_checked()
-    expect(page.locator("fieldset.lp-person")).to_have_count(2)
-    assert "/individual" not in page.url
+def test_an_old_pay_link_with_a_set_opens_the_landing_form(page):
+    """Ссылка прежнего Золотого раздела `/pay?…#order` ведёт в форму заказа лендинга с тем же
+    набором: на /pay индивидуальный больше не продаётся (docs/payments.md)."""
+    page.goto(f"{BASE}/pay?personal=1&year=1&y=2027#order", wait_until="networkidle")
+    page.wait_for_url("**/individual?personal=1&year=1&y=2027*")
+    expect(page.locator('input[name="lp-set"][value="selfYear"]')).to_be_checked()
+    expect(page.locator("#order")).to_be_in_viewport()
 
 
-def test_the_year_widget_orders_on_the_pay_page_with_its_date(page):
-    """«Заказать» в виджете года ведёт на «Купить»: разбор выбранного года и введённая дата уже в форме."""
+def test_the_year_widget_orders_on_the_landing_with_its_date(page):
+    """«Заказать» в виджете года ведёт в форму заказа лендинга: разбор выбранного года и введённая
+    дата уже в форме."""
     page.goto(f"{BASE}/year/7", wait_until="networkidle")
     widget = page.get_by_test_id("year-individual-offer")
     widget.locator("#year-links-bd").fill("24.05.1981")
@@ -63,7 +62,7 @@ def test_the_year_widget_orders_on_the_pay_page_with_its_date(page):
     expect(widget.locator(".lm-map-cap")).to_contain_text("24.05.1981")
     year = widget.locator(".yb-years button[aria-pressed=true]").inner_text()
     widget.get_by_test_id("year-offer-order").first.click()
-    page.wait_for_url(f"**/pay?year=1&y={year}*")
+    page.wait_for_url(f"**/individual?year=1&y={year}*")
     expect(page.locator('input[name="lp-set"][value="one"]')).to_be_checked()
     expect(page.locator(".lp-summary-card h3")).to_contain_text("год")
     expect(page.locator("#lp-y0-y")).to_have_value("1981")

@@ -311,6 +311,35 @@ with sync_playwright() as pw:
         g.close()
         return url
     check("покупка до формы банка", to_bank_form)
+
+    # /pay sells automatic readings only; individual is one line and its own form (docs/payments.md)
+    def pay_page():
+        out = []
+        p = ctx().new_page()
+        for base, lang in ((RU, "ru"), (COM, "en")):
+            for q, want in (("", ["single", "pair", "month"]), ("?for=personal", ["single", "month"]), ("?for=pair", ["pair", "month"])):
+                p.goto(f"{base}/{lang}/pay{q}", wait_until="networkidle")
+                got = p.locator('[data-testid^="plan-"]').evaluate_all("e => e.map(x => x.dataset.testid.slice(5))")
+                assert got == want, (base, q, got)
+                assert p.get_by_test_id("pay-individual-strip").locator('a[href$="/individual"]').count() == 1, (base, q)
+                assert p.locator("#order").count() == 0, (base, q)
+            out.append(f"{base.split('//')[1]}/{lang}/pay: 3/2/2 карточки и строка")
+        p.goto(f"{RU}/ru/pay?personal=1&year=1&y=2027#order", wait_until="networkidle")
+        assert "/ru/individual?personal=1&year=1&y=2027" in p.url, p.url
+        p.wait_for_selector('#order input[name="lp-set"][value="selfYear"]:checked')
+        out.append("старая ссылка /pay?…#order → форма лендинга")
+        p.context.close()
+        return "; ".join(out)
+    check("/pay: только автоматические, строка на индивидуальный", pay_page)
+
+    def arcana_titles():
+        p = ctx().new_page()
+        p.goto(f"{RU}/ru/encyclopedia/arcanum/7", wait_until="domcontentloaded")
+        title = p.title()
+        assert title.startswith("7 аркан в матрице судьбы"), title
+        p.context.close()
+        return title
+    check("новые title статей арканов", arcana_titles)
     c.close()
 
     def admin():

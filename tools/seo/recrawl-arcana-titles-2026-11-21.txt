@@ -1,0 +1,25 @@
+# Новые title статей арканов 1–22 («N аркан в матрице судьбы — …»), подготовлено 21.11.2026: 22 адреса.
+# Отправка после выкладки: python tools/seo/yandex-recrawl.py send --again --only tools/seo/recrawl-arcana-titles-2026-11-21.txt
+# --again обязателен: 8 из 22 уже в журнале (неудачные отправки с 504). Квота сейчас 10 в сутки, а API переобхода с 07.10 отвечает 504 — тогда вручную: Вебмастер → «Индексирование» → «Переобход страниц».
+/ru/encyclopedia/arcanum/1
+/ru/encyclopedia/arcanum/2
+/ru/encyclopedia/arcanum/3
+/ru/encyclopedia/arcanum/4
+/ru/encyclopedia/arcanum/5
+/ru/encyclopedia/arcanum/6
+/ru/encyclopedia/arcanum/7
+/ru/encyclopedia/arcanum/8
+/ru/encyclopedia/arcanum/9
+/ru/encyclopedia/arcanum/10
+/ru/encyclopedia/arcanum/11
+/ru/encyclopedia/arcanum/12
+/ru/encyclopedia/arcanum/13
+/ru/encyclopedia/arcanum/14
+/ru/encyclopedia/arcanum/15
+/ru/encyclopedia/arcanum/16
+/ru/encyclopedia/arcanum/17
+/ru/encyclopedia/arcanum/18
+/ru/encyclopedia/arcanum/19
+/ru/encyclopedia/arcanum/20
+/ru/encyclopedia/arcanum/21
+/ru/encyclopedia/arcanum/22

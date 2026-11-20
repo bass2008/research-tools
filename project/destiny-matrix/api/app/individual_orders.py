@@ -73,7 +73,7 @@ def bought(db: Session, user_id: int | None) -> int:
 
 
 def terms(db: Session, user: User | None) -> dict:
-    # payable: this site has a way to take the money; .com has none until the foreign acquiring
+    # payable: this site has a way to take the money
     return {"bought": bought(db, user.id if user else None), "default_year": default_year(),
             "prices": price_list(db), "typical_days": TYPICAL_DAYS, "max_days": MAX_DAYS,
             "payable": bool(payments.available())}

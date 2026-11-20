@@ -34,7 +34,7 @@ export default function YearLinksOffer({ year, years, price, place }: { year: nu
     track("individual_year_order", { place });
     if (birth) alignBirth({ birth: `${birth.y}-${pad(birth.m)}-${pad(birth.d)}`, sex: stored?.sex ?? "f" });
   };
-  const orderButton = <Link className="lm-btn lm-btn-gold" onClick={order} href={`/pay?${cartQuery({ ...EMPTY_CART, year: 1 }, picked)}#order`}
+  const orderButton = <Link className="lm-btn lm-btn-gold" onClick={order} href={`/individual?${cartQuery({ ...EMPTY_CART, year: 1 }, picked)}#order`}
     data-testid="year-offer-order">{T.yearBannerOrder[L](picked, rub(terms.bought >= 3 ? terms.prices.after_three : price, L))}</Link>;
   const exampleButton = <Link className="lm-btn lm-btn-ghost lm-ex" href={EXAMPLE} data-testid="year-offer-example">{T.reportOfferExample[L]}</Link>;
   const years_ = <div className="yb-years lm-years" role="group" aria-label={T.yearBannerYear[L]}>

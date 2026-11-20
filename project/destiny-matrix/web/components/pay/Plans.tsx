@@ -6,7 +6,7 @@ import { useLocale } from "@/components/ui/LocaleProvider";
 import { track } from "@/lib/analytics";
 import { D } from "@/lib/i18n";
 import { type Lang as Locale } from "@/lib/i18n/lang";
-import type { Tariff } from "@/lib/tariffs";
+import { shelfOrder, type Tariff } from "@/lib/tariffs";
 import Link from "@/components/ui/LocalizedLink";
 
 import { forLocale } from "@/lib/payPlans";
@@ -29,7 +29,8 @@ export default function Plans({ locale: requestedLocale, ...localeProps }: ({ pl
   const { place = "plans", carry } = localeProps;
   const { capLabel, periodLabel, priceLabel, features, title } = forLocale(L);
 
-  const tariffs = useTariffs();
+  // after a client navigation the list comes from /api/tariffs in its own order
+  const tariffs = shelfOrder(useTariffs());
   const providers = usePaymentProviders();
   // на витрине без оплаты и подписчику предлагать нечего: всё и так открыто
   if (useOfferMode() !== "sell") return null;

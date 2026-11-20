@@ -176,10 +176,11 @@ def test_info_page_offers_the_calculator(path):
 
 
 def test_arcanum_title_and_h1_match_the_query():
-    """505k показов идут на форму «N в матрице судьбы», а H1 был просто именем аркана."""
+    """Title начинается с главного запроса «N аркан в матрице судьбы»: 95% показов страниц арканов
+    дают запросы со словом «аркан» (замер 21.11.2026, arcana-product-skill/content-format.md)."""
     html = _html("/encyclopedia/arcanum/7")
     title = re.search(r"<title>(.*?)</title>", html, re.S).group(1)
-    assert title.startswith("7 в матрице судьбы"), title
+    assert title.startswith("7 аркан в матрице судьбы"), title
     h1 = re.search(r"<h1[^>]*>(.*?)</h1>", html, re.S).group(1)
     assert "7" in h1 and "в матрице судьбы" in re.sub(r"<[^>]+>|<!--.*?-->", "", h1)
 

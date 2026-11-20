@@ -1,0 +1,4 @@
+interface:
+  display_name: "Arcana Reports"
+  short_description: "Отчёты по трафику Arcana Sense из Яндекс Метрики: запросы по страницам входа и др."
+  default_prompt: "Используй $arcana-reports: собери отчёт «Поисковые запросы по страницам входа» за последнюю неделю."

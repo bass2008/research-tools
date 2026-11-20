@@ -68,6 +68,11 @@ export const forLocale = localized((L: Locale) => {
 // Compatibility for callers that explicitly use the deployment default.
 export const { LEAD_ID, money, priceLabel, periodLabel, capLabel, byId, lead } = forLocale(defaultLocale);
 
+// One-off purchases left, the subscription last; the API returns its own order (`Offer.sort`).
+export function shelfOrder<T extends Pick<Tariff, "per_reading">>(offers: T[]): T[] {
+  return [...offers].sort((a, b) => Number(a.per_reading === false) - Number(b.per_reading === false));
+}
+
 export interface PaymentProvider {
   id: string;
   provider: string;

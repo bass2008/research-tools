@@ -35,7 +35,7 @@ it.each([false, true])("buys the displayed preview with previous calculation=%s"
   const button = purchaseLink({ place: "report", birth: preview });
   // Merely rendering an example must not replace the visitor's calculation.
   expect(loadBirth()).toEqual(hasPrevious ? previous : null);
-  expect(button.props.href).toBe("/pay");
+  expect(button.props.href).toBe("/pay?for=personal");
   button.props.onClick();
   expect(loadBirth()).toEqual(preview);
   const { pickTarget, targetLabel } = forLocale("ru");

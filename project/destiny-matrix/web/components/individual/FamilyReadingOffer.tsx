@@ -25,7 +25,7 @@ const OPTIONS: Record<Variant, Option[]> = {
 export default function FamilyReadingOffer({ variant }: { variant: Variant }) {
   const L = useLocale();
   const terms = useIndividualTerms();
-  if (L !== "ru" || ALL_FREE || !terms.payable) return null;
+  if (ALL_FREE || !terms.payable) return null;
   const T = D.familyOffer;
   return (
     <section className="allbox section-gap family-offer" data-testid={`family-offer-${variant}`}>
@@ -43,7 +43,7 @@ export default function FamilyReadingOffer({ variant }: { variant: Variant }) {
               <p className="family-offer-price">
                 <b>{rub(price, L)}</b>{q.separately && q.count > 1 ? <> <s>{rub(q.separately, L)}</s></> : null}
               </p>
-              <Link className={`btn${i === 0 ? " gold" : " ghost"}`} href={`/pay?${cartQuery(cart, undefined, o.preset)}#order`}
+              <Link className={`btn${i === 0 ? " gold" : " ghost"}`} href={`/individual?${cartQuery(cart, undefined, o.preset)}#order`}
                 onClick={() => track("individual_set", { place: `${variant}-article-${o.key}` })} data-testid={`family-offer-order-${o.key}`}>
                 {T.order[L]}
               </Link>

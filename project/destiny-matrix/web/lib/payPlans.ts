@@ -25,7 +25,6 @@ export const forLocale = localized((L: Locale) => {
         : [D.pay.openedFor[L](periodLabel(t)), D.pay.noAutomaticCharges[L], D.pay.opensAtOnce[L]]),
     ];
   }
-  // Short titles that fit one line; "automatic" is said in the card cap.
   function title(t: Tariff): string {
     if (t.period_days !== null) return t.name;
     return t.products?.length === 1 && t.products[0] === "pair" ? D.pay.pairTitle[L] : t.scope.includes("all") ? t.name : D.pay.singleTitle[L];

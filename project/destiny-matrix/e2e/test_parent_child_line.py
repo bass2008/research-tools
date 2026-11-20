@@ -42,5 +42,5 @@ def test_articles_lead_to_a_parent_and_child_order(page):
     offer = page.get_by_test_id("family-offer-child")
     expect(offer).to_be_visible()
     offer.get_by_test_id("family-offer-order-pair").click()
-    page.wait_for_url("**/pay?pair=1&rel=parent_child#order")
+    page.wait_for_url("**/individual?pair=1&rel=parent_child#order")
     expect(page.locator("#order").get_by_role("button", name="Родитель и ребёнок")).to_have_attribute("aria-pressed", "true")

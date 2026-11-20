@@ -19,9 +19,10 @@ export function payHref(reading: ReadingRef | null | undefined, product?: string
 
 export type BuyFor = "personal" | "pair";
 
-/** «Купить» ведёт на один экран со всеми предложениями. Номер сохранённой записи доезжает до формы
- *  своего предложения: иначе деньги откроют не ту дату, что человек читал. */
+/** «Купить» со страницы продукта: разовая покупка этого продукта и подписка, без продукта — все
+ *  предложения. Номер сохранённой записи доезжает до формы: иначе деньги откроют не ту дату. */
 export function buyHref(product?: BuyFor | null, reading?: number | null): string {
-  if (!product || !reading) return "/pay";
+  if (!product) return "/pay";
+  if (!reading) return `/pay?for=${product}`;
   return `/pay?${product === "pair" ? "r" : "m"}=${reading}`;
 }

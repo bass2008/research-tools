@@ -4,7 +4,7 @@ import type { Phrase, PhraseFn } from "./index";
 const readingsRu = (n: number) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? "разбор" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? "разбора" : "разборов"}`;
 const readingsEn = (n: number) => `${n} ${n === 1 ? "reading" : "readings"}`;
 
-/** Selling individual readings: the gold section of /pay, the order form and the landing. */
+/** Selling individual readings: the order form, the landing and the line under the offers of /pay. */
 export const individualSale = {
   autoDivider: { ru: "✦ Автоматические разборы · открываются мгновенно ✦", en: "✦ Automatic readings · open instantly ✦" } satisfies Phrase,
   lead: {
@@ -19,6 +19,8 @@ export const individualSale = {
     ru: (until: string) => `Подписка активна${until ? ` до ${until}` : ""}. Все автоматические разборы уже открыты — покупать их не нужно. Индивидуальный разбор в подписку не входит: его пишут отдельно для каждого.`,
     en: (until: string) => `Your subscription is active${until ? ` until ${until}` : ""}. All automatic readings are already open — there is nothing to buy. An individual reading is not part of the subscription: it is written separately for each person.`,
   } satisfies PhraseFn<[string]>,
+  payStrip: { ru: "Нужен разбор, написанный для вас?", en: "Need a reading written for you?" } satisfies Phrase,
+  payStripLink: { ru: "Индивидуальный разбор", en: "Individual reading" } satisfies Phrase,
   goldDivider: { ru: "✦ Золотой раздел · пишутся индивидуально для вас ✦", en: "✦ Golden section · written individually for you ✦" } satisfies Phrase,
   goldCapLeft: { ru: "Индивидуальный разбор", en: "Individual reading" } satisfies Phrase,
   goldCapRight: { ru: "пишется для вас · в подписку не входит", en: "written for you · not part of the subscription" } satisfies Phrase,

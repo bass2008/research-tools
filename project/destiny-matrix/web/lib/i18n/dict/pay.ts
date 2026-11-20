@@ -44,9 +44,9 @@ export const pay = {
     en: "The access could not be checked.",
   } satisfies Phrase,
   anyDates: { ru: "Любое число дат", en: "Any number of dates" } satisfies Phrase,
-  oneDate: { ru: "Одна дата · автоматический", en: "One date · automatic" } satisfies Phrase,
-  onePairCap: { ru: "Одна пара · автоматический", en: "One couple · automatic" } satisfies Phrase,
-  singleTitle: { ru: "Разбор одной даты", en: "Reading of one date" } satisfies Phrase,
+  oneDate: { ru: "Одна дата", en: "One date" } satisfies Phrase,
+  onePairCap: { ru: "Одна пара", en: "One couple" } satisfies Phrase,
+  singleTitle: { ru: "Полный разбор одной даты", en: "Full reading for one date" } satisfies Phrase,
   pairTitle: { ru: "Совместимость пары", en: "Couple compatibility" } satisfies Phrase,
   onePayment: { ru: "один платёж", en: "one payment" } satisfies Phrase,
   // тарифная карточка

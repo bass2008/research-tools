@@ -3,7 +3,7 @@
     {
       "entity": "arcanum:1",
       "source": "web/content/ru/arcana.json",
-      "primary_query": "1 в матрице судьбы",
+      "primary_query": "1 аркан в матрице судьбы",
       "search_intent": "arcanum",
       "formula_verified": false,
       "position_context_verified": false,
@@ -20,7 +20,7 @@
     {
       "entity": "arcanum:10",
       "source": "web/content/ru/arcana.json",
-      "primary_query": "10 в матрице судьбы",
+      "primary_query": "10 аркан в матрице судьбы",
       "search_intent": "arcanum",
       "formula_verified": false,
       "position_context_verified": false,
@@ -37,7 +37,7 @@
     {
       "entity": "arcanum:11",
       "source": "web/content/ru/arcana.json",
-      "primary_query": "11 в матрице судьбы",
+      "primary_query": "11 аркан в матрице судьбы",
       "search_intent": "arcanum",
       "formula_verified": false,
       "position_context_verified": false,
@@ -54,7 +54,7 @@
     {
       "entity": "arcanum:12",
       "source": "web/content/ru/arcana.json",
-      "primary_query": "12 в матрице судьбы",
+      "primary_query": "12 аркан в матрице судьбы",
       "search_intent": "arcanum",
       "formula_verified": false,
       "position_context_verified": false,
@@ -71,7 +71,7 @@
     {
       "entity": "arcanum:13",
       "source": "web/content/ru/arcana.json",
-      "primary_query": "13 в матрице судьбы",
+      "primary_query": "13 аркан в матрице судьбы",
       "search_intent": "arcanum",
       "formula_verified": false,
       "position_context_verified": false,
@@ -88,7 +88,7 @@
     {
       "entity": "arcanum:14",
       "source": "web/content/ru/arcana.json",
-      "primary_query": "14 в матрице судьбы",
+      "primary_query": "14 аркан в матрице судьбы",
       "search_intent": "arcanum",
       "formula_verified": false,
       "position_context_verified": false,
@@ -105,7 +105,7 @@
     {
       "entity": "arcanum:15",
       "source": "web/content/ru/arcana.json",
-      "primary_query": "15 в матрице судьбы",
+      "primary_query": "15 аркан в матрице судьбы",
       "search_intent": "arcanum",
       "formula_verified": false,
       "position_context_verified": false,
@@ -122,7 +122,7 @@
     {
       "entity": "arcanum:16",
       "source": "web/content/ru/arcana.json",
-      "primary_query": "16 в матрице судьбы",
+      "primary_query": "16 аркан в матрице судьбы",
       "search_intent": "arcanum",
       "formula_verified": false,
       "position_context_verified": false,
@@ -139,7 +139,7 @@
     {
       "entity": "arcanum:17",
       "source": "web/content/ru/arcana.json",
-      "primary_query": "17 в матрице судьбы",
+      "primary_query": "17 аркан в матрице судьбы",
       "search_intent": "arcanum",
       "formula_verified": false,
       "position_context_verified": false,
@@ -156,7 +156,7 @@
     {
       "entity": "arcanum:18",
       "source": "web/content/ru/arcana.json",
-      "primary_query": "18 в матрице судьбы",
+      "primary_query": "18 аркан в матрице судьбы",
       "search_intent": "arcanum",
       "formula_verified": false,
       "position_context_verified": false,
@@ -173,7 +173,7 @@
     {
       "entity": "arcanum:19",
       "source": "web/content/ru/arcana.json",
-      "primary_query": "19 в матрице судьбы",
+      "primary_query": "19 аркан в матрице судьбы",
       "search_intent": "arcanum",
       "formula_verified": false,
       "position_context_verified": false,
@@ -190,7 +190,7 @@
     {
       "entity": "arcanum:2",
       "source": "web/content/ru/arcana.json",
-      "primary_query": "2 в матрице судьбы",
+      "primary_query": "2 аркан в матрице судьбы",
       "search_intent": "arcanum",
       "formula_verified": false,
       "position_context_verified": false,
@@ -207,7 +207,7 @@
     {
       "entity": "arcanum:20",
       "source": "web/content/ru/arcana.json",
-      "primary_query": "20 в матрице судьбы",
+      "primary_query": "20 аркан в матрице судьбы",
       "search_intent": "arcanum",
       "formula_verified": false,
       "position_context_verified": false,
@@ -224,7 +224,7 @@
     {
       "entity": "arcanum:21",
       "source": "web/content/ru/arcana.json",
-      "primary_query": "21 в матрице судьбы",
+      "primary_query": "21 аркан в матрице судьбы",
       "search_intent": "arcanum",
       "formula_verified": false,
       "position_context_verified": false,
@@ -241,7 +241,7 @@
     {
       "entity": "arcanum:22",
       "source": "web/content/ru/arcana.json",
-      "primary_query": "22 в матрице судьбы",
+      "primary_query": "22 аркан в матрице судьбы",
       "search_intent": "arcanum",
       "formula_verified": false,
       "position_context_verified": false,
@@ -258,7 +258,7 @@
     {
       "entity": "arcanum:3",
       "source": "web/content/ru/arcana.json",
-      "primary_query": "3 в матрице судьбы",
+      "primary_query": "3 аркан в матрице судьбы",
       "search_intent": "arcanum",
       "formula_verified": false,
       "position_context_verified": false,
@@ -275,7 +275,7 @@
     {
       "entity": "arcanum:4",
       "source": "web/content/ru/arcana.json",
-      "primary_query": "4 в матрице судьбы",
+      "primary_query": "4 аркан в матрице судьбы",
       "search_intent": "arcanum",
       "formula_verified": false,
       "position_context_verified": false,
@@ -292,7 +292,7 @@
     {
       "entity": "arcanum:5",
       "source": "web/content/ru/arcana.json",
-      "primary_query": "5 в матрице судьбы",
+      "primary_query": "5 аркан в матрице судьбы",
       "search_intent": "arcanum",
       "formula_verified": false,
       "position_context_verified": false,
@@ -309,7 +309,7 @@
     {
       "entity": "arcanum:6",
       "source": "web/content/ru/arcana.json",
-      "primary_query": "6 в матрице судьбы",
+      "primary_query": "6 аркан в матрице судьбы",
       "search_intent": "arcanum",
       "formula_verified": false,
       "position_context_verified": false,
@@ -326,7 +326,7 @@
     {
       "entity": "arcanum:7",
       "source": "web/content/ru/arcana.json",
-      "primary_query": "7 в матрице судьбы",
+      "primary_query": "7 аркан в матрице судьбы",
       "search_intent": "arcanum",
       "formula_verified": false,
       "position_context_verified": false,
@@ -343,7 +343,7 @@
     {
       "entity": "arcanum:8",
       "source": "web/content/ru/arcana.json",
-      "primary_query": "8 в матрице судьбы",
+      "primary_query": "8 аркан в матрице судьбы",
       "search_intent": "arcanum",
       "formula_verified": false,
       "position_context_verified": false,
@@ -360,7 +360,7 @@
     {
       "entity": "arcanum:9",
       "source": "web/content/ru/arcana.json",
-      "primary_query": "9 в матрице судьбы",
+      "primary_query": "9 аркан в матрице судьбы",
       "search_intent": "arcanum",
       "formula_verified": false,
       "position_context_verified": false,

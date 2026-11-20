@@ -146,7 +146,7 @@ def test_recalculating_a_paid_date_opens_it_on_the_landing(page: Page, browser: 
     assert not flows.pay(page, mail)
 
     page.goto(BASE, wait_until="domcontentloaded")
-    assert page.locator('a[href="/ru/pay"]').count() >= 2
+    assert page.locator('a[href="/ru/pay?for=personal"]').count() >= 2
 
     flows.calculate(page, 31, 3, 1993, sex="m")
     page.wait_for_url(re.compile(rf"/\?m={first}#result$"), timeout=15_000)

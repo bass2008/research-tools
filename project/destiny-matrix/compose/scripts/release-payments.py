@@ -173,15 +173,15 @@ with sync_playwright() as p:
             return "/pay/done" in url and "Заказ принят" in text and can_login(b, email), f"кнопка «{total}» · {text[:80]}"
         return go
 
-    def from_pay_page(page):
+    # /pay sells automatic readings only; a set in an old /pay link is ordered on the landing
+    def from_old_pay_link(page):
         email = mail_for("ind-pay")
-        page.goto(f"{BASE}/ru/pay", wait_until="networkidle")
-        page.get_by_test_id("iset-selfYear").locator("a.pw-ibtn").click()
-        same_page = "/pay" in page.url
+        page.goto(f"{BASE}/ru/pay?personal=1&year=1&y=2027#order", wait_until="networkidle")
+        landed = "/ru/individual?personal=1&year=1&y=2027" in page.url
         total = submit_form(page, email)
         url = bank(page)
         text = paybox(page)
-        return same_page and "/pay/done" in url and "Заказ принят" in text and can_login(b, email), f"форма на /pay: {same_page} · кнопка «{total}» · {text[:70]}"
+        return landed and "/pay/done" in url and "Заказ принят" in text and can_login(b, email), f"старая ссылка → лендинг: {landed} · кнопка «{total}» · {text[:70]}"
 
     def decline_then_pay(page):
         email = mail_for("decline")
@@ -295,7 +295,7 @@ with sync_playwright() as p:
     run("гость · индивидуальный, один разбор", "1 990 ₽", individual("one", kind=0, name="ind-one"), b)
     run("гость · «Я и мой год»", "2 990 ₽", individual("selfYear", name="ind-self"), b)
     run("гость · «Двое и пара»", "3 590 ₽", individual("couple", second_year="1988", name="ind-couple"), b)
-    run("гость · «Купить» → «Я и мой год», форма на /pay", "2 990 ₽", from_pay_page, b)
+    run("гость · старая ссылка /pay?…#order → «Я и мой год» на лендинге", "2 990 ₽", from_old_pay_link, b)
     run("гость · отказ картой, затем оплата", "390 ₽", decline_then_pay, b)
     run("зарегистрирован без покупок · первая оплата", "390 ₽", registered_first, b)
     run("вторая оплата того же покупателя · разбор года", "1 990 ₽", second_payment, b)

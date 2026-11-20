@@ -6,10 +6,11 @@ vi.mock("@/components/ui/LocaleProvider", () => ({ useLocale: () => "ru" }));
 vi.mock("./useOfferMode", () => ({ useOfferMode: () => "sell" }));
 vi.mock("./TariffsProvider", () => ({
   usePaymentProviders: () => [{ id: "mock", provider: "mock" }],
+  // the order /api/tariffs answers with (Offer.sort): the subscription in the middle
   useTariffs: () => [
     { id: "single", name: "Личная", price: 39000, scope: ["single"], products: ["personal"], period_days: null },
-    { id: "pair", name: "Пара", price: 39000, scope: ["single"], products: ["pair"], period_days: null },
     { id: "month", name: "Подписка", price: 59000, scope: ["all"], products: ["*"], period_days: 90, per_reading: false },
+    { id: "pair", name: "Пара", price: 39000, scope: ["single"], products: ["pair"], period_days: null },
   ],
 }));
 
@@ -36,4 +37,19 @@ it.each(["single", "pair", "month"])("selecting the %s card tracks its tariff on
     [111856670, "reachGoal", "buy_click", { tariff, place: "pay" }],
     [111856670, "reachGoal", "tariff_select", { tariff, place: "pay" }],
   ]);
+});
+
+function testIds(node: ReactNode, out: string[] = []): string[] {
+  Children.forEach(node, (child) => {
+    if (!isValidElement<{ children?: ReactNode; "data-testid"?: string }>(child)) return;
+    const id = child.props["data-testid"];
+    if (id?.startsWith("plan-")) out.push(id);
+    testIds(child.props.children, out);
+  });
+  return out;
+}
+
+// After a client navigation between /pay variants the list comes from the API, not the server page.
+it("one-off purchases come first and the subscription last, whatever order the list arrives in", () => {
+  expect(testIds(Plans({ locale: "ru", place: "buy" }))).toEqual(["plan-single", "plan-pair", "plan-month"]);
 });

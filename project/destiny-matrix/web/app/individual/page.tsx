@@ -28,7 +28,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 // The Individual tab: the approved landing (reports/individual-sales/prototypes/v6-otchet-i-karta), in gold.
-// A set chosen on /pay comes in the address (`personal=2&pair=1&y=2027#order`) and opens in the order form.
+// A set from an order button comes in the address (`personal=2&pair=1&y=2027#order`) and opens in the order form.
 export default async function IndividualPage({ searchParams }: { searchParams: Search }) {
   const L = await requestLocale();
   const T = D.individualSale;
