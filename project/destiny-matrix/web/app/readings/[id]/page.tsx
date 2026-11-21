@@ -17,6 +17,7 @@ import Link from "@/components/ui/LocalizedLink";
 import { notFound, redirect } from "next/navigation";
 import { buyHref } from "@/lib/readingLinks";
 import IndividualLinksOffer from "@/components/individual/IndividualLinksOffer";
+import OwnedReadingOffer from "@/components/individual/OwnedReadingOffer";
 import ShareButton from "@/components/ui/ShareButton";
 import { pairDates } from "@/lib/sharedHeadline";
 import { readAccess, readReading } from "../../_lib/access";
@@ -86,6 +87,7 @@ export default async function ReadingPage({ params }: { params: Promise<{ id: st
         price={offer ? localizedTariffs(L).priceLabel(offer) : null}
         offer={<IndividualLinksOffer pair={{ ...view.dates, names: view.names }} />}
       />
+      {reading.unlocked ? <OwnedReadingOffer pair={{ a: view.dates.a, b: view.dates.b }} /> : null}
     </Sheet>
   );
 }

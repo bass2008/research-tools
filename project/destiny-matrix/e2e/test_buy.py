@@ -126,7 +126,8 @@ def test_buy_offers_what_the_page_is_about(page):
     page.goto(f"{BASE}/encyclopedia", wait_until="domcontentloaded")
     page.get_by_test_id("buy-top").click()
     expect(page.locator(".plan")).to_have_count(3)
-    expect(page.get_by_test_id("pay-individual-strip").locator('a[href$="/individual"]')).to_be_visible()
+    expect(page.get_by_test_id("pay-individual-strip").locator('a[href$="/pay?for=all#individual"]')).to_be_visible()
+    expect(page.get_by_test_id("pay-individual-discount")).to_contain_text("скидку 390")
     expect(page.locator("#order")).to_have_count(0)
 
     flows.calculate(page, 7, 5, 1971, "m")

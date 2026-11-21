@@ -2,7 +2,7 @@ import json
 
 from sqlalchemy import select
 
-from app import individual_orders as orders
+from app import individual_orders as orders, pricing
 from app.models import Entitlement, IndividualReading, Notification, Purchase, Reading
 from conftest import signup
 
@@ -23,10 +23,10 @@ def order(**over) -> dict:
 
 
 def test_ladder_and_the_price_after_three(db):
-    assert orders.price_list(db) == PRICES
-    assert [orders.ladder(n, PRICES) for n in range(6)] == [0, 1990, 2990, 3590, 4780, 5970]
-    assert orders.price({"personal": 2, "pair": 1, "year": 0}, 0, PRICES) == 3590
-    assert orders.price({"personal": 2, "pair": 1, "year": 0}, 3, PRICES) == 3 * 1190
+    assert pricing.ladder_prices(db) == PRICES
+    assert [pricing.ladder(n, PRICES) for n in range(6)] == [0, 1990, 2990, 3590, 4780, 5970]
+    assert pricing.order_sum(3, 0, PRICES) == 3590
+    assert pricing.order_sum(3, 3, PRICES) == 3 * 1190
 
 
 def test_the_default_year_moves_to_the_next_one_in_july():
@@ -167,3 +167,86 @@ def test_order_deadline_counts_from_the_moscow_day():
     assert order_day(dt.datetime(2026, 11, 9, 23, 30, tzinfo=dt.timezone.utc)) == dt.date(2026, 11, 10)
     assert order_day(dt.datetime(2026, 11, 9, 20, 59, tzinfo=dt.timezone.utc)) == dt.date(2026, 11, 9)
 
+
+
+def _terms(client, headers) -> dict:
+    return client.get("/api/individual-orders/terms", headers=headers).json()
+
+
+def test_a_bought_date_is_discounted_for_its_signed_in_owner(client, db, paid):
+    """The individual reading brings the automatic one of its dates as a gift: who already paid for
+    it gets a discount of its price — only for those dates and only from their own session."""
+    owner = paid("single", email="owner@example.ru", birth="1992-08-12", sex="f")
+    terms = _terms(client, owner)
+    assert terms["owned"] == {"personal": ["1992-08-12|f"], "pair": []}
+    assert terms["table"]["discount"] == {"personal": 390, "pair": 390}
+
+    mine = client.post("/api/individual-orders/mock", json=order(email="owner@example.ru"), headers=owner)
+    assert mine.status_code == 200, mine.text
+    assert mine.json()["amount"] == 160_000
+    purchase = db.scalars(select(Purchase).where(Purchase.offer_id == "individual")).one()
+    assert purchase.amount == 160_000 and purchase.body()["discount"] == 39_000
+
+    other = order(email="owner@example.ru", persons=TWO[1:], snapshots={"personal_0": SNAP})
+    assert client.post("/api/individual-orders/mock", json=other, headers=owner).json()["amount"] == 199_000
+    # the same email from a browser without the owner's session pays the full price
+    guest = order(email="owner@example.ru", question="ещё раз")
+    assert client.post("/api/individual-orders/mock", json=guest).json()["amount"] == 199_000
+
+
+def test_a_year_reading_is_discounted_when_its_personal_date_is_bought(client, paid):
+    # the year reading brings the personal automatic reading of its date as a gift
+    owner = paid("single", email="year@example.ru", birth="1992-08-12", sex="f")
+    year = order(email="year@example.ru", readings=[{"kind": "year", "who": [0], "year": 2027}])
+    assert client.post("/api/individual-orders/quote", json={"persons": year["persons"], "readings": year["readings"]},
+                       headers=owner).json()["discount"] == 390
+    self_year = {"persons": year["persons"], "readings": [{"kind": "personal", "who": [0]}, {"kind": "year", "who": [0], "year": 2027}]}
+    # two readings of one bought date: two discounts for one automatic reading
+    assert {k: v for k, v in client.post("/api/individual-orders/quote", json=self_year, headers=owner).json().items()
+            if k in ("discount", "owned_count")} == {"discount": 780, "owned_count": 1}
+    assert client.post("/api/individual-orders/mock", json=year, headers=owner).json()["amount"] == 160_000
+    other_sex = order(email="year@example.ru", question="другой пол", persons=[{"birth": "1992-08-12", "sex": "m"}],
+                      readings=[{"kind": "year", "who": [0], "year": 2029}])
+    assert client.post("/api/individual-orders/mock", json=other_sex, headers=owner).json()["amount"] == 199_000
+    # two paid so far: the third and fourth readings still go by the ladder, each of this date with its discount
+    both = order(email="year@example.ru", question="и год", readings=[{"kind": "personal", "who": [0]}, {"kind": "year", "who": [0], "year": 2028}])
+    assert client.post("/api/individual-orders/mock", json=both, headers=owner).json()["amount"] == (2990 - 2 * 390) * 100
+
+
+def test_a_bought_couple_is_discounted_on_its_pair_reading_only(client, paid):
+    inputs = {"a": {"birth": TWO[0]["birth"]}, "b": {"birth": TWO[1]["birth"]}}
+    bought = client.post("/api/payments/mock", json={"tariff": "pair", "email": "couple@example.ru", "inputs": inputs})
+    owner = {"Authorization": f"Bearer {bought.json()['token']}"}
+    assert _terms(client, owner)["owned"]["pair"] == ["1990-09-05|1992-08-12"]
+    body = order(email="couple@example.ru", persons=TWO, readings=COUPLE,
+                 snapshots={"personal_0": SNAP, "personal_1": SNAP, "pair_0_1": PAIR_SNAP})
+    assert client.post("/api/individual-orders/mock", json=body, headers=owner).json()["amount"] == (3590 - 390) * 100
+
+
+def test_a_subscription_and_an_admin_grant_get_no_discount(client, db, paid):
+    subscriber = paid("month", email="sub@example.ru")
+    assert _terms(client, subscriber)["owned"] == {"personal": [], "pair": []}
+    assert client.post("/api/individual-orders/mock", json=order(email="sub@example.ru"),
+                       headers=subscriber).json()["amount"] == 199_000
+
+    from app.models import User
+    user = db.scalars(select(User).where(User.email == "sub@example.ru")).one()
+    reading = Reading(user_id=user.id, product="personal", inputs=json.dumps({"birth": "1980-01-01", "sex": "f"}),
+                      subject_key="1980-01-01|f")
+    db.add(reading)
+    db.flush()
+    db.add(Entitlement(user_id=user.id, purchase_id=None, reading_id=reading.id, products='["personal"]',
+                       per_reading=True, note="промо"))
+    db.commit()
+    # the individual order above made its automatic reading a bought one; the granted date is not
+    assert pricing.owned(db, user)["personal"] == ["1992-08-12|f"]
+
+
+def test_the_discount_does_not_stack_with_the_price_after_three(client, paid):
+    owner = paid("single", email="loyal@example.ru", birth="1992-08-12", sex="f")
+    three = order(email="loyal@example.ru", persons=TWO[1:] + [{"birth": "1965-03-01", "sex": "f"}, {"birth": "1991-11-20", "sex": "m"}],
+                  readings=[{"kind": "personal", "who": [i]} for i in range(3)],
+                  snapshots={f"personal_{i}": SNAP for i in range(3)})
+    assert client.post("/api/individual-orders/mock", json=three, headers=owner).status_code == 200
+    again = client.post("/api/individual-orders/mock", json=order(email="loyal@example.ru"), headers=owner)
+    assert again.json()["amount"] == 119_000

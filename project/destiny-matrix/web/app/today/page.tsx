@@ -7,7 +7,7 @@ import { forLocale as localizedSite } from "@/lib/site";
 import { requestSite } from "@/lib/siteProfile.server";
 import type { Metadata } from "next";
 import { forLocale as localizedTariffs } from "@/lib/tariffs";
-import { getTariffs, individualPrices } from "@/lib/tariffs.server";
+import { getTariffs } from "@/lib/tariffs.server";
 
 const forLocale = localized((L: Locale, site) => {
   const { pageMeta } = localizedSite(L, site);
@@ -22,7 +22,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function TodayPage() {
   const L = await publicLocale(), { money } = localizedTariffs(L);
-  const [tariffs, individual] = await Promise.all([getTariffs(), individualPrices()]);
+  const tariffs = await getTariffs();
   const month = tariffs.find((t) => t.id === "month");
   const days = month?.period_days || 90;
   // a price never breaks between its digits and the sign
@@ -30,7 +30,6 @@ export default async function TodayPage() {
   const prices = {
     month: month ? nb(`${money(month.price)} ₽`) : null,
     perDay: month ? nb(`${(month.price / 100 / days).toFixed(1).replace(".", L === "ru" ? "," : ".")} ₽`) : null,
-    gift: nb(`${money(individual.first * 100)} ₽`),
   };
   return (
     <main id="content">

@@ -1,13 +1,14 @@
 "use client";
 
-import { onePrice, useIndividualTerms } from "@/components/pay/individualTerms";
+import Strike from "@/components/ui/Strike";
+import { useIndividualTerms } from "@/components/pay/individualTerms";
 import { useLocale } from "@/components/ui/LocaleProvider";
 import Link from "@/components/ui/LocalizedLink";
 import { ALL_FREE } from "@/lib/access";
 import { track } from "@/lib/analytics";
 import { D } from "@/lib/i18n";
 import { rub } from "@/lib/individualMoney";
-import { EMPTY_CART, cartQuery, quote, type Cart, type OrderPreset } from "@/lib/individualPricing";
+import { EMPTY_CART, cartQuery, onePrice, quote, type Cart, type OrderPreset } from "@/lib/individualPricing";
 
 type Variant = "child" | "line";
 type Option = { key: "pair" | "child" | "self" | "bundle"; cart: Partial<Cart>; preset: OrderPreset };
@@ -34,14 +35,14 @@ export default function FamilyReadingOffer({ variant }: { variant: Variant }) {
       <div className="family-offer-grid">
         {OPTIONS[variant].map((o, i) => {
           const cart = { ...EMPTY_CART, ...o.cart };
-          const q = quote(cart, terms.bought, terms.prices);
-          const price = q.count > 1 ? q.total : onePrice(terms);
+          const q = quote(cart, terms.table);
+          const price = q.count > 1 ? q.total : onePrice(terms.table);
           return (
             <div className="family-offer-item" key={o.key}>
               <h3>{T.options[o.key].title[L]}</h3>
               <p>{T.options[o.key].text[L]}</p>
               <p className="family-offer-price">
-                <b>{rub(price, L)}</b>{q.separately && q.count > 1 ? <> <s>{rub(q.separately, L)}</s></> : null}
+                <b>{rub(price, L)}</b><Strike now={price} was={terms.table.after_three ? q.regular : q.separately} />
               </p>
               <Link className={`btn${i === 0 ? " gold" : " ghost"}`} href={`/individual?${cartQuery(cart, undefined, o.preset)}#order`}
                 onClick={() => track("individual_set", { place: `${variant}-article-${o.key}` })} data-testid={`family-offer-order-${o.key}`}>
@@ -52,10 +53,10 @@ export default function FamilyReadingOffer({ variant }: { variant: Variant }) {
         })}
       </div>
       <p className="family-offer-note">
-        {terms.bought >= 3 ? T.afterThree[L](rub(terms.prices.after_three, L)) : T.saving[L]} {T.form[L]}
+        {terms.table.after_three ? T.afterThree[L](rub(onePrice(terms.table), L)) : T.saving[L]} {T.form[L]}
       </p>
       <p className="family-offer-note">
-        <Link href="/matrix/individual-example/child" data-testid="family-offer-example">{D.individualLanding.exLabel[L].child}</Link>
+        <Link href="/individual" data-testid="family-offer-more">{D.individualSale.reportOfferMore[L]}</Link>
       </p>
     </section>
   );

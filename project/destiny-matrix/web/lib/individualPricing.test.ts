@@ -1,22 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_PRICES, EMPTY_CART, cartQuery, defaultYearFor, ladder, quote, workdaysFrom } from "./individualPricing";
+import { DEFAULT_TABLE, EMPTY_CART, cartQuery, defaultYearFor, pairKey, personalKey, quote, workdaysFrom, type PriceTable } from "./individualPricing";
 
-// The server counts the same (api/app/individual_orders.py); this is what the page shows before paying.
+// The rules live in api/app/pricing.py; the site only looks its table up (docs/pricing.md).
 describe("цены индивидуальных разборов", () => {
-  it("лесенка: 1 990, 2 990, 3 590, дальше по 1 190", () => {
-    expect([0, 1, 2, 3, 4, 5].map((n) => ladder(n))).toEqual([0, 1990, 2990, 3590, 4780, 5970]);
+  const late: PriceTable = { ...DEFAULT_TABLE, after_three: true,
+    rows: DEFAULT_TABLE.rows.map((r) => ({ ...r, mine: r.after_three, per_reading: Math.round(r.after_three / r.n) })),
+    discount: { personal: 0, pair: 0 } };
+
+  it("сумма набора — строка таблицы сервера по числу разборов", () => {
+    const q = quote({ ...EMPTY_CART, personal: 2, pair: 1 }, DEFAULT_TABLE);
+    expect(q).toEqual({ total: 3590, regular: 3590, separately: 3 * 1990, perReading: Math.round(3590 / 3), count: 3 });
+    expect([1, 2, 3, 4, 5].map((n) => quote({ ...EMPTY_CART, personal: n }, DEFAULT_TABLE).total)).toEqual([1990, 2990, 3590, 4780, 5970]);
+    expect(quote(EMPTY_CART, DEFAULT_TABLE).total).toBe(0);
   });
 
-  it("набор дешевле, чем по отдельности", () => {
-    const q = quote({ ...EMPTY_CART, personal: 2, pair: 1 }, 0);
-    expect(q.total).toBe(3590);
-    expect(q.separately).toBe(3 * 1990);
-    expect(q.perReading).toBe(Math.round(3590 / 3));
+  it("после трёх оплаченных — цена из таблицы для этого покупателя, обычная зачёркнута", () => {
+    const q = quote({ ...EMPTY_CART, personal: 2, pair: 1 }, late);
+    expect([q.total, q.regular]).toEqual([3 * 1190, 3590]);
   });
 
-  it("после трёх оплаченных любой разбор стоит 1 190", () => {
-    expect(quote({ ...EMPTY_CART, pair: 1 }, 3).total).toBe(1190);
-    expect(quote({ ...EMPTY_CART, personal: 2, pair: 1 }, 3, DEFAULT_PRICES).total).toBe(3 * 1190);
+  it("ключи купленных разборов совпадают с серверными", () => {
+    expect(personalKey("1992-08-12", "f")).toBe("1992-08-12|f");
+    expect(pairKey("1992-08-12", "1990-09-05")).toBe("1990-09-05|1992-08-12");
   });
 
   it("год по умолчанию: до июля текущий, с июля следующий", () => {
@@ -35,3 +40,4 @@ describe("цены индивидуальных разборов", () => {
     expect(cartQuery({ ...EMPTY_CART, personal: 2 }, 2031)).toBe("personal=2");
   });
 });
+

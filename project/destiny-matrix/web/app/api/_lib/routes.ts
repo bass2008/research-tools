@@ -148,6 +148,7 @@ export async function individualOrder(req: Request, path: string) {
       readings,
       question: String(body.question ?? "").slice(0, 5000),
       snapshots,
+      ...(Number.isInteger(body.expected_total) && Number(body.expected_total) >= 0 ? { expected_total: Number(body.expected_total) } : {}),
       ...(body.app === true || isAppRequest(req) ? { app: true } : {}),
     },
     capture: true,

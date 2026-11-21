@@ -1,6 +1,7 @@
 "use client";
 
 import { forLocale as localizedUseSession, useSession } from "@/components/account/useSession";
+import { forgetIndividualTerms } from "@/components/pay/individualTerms";
 import { useOfferMode } from "@/components/pay/useOfferMode";
 import { forLocale as localizedMatrixResult } from "@/components/matrix/MatrixResult";
 import { useLocale } from "@/components/ui/LocaleProvider";
@@ -357,6 +358,8 @@ export default function PayForm({ locale: requestedLocale, ...localeProps }: ({
       }
       trackPurchase(res.payment_id, { tariff: tariff.id });
       await refreshSession();
+      // the reading just bought gives a discount on its individual one: prices counted before the payment are stale
+      forgetIndividualTerms();
       send({ type: "paid", paymentId: res.payment_id, email: mail, matrix: res.matrix });
       // Кеш сегментов держит страницы, напечатанные до оплаты: без сброса «назад» возвращал
       // разбор с замками. Адрес с `paid` отделяет чек от формы.

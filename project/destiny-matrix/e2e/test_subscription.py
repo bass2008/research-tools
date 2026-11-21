@@ -54,6 +54,11 @@ def test_second_subscription_is_not_sold(page: Page, mail: str):
         page.goto(BASE + path, wait_until="networkidle")
         expect(page.get_by_test_id("pay-subscribed"), path).to_be_visible()
         expect(page.get_by_test_id("pay-submit"), path).to_have_count(0)
+    # nothing automatic is left to buy: «Купить» offers the individual reading itself
+    page.goto(BASE + "/pay", wait_until="networkidle")
+    expect(page.get_by_test_id("individual-offer")).to_be_visible()
+    expect(page.get_by_test_id("individual-compare")).to_be_visible()
+    expect(page.get_by_test_id("pay-individual-strip")).to_have_count(0)
 
 
 def test_admin_grants_a_pair_and_a_subscription(page: Page, mail: str):

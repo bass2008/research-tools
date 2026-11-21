@@ -1,0 +1,87 @@
+/* Sets, builder, steppers, ladder and kinds of individual readings: one look on the landing and on /pay.
+   Columns follow the width of the block itself, not of the window: the gold section of /pay is narrower. */
+.iset, .iset-kinds-box, .iset-steppers, .iset-ladder-box {
+  --is-gold: #b8902a; --is-gold2: #94721c; --is-paper: #fffdf8; --is-paper2: #faf6ec; --is-linen: #f1ebdf;
+  --is-edge: #e2d6bd; --is-edge2: #d6c8aa; --is-ink: #1b2536; --is-ink2: #34405a; --is-dim: #6c6d72; --is-dim2: #95928a;
+}
+.iset, .iset *, .iset-kinds-box *, .iset-steppers *, .iset-ladder-box * { box-sizing: border-box; }
+.iset { container: iset / inline-size; }
+
+.iset-plans { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.iset-plan { container: iset-card / inline-size; position: relative; display: flex; flex-direction: column; gap: 10px; padding: 20px 18px 18px; border-radius: 16px; border: 1.5px solid var(--is-edge); background: var(--is-paper); color: var(--is-ink); }
+.iset-plan.iset-rec { border-color: var(--is-gold); box-shadow: 0 20px 40px -26px rgba(150, 110, 20, .6); }
+.iset-ribbon { position: absolute; top: -12px; left: 16px; padding: 4px 11px; border-radius: 999px; background: var(--is-gold); color: #fff; font: 700 11.5px/1.3 var(--sans); letter-spacing: .02em; }
+.iset-ph { --fan: 112px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+/* the fan and its gap take --fan of the title line; the longest name (149 px of «Один разбор», 217 px of
+   «Two and the couple» at 28 px, a little wider in Firefox) shrinks to stay on one line */
+.iset-plan h3 { margin: 0; font: 600 clamp(16px, calc((100cqw - var(--fan)) * .178), 28px)/1.05 var(--ser); }
+:lang(en) .iset-plan h3 { font-size: clamp(16px, calc((100cqw - var(--fan)) * .121), 28px); }
+.iset-tagline { margin: 4px 0 0; font: 600 14px/1.35 var(--sans); color: var(--is-gold2); }
+.iset-cards { flex: none; display: flex; height: 66px; }
+.iset-cards img { width: 44px; height: 66px; object-fit: cover; border-radius: 3px; border: 1.5px solid #fff; box-shadow: 0 5px 12px -6px rgba(40, 30, 10, .6); }
+.iset-cards img + img { margin-left: -16px; }
+/* the narrowest card (the gold section on a 320 px phone) gets a smaller fan */
+@container iset-card (max-width: 240px) {
+  .iset-ph { --fan: 78px; }
+  .iset-cards { height: 45px; }
+  .iset-cards img { width: 30px; height: 45px; }
+  .iset-cards img + img { margin-left: -12px; }
+}
+.iset-desc { margin: 0; font-size: 14.5px; color: var(--is-ink2); }
+.iset-year { margin: 0; padding: 9px 11px; border-radius: 10px; background: var(--is-paper2); border: 1px dashed var(--is-edge2); font-size: 13px; line-height: 1.45; color: var(--is-ink2); }
+.iset-year b { color: var(--is-gold2); }
+.iset-price { margin: 4px 0 0; font: 700 30px/1 var(--sans); letter-spacing: -.02em; }
+.iset-price s { margin-left: 8px; font-size: 16px; font-weight: 600; color: var(--is-dim2); }
+.iset-price-sub { margin: -2px 0 2px; font-size: 13px; color: var(--is-dim); }
+.iset .iset-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 18px; border-radius: 999px; border: 1.5px solid var(--is-ink); background: transparent; color: var(--is-ink); font: 700 15px/1 var(--sans); text-decoration: none; cursor: pointer; }
+.iset .iset-btn.iset-gold { background: var(--is-gold); border-color: var(--is-gold); color: #fff; }
+.iset .iset-btn:hover { text-decoration: none; }
+.iset .iset-btn:active { transform: translateY(1px); }
+.iset-plan .iset-btn { width: 100%; }
+.iset .iset-ex { align-self: center; color: var(--is-gold2); font: 700 13.5px var(--sans); text-decoration: underline; text-underline-offset: 3px; }
+
+.iset-builder { display: grid; gap: 16px; margin-top: 16px; padding: 20px 18px; border-radius: 16px; border: 1.5px solid var(--is-gold); background: linear-gradient(160deg, #fffaf0, #f6ecd2); color: var(--is-ink); }
+.iset-builder h3 { margin: 0 0 8px; font: 600 26px/1.1 var(--ser); text-wrap: balance; }
+.iset-copy p { margin: 0 0 8px; font-size: 14.5px; color: var(--is-ink2); }
+.iset-copy .iset-kicker { font: 700 14.5px/1.3 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--is-gold2); }
+.iset-total { display: grid; gap: 10px; margin-top: 12px; }
+.iset-total p { margin: 0; font-size: 14.5px; color: var(--is-ink2); }
+.iset-total p b { font: 800 22px var(--sans); color: var(--is-ink); }
+.iset-total s { margin-left: 8px; color: var(--is-dim2); }
+
+.iset-steppers { display: grid; gap: 6px; }
+.iset-stp { display: grid; grid-template-columns: minmax(0, 1fr) 38px 30px 38px; align-items: center; gap: 6px; padding: 8px 8px 8px 12px; border-radius: 12px; border: 1px solid var(--is-edge); background: var(--is-paper); color: var(--is-ink); }
+.iset-stp b { display: block; font: 600 17px/1.15 var(--ser); }
+.iset-stp small { display: block; font-size: 12px; color: var(--is-dim); }
+.iset-steppers .iset-stp button { width: 38px; height: 38px; border-radius: 50%; border: 1.5px solid var(--is-gold); background: var(--is-paper); color: var(--is-gold2); font: 700 20px/1 var(--sans); cursor: pointer; }
+.iset-steppers .iset-stp button:disabled { opacity: .35; cursor: default; }
+.iset-steppers .iset-stp button[data-d="1"] { background: var(--is-gold); color: #fff; }
+.iset-stp output { text-align: center; font: 800 17px var(--sans); }
+
+.iset-ladder-box { container: iset-ladder / inline-size; margin: 10px 0 0; }
+.iset-ladder { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 0; padding: 0; list-style: none; }
+.iset-ladder li { padding: 7px 4px; border-radius: 9px; background: rgba(255, 255, 255, .55); border: 1px solid var(--is-edge); color: var(--is-ink); text-align: center; transition: background .2s, border-color .2s; }
+.iset-ladder b { display: block; font: 800 13px/1.2 var(--sans); white-space: nowrap; }
+.iset-ladder span { display: block; font-size: 10.5px; line-height: 1.25; color: var(--is-dim); }
+.iset-ladder li.iset-past { border-color: var(--is-edge2); }
+.iset-ladder li.iset-on { background: var(--is-gold); border-color: var(--is-gold); color: #fff; }
+.iset-ladder li.iset-on span { color: #fff7e0; }
+@container iset-ladder (max-width: 299px) { .iset-ladder { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* The kinds switch fits its own width: one row with the full name (309 px), with the short one (252 px), else two rows */
+.iset-kinds-box { container-type: inline-size; }
+.iset-kinds { display: flex; gap: 3px; padding: 3px; border-radius: 999px; background: var(--is-linen); }
+.iset-kinds-box .iset-kinds button { flex: 1 1 auto; min-height: 36px; padding: 0 8px; white-space: nowrap; border: 0; border-radius: 999px; background: none; font: 700 12.5px var(--sans); color: var(--is-dim); cursor: pointer; }
+.iset-kinds-box .iset-kinds button.iset-on { background: var(--is-paper); color: var(--is-ink); box-shadow: 0 2px 6px -3px rgba(40, 30, 10, .35); }
+@container (max-width: 309px) { .kind-tail { display: none; } }
+@container (max-width: 252px) { .iset-kinds { display: grid; grid-template-columns: repeat(2, 1fr); border-radius: 20px; } }
+
+@container iset (min-width: 820px) {
+  .iset-builder { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 28px; padding: 26px 28px; align-items: start; }
+  .iset-total { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+}
+@container iset (min-width: 1040px) {
+  .iset-plans { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; }
+  .iset-plan .iset-desc { flex: 1 0 auto; }
+  .iset-price-sub { min-height: 2.9em; }
+}

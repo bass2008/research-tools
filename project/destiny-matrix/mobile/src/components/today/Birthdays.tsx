@@ -4,6 +4,8 @@ import { useApp } from '../../state/AppState';
 import { useBilling } from '../../state/Billing';
 import { useRemote } from '../../state/useRemote';
 import { isIndividualTerms } from '../../native/contracts';
+import { rub } from '@/lib/individualMoney';
+import { onePrice, tableOf } from '@/lib/individualPricing';
 import { BIRTHDAY_SOON, initialOf, nextBirthday } from '@/lib/today/close';
 import { noon } from '@/lib/today/model';
 import { useNavigate } from '../AppLink';
@@ -30,9 +32,8 @@ export function Birthdays({ people, dateKey }: { people: BirthdayPerson[]; dateK
   const gift = billing.canBuy ? list.find(item => item.days <= BIRTHDAY_SOON) : undefined;
   const terms = useRemote(gift ? '/individual-orders/terms' : null, isIndividualTerms);
   if (!list.length) return null;
-  const tag = locale === 'ru' ? 'ru-RU' : 'en-GB';
   const ready = terms.data?.max_days ?? 3;
-  const price = terms.data ? `${new Intl.NumberFormat(tag).format(terms.data.prices.first)} ₽` : null;
+  const price = terms.data ? rub(onePrice(tableOf(terms.data)), locale) : null;
   const bd = pair.birthdays;
   return <View testID="pair-birthdays"><LuxCard>
     <View style={{ gap: 4 }}>

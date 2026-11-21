@@ -1,13 +1,13 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
-import { DEFAULT_PRICES } from "@/lib/individualPricing";
+import { DEFAULT_PRICES, DEFAULT_TABLE } from "@/lib/individualPricing";
 
 let bought = 0;
 vi.mock("@/components/ui/LocaleProvider", () => ({ useLocale: () => "ru" }));
 vi.mock("@/components/ui/LocalizedLink", () => ({ default: ({ children }: { children: unknown }) => children }));
 vi.mock("@/components/pay/individualTerms", () => ({
-  useIndividualTerms: () => ({ bought, prices: DEFAULT_PRICES, defaultYear: 2027, payable: true }),
-  onePrice: (t: { bought: number; prices: typeof DEFAULT_PRICES }) => t.bought >= 3 ? t.prices.after_three : t.prices.first,
+  useIndividualTerms: () => ({ bought, prices: DEFAULT_PRICES, defaultYear: 2027, payable: true,
+    table: bought >= 3 ? { after_three: true, rows: DEFAULT_TABLE.rows.map((r) => ({ ...r, mine: r.after_three })), discount: { personal: 0, pair: 0 } } : DEFAULT_TABLE }),
 }));
 
 const { default: FamilyReadingOffer } = await import("./FamilyReadingOffer");

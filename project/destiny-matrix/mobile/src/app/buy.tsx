@@ -4,7 +4,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { D } from '@/lib/i18n';
 import { forLocale as plansForLocale } from '@/lib/payPlans';
 import type { Tariff } from '@/lib/tariffs';
-import { defaultYearFor } from '@/lib/individualPricing';
+import { defaultYearFor, onePrice, tableOf } from '@/lib/individualPricing';
 import { rub } from '@/lib/individualMoney';
 import { moscowDay } from '@/lib/today';
 import { useApp } from '../state/AppState';
@@ -55,7 +55,7 @@ export default function Buy() {
   const subscribed = access.unlimited;
   const unpayable = !billing.canPurchase && personal.data?.payment_providers?.length === 0;
   const premium = items.reduce<TariffItem | undefined>((a, b) => (!a || b.price > a.price ? b : a), undefined);
-  const one = terms.data ? (terms.data.bought >= 3 ? terms.data.prices.after_three : terms.data.prices.first) : null;
+  const one = terms.data ? onePrice(tableOf(terms.data)) : null;
   // T-Bank: the site's /pay itself, one to one; its «Купить» goes through the app's payment
   if (billing.channel === 'tbank') return <WebPage path="/pay" />;
   return <Page>

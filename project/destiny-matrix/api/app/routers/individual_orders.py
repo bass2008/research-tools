@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import individual_orders as orders, offers, payments, sites
+from .. import individual_orders as orders, offers, payments, pricing, sites
 from ..config import settings
 from ..db import get_db
 from ..deps import optional_user
@@ -42,9 +42,10 @@ def _open_order(db: Session, user: User, fingerprint: str, amount: int, connecti
     return None
 
 
-def _start(db: Session, payload: orders.OrderIn, connection: sites.Connection) -> dict:
+def _start(db: Session, payload: orders.OrderIn, connection: sites.Connection, session: User | None = None) -> dict:
     """Same path as any purchase — buyer, order, attempt, provider, apply() — with the price
-    counted from the order instead of taken from the offer."""
+    counted from the order instead of taken from the offer. The discount for automatic readings
+    already bought goes only to the signed-in owner: the form shows it from the same session."""
     if settings.all_free_without_payment:
         raise LocalizedHTTPException(status.HTTP_409_CONFLICT, detail=lambda: say("pay.all_free"))
     site = sites.current()
@@ -54,7 +55,14 @@ def _start(db: Session, payload: orders.OrderIn, connection: sites.Connection) -
         raise LocalizedHTTPException(status.HTTP_404_NOT_FOUND, detail=lambda: say("pay.no_tariff"))
     user, autoregistered = pay._buyer(db, payload.email)
     order = orders.order_of(payload)
-    amount = orders.price(order["cart"], orders.bought(db, user.id), orders.price_list(db)) * 100
+    mine = session is not None and session.id == user.id
+    quote = pricing.quote(db, order, user, user if mine else None)
+    if payload.expected_total is not None and payload.expected_total != quote["total"]:
+        db.rollback()
+        raise LocalizedHTTPException(status.HTTP_409_CONFLICT, code="price_changed", detail=lambda: (
+            "The price has changed. Check the amount and press Pay again." if current_locale() == "en"
+            else "Цена изменилась. Проверьте сумму и нажмите «Оплатить» ещё раз."))
+    amount = quote["total"] * 100
     name = orders.title(order["cart"], current_locale())
     fingerprint = orders.fingerprint(order)
     purchase = _open_order(db, user, fingerprint, amount, connection)
@@ -66,7 +74,7 @@ def _start(db: Session, payload: orders.OrderIn, connection: sites.Connection) -
                     "individual": True, "amount": purchase.amount}
     else:
         body = {**offer.body(), "kind": orders.OFFER_ID, "name": name, "display_name": name, "price": amount,
-                "per_reading": False, "order": order, "fingerprint": fingerprint, "locale": current_locale(),
+                "per_reading": False, "order": order, "fingerprint": fingerprint, "locale": current_locale(), "discount": quote["discount"] * 100,
                 "site_origin": site.origin, "connection_id": connection.id}
         purchase = Purchase(user_id=user.id, offer_id=offer.id, offer_body=json.dumps(body, ensure_ascii=False),
                             reading_id=None, amount=amount, currency=offer.currency, channel=offer.channel)
@@ -80,15 +88,21 @@ def _start(db: Session, payload: orders.OrderIn, connection: sites.Connection) -
             "amount": amount}
 
 
+# the order form shows exactly what /start will charge: same rules, same session
+@router.post("/quote")
+def quote_order(payload: orders.QuoteIn, user: User | None = Depends(optional_user), db: Session = Depends(get_db)) -> dict:
+    return pricing.quote(db, orders.shape_of(payload), user, user)
+
+
 @router.post("/start")
-def start(payload: orders.OrderIn, db: Session = Depends(get_db)) -> dict:
-    return _start(db, payload, payments.select_connection(payload.provider))
+def start(payload: orders.OrderIn, user: User | None = Depends(optional_user), db: Session = Depends(get_db)) -> dict:
+    return _start(db, payload, payments.select_connection(payload.provider), user)
 
 
 @router.post("/mock")
-def start_mock(payload: orders.OrderIn, db: Session = Depends(get_db)) -> dict:
+def start_mock(payload: orders.OrderIn, user: User | None = Depends(optional_user), db: Session = Depends(get_db)) -> dict:
     """Payment without money for the stand and tests: the same path with the mock provider."""
     connection = payments.select_connection(payload.provider or "mock")
     if connection.provider != "mock":
         raise LocalizedHTTPException(status.HTTP_403_FORBIDDEN, detail=lambda: say("pay.mock_off"))
-    return {**_start(db, payload, connection), "mock": True}
+    return {**_start(db, payload, connection, user), "mock": True}

@@ -1,6 +1,6 @@
 """Paid orders of individual readings (docs/individual-reading.md).
 
-The browser sends what is in the order; the price is counted here from the `prices` table. A paid
+The browser sends what is in the order; the price is counted by `pricing.py`. A paid
 order turns into individual reading requests — the same rows the admin form creates — plus the
 automatic readings of the same dates: they are part of the order (automatic + individual), so they
 open as bought, not as granted.
@@ -17,7 +17,7 @@ from pydantic import BaseModel, EmailStr, Field, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import access, notifications, offers, payments, prices, products, readings
+from . import access, notifications, offers, payments, pricing, products, readings
 from .db import begin_write
 from .http_errors import error
 from .models import IndividualReading, Purchase, User, utcnow
@@ -34,49 +34,15 @@ def default_year(today: dt.date | None = None) -> int:
     return today.year if today.month <= 6 else today.year + 1
 
 
-ROLES = {"individual_1": "first", "individual_2": "second", "individual_3": "third",
-         "individual_next": "next", "individual_after_three": "after_three"}
-KINDS = ("personal", "pair", "year")
-MAX_PER_KIND = 10
+KINDS, MAX_PER_KIND = pricing.KINDS, pricing.MAX_PER_KIND
 ADULT_AGE = 18
 
 
-def price_list(db: Session) -> dict[str, int]:
-    """Rubles by role: first, second, third, next, after_three."""
-    raw = prices.of_type(db, prices.INDIVIDUAL)
-    return {role: raw[key] // 100 for key, role in ROLES.items()}
-
-
-def ladder(n: int, p: dict[str, int]) -> int:
-    """Price of n readings in one order: first, second, third, then `next` for each one more."""
-    if n <= 0:
-        return 0
-    if n == 1:
-        return p["first"]
-    if n == 2:
-        return p["second"]
-    return p["third"] + (n - 3) * p["next"]
-
-
-def price(cart: dict[str, int], bought: int, p: dict[str, int]) -> int:
-    """Rubles. With three paid readings, any reading costs `after_three`."""
-    n = sum(cart.values())
-    return n * p["after_three"] if bought >= 3 else ladder(n, p)
-
-
-def bought(db: Session, user_id: int | None) -> int:
-    """Individual readings the person paid for; those the admin wrote for free do not count."""
-    if user_id is None:
-        return 0
-    return db.scalar(select(func.count()).select_from(IndividualReading)
-                     .where(IndividualReading.user_id == user_id, IndividualReading.purchase_id.is_not(None))) or 0
-
-
 def terms(db: Session, user: User | None) -> dict:
-    # payable: this site has a way to take the money
-    return {"bought": bought(db, user.id if user else None), "default_year": default_year(),
-            "prices": price_list(db), "typical_days": TYPICAL_DAYS, "max_days": MAX_DAYS,
-            "payable": bool(payments.available())}
+    # payable: this site has a way to take the money; `table` is every amount this person is charged
+    return {"bought": pricing.bought(db, user.id if user else None), "default_year": default_year(),
+            "prices": pricing.ladder_prices(db), "typical_days": TYPICAL_DAYS, "max_days": MAX_DAYS,
+            "payable": bool(payments.available()), "table": pricing.table(db, user), "owned": pricing.owned(db, user)}
 
 
 class Person(BaseModel):
@@ -94,6 +60,23 @@ class ReadingIn(BaseModel):
     child: bool = False
 
 
+class QuotePerson(BaseModel):
+    birth: dt.date | None = None
+    sex: Literal["f", "m"] = "f"
+
+
+class QuoteIn(BaseModel):
+    # the order form while it is being filled: dates may still be missing
+    persons: list[QuotePerson] = Field(default_factory=list, max_length=2 * MAX_PER_KIND * len(KINDS))
+    readings: list[ReadingIn] = Field(default_factory=list, max_length=MAX_PER_KIND * len(KINDS))
+
+
+def shape_of(payload: QuoteIn) -> dict:
+    persons = [{"birth": p.birth.isoformat() if p.birth else None, "sex": p.sex} for p in payload.persons]
+    return {"persons": persons, "readings": [{"kind": r.kind, "who": list(r.who)} for r in payload.readings
+                                             if all(0 <= i < len(persons) for i in r.who)]}
+
+
 class OrderIn(BaseModel):
     provider: str | None = Field(default=None, pattern=r"^[a-z][a-z0-9_-]{0,31}$")
     email: EmailStr
@@ -103,6 +86,8 @@ class OrderIn(BaseModel):
     # automatic readings of the order's dates, built by the site: `personal_<i>`, `pair_<i>_<j>`
     snapshots: dict = Field(default_factory=dict)
     app: bool = False
+    # the sum on the pay button, in roubles: the bank gets it or nothing
+    expected_total: int | None = Field(default=None, ge=0)
 
     @field_validator("email")
     @classmethod

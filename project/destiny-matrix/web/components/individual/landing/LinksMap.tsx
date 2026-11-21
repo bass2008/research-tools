@@ -222,13 +222,13 @@ export default function LinksMap({ sample = "", sampleFinding = "", onDate, date
             </div>
           </div>
 
-          {folded && <div className="lm-hero-btns lm-btns lm-fixed-btns">
+          {folded && <div className="lm-hero-btns"><div className="lm-btns lm-fixed-btns">
             {links.length > 0 && <button className="lm-btn lm-btn-ghost" type="button" aria-expanded={more} data-testid="links-more"
               onClick={() => { if (!more) track("individual_report_more", { place: goalPlace }); setMore(!more); }}>
               {more ? T.hideAll[L] : T.showAll[L](links.length)}
             </button>}
             {cta}
-          </div>}
+          </div></div>}
 
           {more && n > 0 && <div className="lm-hero-rest">
             <div className="lm-count">

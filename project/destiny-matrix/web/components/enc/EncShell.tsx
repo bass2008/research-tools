@@ -13,7 +13,6 @@ import { forLocale as localizedHeroSlides } from "@/lib/heroSlides";
 import { SITE_LANG as defaultLocale, type Lang as Locale } from "@/lib/i18n/lang";
 import { localized } from "@/lib/i18n/localized";
 import { defaultYearFor } from "@/lib/individualPricing";
-import { individualPrices } from "@/lib/tariffs.server";
 import type { ReactNode } from "react";
 
 export const forLocale = localized((L: Locale) => {
@@ -49,7 +48,7 @@ export default async function EncShell({ locale: requestedLocale, ...localeProps
 
   return (
     <main id="content" className="page enc-page">
-      {hero && <YearHeroSwitch year={readingYear} years={[now.getFullYear(), now.getFullYear() + 1]} price={(await individualPrices()).first}>
+      {hero && <YearHeroSwitch year={readingYear} years={[now.getFullYear(), now.getFullYear() + 1]}>
         <CalcHero locale={L} slides={ENCYCLOPEDIA_SLIDES} h1={false} place="encyclopedia">
         {/* В справочнике отчёта нет: после расчёта сразу открываем карту на главной. Раньше
             оставляли человека в статье с малозаметной второй ссылкой, и кнопка казалась сломанной. */}

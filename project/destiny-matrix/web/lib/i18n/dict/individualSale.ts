@@ -21,6 +21,34 @@ export const individualSale = {
   } satisfies PhraseFn<[string]>,
   payStrip: { ru: "Нужен разбор, написанный для вас?", en: "Need a reading written for you?" } satisfies Phrase,
   payStripLink: { ru: "Индивидуальный разбор", en: "Individual reading" } satisfies Phrase,
+  payStripDiscount: {
+    ru: (sum: string) => `Разбор, купленный сейчас, даст скидку ${sum} на индивидуальный по тем же датам`,
+    en: (sum: string) => `A reading bought now takes ${sum} off an individual reading of the same dates`,
+  } satisfies PhraseFn<[string]>,
+  discountNote: {
+    ru: (sum: string, bought = 1) => bought > 1 ? `Скидка ${sum}: автоматические разборы этих дат у вас уже куплены`
+      : `Скидка ${sum}: автоматический разбор этих дат у вас уже куплен`,
+    en: (sum: string, bought = 1) => `${sum} off: you already bought the automatic ${bought > 1 ? "readings" : "reading"} of these dates`,
+  } satisfies PhraseFn<[string, number?]>,
+  ownedKicker: { ru: "Индивидуальный разбор", en: "Individual reading" } satisfies Phrase,
+  ownedTitle: {
+    personal: { ru: "Вы прочитали разделы по отдельности", en: "You have read the sections one by one" } satisfies Phrase,
+    pair: { ru: "Вы прочитали сферы пары по отдельности", en: "You have read the couple's areas one by one" } satisfies Phrase,
+  },
+  ownedText: {
+    personal: {
+      ru: "Индивидуальный разбор соберёт их в одну историю: как точки вашей матрицы связаны между собой и что с этим делать. Около 15 тысяч слов по вашей дате.",
+      en: "An individual reading puts them together into one story: how the points of your matrix are linked and what to do about it. About 15,000 words for your date.",
+    } satisfies Phrase,
+    pair: {
+      ru: "Индивидуальный разбор соберёт их в одну историю: как связаны ваши матрицы, где пара сильна и где ломается, и что с этим делать.",
+      en: "An individual reading puts them together into one story: how your matrices are linked, where the couple is strong and where it breaks, and what to do about it.",
+    } satisfies Phrase,
+  },
+  ownedDiscount: {
+    ru: (sum: string) => `Этот разбор у вас уже куплен — скидка ${sum}`,
+    en: (sum: string) => `You already bought this reading — ${sum} off`,
+  } satisfies PhraseFn<[string]>,
   goldDivider: { ru: "✦ Золотой раздел · пишутся индивидуально для вас ✦", en: "✦ Golden section · written individually for you ✦" } satisfies Phrase,
   goldCapLeft: { ru: "Индивидуальный разбор", en: "Individual reading" } satisfies Phrase,
   goldCapRight: { ru: "пишется для вас · в подписку не входит", en: "written for you · not part of the subscription" } satisfies Phrase,
@@ -82,7 +110,6 @@ export const individualSale = {
   } satisfies Phrase,
   yourYear: { ru: (y: number) => `Ваш ${y}`, en: (y: number) => `Your ${y}` } satisfies PhraseFn<[number]>,
   pairOfferKicker: { ru: "✦ Индивидуальный разбор пары", en: "✦ Individual couple reading" } satisfies Phrase,
-  reportOfferExample: { ru: "Пример разбора →", en: "Sample reading →" } satisfies Phrase,
   reportOfferMore: { ru: "Подробнее →", en: "Learn more →" } satisfies Phrase,
   reportOfferOrder: { ru: (price: string) => `Заказать · ${price}`, en: (price: string) => `Order · ${price}` } satisfies PhraseFn<[string]>,
   yearBannerKicker: { ru: "✦ Индивидуальный разбор года", en: "✦ Individual year reading" } satisfies Phrase,
@@ -124,6 +151,10 @@ export const individualSale = {
   } satisfies Phrase,
   passwordLabel: { ru: "Пароль для кабинета", en: "Password for your account" } satisfies Phrase,
   payFor: { ru: (sum: string) => `Оплатить ${sum}`, en: (sum: string) => `Pay ${sum}` } satisfies PhraseFn<[string]>,
+  repriced: {
+    ru: { lower: "Для вас цена ниже. Проверьте сумму и нажмите «Оплатить» ещё раз.", higher: "Цена изменилась. Проверьте сумму и нажмите «Оплатить» ещё раз." },
+    en: { lower: "Your price is lower. Check the amount and press Pay again.", higher: "The price has changed. Check the amount and press Pay again." },
+  },
   sending: { ru: "Оформляем…", en: "Placing the order…" } satisfies Phrase,
   doneTitle: { ru: "Заказ принят", en: "Order placed" } satisfies Phrase,
   doneText: {
@@ -204,24 +235,27 @@ export const individualSale = {
   compareAuto: { ru: "Автоматический", en: "Automatic" } satisfies Phrase,
   compareAutoSub: { ru: "390 ₽ · мгновенно", en: "390 ₽ · instantly" } satisfies Phrase,
   compareInd: { ru: "Индивидуальный", en: "Individual" } satisfies Phrase,
-  compareIndSub: { ru: (P: PriceWords) => `от ${P.first} · пишется для вас`, en: (P: PriceWords) => `from ${P.first} · written for you` } satisfies PhraseFn<[PriceWords]>,
-  /** [row label, automatic, individual]; an empty automatic cell is a dash */
+  compareIndSub: {
+    ru: (price: string, flat: boolean) => `${flat ? "" : "от "}${price} · пишется для вас`,
+    en: (price: string, flat: boolean) => `${flat ? "" : "from "}${price} · written for you`,
+  } satisfies PhraseFn<[string, boolean]>,
+  /** [row label, automatic, individual]; an empty automatic cell is a dash; `mine` — the buyer's price after three */
   compareRows: {
-    ru: (P: PriceWords): [string, string, string][] => [
+    ru: (P: PriceWords, mine: string | null): [string, string, string][] => [
       ["Содержимое", "собран **автоматически** из готовых текстов: у всех с такими же числами он одинаковый", "написан **только для вас**: около 15 тысяч слов о вашей матрице целиком, таких выводов нет ни в одном другом разборе"],
-      ["Цена", "**390 ₽** навсегда · всё сразу — **590 ₽** за 3 месяца", `от **${P.first}**; три — ${P.third}, дальше по **${P.next}**`],
+      ["Цена", "**390 ₽** навсегда · всё сразу — **590 ₽** за 3 месяца", mine ? `**${mine}** за любой разбор — ваша цена после трёх` : `от **${P.first}**; три — ${P.third}, дальше по **${P.next}**`],
       ["Когда", "**мгновенно** после оплаты", "обычно за **1 рабочий день**, максимум 3 рабочих"],
-      ["В подарок", "", "**автоматический разбор** тех же дат — открывается сразу после оплаты"],
+      ["В подарок", "", "**автоматический разбор** тех же дат — открывается мгновенно после оплаты"],
       ["Ваш вопрос", "", "**можно задать** свой вопрос при заказе — ответ войдёт в разбор"],
       ["Углубить", "", "**можно продолжить**: допишем углубление к готовому разбору — по вашим новым вопросам или ситуации"],
       ["Разбор года", "", "**можно заказать** отдельный разбор на любой год: три периода и двенадцать месяцев"],
       ["Подписка", "**входит**", "не входит"],
     ],
-    en: (P: PriceWords): [string, string, string][] => [
+    en: (P: PriceWords, mine: string | null): [string, string, string][] => [
       ["Content", "assembled **automatically** from ready texts: it is the same for everyone with the same numbers", "written **only for you**: about 15,000 words on your whole matrix, conclusions no other reading has"],
-      ["Price", "**390 ₽** forever · everything — **590 ₽** for 3 months", `from **${P.first}**; three for ${P.third}, then **${P.next}** each`],
+      ["Price", "**390 ₽** forever · everything — **590 ₽** for 3 months", mine ? `**${mine}** per reading — your price after three` : `from **${P.first}**; three for ${P.third}, then **${P.next}** each`],
       ["When", "**instantly** after payment", "usually in **1 working day**, at most 3"],
-      ["Gift", "", "**the automatic reading** of the same dates — opens right after payment"],
+      ["Gift", "", "**the automatic reading** of the same dates — opens instantly after payment"],
       ["Your question", "", "**you can ask** your question when ordering — the answer goes into the reading"],
       ["Go deeper", "", "**you can continue**: we add a deep dive to the finished reading — on your new questions or situation"],
       ["Year reading", "", "**you can order** a separate reading of any year: three periods and twelve months"],

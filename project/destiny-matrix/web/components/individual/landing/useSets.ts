@@ -11,9 +11,10 @@ export function useSets() {
   const T = D.individualSale;
   const terms = useIndividualTerms();
   return {
-    terms, prices: terms.prices, PW: priceWords(terms.prices, L),
+    terms, ladder: terms.ladder, PW: priceWords(terms.ladder, L),
     r: (n: number) => rub(n, L),
-    priceOf: (c: Cart) => quote(c, terms.bought, terms.prices).total,
+    priceOf: (c: Cart) => quote(c, terms.table).total,
+    regularOf: (c: Cart) => quote(c, terms.table).regular,
     plans: { self: SETS.selfYear("personal"), couple: SETS.couple("personal") },
     kindName: { personal: T.kindPersonal[L], pair: T.kindPair[L], year: T.kindAnyYear[L], child: T.childTag[L] } as Record<Kind | "child", string>,
   };

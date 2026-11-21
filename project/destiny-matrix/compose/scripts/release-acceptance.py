@@ -312,25 +312,39 @@ with sync_playwright() as pw:
         return url
     check("покупка до формы банка", to_bank_form)
 
-    # /pay sells automatic readings only; individual is one line and its own form (docs/payments.md)
+    # /pay: automatic cards and a strip to ?for=all, which adds the gold individual section (docs/payments.md)
     def pay_page():
         out = []
         p = ctx().new_page()
+        sets = '[data-testid="iset-one"], [data-testid="iset-selfYear"], [data-testid="iset-couple"]'
         for base, lang in ((RU, "ru"), (COM, "en")):
-            for q, want in (("", ["single", "pair", "month"]), ("?for=personal", ["single", "month"]), ("?for=pair", ["pair", "month"])):
+            for q, want in (("", ["single", "pair", "month"]), ("?for=personal", ["single", "month"]),
+                            ("?for=pair", ["pair", "month"]), ("?for=all", ["single", "pair", "month"])):
                 p.goto(f"{base}/{lang}/pay{q}", wait_until="networkidle")
                 got = p.locator('[data-testid^="plan-"]').evaluate_all("e => e.map(x => x.dataset.testid.slice(5))")
                 assert got == want, (base, q, got)
-                assert p.get_by_test_id("pay-individual-strip").locator('a[href$="/individual"]').count() == 1, (base, q)
-                assert p.locator("#order").count() == 0, (base, q)
-            out.append(f"{base.split('//')[1]}/{lang}/pay: 3/2/2 карточки и строка")
+                strip = p.get_by_test_id("pay-individual-strip").locator('a[href$="/pay?for=all#individual"]').count()
+                if q == "?for=all":
+                    assert strip == 0, (base, q)
+                    expect(p.get_by_test_id("individual-offer")).to_be_visible()
+                    expect(p.get_by_test_id("individual-compare")).to_be_visible()
+                    assert p.get_by_test_id("individual-offer").locator(sets).count() == 3, (base, q)
+                else:
+                    assert strip == 1, (base, q)
+                    assert p.locator("#order").count() == 0, (base, q)
+            out.append(f"{base.split('//')[1]}/{lang}/pay: 3/2/2 карточки и строка; for=all — карточки, золотой раздел, сравнение")
+        p.goto(f"{RU}/ru/individual", wait_until="networkidle")
+        expect(p.get_by_test_id("buy-top")).to_have_attribute("href", re.compile(r"/pay\?for=all$"))
+        expect(p.get_by_test_id("ihero-order")).to_be_visible()
+        assert p.locator(sets).count() == 3
+        out.append("лендинг: «Купить» → /pay?for=all, три набора")
         p.goto(f"{RU}/ru/pay?personal=1&year=1&y=2027#order", wait_until="networkidle")
         assert "/ru/individual?personal=1&year=1&y=2027" in p.url, p.url
         p.wait_for_selector('#order input[name="lp-set"][value="selfYear"]:checked')
         out.append("старая ссылка /pay?…#order → форма лендинга")
         p.context.close()
         return "; ".join(out)
-    check("/pay: только автоматические, строка на индивидуальный", pay_page)
+    check("/pay: автоматические, строка на for=all; for=all — золотой раздел", pay_page)
 
     def arcana_titles():
         p = ctx().new_page()
@@ -351,8 +365,11 @@ with sync_playwright() as pw:
         expect(row).to_be_visible()
         sources = p.get_by_test_id("audit-source").all_inner_texts()
         assert "сайт" in sources, sources[:5]
+        row.get_by_test_id("user-actions").click()
+        p.get_by_test_id("action-details").click()
+        expect(p.get_by_test_id("user-details-dialog")).to_contain_text("Индивидуальных оплачено", timeout=30_000)
         a.close()
-        return f"админка открывается, новый пользователь в списке; журнал безопасности: источник у {len(sources)} строк"
+        return f"админка открывается, новый пользователь в списке, «Сведения» открываются; журнал безопасности: источник у {len(sources)} строк"
     check("админка", admin)
 
     def individual_address():

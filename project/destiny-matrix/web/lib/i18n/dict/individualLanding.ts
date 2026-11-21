@@ -21,15 +21,16 @@ export const individualLanding = {
   } satisfies PhraseFn<[string]>,
   readExample: { ru: "Читать пример целиком", en: "Read the whole example" } satisfies Phrase,
   enterDate: { ru: "Ввести свою дату", en: "Enter your date" } satisfies Phrase,
+  heroOrder: { ru: (price: string) => `Заказать · от ${price}`, en: (price: string) => `Order · from ${price}` } satisfies PhraseFn<[string]>,
   aiLine: {
     ru: "Пишет AI-автор по методике редакции, проверяет вторая, независимая модель, одобряет человек из редакции.",
     en: "Written by an AI author following our editorial method, checked by a second, independent model, approved by a person from our editorial team.",
   } satisfies Phrase,
   howLink: { ru: "Как это устроено ↓", en: "How it works ↓" } satisfies Phrase,
   meta: {
-    ru: (price: string) => `Пишется для вас с нуля · **${price} · обычно за 1 рабочий день** · на сайте и в PDF`,
-    en: (price: string) => `Written for you from scratch · **${price} · usually in 1 working day** · on the site and as a PDF`,
-  } satisfies PhraseFn<[string]>,
+    ru: "Пишется для вас с нуля · **обычно за 1 рабочий день** · на сайте и в PDF",
+    en: "Written for you from scratch · **usually in 1 working day** · on the site and as a PDF",
+  } satisfies Phrase,
   fanCaption: { ru: "Маска · главный талант · триггер — три карты из примера", en: "Mask · main talent · trigger — three cards from the example" } satisfies Phrase,
 
   pageOf: { ru: (p: number, n: number) => `стр. ${p} из ${n}`, en: (p: number, n: number) => `p. ${p} of ${n}` } satisfies PhraseFn<[number, number]>,
@@ -349,6 +350,6 @@ export const individualLanding = {
   faqTitle: { ru: "Вопросы", en: "Questions" } satisfies Phrase,
   barSample: { ru: "Такой же по вашей дате", en: "The same for your date" } satisfies Phrase,
   barDate: { ru: (d: string) => `Разбор по дате ${d}`, en: (d: string) => `A reading for ${d}` } satisfies PhraseFn<[string]>,
-  barSub: { ru: (price: string) => `${price} · обычно за 1 рабочий день`, en: (price: string) => `${price} · usually in 1 working day` } satisfies PhraseFn<[string]>,
+  barUsually: { ru: "обычно за 1 рабочий день", en: "usually in 1 working day" } satisfies Phrase,
   order: { ru: "Заказать", en: "Order" } satisfies Phrase,
 };

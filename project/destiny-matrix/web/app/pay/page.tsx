@@ -33,7 +33,8 @@ const forLocale = localized((L: Locale, site) => {
   return { pageMeta, metadata };
 });
 
-// Automatic offers only (docs/payments.md): the product of the page "Buy" was pressed on, or all three.
+// Automatic offers (docs/payments.md): the product of the page "Buy" was pressed on, or all three;
+// `for=all` (Buy on the landing, the line under the offers) — all three, then the gold section of individual readings.
 // An individual set in the address belongs to the landing's order form; old links still carry it here.
 export default async function PayChoicePage({ searchParams }: { searchParams: Search }) {
   const L = await requestLocale();
@@ -49,6 +50,7 @@ export default async function PayChoicePage({ searchParams }: { searchParams: Se
   }
   const id = (key: string) => (/^\d+$/.test(one(key)) ? one(key) : undefined);
   const asked = one("for");
+  const everything = asked === "all";
   const flow: BuyFor | null = asked === "personal" || asked === "pair" ? asked : id("m") ? "personal" : id("r") ? "pair" : null;
   const carry = flow === "pair" ? { r: id("r") } : flow === "personal" ? { m: id("m") } : {};
   const [{ providers }, all] = await Promise.all([getBilling(), allOffers()]);
@@ -62,7 +64,7 @@ export default async function PayChoicePage({ searchParams }: { searchParams: Se
         <h1>{D.pay.chooseTitle[L]}</h1>
         {offers.length ? (
           <TariffsProvider product={flow ?? "all"} locale={L} server={offers} providers={providers}>
-            <PayChoice locale={L} pair={flow === "pair"} carry={carry} />
+            <PayChoice locale={L} pair={flow === "pair"} carry={carry} providers={providers ?? []} everything={everything} />
           </TariffsProvider>
         ) : (
           <div className="panel paybox">
@@ -70,7 +72,7 @@ export default async function PayChoicePage({ searchParams }: { searchParams: Se
             <p className="dim">{D.encLinks.priceUnknownText[L]}</p>
           </div>
         )}
-        <IndividualStrip />
+        {!everything && <IndividualStrip />}
       </div>
     </main>
   );

@@ -15,8 +15,12 @@ def message_translations(render: Callable[[], str]) -> dict[str, str]:
 
 
 class LocalizedHTTPException(HTTPException):
-    def __init__(self, status_code: int, *, detail: Callable[[], str]):
+    code: str | None = None
+
+    def __init__(self, status_code: int, *, detail: Callable[[], str], code: str | None = None):
         self.messages = message_translations(detail)
+        if code is not None:
+            self.code = code
         super().__init__(status_code, detail=self.messages[current_locale()])
 
 

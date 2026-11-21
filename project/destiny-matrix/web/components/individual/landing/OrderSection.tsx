@@ -1,5 +1,6 @@
 "use client";
 
+import Strike from "@/components/ui/Strike";
 import { useEffect, useMemo, useRef, useState } from "react";
 import ArcanaFan from "@/components/matrix/ArcanaFan";
 import { Ladder, Steppers } from "@/components/pay/IndividualBuilder";
@@ -8,6 +9,7 @@ import RichText from "@/components/ui/RichText";
 import { track } from "@/lib/analytics";
 import { D } from "@/lib/i18n";
 import { EMPTY_CART, KIND_CARDS, SETS, quote, type Cart, type OrderPreset } from "@/lib/individualPricing";
+import type { IndividualQuote } from "@/lib/api";
 import type { StoredBirth, StoredPair } from "@/lib/storage";
 import type { Trio } from "@/lib/arcanaTrio";
 import type { PaymentProvider } from "@/lib/tariffs";
@@ -25,12 +27,13 @@ export default function OrderSection({ set, setSet, formKind, setFormKind, custo
   const L = useLocale();
   const T = D.individualSale;
   const TL = D.individualLanding;
-  const { terms, prices, PW, r, priceOf, plans, kindName } = useSets();
+  const { terms, ladder, PW, r, priceOf, plans, kindName } = useSets();
   const [question, setQuestion] = useState("");
   const [topic, setTopic] = useState<number | null>(null);
   const [orderDates, setOrderDates] = useState<string[]>([]);
   const [orderYears, setOrderYears] = useState<number[]>([]);
   const [trio, setTrio] = useState<Trio | null>(null);
+  const [quoted, setQuoted] = useState<IndividualQuote | null>(null);
   const shownYear = orderYears[0] ?? year;
   const cart: Cart = useMemo(() => set === "custom" ? custom
     : set === "one" ? { ...EMPTY_CART, [formKind]: 1 } : SETS[set === "selfYear" ? "selfYear" : "couple"]("personal"), [set, custom, formKind]);
@@ -38,8 +41,15 @@ export default function OrderSection({ set, setSet, formKind, setFormKind, custo
   const oneKind = formKind === "year" ? T.kindYear[L](shownYear) : kindName[oneChild ? "child" : formKind];
   const pickOne = (k: OneKind) => { setFormKind(k === "child" ? "personal" : k); setChild(k === "child"); };
   const setTitle = set === "one" ? `${T.setOne[L]} · ${oneKind.toLowerCase()}` : set === "selfYear" ? T.setSelfYear[L](shownYear)
-    : set === "couple" ? T.setCouple[L] : `${TL.optCustom[L]} · ${T.readings[L](quote(custom, 0, prices).count)}`;
-  const total = r(priceOf(cart));
+    : set === "couple" ? T.setCouple[L] : `${TL.optCustom[L]} · ${T.readings[L](quote(custom, terms.table).count)}`;
+  // until the server counts the order with its dates, the table price of the set
+  const fresh = quoted && quoted.count === quote(cart, terms.table).count ? quoted : null;
+  const full = fresh ? fresh.full : priceOf(cart);
+  const discount = fresh ? fresh.discount : 0;
+  const total = r(full - discount);
+  // crossed beside the total: the full price before the discount, the regular one after three paid readings
+  const regular = terms.table.rows[quote(cart, terms.table).count - 1]?.regular ?? full;
+  const crossed = discount > 0 ? full : terms.table.after_three && regular > full ? regular : 0;
   const byDates = orderDates.length ? TL.byDate[L](orderDates.join(", ")) : "";
   const topics = TL.topics[L];
   // a question only suggests its set: the order changes on an explicit choice, so the form does not jump under the finger
@@ -71,22 +81,25 @@ export default function OrderSection({ set, setSet, formKind, setFormKind, custo
                 ["couple", T.setCouple[L], TL.coupleTagline[L].toLowerCase(), priceOf(plans.couple)],
                 ["custom", TL.optCustom[L], TL.optCustomSub[L](PW.next), priceOf(custom)]] as [SetKey, string, string, number][]).map(([k, h, s, p]) => (
                 <label key={k} className="lp-opt"><input type="radio" name="lp-set" value={k} checked={set === k} onChange={() => setSet(k)} />
-                  <span><b>{h}</b><small>{s}</small></span><span className="lp-p">{r(p)}</span></label>
+                  <span><b>{h}</b><small>{s}</small></span>
+                  {set === k && crossed > 0
+                    ? <span className="lp-p" data-testid="iorder-opt-discount">{total}<Strike now={full - discount} was={crossed} /></span>
+                    : <span className="lp-p">{r(p)}</span>}</label>
               ))}
             </div>
           </div>
           {set === "one" && <div className="lp-fl">
             <span>{TL.whichKind[L]}</span>
-            <KindSwitch value={oneChild ? "child" : formKind} onChange={pickOne} p="lp" testid="iorder-kind" />
+            <KindSwitch value={oneChild ? "child" : formKind} onChange={pickOne} testid="iorder-kind" />
           </div>}
           {set === "custom" && <div className="lp-fl">
             <span>{TL.buildSet[L]}</span>
-            <Steppers cart={custom} setCart={setCustom} p="lp" />
-            <Ladder count={quote(custom, 0, prices).count} bought={terms.bought} prices={prices} p="lp" />
+            <Steppers cart={custom} setCart={setCustom} />
+            <Ladder count={quote(custom, terms.table).count} late={terms.table.after_three} prices={ladder} />
           </div>}
-          <OrderForm cart={cart} baseYear={year} total={total} providers={providers} payable={terms.payable} initialBirth={initialBirth} initialPair={initialPair}
+          <OrderForm cart={cart} baseYear={year} total={total} amount={full - discount} was={crossed} providers={providers} payable={terms.payable} initialBirth={initialBirth} initialPair={initialPair}
             preset={{ ...preset, childFirst: set === "one" ? oneChild : child }} childBySwitch={set === "one"}
-            question={question} setQuestion={setQuestion} latest={latest} onDates={setOrderDates} onYears={setOrderYears} onTrio={setTrio}
+            question={question} setQuestion={setQuestion} latest={latest} onDates={setOrderDates} onYears={setOrderYears} onTrio={setTrio} onQuote={setQuoted}
             summary={`**${setTitle}**${byDates ? ` · ${byDates}` : ""} · ${TL.summaryWhen[L](latest)}`}
             topics={<>
               <div className="lp-topics">{topics.map(([label, text, s, k], i) => (
@@ -111,7 +124,8 @@ export default function OrderSection({ set, setSet, formKind, setFormKind, custo
           <ArcanaFan className="lp-sc-fan" cards={trio ?? KIND_CARDS[formKind]} />
           <h3>{setTitle}</h3>
           <p className="lp-sc-date">{byDates ? byDates.charAt(0).toUpperCase() + byDates.slice(1) : TL.noDate[L]}</p>
-          <p className="lp-price" style={{ margin: "0 0 14px" }}>{total}</p>
+          <p className="lp-price" style={{ margin: discount > 0 ? "0 0 6px" : "0 0 14px" }} data-testid="iorder-total">{total}<Strike now={full - discount} was={crossed} /></p>
+          {discount > 0 && <p className="lp-sc-discount" data-testid="iorder-card-discount">{T.discountNote[L](r(discount), fresh?.owned_count)}</p>}
           <ul className="lp-guar">{TL.scGuar[L](latest).map((g) => <li key={g}><span><RichText text={g} /></span></li>)}</ul>
           <p className="lp-fine" style={{ marginTop: 12 }}>{TL.aiLine[L]}</p>
         </aside>

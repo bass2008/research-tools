@@ -9,4 +9,6 @@ it("«Купить» в шапке предлагает то, что челов�
   expect(buyFor("/matrices/12", false)).toBe("/pay?m=12");
   expect(buyFor("/compatibility", true)).toBe("/pay?for=pair");
   expect(buyFor("/readings/7", false)).toBe("/pay?r=7");
+  expect(buyFor("/individual", true)).toBe("/pay?for=all");
+  expect(buyFor("/matrix/individual-example/pair", false)).toBe("/pay?for=all");
 });

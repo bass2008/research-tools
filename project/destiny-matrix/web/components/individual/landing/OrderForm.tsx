@@ -1,5 +1,6 @@
 "use client";
 
+import Strike from "@/components/ui/Strike";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useSession } from "@/components/account/useSession";
 import { BirthPicker, isoOf, type PickedDate } from "@/components/pay/BirthPicker";
@@ -9,12 +10,13 @@ import { useMessage } from "@/lib/i18n/useMessage";
 import Link from "@/components/ui/LocalizedLink";
 import RichText from "@/components/ui/RichText";
 import { track } from "@/lib/analytics";
-import { ApiError, forLocale as localizedApi } from "@/lib/api";
+import { ApiError, forLocale as localizedApi, type IndividualQuote } from "@/lib/api";
 import { D, forLocale as localizedI18n } from "@/lib/i18n";
 import {
   CHILD_HINT_AGE, CHILD_TAG_MAX_AGE, OWN, ageOn, carryChoices, defaultChoices, defaultYears, problemOf, readingsOf, resolve, slotsOf, type Choices,
 } from "@/lib/individualOrder";
 import { RELATION_CODES, workdaysFrom, type Cart, type OrderPreset } from "@/lib/individualPricing";
+import { rub } from "@/lib/individualMoney";
 import type { Sex } from "@/lib/matrix";
 import type { StoredBirth, StoredPair } from "@/lib/storage";
 import type { PaymentProvider } from "@/lib/tariffs";
@@ -32,11 +34,11 @@ function validDate(d: PickedDate): boolean {
 }
 
 /** Who each reading is for, a question, the account and the payment — everything before paying. */
-export default function OrderForm({ cart, baseYear, total, providers, payable, initialBirth, initialPair, preset = {}, childBySwitch = false, question, setQuestion, topics, latest, onDates, onYears, onTrio, summary }: {
-  cart: Cart; baseYear: number; total: string; providers: PaymentProvider[]; payable: boolean; initialBirth: StoredBirth | null; initialPair?: StoredPair | null;
+export default function OrderForm({ cart, baseYear, total, amount, was, providers, payable, initialBirth, initialPair, preset = {}, childBySwitch = false, question, setQuestion, topics, latest, onDates, onYears, onTrio, onQuote, summary }: {
+  cart: Cart; baseYear: number; total: string; amount: number; was?: number; providers: PaymentProvider[]; payable: boolean; initialBirth: StoredBirth | null; initialPair?: StoredPair | null;
   preset?: OrderPreset; childBySwitch?: boolean;
   question: string; setQuestion: (q: string) => void; topics: ReactNode; latest: string;
-  onDates: (dates: string[]) => void; onYears: (years: number[]) => void; onTrio?: (trio: Trio | null) => void; summary: string;
+  onDates: (dates: string[]) => void; onYears: (years: number[]) => void; onTrio?: (trio: Trio | null) => void; onQuote?: (quote: IndividualQuote | null) => void; summary: string;
 }) {
   const L = useLocale();
   const T = D.individualSale;
@@ -59,6 +61,7 @@ export default function OrderForm({ cart, baseYear, total, providers, payable, i
   const [busy, setBusy] = useState(false);
   const [error, setError] = useMessage(L);
   const [lostPassword, setLostPassword] = useState(false);
+  const [repriced, setRepriced] = useState<"lower" | "higher" | null>(null);
   const [done, setDone] = useState<[string, string] | null>(null);
   // A recheck on returning to the tab keeps the known account: the guest fields flashed for its 0.1 s.
   const signedIn = session.status === "user" || (session.status === "loading" && Boolean(session.email));
@@ -103,6 +106,21 @@ export default function OrderForm({ cart, baseYear, total, providers, payable, i
   const trio = !main || !w0 ? null : main.kind === "pair" ? (w1 ? pairTrio(w0, w1) : null)
     : main.kind === "year" && main.year ? yearTrio(w0, main.year) : personalTrio(w0);
   const trioKey = trio ? trio.join("-") : "";
+  // the server counts the order as it will charge it: the discount depends on the dates and the session
+  const [quoted, setQuoted] = useState<IndividualQuote | null>(null);
+  const shape = { persons: owners.map((o) => ({ ...(people[o] && validDate(people[o].date) ? { birth: isoOf(people[o].date) } : {}),
+    sex: people[o]?.sex === "m" ? "m" as const : "f" as const })), readings: readings.map((r) => ({ kind: r.kind, who: r.who })) };
+  const shapeKey = JSON.stringify(shape);
+  useEffect(() => {
+    if (!shape.readings.length) return;
+    let live = true;
+    const timer = setTimeout(() => {
+      void localizedApi(L).api.individualQuote(JSON.parse(shapeKey)).then((q) => { if (live) setQuoted(q); }).catch(() => undefined);
+    }, 250);
+    return () => { live = false; clearTimeout(timer); };
+  }, [shapeKey, L, session.status]); // eslint-disable-line react-hooks/exhaustive-deps
+  const current = quoted && quoted.count === readings.length ? quoted : null;
+  useEffect(() => { onQuote?.(current); }, [current, onQuote]);
   useEffect(() => { onTrio?.(trioKey ? trioKey.split("-").map(Number) as Trio : null); }, [trioKey, onTrio]);
 
   const choose = (role: string, target: string) => { setError(null); picked.current.add(role); setChoices((c) => ({ ...c, [role]: target })); };
@@ -150,6 +168,7 @@ export default function OrderForm({ cart, baseYear, total, providers, payable, i
     e.preventDefault();
     setError(null);
     setLostPassword(false);
+    setRepriced(null);
     if (!readings.length) return setError(T.errEmpty);
     if (owners.some((o) => !people[o] || !validDate(people[o].date))) return setError(T.errDate);
     const problem = problemOf(readings);
@@ -170,7 +189,7 @@ export default function OrderForm({ cart, baseYear, total, providers, payable, i
         await session.refresh();
       }
       const persons = owners.map((o) => ({ birth: isoOf(people[o].date), sex: people[o].sex === "m" ? "m" as const : "f" as const }));
-      const res = await api.individualOrder({ email: mail, persons, readings, question }, providers[0]?.id);
+      const res = await api.individualOrder({ email: mail, persons, readings, question, expected_total: amount }, providers[0]?.id);
       forgetIndividualTerms();
       if (res.payment_url) {
         window.location.href = res.payment_url;
@@ -179,7 +198,13 @@ export default function OrderForm({ cart, baseYear, total, providers, payable, i
       const today = moscowDay();
       setDone([workdaysFrom(today, 1), workdaysFrom(today, 3)]);
     } catch (err) {
-      if (err instanceof ApiError && err.status === 401) {
+      // the server counted another sum than the button showed (signed in at payment, a price changed): show it, charge nothing
+      if (err instanceof ApiError && err.code === "price_changed") {
+        const now = await localizedApi(L).api.individualQuote(shape).catch(() => null);
+        if (now) { setQuoted(now); setRepriced(now.total < amount ? "lower" : "higher"); }
+        else setError((l) => err.messageFor(l));
+      }
+      else if (err instanceof ApiError && err.status === 401) {
         setError(D.payForm.errors.wrongPassword);
         setLostPassword(true);
       }
@@ -258,11 +283,13 @@ export default function OrderForm({ cart, baseYear, total, providers, payable, i
       <div className="lp-pay">
         <p className="lp-mini-sum"><RichText text={summary} /></p>
         {owners.length > 0 && <p className="lp-mini-sum" data-testid="iorder-dates">{T.forDates[L]}: <b>{owners.map(dateOf).join(", ")}</b></p>}
+        {current && current.discount > 0 && <p className="lp-mini-sum lp-discount" data-testid="iorder-discount">{T.discountNote[L](rub(current.discount, L), current.owned_count)}</p>}
+        {repriced && <p className="lp-mini-sum lp-discount" role="status" data-testid="iorder-repriced">{T.repriced[L][repriced]}</p>}
         {!payable && <p className="lp-form-err lp-on" data-testid="iorder-region">{D.pay.regionUnavailable[L]}</p>}
         {error && <p className="lp-form-err lp-on" role="alert" data-testid="iorder-error">{error}
           {lostPassword && <> <Link href="/forgot" target="_blank" rel="noopener" data-testid="iorder-forgot">{D.payForm.restorePassword[L]}</Link></>}</p>}
         {payable && <button className="lp-btn lp-gold" type="submit" disabled={busy || !readings.length} data-testid="iorder-submit">
-          {busy ? T.sending[L] : T.payFor[L](total)}
+          {busy ? T.sending[L] : <span className="btn-price">{T.payFor[L](total)}<Strike now={amount} was={was} /></span>}
         </button>}
         <p className="lp-fine"><RichText text={TL.payFine[L](latest)} /></p>
       </div>

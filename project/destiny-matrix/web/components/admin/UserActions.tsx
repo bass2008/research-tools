@@ -7,6 +7,7 @@ import { useAdminLocale, useAdminMessage } from "./useAdminLocale";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
+import UserDetails from "./UserDetails";
 import UserVisits from "./UserVisits";
 import ActionsMenu from "@/components/admin/ActionsMenu";
 import { ApiError, type AdminUser } from "@/lib/api";
@@ -36,6 +37,7 @@ export default function UserActions({ user, onGranted, notices }: {
   const { t, api, MONTHS_ACC, daysInMonth, toIso, day: dayLabel, birthLabel } = useAdminLocale();
   const locale = useLocale();
   const [visits, setVisits] = useState(false);
+  const [details, setDetails] = useState(false);
   const [granting, setGranting] = useState(false);
   const [pairing, setPairing] = useState(false);
   const [pair, setPair] = useState<Record<"a" | "b", PairPartner>>({ a: NEW_PARTNER, b: NEW_PARTNER });
@@ -156,6 +158,7 @@ export default function UserActions({ user, onGranted, notices }: {
   return (
     <div className="actions">
       <ActionsMenu testId="user-actions" busy={busy} actions={[
+        { label: t("Сведения"), testId: "action-details", onSelect: () => setDetails(true) },
         { label: t("Посмотреть визиты"), testId: "action-visits", onSelect: () => setVisits(true) },
         { label: t("Войти"), testId: "action-impersonate", onSelect: enter },
         { label: t("Добавить матрицу"), testId: "action-grant", onSelect: () => { setDone(null); setGranting(true); } },
@@ -163,6 +166,7 @@ export default function UserActions({ user, onGranted, notices }: {
         { label: t("Выдать подписку"), testId: "action-grant-subscription", onSelect: () => void grantSubscription() },
       ]} />
 
+      {details ? <UserDetails user={user} onClose={() => setDetails(false)} /> : null}
       {visits ? <UserVisits user={user} onClose={() => setVisits(false)} /> : null}
 
       {pairing && mounted ? createPortal(

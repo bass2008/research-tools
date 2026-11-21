@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from app.config import settings
+from app.models import IndividualReading
 
 
 def test_admin_sees_users_and_payments(client, auth, db):
@@ -60,3 +61,39 @@ def test_admin_settings_contains_every_field_and_never_full_secrets(client, auth
     assert rows["JWT_SECRET"]["value"] != settings.jwt_secret
     assert settings.jwt_secret not in response.text
     assert client.get("/api/admin/settings").status_code == 401
+
+
+def test_admin_details_show_what_the_users_table_has_no_room_for(client, auth, db):
+    """«Сведения»: подтверждена ли почта, как входит, что куплено и что ждёт — только админу."""
+    paid = client.post("/api/payments/mock",
+                       json={"tariff": "single", "email": "details@example.ru", "birth": "1990-05-05", "sex": "f"}).json()
+    buyer = {"Authorization": f"Bearer {paid['token']}"}
+    uid = client.get("/api/auth/me", headers=buyer).json()["user"]["id"]
+    assert client.get(f"/api/admin/users/{uid}/details", headers=buyer).status_code == 404
+
+    admin = auth(settings.admins[0])
+    details = client.get(f"/api/admin/users/{uid}/details", headers=admin).json()
+    assert details["account"]["email_verified_at"] is None
+    assert details["account"]["has_password"] is True and details["account"]["google_linked_at"] is None
+    assert details["account"]["checkout_pending_at"] is not None and details["account"]["checkout_pending"] is False
+    assert details["content"]["readings"] == {"personal": 1, "pair": 0}
+    assert details["money"]["paid"] == 1 and details["money"]["unpaid"] == 0 and details["money"]["refunded"] == 0
+    assert details["money"]["first_paid_at"] == details["money"]["last_paid_at"] is not None
+    assert details["money"]["discounted"] == {"personal": 1, "pair": 0}
+    assert details["visits"] == {"clients": 0, "sites": []}
+    assert client.get("/api/admin/users/999999/details", headers=admin).status_code == 404
+
+    # three paid individual readings: the price after three takes no discount, the bought date no longer counts
+    three = {"email": "details@example.ru", "question": "",
+             "persons": [{"birth": f"19{70 + i}-01-01", "sex": "f"} for i in range(3)],
+             "readings": [{"kind": "personal", "who": [i]} for i in range(3)],
+             "snapshots": {f"personal_{i}": {"matrix": {"day": 4}, "sections": []} for i in range(3)}}
+    assert client.post("/api/individual-orders/mock", json=three, headers=buyer).status_code == 200
+    late = client.get(f"/api/admin/users/{uid}/details", headers=admin).json()["money"]
+    assert late["individual_paid"] == 3 and late["discounted"] == {"personal": 0, "pair": 0}
+
+    # a reading the admin wrote for free is neither paid nor among the statuses of the paid ones
+    db.add(IndividualReading(user_id=uid, product="personal", kind="personal", inputs="{}", automatic_reading="{}"))
+    db.commit()
+    free = client.get(f"/api/admin/users/{uid}/details", headers=admin).json()["money"]
+    assert free["individual_paid"] == 3 and sum(free["individual_statuses"].values()) == 3

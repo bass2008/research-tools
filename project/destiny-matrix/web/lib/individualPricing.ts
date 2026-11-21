@@ -1,9 +1,12 @@
-// Prices of individual readings (docs/individual-reading.md). They live in the `prices` table and
-// come with /api/individual-orders/terms; the server counts the same way and is the one that charges.
+// Prices of individual readings (docs/pricing.md). Every rule lives in api/app/pricing.py: the server
+// sends the amounts (`table` in /api/individual-orders/terms, `/quote` for a filled order) and the site
+// only looks them up. Before the answer it shows the generated defaults.
 
 export interface Prices { first: number; second: number; third: number; next: number; after_three: number }
-/** Shown until the terms arrive; the same values the database is seeded with. */
-export const DEFAULT_PRICES: Prices = { first: 1990, second: 2990, third: 3590, next: 1190, after_three: 1190 };
+export interface PriceRow { n: number; regular: number; after_three: number; mine: number; separately: number; per_reading: number }
+export interface PriceTable { after_three: boolean; rows: PriceRow[]; discount: { personal: number; pair: number } }
+import { DEFAULT_TABLE } from "./pricingDefaults";
+export { DEFAULT_PRICES, DEFAULT_TABLE } from "./pricingDefaults";
 
 export type IndividualKindKey = "personal" | "pair" | "year";
 /** At most this many readings of one kind in an order; the API refuses more (MAX_PER_KIND). */
@@ -29,16 +32,10 @@ export function defaultYearFor(today: { month: number; year: number }): number {
   return today.month <= 6 ? today.year : today.year + 1;
 }
 
-/** Price of n readings in one order: first, second, third, then `next` for each one more. */
-export function ladder(n: number, p: Prices = DEFAULT_PRICES): number {
-  if (n <= 0) return 0;
-  if (n === 1) return p.first;
-  if (n === 2) return p.second;
-  return p.third + (n - 3) * p.next;
-}
-
 export interface Quote {
   total: number;
+  /** the ladder price, crossed out for those who pay the price after three */
+  regular: number;
   /** each reading at the price of one; null when not more than the total */
   separately: number | null;
   /** average per reading, when there is more than one */
@@ -46,17 +43,32 @@ export interface Quote {
   count: number;
 }
 
-/** With three paid readings any reading costs `after_three`. */
-export function quote(cart: Cart, bought: number, p: Prices = DEFAULT_PRICES): Quote {
+export function quote(cart: Cart, table: PriceTable): Quote {
   const count = cart.personal + cart.pair + cart.year;
-  const total = bought >= 3 ? count * p.after_three : ladder(count, p);
-  const separately = count * p.first;
-  return {
-    total,
-    separately: separately > total ? separately : null,
-    perReading: count > 1 ? Math.round(total / count) : null,
-    count,
-  };
+  const row = table.rows[count - 1];
+  if (!row) return { total: 0, regular: 0, separately: null, perReading: null, count };
+  return { total: row.mine, regular: row.regular, separately: row.separately > row.mine ? row.separately : null,
+    perReading: count > 1 ? row.per_reading : null, count };
+}
+
+// automatic readings the buyer paid for, by the server's subject keys (docs/pricing.md, «Скидка»)
+export interface Owned { personal: string[]; pair: string[] }
+export const NO_OWNED: Owned = { personal: [], pair: [] };
+export const personalKey = (birth: string, sex: "f" | "m") => `${birth}|${sex}`;
+export const pairKey = (a: string, b: string) => [a, b].sort().join("|");
+
+// the site and the app read the server's answer through these only; an older server sends no table
+export const tableOf = (t: { table?: PriceTable }) => t.table ?? DEFAULT_TABLE;
+export const onePrice = (table: PriceTable) => table.rows[0].mine;
+// crossed beside one reading: the regular price, above the paid one after a discount or after three
+export const oneRegular = (table: PriceTable) => table.rows[0].regular;
+export const ownedDiscount = (owned: Owned, table: PriceTable, kind: keyof Owned, key: string) =>
+  owned[kind].includes(key) ? table.discount[kind] : 0;
+// the sex of a date typed without one: the remembered one for that date, else the one it was bought with
+export function sexOf(birth: string, owned: Owned, stored?: { birth: string; sex: "f" | "m" } | null): "f" | "m" {
+  if (stored?.birth === birth) return stored.sex;
+  const bought = (["f", "m"] as const).filter((s) => owned.personal.includes(personalKey(birth, s)));
+  return bought.length === 1 ? bought[0] : "f";
 }
 
 /** Who a couple is to each other, in the order of the form buttons (`D.individualSale.relations`). */
@@ -96,7 +108,10 @@ export function setOf(cart: Cart): { set: SetKey | "custom"; kind?: IndividualKi
   return { set: "custom" };
 }
 
-export interface IndividualTerms { bought: number; default_year: number; prices: Prices; typical_days: number; max_days: number; payable: boolean }
+export interface IndividualTerms {
+  bought: number; default_year: number; prices: Prices; typical_days: number; max_days: number; payable: boolean;
+  owned?: Owned; table?: PriceTable;
+}
 
 export interface OrderPerson { birth: string; sex: "f" | "m" }
 /** `who` — indexes in `persons`: one person, two for a couple. */
@@ -107,6 +122,8 @@ export interface IndividualOrder {
   persons: OrderPerson[];
   readings: OrderReading[];
   question: string;
+  // the sum on the pay button: the server refuses to charge another one
+  expected_total?: number;
 }
 
 /** ISO date `days` working days after `today`; weekends do not count. */

@@ -1,8 +1,10 @@
 "use client";
 
+import { track } from "@/lib/analytics";
+import Strike from "@/components/ui/Strike";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { arcanumImage } from "@/components/matrix/ArcanumCard";
-import { onePrice, useIndividualTerms } from "@/components/pay/individualTerms";
+import { useIndividualTerms } from "@/components/pay/individualTerms";
 import { useLocale } from "@/components/ui/LocaleProvider";
 import Link from "@/components/ui/LocalizedLink";
 import RichText from "@/components/ui/RichText";
@@ -10,7 +12,7 @@ import { D, forLocale as localizedI18n } from "@/lib/i18n";
 import type { LandingData } from "@/lib/individualLanding";
 import { lettersOf, linksOf } from "@/lib/individualLinks";
 import { rub } from "@/lib/individualMoney";
-import { EMPTY_CART, KIND_CARDS, setOf, workdaysFrom, type Cart, type OrderPreset } from "@/lib/individualPricing";
+import { EMPTY_CART, KIND_CARDS, onePrice, oneRegular, ownedDiscount, personalKey, setOf, sexOf, workdaysFrom, type Cart, type OrderPreset } from "@/lib/individualPricing";
 import { calculate } from "@/lib/matrix";
 import type { PaymentProvider } from "@/lib/tariffs";
 import { moscowDay } from "@/lib/today";
@@ -33,7 +35,7 @@ export default function IndividualLanding({ data, providers, serverYear, initial
   const { dateLabel } = localizedI18n(L);
   const r = (n: number) => rub(n, L);
   const terms = useIndividualTerms();
-  const one = onePrice(terms);
+  const one = onePrice(terms.table);
   const year = initialYear || terms.defaultYear || serverYear;
   const mobile = useMobile();
   const stored = useBirth();
@@ -57,7 +59,9 @@ export default function IndividualLanding({ data, providers, serverYear, initial
     const m = calculate(`${d.y}-${pad(d.m)}-${pad(d.d)}`);
     setUser({ date: d, v: lettersOf(m), totals: [m.chakra_totals.physics, m.chakra_totals.energy, m.chakra_totals.emotions], links });
   }, []);
-  const userBirth = user ? { birth: `${user.date.y}-${pad(user.date.m)}-${pad(user.date.d)}`, sex: stored?.sex ?? "f" as const } : stored;
+  const typed = user ? `${user.date.y}-${pad(user.date.m)}-${pad(user.date.d)}` : "";
+  const userBirth = user ? { birth: typed, sex: sexOf(typed, terms.owned, stored) } : stored;
+  const mine = userBirth ? ownedDiscount(terms.owned, terms.table, "personal", personalKey(userBirth.birth, userBirth.sex)) : 0;
 
   // an address with #order (the app hands its order over this way) is scrolled to by the browser before the
   // phone layout of the sample sheets above shortens the page, so the form ends up under the header
@@ -95,11 +99,17 @@ export default function IndividualLanding({ data, providers, serverYear, initial
             <h1><span className="lp-kicker">{TL.kicker[L]}</span>{" "}{TL.h1[L]}</h1>
             <p className="lp-sub">{TL.sub[L](data.sample)}</p>
             <div className="lp-btns">
-              <Link className="lp-btn" href="/matrix/individual-example/personal">{TL.readExample[L]}</Link>
-              <a className="lp-btn lp-ghost" href="#map">{TL.enterDate[L]}</a>
+              <a className="lp-btn lp-gold" href="#prices" data-testid="ihero-order"
+                onClick={() => track("individual_set", { place: "landing-hero" })}>
+                {TL.heroOrder[L](r(one - mine))}<Strike now={one - mine} was={oneRegular(terms.table)} testid="ihero-was" />
+              </a>
+              <span className="lp-btns-more">
+                <Link className="lp-btn lp-ghost" href="/matrix/individual-example/personal">{TL.readExample[L]}</Link>
+                <a className="lp-btn lp-ghost" href="#map">{TL.enterDate[L]}</a>
+              </span>
             </div>
             <p className="lp-ai-line"><span>{TL.aiLine[L]} <a href="#who">{TL.howLink[L]}</a></span></p>
-            <p className="lp-meta"><RichText text={TL.meta[L](r(one))} /></p>
+            <p className="lp-meta"><RichText text={TL.meta[L]} /></p>
           </div>
           <div className="lp-fan" aria-hidden="true">
             {KIND_CARDS.personal.map((n) => <img key={n} src={arcanumImage(n)} alt="" />)}
@@ -141,9 +151,6 @@ export default function IndividualLanding({ data, providers, serverYear, initial
 
       <TocSheet data={data} user={user ? { ...user, links: linksTotal } : null} mobile={mobile} />
 
-      <PricesSection user={user} sampleBirth={data.birth} year={year} oneKind={oneKind} setOneKind={setOneKind}
-        custom={custom} setCustom={setCustom} goOrder={goOrder} />
-
       <section className="lp-sec" id="how">
         <div className="lp-wrap">
           <h2 className="lp-sec-h">{TL.howTitle[L]}</h2>
@@ -153,6 +160,9 @@ export default function IndividualLanding({ data, providers, serverYear, initial
           </div>
         </div>
       </section>
+
+      <PricesSection user={user} sampleBirth={data.birth} year={year} oneKind={oneKind} setOneKind={setOneKind}
+        custom={custom} setCustom={setCustom} goOrder={goOrder} />
 
       <OrderSection set={set} setSet={setSet} formKind={formKind} setFormKind={setFormKind} custom={custom} setCustom={setCustom}
         year={year} providers={providers} initialBirth={userBirth} initialPair={storedPair} latest={latest} preset={preset} child={child} setChild={setChild} />
@@ -166,7 +176,8 @@ export default function IndividualLanding({ data, providers, serverYear, initial
 
       <div className={`lp-bar${barOn ? " lp-on" : ""}`}>
         <div className="lp-in">
-          <div className="lp-t"><b>{user ? TL.barDate[L](showDate(user.date)) : TL.barSample[L]}</b>{TL.barSub[L](r(one))}</div>
+          <div className="lp-t"><b>{user ? TL.barDate[L](showDate(user.date)) : TL.barSample[L]}</b>
+            {r(one - mine)}<Strike now={one - mine} was={oneRegular(terms.table)} testid="ibar-was" /> · {TL.barUsually[L]}</div>
           <a className="lp-btn lp-gold" href="#prices">{TL.order[L]}</a>
         </div>
       </div>

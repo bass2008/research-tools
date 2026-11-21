@@ -10,6 +10,7 @@ import Metrika from "@/components/ui/Metrika";
 import PulseBeacon from "@/components/ui/PulseBeacon";
 import ErrorReporter from "@/components/ui/ErrorReporter";
 import NetworkBanner from "@/components/ui/NetworkBanner";
+import InstantHistoryScroll from "@/components/ui/InstantHistoryScroll";
 import { D } from "@/lib/i18n";
 import { buildInfo } from "@/lib/version";
 import { type Lang as Locale } from "@/lib/i18n/lang";
@@ -67,7 +68,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
   return (
     // the header fitter marks <html data-bnav> before hydration; that attribute is not React's
-    <html lang={D.meta.htmlLang[L]} className={FONT_CLASS} data-metrika-id={site.metrikaId ?? 0} suppressHydrationWarning>
+    // without data-scroll-behavior Next animates a new page's jump to the top from the old depth
+    <html lang={D.meta.htmlLang[L]} className={FONT_CLASS} data-metrika-id={site.metrikaId ?? 0} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         <style dangerouslySetInnerHTML={{ __html: FONT_VARS }} />
         <script dangerouslySetInnerHTML={{ __html: IN_APP_SCRIPT }} />
@@ -85,6 +87,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <PulseBeacon />
           <ErrorReporter release={buildInfo().commit} />
           <NetworkBanner />
+          <InstantHistoryScroll />
         </LocaleProvider>
       </body>
     </html>

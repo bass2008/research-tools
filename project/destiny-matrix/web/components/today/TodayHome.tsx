@@ -2,6 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useSite } from "@/components/ui/LocaleProvider";
+import { useIndividualTerms } from "@/components/pay/individualTerms";
+import { rub } from "@/lib/individualMoney";
+import { onePrice } from "@/lib/individualPricing";
 import { navigationHref } from "@/lib/publicRouting";
 import { alignBirth, clearBirth, savePair } from "@/lib/storage";
 import dayTextsEn from "@/lib/today/day-texts.en.json";
@@ -50,10 +53,13 @@ async function loadView(mode: Mode, lang: "ru" | "en"): Promise<View> {
 }
 
 // Rendered inside a shadow root so the site's global classes don't reach it.
-export default function TodayHome({ prices }: { prices: TodayDeps["prices"] }) {
+export default function TodayHome({ prices: tariffs }: { prices: Omit<TodayDeps["prices"], "gift"> }) {
   const saved = useBirth();
   const L = useLocale();
   const site = useSite();
+  // the gift is this buyer's price from the server table, as in the app
+  const gift = rub(onePrice(useIndividualTerms().table), L);
+  const prices = useMemo(() => ({ ...tariffs, gift }), [tariffs, gift]);
   const host = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<Mode>("personal");
   const [shown, setShown] = useState(false);
@@ -162,7 +168,7 @@ export default function TodayHome({ prices }: { prices: TodayDeps["prices"] }) {
       live = false;
       links?.disconnect(); watch?.disconnect(); shadow.removeEventListener("click", pick, true); shadow.removeEventListener("click", carry, true); stop(); shadow.innerHTML = "";
     };
-  }, [me, saved?.sex, corpus.ready, corpus.today, corpus.pair, L, mode, ready, paid, keeper, people, site, accountDates]);
+  }, [me, saved?.sex, corpus.ready, corpus.today, corpus.pair, L, mode, ready, paid, keeper, people, site, accountDates, prices]);
 
   // The place is held from the first paint: the widget fills in later, and the browser's scroll
   // anchoring would otherwise carry a reloaded page down past it by its whole height.

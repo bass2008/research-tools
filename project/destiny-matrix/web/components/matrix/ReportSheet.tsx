@@ -4,6 +4,7 @@ import { resolvePrintLinkSite } from "@/lib/siteProfile.config";
 // серверный и вызывается только после того, как кука подтвердила тариф.
 import MatrixResult, { forLocale as localizedMatrixResult } from "@/components/matrix/MatrixResult";
 import IndividualLinksOffer from "@/components/individual/IndividualLinksOffer";
+import OwnedReadingOffer from "@/components/individual/OwnedReadingOffer";
 import ReportSections from "@/components/matrix/ReportSections";
 import SavePdfButton from "@/components/matrix/SavePdfButton";
 import ShareButton from "@/components/ui/ShareButton";
@@ -113,6 +114,8 @@ export default async function ReportSheet({ locale: requestedLocale, ...localePr
       {printing || shared ? null : <IndividualLinksOffer matrix={matrix} />}
 
       <ReportSections site={linkSite} locale={L} sections={sections} matrixId={ownId} printing={printing} />
+
+      {locked.length || printing || shared ? null : <OwnedReadingOffer matrix={{ birth: matrix.birth, sex: matrix.sex }} />}
 
       {locked.length && !printing && !shared ? (
         <div className="allbox">

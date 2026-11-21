@@ -1,0 +1,171 @@
+from __future__ import annotations
+
+import sys
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from . import access, offers, prices, products
+from .models import IndividualReading, Reading, User
+
+# Every rule of what a purchase costs lives here (docs/pricing.md). The amounts are data in the database:
+# `offers` for the automatic readings, `prices` for the individual ladder. The site and the app show what
+# this module returns and never count on their own.
+
+ROLES = {"individual_1": "first", "individual_2": "second", "individual_3": "third",
+         "individual_next": "next", "individual_after_three": "after_three"}
+KINDS = ("personal", "pair", "year")
+MAX_PER_KIND = 10
+MAX_ORDER = MAX_PER_KIND * len(KINDS)
+AFTER_THREE = 3
+# an individual reading brings the automatic one of its dates as a gift: owning it already takes its price off;
+# the year reading brings the personal one of its date
+AUTOMATIC = {"personal": products.PERSONAL, "pair": products.PAIR}
+DISCOUNTED = {"personal": "personal", "year": "personal", "pair": "pair"}
+APP_MAX_ORDER = 5
+
+
+def ladder_prices(db: Session) -> dict[str, int]:
+    raw = prices.of_type(db, prices.INDIVIDUAL)
+    return {role: raw[key] // 100 for key, role in ROLES.items()}
+
+
+def discount_per(db: Session) -> dict[str, int]:
+    return {"personal": offers.get(db, offers.SINGLE_ID).price // 100, "pair": offers.get(db, offers.PAIR_ID).price // 100}
+
+
+def ladder(n: int, p: dict[str, int]) -> int:
+    if n <= 0:
+        return 0
+    if n == 1:
+        return p["first"]
+    if n == 2:
+        return p["second"]
+    return p["third"] + (n - 3) * p["next"]
+
+
+def after_three(bought_count: int) -> bool:
+    return bought_count >= AFTER_THREE
+
+
+def order_sum(n: int, bought_count: int, p: dict[str, int]) -> int:
+    return n * p["after_three"] if after_three(bought_count) else ladder(n, p)
+
+
+def paid_by_status(db: Session, user_id: int | None) -> dict[str, int]:
+    # the admin's free readings are not paid and do not count towards three
+    if user_id is None:
+        return {}
+    rows = db.execute(select(IndividualReading.status, func.count())
+                      .where(IndividualReading.user_id == user_id, IndividualReading.purchase_id.is_not(None))
+                      .group_by(IndividualReading.status)).all()
+    return {status: int(n) for status, n in rows}
+
+
+def bought(db: Session, user_id: int | None) -> int:
+    return sum(paid_by_status(db, user_id).values())
+
+
+def owned(db: Session, user: User | None) -> dict[str, list[str]]:
+    # bought forever only: a subscription expires and an admin's grant was not paid for
+    keys: dict[str, set[str]] = {kind: set() for kind in AUTOMATIC}
+    ids = [r.reading_id for r in access.active_rights(db, user)
+           if r.purchase_id is not None and r.per_reading and r.expires_at is None and r.reading_id is not None]
+    for row in db.scalars(select(Reading).where(Reading.id.in_(ids))).all() if ids else []:
+        for kind, product in AUTOMATIC.items():
+            if row.product == product:
+                keys[kind].add(row.subject_key)
+    return {kind: sorted(v) for kind, v in keys.items()}
+
+
+def discounted(owned_keys: dict[str, list[str]], bought_count: int) -> dict[str, list[str]]:
+    # the bought dates that take the discount: none at the price after three
+    return {kind: [] for kind in AUTOMATIC} if after_three(bought_count) else owned_keys
+
+
+def discounted_of(db: Session, user: User) -> dict[str, list[str]]:
+    return discounted(owned(db, user), bought(db, user.id))
+
+
+def discount(readings: list[dict], persons: list[dict], keys: dict[str, list[str]], per: dict[str, int]) -> tuple[int, int]:
+    # the amount and how many bought automatic readings it is for (a date and its year share one)
+    total, used = 0, set()
+    for r in readings:
+        if r["kind"] not in DISCOUNTED:
+            continue
+        who = [persons[i] for i in r["who"]]
+        if len(who) != (2 if r["kind"] == "pair" else 1) or not all(w.get("birth") for w in who):
+            continue
+        base = DISCOUNTED[r["kind"]]
+        inputs = {"a": who[0], "b": who[1]} if base == "pair" else who[0]
+        key = products.PRODUCTS[AUTOMATIC[base]].subject_key(inputs)
+        if key in keys[base]:
+            total += per[base]
+            used.add((base, key))
+    return total, len(used)
+
+
+def row(n: int, p: dict[str, int], bought_count: int) -> dict:
+    mine = order_sum(n, bought_count, p)
+    return {"n": n, "regular": ladder(n, p), "after_three": n * p["after_three"], "mine": mine,
+            "separately": n * p["first"], "per_reading": round(mine / n)}
+
+
+def table_of(p: dict[str, int], per: dict[str, int], bought_count: int) -> dict:
+    late = after_three(bought_count)
+    return {"after_three": late, "rows": [row(n, p, bought_count) for n in range(1, MAX_ORDER + 1)],
+            "discount": {kind: 0 if late else value for kind, value in per.items()}}
+
+
+def table(db: Session, user: User | None) -> dict:
+    return table_of(ladder_prices(db), discount_per(db), bought(db, user.id if user else None))
+
+
+# the buyer sets the price after three; only the signed-in owner gets the discount
+def quote(db: Session, order: dict, buyer: User | None, owner: User | None) -> dict:
+    p, count = ladder_prices(db), bought(db, buyer.id if buyer else None)
+    n = len(order["readings"])
+    full = order_sum(n, count, p)
+    off, owned_count = discount(order["readings"], order["persons"], discounted(owned(db, owner), count), discount_per(db))
+    return {"count": n, "full": full, "discount": off, "total": full - off, "separately": n * p["first"], "owned_count": owned_count}
+
+
+def individual_amounts(p: dict[str, int], per: dict[str, int], max_order: int) -> list[int]:
+    amounts: set[int] = set()
+    for n in range(1, max_order + 1):
+        amounts.add(n * p["after_three"])
+        regular = ladder(n, p)
+        for kp in range(n + 1):
+            for kq in range(n - kp + 1):
+                amounts.add(regular - kp * per["personal"] - kq * per["pair"])
+    return sorted(amounts)
+
+
+def play_products(db: Session) -> list[dict]:
+    # one Google Play product per amount the app can charge; equal amounts share a product
+    per = discount_per(db)
+    auto = [{"sku": "single", "price": per["personal"]}, {"sku": "pair", "price": per["pair"]},
+            {"sku": "month", "price": offers.get(db, offers.MONTH_ID).price // 100}]
+    return auto + [{"sku": f"individual_{amount}", "price": amount}
+                   for amount in individual_amounts(ladder_prices(db), per, APP_MAX_ORDER)]
+
+
+def seed_prices() -> tuple[dict[str, int], dict[str, int]]:
+    ladder_seed = {ROLES[pid]: value // 100 for pid, kind, value in prices.SEED if kind == prices.INDIVIDUAL}
+    by_id = {row["id"]: row["price"] // 100 for row in offers.SEED}
+    return ladder_seed, {"personal": by_id[offers.SINGLE_ID], "pair": by_id[offers.PAIR_ID]}
+
+
+# web/lib/pricingDefaults.ts — what the site shows before the server answers:
+# `python -m app.pricing > ../web/lib/pricingDefaults.ts` after changing a rule or a seed price
+def web_defaults() -> str:
+    import json
+    p, per = seed_prices()
+    return ("// Generated by `python -m app.pricing` from api/app/pricing.py; do not edit by hand.\n"
+            "import type { PriceTable, Prices } from \"./individualPricing\";\n\n"
+            f"export const DEFAULT_PRICES: Prices = {json.dumps(p)};\n"
+            f"export const DEFAULT_TABLE: PriceTable = {json.dumps(table_of(p, per, 0))};\n")
+
+
+if __name__ == "__main__":
+    sys.stdout.write(web_defaults())

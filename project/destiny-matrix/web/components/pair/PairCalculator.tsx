@@ -34,6 +34,7 @@ import ShareButton from "@/components/ui/ShareButton";
 import { pairDates } from "@/lib/sharedHeadline";
 import { buyHref } from "@/lib/readingLinks";
 import IndividualLinksOffer from "@/components/individual/IndividualLinksOffer";
+import OwnedReadingOffer from "@/components/individual/OwnedReadingOffer";
 import PairReport from "./PairReport";
 import styles from "./Pair.module.css";
 
@@ -390,6 +391,7 @@ export default function PairCalculator({ example, mine = null, top, lead, sells 
       offer={isExample ? null : <IndividualLinksOffer pair={{ a: pair.a.birth, b: pair.b.birth, names: pairNames(pair.a, pair.b, L, { title: label.title, renamed: label.renamed }) }} />}
       heading="h2"
       />
+      {openUnits && !isExample ? <OwnedReadingOffer pair={{ a: pair.a.birth, b: pair.b.birth }} /> : null}
     </div>,
   );
 }

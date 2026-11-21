@@ -4,9 +4,10 @@ import { useLocale } from "@/components/ui/LocaleProvider";
 import { D } from "@/lib/i18n";
 import { rub } from "@/lib/individualMoney";
 import { MAX_PER_KIND as MAX, type Cart, type IndividualKindKey, type Prices } from "@/lib/individualPricing";
+import "@/components/individual/landing/sets.css";
 
-/** The builder of a set: how many readings of each kind; `p` is the class prefix of the page it stands on. */
-export function Steppers({ cart, setCart, p }: { cart: Cart; setCart: (c: Cart) => void; p: string }) {
+/** The builder of a set: how many readings of each kind. */
+export function Steppers({ cart, setCart }: { cart: Cart; setCart: (c: Cart) => void }) {
   const L = useLocale();
   const T = D.individualSale;
   const title: Record<IndividualKindKey, string> = { personal: T.kindPersonal[L], pair: T.kindPair[L], year: T.kindAnyYear[L] };
@@ -15,8 +16,8 @@ export function Steppers({ cart, setCart, p }: { cart: Cart; setCart: (c: Cart) 
     if (!next.personal && !next.pair && !next.year) next[k] = 1;
     setCart(next);
   };
-  return <div className={`${p}-steppers`}>
-    {(["personal", "pair", "year"] as const).map((k) => <div key={k} className={`${p}-stp`}>
+  return <div className="iset-steppers">
+    {(["personal", "pair", "year"] as const).map((k) => <div key={k} className="iset-stp">
       <span><b>{title[k]}</b><small>{D.individualLanding.stepHint[L][k]}</small></span>
       <button type="button" data-d="-1" aria-label={`${T.less[L]}: ${title[k]}`} disabled={!cart[k]} onClick={() => change(k, -1)}>−</button>
       <output data-testid={`ib-${k}`}>{cart[k]}</output>
@@ -26,7 +27,7 @@ export function Steppers({ cart, setCart, p }: { cart: Cart; setCart: (c: Cart) 
 }
 
 /** The price ladder with the current step: one, two, three, then each next one. */
-export function Ladder({ count, bought, prices, p }: { count: number; bought: number; prices: Prices; p: string }) {
+export function Ladder({ count, late, prices }: { count: number; late: boolean; prices: Prices }) {
   const L = useLocale();
   const T = D.individualSale;
   const each = D.individualLanding.each[L];
@@ -35,10 +36,10 @@ export function Ladder({ count, bought, prices, p }: { count: number; bought: nu
     [1, r(prices.first), T.stepOne[L]],
     [2, r(prices.second), `${T.stepTwo[L]} · ${each(r(Math.round(prices.second / 2)))}`],
     [3, r(prices.third), `${T.stepThree[L]} · ${each(r(Math.round(prices.third / 3)))}`],
-    [4, `+${r(prices.next)}`, bought >= 3 ? T.stepYours[L] : T.stepNext[L]],
+    [4, `+${r(prices.next)}`, late ? T.stepYours[L] : T.stepNext[L]],
   ];
-  const state = (k: number) => bought >= 3 ? (k === 4 ? "on" : "") : (k < 4 ? count === k : count >= 4) ? "on" : count > k ? "past" : "";
-  return <ol className={`${p}-ladder`}>
-    {steps.map(([k, price, note]) => <li key={k} className={state(k) ? `${p}-${state(k)}` : undefined}><b>{price}</b><span>{note}</span></li>)}
-  </ol>;
+  const state = (k: number) => late ? (k === 4 ? "on" : "") : (k < 4 ? count === k : count >= 4) ? "on" : count > k ? "past" : "";
+  return <div className="iset-ladder-box"><ol className="iset-ladder">
+    {steps.map(([k, price, note]) => <li key={k} className={state(k) ? `iset-${state(k)}` : undefined}><b>{price}</b><span>{note}</span></li>)}
+  </ol></div>;
 }

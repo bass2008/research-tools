@@ -13,7 +13,7 @@ import { usePathname } from "next/navigation";
 /** Кнопка «Купить» в шапке. Что предложить, решает страница, а не браузер: там может лежать и
  *  дата, и пара сразу, а страница однозначно говорит, что человек сейчас смотрит. На странице
  *  личного разбора — эта дата или подписка, на совместимости — эта пара или подписка, на остальных
- *  — все предложения. Номер сохранённой записи из адреса доезжает до формы: без него на странице
+ *  — все предложения, на лендинге индивидуального и его примерах — все предложения вместе с золотым разделом. Номер сохранённой записи из адреса доезжает до формы: без него на странице
  *  закрытой матрицы платёж уходил за дату из браузера. */
 export function buyFor(path: string, hasBirth: boolean): string {
   const matrix = /^\/matrices\/(\d+)$/.exec(path);
@@ -22,6 +22,7 @@ export function buyFor(path: string, hasBirth: boolean): string {
   if (reading) return buyHref("pair", Number(reading[1]));
   if (path === "/report" || (path === "/" && hasBirth)) return buyHref("personal");
   if (path === "/compatibility") return buyHref("pair");
+  if (path === "/individual" || path.startsWith("/matrix/individual-example/")) return "/pay?for=all";
   return buyHref();
 }
 

@@ -394,6 +394,51 @@ def clear_security_audit(_: User = Depends(admin_user), db: Session = Depends(ge
     return {"removed": int(removed)}
 
 
+@router.get("/users/{user_id}/details")
+def user_details(user_id: int, _: User = Depends(admin_user), db: Session = Depends(get_db)) -> dict:
+    from .. import pricing
+    from ..models import AccountOperation, GoogleIdentity, IndividualReading, NotificationDelivery, TodayPerson, utcnow
+    user = db.get(User, user_id)
+    if user is None:
+        raise LocalizedHTTPException(404, detail=lambda: say("admin.not_found"))
+    count = lambda q: int(db.scalar(select(func.count()).select_from(q.subquery())) or 0)
+    purchases = db.scalars(select(Purchase).where(Purchase.user_id == user.id, Purchase.amount > 0)).all()
+    paid = sorted(p.paid_at for p in purchases if p.paid_at is not None and p.refunded_at is None)
+    readings_by = dict(db.execute(select(Reading.product, func.count()).where(
+        Reading.user_id == user.id, Reading.removed_at.is_(None)).group_by(Reading.product)).all())
+    statuses = pricing.paid_by_status(db, user.id)
+    pending = db.scalars(select(AccountOperation.type).where(
+        AccountOperation.user_id == user.id, AccountOperation.completed_at.is_(None),
+        AccountOperation.canceled_at.is_(None), AccountOperation.expires_at > utcnow())).all()
+    clients = db.scalars(select(MetrikaClient).where(MetrikaClient.user_id == user.id)).all()
+    return {
+        "account": {
+            "email_verified_at": iso(user.email_verified_at), "has_password": user.has_password,
+            "google_linked_at": iso(db.scalar(select(GoogleIdentity.created_at).where(GoogleIdentity.user_id == user.id))),
+            "checkout_pending_at": iso(user.checkout_pending_at), "checkout_pending": access.checkout_pending(db, user),
+            "auth_version": user.auth_version,
+            "deletion_requested_at": iso(user.deletion_requested_at), "deleted_at": iso(user.deleted_at),
+            "deletion_locale": user.deletion_locale, "deletion_origin": user.deletion_origin,
+        },
+        "content": {
+            "readings": {product: int(readings_by.get(product, 0)) for product in products.PRODUCTS},
+            "today_people": count(select(TodayPerson.id).where(TodayPerson.user_id == user.id)),
+            "unread_notifications": count(select(NotificationDelivery.id).where(
+                NotificationDelivery.user_id == user.id, NotificationDelivery.read_at.is_(None))),
+            "pending_operations": sorted(set(pending)),
+        },
+        "money": {
+            "paid": len(paid), "first_paid_at": iso(paid[0]) if paid else None, "last_paid_at": iso(paid[-1]) if paid else None,
+            "unpaid": sum(p.paid_at is None and p.refunded_at is None for p in purchases),
+            "refunded": sum(p.refunded_at is not None for p in purchases),
+            "individual_paid": sum(statuses.values()),
+            "individual_statuses": dict(sorted(statuses.items())),
+            "discounted": {kind: len(keys) for kind, keys in pricing.discounted_of(db, user).items()},
+        },
+        "visits": {"clients": len(clients), "sites": sorted({c.site_origin for c in clients})},
+    }
+
+
 @router.get("/users/{user_id}/visits")
 def user_visits(user_id: int, _: User = Depends(admin_user), db: Session = Depends(get_db)) -> dict:
     if db.get(User, user_id) is None:

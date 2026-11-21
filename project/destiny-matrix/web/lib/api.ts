@@ -135,6 +135,23 @@ export interface AdminVisit {
   last_seen_at: string;
 }
 
+export interface IndividualQuote { count: number; full: number; discount: number; total: number; separately: number; owned_count?: number }
+
+/** «Сведения» in the admin: what the users table has no room for. */
+export interface AdminUserDetails {
+  account: {
+    email_verified_at: string | null; has_password: boolean; google_linked_at: string | null;
+    checkout_pending_at: string | null; checkout_pending: boolean; auth_version: number;
+    deletion_requested_at: string | null; deleted_at: string | null; deletion_locale: string | null; deletion_origin: string | null;
+  };
+  content: { readings: Record<string, number>; today_people: number; unread_notifications: number; pending_operations: string[] };
+  money: {
+    paid: number; first_paid_at: string | null; last_paid_at: string | null; unpaid: number; refunded: number;
+    individual_paid: number; individual_statuses: Record<string, number>; discounted: { personal: number; pair: number };
+  };
+  visits: { clients: number; sites: string[] };
+}
+
 export interface AdminUser {
   id: number;
   email: string;
@@ -496,6 +513,9 @@ export const forLocale = localized((L: Locale) => {
     showOnToday: (id: number, shown: boolean) => request<{ id: number; today_hidden: boolean }>(`/readings/${id}/today`, { method: "POST", body: JSON.stringify({ shown }) }),
     shareIndividual: (id: number) => request<{ token: string }>(`/individual-readings/${id}/share`, { method: "POST", body: "{}" }),
     individualTerms: () => request<IndividualTerms>("/individual-orders/terms"),
+    /** What a filled order costs: the same rules and session as the payment. */
+    individualQuote: (order: { persons: { birth?: string; sex: "f" | "m" }[]; readings: { kind: string; who: number[] }[] }) =>
+      request<IndividualQuote>("/individual-orders/quote", { method: "POST", body: JSON.stringify(order) }),
     /** Order of individual readings: the price is counted by the server from the order. */
     individualOrder: (order: IndividualOrder, provider?: string) =>
       request<PaymentResponse & { order_id: string; payment_url: string | null; status: string }>(
@@ -532,6 +552,7 @@ export const forLocale = localized((L: Locale) => {
       },
       payments: () => request<{ items: AdminPayment[] }>("/admin/payments"),
       visits: (id: number) => request<{ items: AdminVisit[] }>(`/admin/users/${id}/visits`),
+      details: (id: number) => request<AdminUserDetails>(`/admin/users/${id}/details`),
       user: (id: number) => request<AdminUserCard>(`/admin/users/${id}`),
       reports: (page = 1, pageSize = 10) => {
         const q = new URLSearchParams({ page: String(page), page_size: String(pageSize) });

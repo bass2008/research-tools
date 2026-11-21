@@ -1,5 +1,6 @@
 import { record } from './http';
 import type { ReadingItem, MatrixListItem, NotificationPage } from '@/lib/api';
+import type { IndividualTerms } from '@/lib/individualPricing';
 import { INDIVIDUAL_KINDS, type IndividualKind } from '@/lib/individualReading';
 
 export interface Session {
@@ -32,11 +33,9 @@ export const isNotifications = (v: unknown): v is NotificationPage => record(v) 
 export const isNumberTextMap = (v: unknown): v is Record<string, string> => record(v) && Object.values(v).every(x => typeof x === 'string');
 export const isUrl = (v: unknown): v is { url: string } => record(v) && typeof v.url === 'string';
 
-// /individual-orders/terms: the price ladder, readings already bought (a regular gets one price) and the writing time
-export interface IndividualTerms { prices: { first: number; second: number; third: number; next: number; after_three: number }; bought: number; max_days: number; payable?: boolean }
-export const isIndividualTerms = (v: unknown): v is IndividualTerms => record(v) && record(v.prices) &&
-  ['first', 'second', 'third', 'next', 'after_three'].every(k => typeof (v.prices as Record<string, unknown>)[k] === 'number') &&
-  typeof v.bought === 'number' && typeof v.max_days === 'number';
+// /individual-orders/terms, the site's own type: the server's price table for this buyer and the writing time
+export const isIndividualTerms = (v: unknown): v is IndividualTerms => record(v) && typeof v.max_days === 'number' &&
+  (v.table === undefined || (record(v.table) && Array.isArray(v.table.rows) && typeof (v.table.rows[0] as Record<string, unknown> | undefined)?.mine === 'number'));
 export interface IndividualItem { id: number; kind: IndividualKind; product: string; status: 'pending' | 'review' | 'done'; title: string | null; year: number | null; created_at: string; approved_at?: string | null; href: string; inputs: Record<string, unknown> }
 export const isIndividualPage = (v: unknown): v is { items: IndividualItem[]; total: number } => record(v) && Array.isArray(v.items) && typeof v.total === 'number' &&
   v.items.every(x => record(x) && typeof x.id === 'number' && typeof x.status === 'string' && typeof x.href === 'string' && record(x.inputs)

@@ -4,21 +4,22 @@ import { useEffect, useState } from "react";
 import { useSession } from "@/components/account/useSession";
 import { useLocale } from "@/components/ui/LocaleProvider";
 import { forLocale as localizedApi } from "@/lib/api";
-import { DEFAULT_PRICES, defaultYearFor, type IndividualTerms, type Prices } from "@/lib/individualPricing";
+import { DEFAULT_PRICES, DEFAULT_TABLE, NO_OWNED, defaultYearFor, tableOf, type IndividualTerms, type Owned, type PriceTable, type Prices } from "@/lib/individualPricing";
 import { browserDay } from "@/lib/today";
 
-export interface Terms { bought: number; prices: Prices; defaultYear: number; payable: boolean }
+// `ladder` only describes the steps in texts; every price a buyer sees comes from `table` (docs/pricing.md)
+export interface Terms { bought: number; ladder: Prices; defaultYear: number; payable: boolean; owned: Owned; table: PriceTable }
 
 // One request per language and account for every block on the page; an order changes the count.
 const asked = new Map<string, Promise<IndividualTerms>>();
 export function forgetIndividualTerms() { asked.clear(); }
 
-/** Prices from the database and how many readings the buyer has paid for: from three on, any
- *  reading costs `after_three`. Until the answer comes, the seeded prices and the browser's year. */
+// the ladder and the amount table the server counted for this buyer; until it answers, the generated defaults
+
 export function useIndividualTerms(): Terms {
   const L = useLocale();
   const { status, email } = useSession();
-  const [terms, setTerms] = useState<Terms>({ bought: 0, prices: DEFAULT_PRICES, defaultYear: 0, payable: true });
+  const [terms, setTerms] = useState<Terms>({ bought: 0, ladder: DEFAULT_PRICES, defaultYear: 0, payable: true, owned: NO_OWNED, table: DEFAULT_TABLE });
   useEffect(() => {
     let live = true;
     setTerms((t) => ({ ...t, defaultYear: t.defaultYear || defaultYearFor(browserDay()) }));
@@ -26,15 +27,13 @@ export function useIndividualTerms(): Terms {
     const key = `${L}|${status === "user" ? email : ""}`;
     if (!asked.has(key)) asked.set(key, localizedApi(L).api.individualTerms());
     asked.get(key)!
-      .then((t) => { if (live) setTerms({ bought: t.bought, prices: t.prices, defaultYear: t.default_year, payable: t.payable !== false }); })
+      .then((t) => { if (live) setTerms({ bought: t.bought, ladder: t.prices, defaultYear: t.default_year, payable: t.payable !== false,
+        owned: t.owned ?? NO_OWNED, table: tableOf(t) }); })
       .catch(() => asked.delete(key));
     return () => { live = false; };
   }, [status, email, L]);
   return terms;
 }
-
-/** What one reading costs this buyer: from three paid on, `after_three`. */
-export const onePrice = (t: Terms) => t.bought >= 3 ? t.prices.after_three : t.prices.first;
 
 /** Any year can be chosen; the input only keeps it a plausible one. */
 export function YearInput({ value, onChange, label }: { value: number; onChange: (y: number) => void; label: string }) {

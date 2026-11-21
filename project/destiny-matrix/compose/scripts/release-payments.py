@@ -59,7 +59,7 @@ def order_on_landing(page, email, set_key, kind=None, second_year=None, signed_i
     page.locator(f'#order input[name="lp-set"][value="{set_key}"]').check(force=True)
     page.wait_for_timeout(500)
     if kind is not None:
-        page.locator("#order .lp-kinds button").nth(kind).click()
+        page.locator("#order .iset-kinds button").nth(kind).click()
         page.wait_for_timeout(400)
     if second_year:
         page.locator("#lp-p1-y").select_option(second_year)

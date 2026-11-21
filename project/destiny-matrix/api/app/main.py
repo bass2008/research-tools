@@ -105,7 +105,7 @@ def create_app() -> FastAPI:
 
     @app.exception_handler(LocalizedHTTPException)
     def localized_error(_request: Request, exc: LocalizedHTTPException) -> JSONResponse:
-        return JSONResponse({"detail": exc.detail, "messages": exc.messages},
+        return JSONResponse({"detail": exc.detail, "messages": exc.messages, **({"code": exc.code} if exc.code else {})},
                             status_code=exc.status_code, headers=exc.headers)
 
     @app.exception_handler(ValueError)

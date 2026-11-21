@@ -87,6 +87,17 @@ it('shows an individual reading as the site cabinet does: a reading in progress 
   expect(mockOpen).toHaveBeenCalledWith(`${BASE}/ru/matrix/individual/7`);
 });
 
+it('shows in «Купить» the price the server counted for this buyer, as the site does', async () => {
+  const terms = TARIFFS['/individual-orders/terms'] as Record<string, unknown>;
+  const view = await render(<Buy />);
+  expect(screen.getByText(/от 1\s990\s₽/)).toBeTruthy();
+  await view.unmount();
+  terms.table = { after_three: true, rows: [{ n: 1, mine: 1190 }], discount: { personal: 0, pair: 0 } };
+  await render(<Buy />);
+  expect(screen.getByText(/от 1\s190\s₽/)).toBeTruthy();
+  delete terms.table;
+});
+
 it('says in «Купить» there is no payment for the region when individual orders are not payable, as the site does', async () => {
   const terms = TARIFFS['/individual-orders/terms'] as Record<string, unknown>;
   terms.payable = false;

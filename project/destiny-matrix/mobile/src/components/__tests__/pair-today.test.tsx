@@ -25,7 +25,7 @@ const mockReadings = { items: [
 ] };
 const mockApi = async () => null;
 jest.mock('../../state/AppState', () => ({ useApp: () => ({ locale: 'ru', session: mockSession, base: 'https://arcana-sense.com', t: (ru: string) => ru, api: mockApi }) }));
-const mockTerms = { prices: { first: 1990 }, max_days: 3 };
+const mockTerms: Record<string, unknown> = { prices: { first: 1990 }, max_days: 3 };
 jest.mock('../../state/useRemote', () => ({
   useRemote: (path: string | null) => {
     if (path) mockPaths.push(path);
@@ -201,9 +201,19 @@ describe('everyone together', () => {
     mockCanPurchase = true;
     await render(<PairToday me={me} dateKey="2026-11-12" />);
     await act(async () => {});
-    expect(screen.getByTestId('birthday-gift')).toHaveTextContent(/Подарок к 23 ноября.*3 рабочих дня.*до 18 ноября включительно.*1\s990 ₽/);
+    expect(screen.getByTestId('birthday-gift')).toHaveTextContent(/Подарок к 23 ноября.*3 рабочих дня.*до 18 ноября включительно.*1\s990\s₽/);
     await fireEvent.press(screen.getByTestId('birthday-gift-open'));
     expect(mockOpen).toHaveBeenCalledWith('https://arcana-sense.com/ru/individual');
+    mockCanPurchase = false;
+  });
+
+  it('prices the gift from the server table, not by a rule of its own', async () => {
+    mockCanPurchase = true;
+    mockTerms.table = { after_three: true, rows: [{ n: 1, mine: 1190 }], discount: { personal: 0, pair: 0 } };
+    await render(<PairToday me={me} dateKey="2026-11-12" />);
+    await act(async () => {});
+    expect(screen.getByTestId('birthday-gift')).toHaveTextContent(/1\s190\s₽/);
+    delete mockTerms.table;
     mockCanPurchase = false;
   });
 

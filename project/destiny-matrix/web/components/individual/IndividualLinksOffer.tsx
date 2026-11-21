@@ -1,14 +1,16 @@
 "use client";
 
+import Strike from "@/components/ui/Strike";
 import { useMemo } from "react";
 import LinksMap from "@/components/individual/landing/LinksMap";
-import { onePrice, useIndividualTerms } from "@/components/pay/individualTerms";
+import { useIndividualTerms } from "@/components/pay/individualTerms";
 import { useLocale } from "@/components/ui/LocaleProvider";
 import Link from "@/components/ui/LocalizedLink";
 import { track } from "@/lib/analytics";
 import { D } from "@/lib/i18n";
 import { LIGHT_COLORS } from "@/lib/individualLinks";
 import { rub } from "@/lib/individualMoney";
+import { onePrice, oneRegular, ownedDiscount, pairKey, personalKey } from "@/lib/individualPricing";
 import type { Matrix } from "@/lib/matrix";
 import { alignBirth, savePair } from "@/lib/storage";
 import "@/app/individual/landing.css";
@@ -31,15 +33,14 @@ export default function IndividualLinksOffer(props: { matrix: Matrix } | { pair:
     if (matrix) alignBirth({ birth: matrix.birth, sex: matrix.sex });
     if (pair) savePair({ a: { birth: pair.a }, b: { birth: pair.b } });
   };
+  const off = matrix ? ownedDiscount(terms.owned, terms.table, "personal", personalKey(matrix.birth, matrix.sex)) : ownedDiscount(terms.owned, terms.table, "pair", pairKey(pair!.a, pair!.b));
   const orderButton = <Link className="lm-btn lm-btn-gold" href={matrix ? "/individual?personal=1#order" : "/individual?pair=1#order"} onClick={order}
-    data-testid={`${place}-offer-order`}>{T.reportOfferOrder[L](rub(onePrice(terms), L))}</Link>;
-  const exampleButton = <Link className="lm-btn lm-btn-ghost lm-ex" href={`/matrix/individual-example/${matrix ? "personal" : "pair"}`}
-    data-testid={`${place}-offer-example`}>{matrix ? T.reportOfferExample[L] : `${D.individualLanding.exLabel[L].pair} →`}</Link>;
+    data-testid={`${place}-offer-order`}><span className="btn-price">{T.reportOfferOrder[L](rub(onePrice(terms.table) - off, L))}<Strike now={onePrice(terms.table) - off} was={oneRegular(terms.table)} /></span></Link>;
+  const moreButton = <Link className="lm-btn lm-btn-ghost lm-landing" href="/individual" data-testid={`${place}-offer-more`}>{T.reportOfferMore[L]}</Link>;
   return (
     <div className="ro-links" data-testid={`${place}-individual-offer`}>
       <LinksMap key={birth ?? `${pa}+${pb}`} id={`${place}-links`} date={date} pair={couple} palette={LIGHT_COLORS} place={place}
-        cta={<>{orderButton}{exampleButton}</>}
-        endCta={<>{orderButton}{exampleButton}<Link className="lm-btn lm-btn-ghost" href="/individual" data-testid={`${place}-offer-more`}>{T.reportOfferMore[L]}</Link></>} />
+        cta={<>{orderButton}{moreButton}</>} endCta={<>{orderButton}{moreButton}</>} />
     </div>
   );
 }
