@@ -1,10 +1,10 @@
 "use client";
 
 import Strike from "@/components/ui/Strike";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useSession } from "@/components/account/useSession";
 import { BirthPicker, isoOf, type PickedDate } from "@/components/pay/BirthPicker";
-import { YearInput, forgetIndividualTerms } from "@/components/pay/individualTerms";
+import { YearInput, forgetIndividualTerms, useIndividualTerms } from "@/components/pay/individualTerms";
 import { useLocale } from "@/components/ui/LocaleProvider";
 import { useMessage } from "@/lib/i18n/useMessage";
 import Link from "@/components/ui/LocalizedLink";
@@ -15,7 +15,7 @@ import { D, forLocale as localizedI18n } from "@/lib/i18n";
 import {
   CHILD_HINT_AGE, CHILD_TAG_MAX_AGE, OWN, ageOn, carryChoices, defaultChoices, defaultYears, problemOf, readingsOf, resolve, slotsOf, type Choices,
 } from "@/lib/individualOrder";
-import { RELATION_CODES, workdaysFrom, type Cart, type OrderPreset } from "@/lib/individualPricing";
+import { RELATION_CODES, localQuote, workdaysFrom, type Cart, type OrderPreset } from "@/lib/individualPricing";
 import { rub } from "@/lib/individualMoney";
 import type { Sex } from "@/lib/matrix";
 import type { StoredBirth, StoredPair } from "@/lib/storage";
@@ -106,8 +106,9 @@ export default function OrderForm({ cart, baseYear, total, amount, was, provider
   const trio = !main || !w0 ? null : main.kind === "pair" ? (w1 ? pairTrio(w0, w1) : null)
     : main.kind === "year" && main.year ? yearTrio(w0, main.year) : personalTrio(w0);
   const trioKey = trio ? trio.join("-") : "";
-  // the server counts the order as it will charge it: the discount depends on the dates and the session
-  const [quoted, setQuoted] = useState<IndividualQuote | null>(null);
+  // the price is counted at once from the terms the page has; the server's quote of the same order confirms it
+  const terms = useIndividualTerms();
+  const [quoted, setQuoted] = useState<{ key: string; q: IndividualQuote } | null>(null);
   const shape = { persons: owners.map((o) => ({ ...(people[o] && validDate(people[o].date) ? { birth: isoOf(people[o].date) } : {}),
     sex: people[o]?.sex === "m" ? "m" as const : "f" as const })), readings: readings.map((r) => ({ kind: r.kind, who: r.who })) };
   const shapeKey = JSON.stringify(shape);
@@ -115,12 +116,15 @@ export default function OrderForm({ cart, baseYear, total, amount, was, provider
     if (!shape.readings.length) return;
     let live = true;
     const timer = setTimeout(() => {
-      void localizedApi(L).api.individualQuote(JSON.parse(shapeKey)).then((q) => { if (live) setQuoted(q); }).catch(() => undefined);
+      void localizedApi(L).api.individualQuote(JSON.parse(shapeKey)).then((q) => { if (live) setQuoted({ key: shapeKey, q }); }).catch(() => undefined);
     }, 250);
     return () => { live = false; clearTimeout(timer); };
   }, [shapeKey, L, session.status]); // eslint-disable-line react-hooks/exhaustive-deps
-  const current = quoted && quoted.count === readings.length ? quoted : null;
-  useEffect(() => { onQuote?.(current); }, [current, onQuote]);
+  const estimate = useMemo(() => readings.length ? localQuote(JSON.parse(shapeKey), terms.owned, terms.table) : null,
+    [shapeKey, terms.owned, terms.table, readings.length]);
+  const current = quoted?.key === shapeKey ? quoted.q : estimate;
+  // before paint: the total beside the form changes with the set in the same frame
+  useLayoutEffect(() => { onQuote?.(current); }, [current, onQuote]);
   useEffect(() => { onTrio?.(trioKey ? trioKey.split("-").map(Number) as Trio : null); }, [trioKey, onTrio]);
 
   const choose = (role: string, target: string) => { setError(null); picked.current.add(role); setChoices((c) => ({ ...c, [role]: target })); };
@@ -201,7 +205,7 @@ export default function OrderForm({ cart, baseYear, total, amount, was, provider
       // the server counted another sum than the button showed (signed in at payment, a price changed): show it, charge nothing
       if (err instanceof ApiError && err.code === "price_changed") {
         const now = await localizedApi(L).api.individualQuote(shape).catch(() => null);
-        if (now) { setQuoted(now); setRepriced(now.total < amount ? "lower" : "higher"); }
+        if (now) { setQuoted({ key: shapeKey, q: now }); setRepriced(now.total < amount ? "lower" : "higher"); }
         else setError((l) => err.messageFor(l));
       }
       else if (err instanceof ApiError && err.status === 401) {

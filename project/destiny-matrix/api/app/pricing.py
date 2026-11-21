@@ -10,7 +10,8 @@ from .models import IndividualReading, Reading, User
 
 # Every rule of what a purchase costs lives here (docs/pricing.md). The amounts are data in the database:
 # `offers` for the automatic readings, `prices` for the individual ladder. The site and the app show what
-# this module returns and never count on their own.
+# this module returns and never count on their own, but for the order form's price at once (`localQuote`
+# in web/lib/individualPricing.ts, the same cases in tests): the quote confirms it, the payment is checked here.
 
 ROLES = {"individual_1": "first", "individual_2": "second", "individual_3": "third",
          "individual_next": "next", "individual_after_three": "after_three"}
@@ -88,8 +89,9 @@ def discounted_of(db: Session, user: User) -> dict[str, list[str]]:
 
 
 def discount(readings: list[dict], persons: list[dict], keys: dict[str, list[str]], per: dict[str, int]) -> tuple[int, int]:
-    # the amount and how many bought automatic readings it is for (a date and its year share one)
-    total, used = 0, set()
+    # the amount and how many bought automatic readings it is for: each takes its price off once,
+    # so a date and its year («Я и мой год») share one discount
+    used: set[tuple[str, str]] = set()
     for r in readings:
         if r["kind"] not in DISCOUNTED:
             continue
@@ -100,9 +102,8 @@ def discount(readings: list[dict], persons: list[dict], keys: dict[str, list[str
         inputs = {"a": who[0], "b": who[1]} if base == "pair" else who[0]
         key = products.PRODUCTS[AUTOMATIC[base]].subject_key(inputs)
         if key in keys[base]:
-            total += per[base]
             used.add((base, key))
-    return total, len(used)
+    return sum(per[base] for base, _ in used), len(used)
 
 
 def row(n: int, p: dict[str, int], bought_count: int) -> dict:

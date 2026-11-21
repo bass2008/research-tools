@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_TABLE, EMPTY_CART, cartQuery, defaultYearFor, pairKey, personalKey, quote, workdaysFrom, type PriceTable } from "./individualPricing";
+import { DEFAULT_TABLE, EMPTY_CART, cartQuery, defaultYearFor, localQuote, pairKey, personalKey, quote, workdaysFrom, type PriceTable } from "./individualPricing";
 
 // The rules live in api/app/pricing.py; the site only looks its table up (docs/pricing.md).
 describe("цены индивидуальных разборов", () => {
@@ -17,6 +17,21 @@ describe("цены индивидуальных разборов", () => {
   it("после трёх оплаченных — цена из таблицы для этого покупателя, обычная зачёркнута", () => {
     const q = quote({ ...EMPTY_CART, personal: 2, pair: 1 }, late);
     expect([q.total, q.regular]).toEqual([3 * 1190, 3590]);
+  });
+
+  // the same cases as test_one_bought_automatic_reading_takes_its_price_off_once in api/tests/test_pricing.py
+  it("цена формы сразу: один купленный автоматический — одна скидка, как считает сервер", () => {
+    const me = { birth: "1992-08-12", sex: "f" as const }, other = { birth: "1990-01-01", sex: "m" as const };
+    const owned = { personal: [personalKey(me.birth, me.sex), personalKey(other.birth, other.sex)], pair: [pairKey(me.birth, other.birth)] };
+    const selfYear = [{ kind: "personal" as const, who: [0] }, { kind: "year" as const, who: [0] }];
+    expect(localQuote({ persons: [me], readings: selfYear }, owned, DEFAULT_TABLE))
+      .toEqual({ count: 2, full: 2990, discount: 390, total: 2600, separately: 3980, owned_count: 1 });
+    const twoDates = [{ kind: "personal" as const, who: [0] }, { kind: "personal" as const, who: [1] }];
+    expect(localQuote({ persons: [me, other], readings: twoDates }, owned, DEFAULT_TABLE)).toMatchObject({ discount: 780, total: 2210, owned_count: 2 });
+    const couple = [...twoDates, { kind: "pair" as const, who: [1, 0] }];
+    expect(localQuote({ persons: [me, other], readings: couple }, owned, DEFAULT_TABLE)).toMatchObject({ discount: 1170, total: 2420, owned_count: 3 });
+    expect(localQuote({ persons: [{ sex: "f" }], readings: selfYear }, owned, DEFAULT_TABLE)).toMatchObject({ discount: 0, total: 2990 });
+    expect(localQuote({ persons: [me], readings: selfYear }, owned, late)).toMatchObject({ discount: 0, total: 2380, owned_count: 0 });
   });
 
   it("ключи купленных разборов совпадают с серверными", () => {

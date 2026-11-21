@@ -2478,19 +2478,25 @@ main.printmode.theme-gold { background: #fff; }
   .ro-links .lm-host .lm-hero-map { margin: 0; max-width: none; align-self: stretch; }
   .ro-links .lm-host .lm-map-sticky { top: 84px; }
 }
-/* where the three buttons do not fit in a row (phone, the narrow column beside the chart): the order stays
-   a button across the column, the two others share one line below it as links */
+/* where the three buttons do not fit in a row (phone, the narrow column beside the chart): the order button
+   alone on its line, no wider than on the landing hero (420 px), the two others share one line below it as links */
 @container lm-btns (max-width: 639px) {
-  .ro-links .lm-host .lm-fixed-btns { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px clamp(12px, 5cqw, 22px); }
-  .ro-links .lm-host .lm-fixed-btns .lm-btn-gold { flex: 1 0 100%; margin-bottom: 2px; }
+  .ro-links .lm-host .lm-fixed-btns { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 clamp(12px, 5cqw, 22px); }
+  .ro-links .lm-host .lm-fixed-btns::after { content: ""; flex-basis: 100%; order: 1; }
+  .ro-links .lm-host .lm-fixed-btns .lm-btn-gold { width: min(100%, 420px); margin-bottom: 8px; }
+  .ro-links .lm-host .lm-fixed-btns [data-testid=links-more] { order: 2; }
+  .ro-links .lm-host .lm-fixed-btns .lm-landing { order: 3; }
   .ro-links .lm-host .lm-fixed-btns .lm-btn.lm-btn-ghost { min-height: 38px; padding: 0 2px; background: none; box-shadow: none; color: #7d5a12; white-space: nowrap;
     font-size: clamp(12.5px, 3.7cqw, 14.5px); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 }
-/* a crossed price makes the order button ~60 px wider: the year widget then needs 681 px for the row */
+/* the year widget's order button with a crossed price is ~60 px wider: its row needs 681 px */
 @container lm-btns (max-width: 699px) {
-  .ro-links .lm-host .lm-fixed-btns:has(.was) { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px clamp(12px, 5cqw, 22px); }
-  .ro-links .lm-host .lm-fixed-btns:has(.was) .lm-btn-gold { flex: 1 0 100%; margin-bottom: 2px; }
-  .ro-links .lm-host .lm-fixed-btns:has(.was) .lm-btn.lm-btn-ghost { min-height: 38px; padding: 0 2px; background: none; box-shadow: none; color: #7d5a12; white-space: nowrap;
+  .yl-links .lm-host .lm-fixed-btns:has(.was) { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 clamp(12px, 5cqw, 22px); }
+  .yl-links .lm-host .lm-fixed-btns:has(.was)::after { content: ""; flex-basis: 100%; order: 1; }
+  .yl-links .lm-host .lm-fixed-btns:has(.was) .lm-btn-gold { width: min(100%, 420px); margin-bottom: 8px; }
+  .yl-links .lm-host .lm-fixed-btns:has(.was) [data-testid=links-more] { order: 2; }
+  .yl-links .lm-host .lm-fixed-btns:has(.was) .lm-landing { order: 3; }
+  .yl-links .lm-host .lm-fixed-btns:has(.was) .lm-btn.lm-btn-ghost { min-height: 38px; padding: 0 2px; background: none; box-shadow: none; color: #7d5a12; white-space: nowrap;
     font-size: clamp(12.5px, 3.7cqw, 14.5px); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 }
 .yb-years { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }

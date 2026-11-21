@@ -64,6 +64,26 @@ export const onePrice = (table: PriceTable) => table.rows[0].mine;
 export const oneRegular = (table: PriceTable) => table.rows[0].regular;
 export const ownedDiscount = (owned: Owned, table: PriceTable, kind: keyof Owned, key: string) =>
   owned[kind].includes(key) ? table.discount[kind] : 0;
+
+// The order form's price at once, from the terms the page already has: the server's rule (`discount` in
+// api/app/pricing.py) — each bought automatic reading takes its price off once, a date and its year share it.
+// The quote from the server confirms it, and the payment is checked against the server's sum.
+export function localQuote(order: { persons: { birth?: string; sex: "f" | "m" }[]; readings: { kind: IndividualKindKey; who: number[] }[] },
+  owned: Owned, table: PriceTable) {
+  const count = order.readings.length;
+  const row = table.rows[count - 1];
+  const used = new Map<string, keyof Owned>();
+  for (const r of table.after_three ? [] : order.readings) {
+    const base: keyof Owned = r.kind === "pair" ? "pair" : "personal";
+    const who = r.who.map((i) => order.persons[i]);
+    if (who.length !== (base === "pair" ? 2 : 1) || !who.every((w) => w?.birth)) continue;
+    const key = base === "pair" ? pairKey(who[0].birth!, who[1].birth!) : personalKey(who[0].birth!, who[0].sex);
+    if (owned[base].includes(key)) used.set(`${base}:${key}`, base);
+  }
+  const discount = [...used.values()].reduce((sum, base) => sum + table.discount[base], 0);
+  const full = row?.mine ?? 0;
+  return { count, full, discount, total: full - discount, separately: row?.separately ?? 0, owned_count: used.size };
+}
 // the sex of a date typed without one: the remembered one for that date, else the one it was bought with
 export function sexOf(birth: string, owned: Owned, stored?: { birth: string; sex: "f" | "m" } | null): "f" | "m" {
   if (stored?.birth === birth) return stored.sex;

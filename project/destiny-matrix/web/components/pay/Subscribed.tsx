@@ -29,8 +29,8 @@ export function Subscribed({ locale: L, pair = false }: { locale: Locale; pair?:
 
 // a subscriber gets /pay as it was before the release of 21.11: one line, then the gold section and the comparison;
 // `?for=all` gets everyone the page of before the release: the automatic offers, the gold section, the comparison
-export function PayChoice({ locale: L, carry, providers = [], everything = false }: {
-  locale: Locale; pair?: boolean; carry?: PlanCarry; providers?: PaymentProvider[]; everything?: boolean;
+export function PayChoice({ locale: L, carry, providers = [], everything = false, serverYear }: {
+  locale: Locale; pair?: boolean; carry?: PlanCarry; providers?: PaymentProvider[]; everything?: boolean; serverYear: number;
 }) {
   const session = useSession();
   if (useOfferMode() !== "subscription") {
@@ -39,7 +39,7 @@ export function PayChoice({ locale: L, carry, providers = [], everything = false
       <p className="lead">{D.individualSale.lead[L]}</p>
       <p className="isale-divider">{D.individualSale.autoDivider[L]}</p>
       <Plans locale={L} place="buy" carry={carry} />
-      <IndividualOffer providers={providers} />
+      <IndividualOffer providers={providers} serverYear={serverYear} />
       <IndividualCompare />
     </>;
   }
@@ -47,7 +47,7 @@ export function PayChoice({ locale: L, carry, providers = [], everything = false
   return <>
     <p className="lead">{D.individualSale.leadSubscribed[L]}</p>
     <p className="panel pay-subscribed" data-testid="pay-subscribed">{D.individualSale.subscribedLine[L](until)}</p>
-    <IndividualOffer providers={providers} />
+    <IndividualOffer providers={providers} serverYear={serverYear} />
     <IndividualCompare />
   </>;
 }

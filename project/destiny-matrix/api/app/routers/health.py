@@ -21,3 +21,9 @@ def health(db: Session = Depends(get_db)) -> dict:
         except Exception:
             pass
     return {"ok": True, "db": alive}
+
+
+# the app's check of a stand: only that the server answers, without the database
+@router.get("/health/ping")
+def ping() -> dict:
+    return {"ok": True}

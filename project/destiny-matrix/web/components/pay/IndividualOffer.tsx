@@ -22,8 +22,8 @@ import "@/app/individual/landing.css";
 const PLACE = { selfYear: "self-year", couple: "couple", custom: "builder" } as const;
 
 /** Gold section of /pay: ready sets, the builder and the perk for those who bought three (reports/individual-sales, paywall.html). */
-export default function IndividualOffer({ providers, initialCart, initialYear, preset }: {
-  providers: PaymentProvider[]; initialCart?: Cart | null; initialYear?: number; preset?: OrderPreset;
+export default function IndividualOffer({ providers, serverYear, initialCart, initialYear, preset }: {
+  providers: PaymentProvider[]; serverYear: number; initialCart?: Cart | null; initialYear?: number; preset?: OrderPreset;
 }) {
   const L = useLocale();
   const { dateLabel } = localizedI18n(L);
@@ -32,7 +32,7 @@ export default function IndividualOffer({ providers, initialCart, initialYear, p
   const { arcanumTitle } = arcanaForLocale(L);
   const stored = useBirth();
   const storedPair = usePair();
-  const year = initialYear || terms.defaultYear;
+  const year = initialYear || terms.defaultYear || serverYear;
   const asked = initialCart ? setOf(initialCart) : null;
   // "child's matrix" is a personal reading tagged for the parent, not a kind of its own
   const [oneKind, setOneKind] = useState<OneKind>(asked?.kind === "personal" && preset?.childFirst ? "child" : asked?.kind ?? "personal");

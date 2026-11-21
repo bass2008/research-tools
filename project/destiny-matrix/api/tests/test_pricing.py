@@ -58,6 +58,19 @@ def test_the_bank_gets_the_sum_on_the_button_or_nothing(client, db, paid):
     assert fresh.status_code == 200 and fresh.json()["amount"] == 160_000
 
 
+def test_one_bought_automatic_reading_takes_its_price_off_once():
+    # the same cases as «цена формы сразу» in web/lib/individualPricing.test.ts: the form counts it at once
+    me, other = {"birth": "1992-08-12", "sex": "f"}, {"birth": "1990-01-01", "sex": "m"}
+    keys = {"personal": [pricing.products.PRODUCTS[pricing.AUTOMATIC["personal"]].subject_key(p) for p in (me, other)],
+            "pair": [pricing.products.PRODUCTS[pricing.AUTOMATIC["pair"]].subject_key({"a": me, "b": other})]}
+    self_year = [{"kind": "personal", "who": [0]}, {"kind": "year", "who": [0], "year": 2027}]
+    assert pricing.discount(self_year, [me], keys, PER) == (390, 1)
+    two_dates = [{"kind": "personal", "who": [0]}, {"kind": "personal", "who": [1]}]
+    assert pricing.discount(two_dates, [me, other], keys, PER) == (780, 2)
+    assert pricing.discount([*two_dates, {"kind": "pair", "who": [1, 0]}], [me, other], keys, PER) == (1170, 3)
+    assert pricing.discount(self_year, [{"sex": "f"}], keys, PER) == (0, 0)
+
+
 def test_one_google_play_product_per_amount(db):
     products = pricing.play_products(db)
     assert [p["sku"] for p in products[:3]] == ["single", "pair", "month"]

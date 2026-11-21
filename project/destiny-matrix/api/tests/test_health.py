@@ -16,3 +16,8 @@ def test_health_reports_dead_db(client, db_engine):
     event.remove(db_engine, "connect", boom)
     assert r.status_code == 200
     assert r.json()["db"] is False
+
+
+def test_ping_only_answers_ok(client):
+    r = client.get("/api/health/ping")
+    assert r.status_code == 200 and r.json() == {"ok": True}

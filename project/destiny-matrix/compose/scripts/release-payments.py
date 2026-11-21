@@ -224,6 +224,19 @@ with sync_playwright() as p:
         terms1 = page.request.get(f"{BASE}/api/individual-orders/terms").json()
         return "/pay/done" in url and "Заказ принят" in text and terms1.get("bought") == terms0.get("bought", 0) + 1, f"кнопка «{total}» · куплено было {terms0.get('bought')}, стало {terms1.get('bought')}"
 
+    # one bought automatic reading takes its price off once: the personal and the year of the date share it
+    def third_payment(page):
+        email = buyers.get("ind-one") or os.environ["SECOND_BUYER"]
+        page.goto(f"{BASE}/ru/login")
+        page.get_by_test_id("auth-email").fill(email)
+        page.get_by_test_id("auth-password").fill(PWD)
+        page.get_by_test_id("auth-submit").click()
+        page.wait_for_selector(".cabinet-heading", timeout=30_000)
+        total = order_on_landing(page, email, "selfYear", signed_in=True)
+        url = bank(page)
+        text = paybox(page)
+        return "/pay/done" in url and "Заказ принят" in text and "2 600" in total.replace("\xa0", " "), f"кнопка «{total}»"
+
     # .com pays through the .ru connection in both languages (tools/seo/domain-migration.md, Release 2)
     def admin_session():
         c = b.new_context(http_credentials=AUTH)
@@ -299,6 +312,7 @@ with sync_playwright() as p:
     run("гость · отказ картой, затем оплата", "390 ₽", decline_then_pay, b)
     run("зарегистрирован без покупок · первая оплата", "390 ₽", registered_first, b)
     run("вторая оплата того же покупателя · разбор года той же даты, скидка 390 ₽", "1 600 ₽", second_payment, b)
+    run("третья оплата того же покупателя · «Я и мой год» той же даты, скидка один раз", "2 600 ₽", third_payment, b)
     run(".com/ru · разбор одной даты", "390 ₽", com_pays("ru"), b)
     run(".com/en · разбор одной даты", "390 ₽", com_pays("en"), b)
     run(".com/ru · отмена на форме банка", "—", com_cancel, b)

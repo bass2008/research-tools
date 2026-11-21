@@ -12,7 +12,7 @@ import { forLocale as localizedSite } from "@/lib/site";
 import { type BuyFor } from "@/lib/readingLinks";
 import { shelfOrder } from "@/lib/tariffs";
 import { allOffers, getBilling } from "@/lib/tariffs.server";
-import { cartFromQuery } from "@/lib/individualPricing";
+import { cartFromQuery, defaultYearFor } from "@/lib/individualPricing";
 import type { Metadata } from "next";
 import Link from "@/components/ui/LocalizedLink";
 import { notFound, redirect } from "next/navigation";
@@ -55,6 +55,7 @@ export default async function PayChoicePage({ searchParams }: { searchParams: Se
   const carry = flow === "pair" ? { r: id("r") } : flow === "personal" ? { m: id("m") } : {};
   const [{ providers }, all] = await Promise.all([getBilling(), allOffers()]);
   const offers = shelfOrder(all.filter((t) => !flow || (t.products ?? ["personal"]).some((p) => p === flow || p === "*")));
+  const now = new Date();
   return (
     <main id="content" className="page">
       <div className="wrap">
@@ -64,7 +65,8 @@ export default async function PayChoicePage({ searchParams }: { searchParams: Se
         <h1>{D.pay.chooseTitle[L]}</h1>
         {offers.length ? (
           <TariffsProvider product={flow ?? "all"} locale={L} server={offers} providers={providers}>
-            <PayChoice locale={L} pair={flow === "pair"} carry={carry} providers={providers ?? []} everything={everything} />
+            <PayChoice locale={L} pair={flow === "pair"} carry={carry} providers={providers ?? []} everything={everything}
+              serverYear={defaultYearFor({ month: now.getMonth() + 1, year: now.getFullYear() })} />
           </TariffsProvider>
         ) : (
           <div className="panel paybox">

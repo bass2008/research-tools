@@ -201,16 +201,16 @@ def test_a_year_reading_is_discounted_when_its_personal_date_is_bought(client, p
     assert client.post("/api/individual-orders/quote", json={"persons": year["persons"], "readings": year["readings"]},
                        headers=owner).json()["discount"] == 390
     self_year = {"persons": year["persons"], "readings": [{"kind": "personal", "who": [0]}, {"kind": "year", "who": [0], "year": 2027}]}
-    # two readings of one bought date: two discounts for one automatic reading
+    # two readings of one bought date: one automatic reading takes its price off once
     assert {k: v for k, v in client.post("/api/individual-orders/quote", json=self_year, headers=owner).json().items()
-            if k in ("discount", "owned_count")} == {"discount": 780, "owned_count": 1}
+            if k in ("discount", "total", "owned_count")} == {"discount": 390, "total": 2600, "owned_count": 1}
     assert client.post("/api/individual-orders/mock", json=year, headers=owner).json()["amount"] == 160_000
     other_sex = order(email="year@example.ru", question="другой пол", persons=[{"birth": "1992-08-12", "sex": "m"}],
                       readings=[{"kind": "year", "who": [0], "year": 2029}])
     assert client.post("/api/individual-orders/mock", json=other_sex, headers=owner).json()["amount"] == 199_000
-    # two paid so far: the third and fourth readings still go by the ladder, each of this date with its discount
+    # two paid so far: the third and fourth readings still go by the ladder, with one discount for the one bought date
     both = order(email="year@example.ru", question="и год", readings=[{"kind": "personal", "who": [0]}, {"kind": "year", "who": [0], "year": 2028}])
-    assert client.post("/api/individual-orders/mock", json=both, headers=owner).json()["amount"] == (2990 - 2 * 390) * 100
+    assert client.post("/api/individual-orders/mock", json=both, headers=owner).json()["amount"] == (2990 - 390) * 100
 
 
 def test_a_bought_couple_is_discounted_on_its_pair_reading_only(client, paid):

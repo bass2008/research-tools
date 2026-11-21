@@ -186,6 +186,18 @@ with sync_playwright() as pw:
         return "302 → arcanasense://pay/done"
     check("возврат из банка в приложение", app_return)
 
+    # the app's check of a stand: open without the test password, only «ok»
+    def ping():
+        import urllib.request
+        out = []
+        for base in (RU, COM):
+            with urllib.request.urlopen(f"{base}/api/health/ping", timeout=20) as r:
+                body = json.loads(r.read())
+                assert r.status == 200 and body == {"ok": True}, (base, r.status, body)
+            out.append(f"{base.split('//')[1]}: 200 ok без пароля")
+        return "; ".join(out)
+    check("health/ping на обоих доменах", ping)
+
     def letter_links(address, since):
         logs = subprocess.run(["ssh", "-o", "BatchMode=yes", "root@45.80.130.166", f"docker logs arcana-test-api-1 --since {since}"],
                               capture_output=True, text=True)
@@ -326,6 +338,8 @@ with sync_playwright() as pw:
                 strip = p.get_by_test_id("pay-individual-strip").locator('a[href$="/pay?for=all#individual"]').count()
                 if q == "?for=all":
                     assert strip == 0, (base, q)
+                    html = p.request.get(f"{base}/{lang}/pay?for=all").text()
+                    assert not re.search(r"(мой|my|Год|Year) 0\b", html), (base, "год 0 в HTML сервера")
                     expect(p.get_by_test_id("individual-offer")).to_be_visible()
                     expect(p.get_by_test_id("individual-compare")).to_be_visible()
                     assert p.get_by_test_id("individual-offer").locator(sets).count() == 3, (base, q)
