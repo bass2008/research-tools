@@ -37,8 +37,16 @@ adb -s <серийный-номер-телефона> install -r /home/sergey/Sa
 
 Статьи, аккаунт и покупки идут через интернет с прода.
 Сервер этой сборки: `http://192.168.0.95:3000`. Проверить связь можно, открыв
-`http://192.168.0.95:3000/en` в браузере телефона. Адрес меняется в настройках,
-в блоке «Локальная проверка»; это завершает сессию.
+`http://192.168.0.95:3000/en` в браузере телефона.
+
+**Панель разработки.** Пять тапов по строке версии внизу настроек (`mobile@…`) открывают панель, ещё пять —
+скрывают; выбор сохраняется. В панели — стенд кнопками: **Локалхост** (`ARCANA_MOBILE_LOCAL_BASE`, по умолчанию
+`http://192.168.0.95:3000`), **Тест** (`https://test.arcana-sense.com`), **Прод** (`https://arcana-sense.com`).
+Кнопка сначала проверяет `GET /api/health/ping` (ответ `{"ok": true}`, ждём 10 с) и переключает только при ответе;
+переключение выходит из аккаунта. Тесту нужен его пароль в сборке (`EXPO_PUBLIC_TEST_BASIC` — base64 `user:password`
+из `~/.config/arcana/test-auth.env`), без него кнопка скажет об этом и не переключит. Локальный HTTP работает только в
+сборке с `ARCANA_MOBILE_LOCAL=1`. Там же — свободный адрес сервера, тестовая страна магазина и проверки ошибок
+(только локальная сборка).
 
 Покупки локальные, без списаний: в настройках выберите тестовую страну **US**,
 откройте закрытую главу, создайте тестовый аккаунт и отдельно подтвердите покупку.
@@ -85,6 +93,8 @@ source ~/Android/env.sh
 export ARCANA_MOBILE_LOCAL=1
 export EXPO_PUBLIC_API_BASE=http://192.168.0.95:3000
 export ARCANA_MOBILE_RELEASE=mobile@0.2.0-phone
+# пароль тестового контура для кнопки «Тест» панели разработки
+export EXPO_PUBLIC_TEST_BASIC=$(set -a; . ~/.config/arcana/test-auth.env; printf '%s:%s' "$TEST_BASIC_USER" "$TEST_BASIC_PASSWORD" | base64 -w0)
 # Public DSN существующего тестового проекта.
 export EXPO_PUBLIC_ERRORS_DSN=$(python -c 'import json; from pathlib import Path; print(json.loads(Path("../compose/docker-compose.test.yml").read_text().splitlines()[1].strip())[0]["errorsDsn"])')
 CI=1 npx expo prebuild --platform android --no-install

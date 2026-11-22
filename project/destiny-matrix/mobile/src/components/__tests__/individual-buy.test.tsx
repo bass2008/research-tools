@@ -3,10 +3,14 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import * as WebBrowser from 'expo-web-browser';
 import Individual from '../../app/(tabs)/individual';
 import Buy from '../../app/buy';
+import { TopBar } from '../TopBar';
+import { DEFAULT_TABLE } from '@/lib/individualPricing';
 import { IndividualRow } from '../IndividualRow';
 
 const BASE = 'https://arcana-sense.com';
 let mockCanPurchase = false;
+let mockChannel: 'google' | 'tbank' | undefined;
+let mockPathname = '/';
 let mockAccess = { unlimited: false, until: null as string | null };
 const mockOpen = jest.fn();
 const mockPush = jest.fn(), mockNavigate = jest.fn();
@@ -19,17 +23,18 @@ const TARIFFS: Record<string, unknown> = {
   '/individual-orders/terms': { prices: { first: 1990, second: 2990, third: 3590, next: 1190, after_three: 1190 }, bought: 0, max_days: 3 },
 };
 let mockParams: Record<string, string> = {};
-jest.mock('expo-router', () => ({ router: { push: (...a: unknown[]) => mockPush(...a), navigate: (...a: unknown[]) => mockNavigate(...a) }, useLocalSearchParams: () => mockParams, useFocusEffect: () => {} }));
+jest.mock('expo-router', () => ({ router: { push: (...a: unknown[]) => mockPush(...a), navigate: (...a: unknown[]) => mockNavigate(...a) }, useLocalSearchParams: () => mockParams, useFocusEffect: () => {}, usePathname: () => mockPathname }));
 jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn(async () => ({})) }));
 jest.mock('../../state/AppState', () => ({ useApp: () => ({ locale: 'ru', base: BASE, session: null, t: (ru: string) => ru }) }));
 jest.mock('../../state/Me', () => ({ useMe: () => ({ me: { birth: '1993-03-31', sex: 'f' } }) }));
-jest.mock('../../state/Billing', () => ({ useBilling: () => ({ canPurchase: mockCanPurchase, price: () => null }) }));
+jest.mock('../../state/Billing', () => ({ useBilling: () => ({ canPurchase: mockCanPurchase, channel: mockChannel, price: () => null }) }));
+jest.mock('../../state/unread', () => ({ useUnread: () => 0 }));
 jest.mock('../../state/useRemote', () => ({ useRemote: (path: string | null) => ({ data: path ? TARIFFS[path] : undefined, loading: false, offline: false, reload: () => {} }) }));
 jest.mock('../AppLink', () => ({ useNavigate: () => async (href: string) => { mockOpen(href); } }));
 jest.mock('../../state/useProductAccess', () => ({ useProductAccess: () => mockAccess }));
 
 
-beforeEach(() => { mockParams = {}; mockCanPurchase = false; mockAccess = { unlimited: false, until: null }; mockOpen.mockClear(); delete (TARIFFS['/tariffs'] as Record<string, unknown>).payment_providers; mockPush.mockClear(); mockNavigate.mockClear(); (WebBrowser.openBrowserAsync as jest.Mock).mockClear(); });
+beforeEach(() => { mockParams = {}; mockCanPurchase = false; mockChannel = undefined; mockPathname = '/'; delete (TARIFFS['/individual-orders/terms'] as Record<string, unknown>).table; mockAccess = { unlimited: false, until: null }; mockOpen.mockClear(); delete (TARIFFS['/tariffs'] as Record<string, unknown>).payment_providers; mockPush.mockClear(); mockNavigate.mockClear(); (WebBrowser.openBrowserAsync as jest.Mock).mockClear(); });
 
 it('opens «Для вас» as the site’s own /individual in the app window, with the set a link carries', async () => {
   const view = await render(<Individual />);
@@ -104,4 +109,40 @@ it('says in «Купить» there is no payment for the region when individual 
   await render(<Buy />);
   expect(screen.getByTestId('buy-individual-region')).toBeTruthy();
   delete terms.payable;
+});
+
+// «Купить» of the site's landing shows /pay?for=all (web/components/ui/BuyButton.tsx): the «Для вас» tab is that landing
+it('sends «Купить» of the «Для вас» tab to everything, the gold section too', async () => {
+  mockPathname = '/individual';
+  const view = await render(<TopBar />);
+  await fireEvent.press(screen.getByTestId('top-buy'));
+  expect(mockPush).toHaveBeenCalledWith('/buy?for=all');
+  await view.unmount();
+  mockPathname = '/';
+  await render(<TopBar />);
+  await fireEvent.press(screen.getByTestId('top-buy'));
+  expect(mockPush).toHaveBeenLastCalledWith('/buy');
+});
+
+it('opens the site’s /pay?for=all for T-Bank when asked for everything, plain /pay otherwise', async () => {
+  mockChannel = 'tbank';
+  mockParams = { for: 'all' };
+  const view = await render(<Buy />);
+  expect(screen.getByTestId('web-window')).toHaveTextContent(`${BASE}/api/mobile/web-session?next=${encodeURIComponent('/ru/pay?for=all')}`);
+  await view.unmount();
+  mockParams = {};
+  await render(<Buy />);
+  expect(screen.getByTestId('web-window')).toHaveTextContent(`${BASE}/api/mobile/web-session?next=${encodeURIComponent('/ru/pay')}`);
+});
+
+it('crosses the regular price of the gold card after three paid readings, as the site does', async () => {
+  const view = await render(<Buy />);
+  expect(screen.getByTestId('buy-individual')).toHaveTextContent(/от 1\s990/);
+  expect(screen.queryByTestId('buy-individual-was')).toBeNull();
+  await view.unmount();
+  (TARIFFS['/individual-orders/terms'] as Record<string, unknown>).table = { ...DEFAULT_TABLE, after_three: true,
+    rows: DEFAULT_TABLE.rows.map((r) => ({ ...r, mine: r.after_three })), discount: { personal: 0, pair: 0 } };
+  await render(<Buy />);
+  expect(screen.getByTestId('buy-individual')).toHaveTextContent(/от 1\s190/);
+  expect(screen.getByTestId('buy-individual-was')).toHaveTextContent(/1\s990/);
 });

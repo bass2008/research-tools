@@ -4,7 +4,7 @@ import { WebView, type WebViewNavigation } from 'react-native-webview';
 import * as WebBrowser from 'expo-web-browser';
 import { router, useFocusEffect, type Href } from 'expo-router';
 import { useApp } from '../state/AppState';
-import { config } from '../native/config';
+import { basicFor } from '../native/stands';
 import { useNavigate } from './AppLink';
 import { LEGAL } from '../native/navigation';
 import { colors } from './ui';
@@ -35,7 +35,8 @@ export function WebPage({ path }: { path: string }) {
   const back = useRef(false);
   const [loaded, setLoaded] = useState(false);
   const origin = new URL(base).origin;
-  const credential = base === config.apiBase && config.basic ? atob(config.basic).split(':') : null;
+  const basic = basicFor(base);
+  const credential = basic ? atob(basic).split(':') : null;
 
   useFocusEffect(useCallback(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {

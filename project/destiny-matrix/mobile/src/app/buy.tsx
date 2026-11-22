@@ -1,10 +1,10 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
-import { router, type Href } from 'expo-router';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { D } from '@/lib/i18n';
 import { forLocale as plansForLocale } from '@/lib/payPlans';
 import type { Tariff } from '@/lib/tariffs';
-import { defaultYearFor, onePrice, tableOf } from '@/lib/individualPricing';
+import { defaultYearFor, onePrice, oneRegular, tableOf } from '@/lib/individualPricing';
 import { rub } from '@/lib/individualMoney';
 import { moscowDay } from '@/lib/today';
 import { useApp } from '../state/AppState';
@@ -25,10 +25,12 @@ import { WebPage } from '../components/WebPage';
 // the gold section is gold in both schemes, as on the site: these colours bypass c()
 const GOLD_INK = '#8a6a1f';
 
-// «Купить» of the top bar: the site's /pay — the automatic readings, then the gold section of the individual ones.
+// «Купить» of the top bar: the site's /pay — the automatic readings, then the gold section of the individual ones;
+// from the «Для вас» tab the site's /pay?for=all, as «Купить» of its landing (web/components/ui/BuyButton.tsx).
 // Google Play buys in the app where it is available; elsewhere the same page of the site opens in the browser.
 export default function Buy() {
   const { t, locale: L, base } = useApp();
+  const everything = useLocalSearchParams<{ for?: string }>().for === 'all';
   const billing = useBilling();
   const { me } = useMe();
   const personal = useRemote('/tariffs', isTariffs);
@@ -56,8 +58,11 @@ export default function Buy() {
   const unpayable = !billing.canPurchase && personal.data?.payment_providers?.length === 0;
   const premium = items.reduce<TariffItem | undefined>((a, b) => (!a || b.price > a.price ? b : a), undefined);
   const one = terms.data ? onePrice(tableOf(terms.data)) : null;
+  // after three paid readings the regular price is crossed beside it, as everywhere on the site (docs/pricing.md)
+  const regular = terms.data ? oneRegular(tableOf(terms.data)) : null;
+  const year = terms.data?.default_year || defaultYearFor(moscowDay());
   // T-Bank: the site's /pay itself, one to one; its «Купить» goes through the app's payment
-  if (billing.channel === 'tbank') return <WebPage path="/pay" />;
+  if (billing.channel === 'tbank') return <WebPage path={everything ? '/pay?for=all' : '/pay'} />;
   return <Page>
     <RemoteStatus {...personal} />
     <Text style={s.lead}>{subscribed ? T.leadSubscribed[L] : T.lead[L]}</Text>
@@ -79,8 +84,9 @@ export default function Buy() {
       <LuxCard style={[s.card, s.gold]}>
         <Kick style={{ color: GOLD_INK }}>{`${T.goldCapLeft[L]} · ${T.goldCapRight[L]}`}</Kick>
         <Text style={s.title}>{T.heading[L]}</Text>
-        {one !== null && <Text style={s.price}>{`${t('от', 'from')} ${rub(one, L)}`}</Text>}
-        <Text style={s.feature}>{`${T.setOne[L]} · ${T.setSelfYear[L](defaultYearFor(moscowDay()))} · ${T.setCouple[L]}`}</Text>
+        {one !== null && <Text style={s.price}>{`${t('от', 'from')} ${rub(one, L)}`}{regular !== null && regular > one &&
+          <Text testID="buy-individual-was" style={s.was}>{`  ${rub(regular, L)}`}</Text>}</Text>}
+        <Text style={s.feature}>{`${T.setOne[L]} · ${T.setSelfYear[L](year)} · ${T.setCouple[L]}`}</Text>
         {terms.data?.payable === false && <Text testID="buy-individual-region" style={s.note}>{D.pay.regionUnavailable[L]}</Text>}
       </LuxCard>
     </Pressable>
@@ -95,6 +101,7 @@ const s = themed(() => StyleSheet.create({
   title: { fontFamily: fonts.display, fontSize: 24, lineHeight: 29, color: lux.ink },
   price: { fontFamily: fonts.bold, fontSize: 22, lineHeight: 28, color: lux.ink },
   period: { fontFamily: fonts.body, fontSize: 14, color: lux.muted },
+  was: { fontFamily: fonts.body, fontSize: 16, color: lux.muted, textDecorationLine: 'line-through' },
   feature: { fontFamily: fonts.body, fontSize: 14.5, lineHeight: 21, color: lux.ink },
   note: { fontFamily: fonts.body, fontSize: 13, lineHeight: 19, color: lux.muted },
 }));

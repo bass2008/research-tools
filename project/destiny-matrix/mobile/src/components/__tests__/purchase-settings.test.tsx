@@ -4,6 +4,7 @@ import { Alert, Dimensions } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import Purchase from '../../app/purchase';
 import Settings from '../../app/settings';
+import { getDevPanel, toggleDevPanel } from '../../native/stands';
 
 const mockPurchase = jest.fn<(...args: unknown[]) => Promise<void>>();
 const mockRestore = jest.fn<() => Promise<void>>();
@@ -11,7 +12,10 @@ const mockNativeCrash = jest.fn();
 const mockAccountApi = jest.fn<(...args: unknown[]) => Promise<unknown>>();
 const mockReload = jest.fn(), mockInvalidate = jest.fn(), mockPush = jest.fn(), mockReplace = jest.fn(), mockDismissTo = jest.fn();
 let mockLocale: 'ru' | 'en' = 'ru';
-let mockConfig = { local: false, errorsDsn: '', release: 'test' };
+const CONFIG = { local: false, errorsDsn: '', release: 'test', apiBase: 'https://arcana-sense.com', basic: '', localBase: 'http://192.168.0.95:3000', testBasic: '' };
+let mockConfig = { ...CONFIG };
+const mockPing = jest.fn<(base: string) => Promise<boolean>>();
+const mockSetBase = jest.fn<(base: string) => Promise<void>>();
 let mockParams: Record<string, string | string[]>;
 let mockSession: Record<string, unknown> | null;
 let mockReading: Record<string, unknown>;
@@ -20,19 +24,22 @@ let mockRights: Record<string, unknown>;
 let mockBilling: Record<string, unknown>;
 jest.mock('expo-router', () => ({ router: { dismissTo: (...args: unknown[]) => mockDismissTo(...args), push: (...args: unknown[]) => mockPush(...args), replace: (...args: unknown[]) => mockReplace(...args) }, useLocalSearchParams: () => mockParams, useFocusEffect: () => {} }));
 jest.mock('../../state/AppState', () => ({ useApp: () => ({ session: mockSession, locale: mockLocale, t: (ru: string, en: string) => mockLocale === 'ru' ? ru : en,
-  invalidateAccess: mockInvalidate, base: 'http://localhost', setLocale: jest.fn(), api: mockAccountApi }) }));
+  invalidateAccess: mockInvalidate, base: 'http://localhost', setBase: mockSetBase, setLocale: jest.fn(), api: mockAccountApi }) }));
 jest.mock('../../state/Billing', () => ({ useBilling: () => mockBilling }));
 jest.mock('../../state/useReadingProgress', () => ({ useReadingProgress: () => ({ readKeys: [] }) }));
 jest.mock('../../state/useProductAccess', () => ({ useProductAccess: () => mockRights }));
 jest.mock('../../state/useRemote', () => ({ useRemote: (path: string | null) => path?.startsWith('/readings/') ? mockReading : path === '/mobile/account/deletion' ? mockDeletion : { loading: false, reload: mockReload } }));
 jest.mock('../../native/config', () => ({ get config() { return mockConfig; } }));
+jest.mock('../../native/stands', () => ({ ...jest.requireActual<object>('../../native/stands'), ping: (base: string) => mockPing(base) }));
 jest.mock('../../native/errors', () => ({ sendErrorProbe: jest.fn(), sendNativeCrashProbe: () => mockNativeCrash() }));
 jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn() }));
 
 beforeEach(() => {
   jest.clearAllMocks();
   mockLocale = 'ru';
-  mockConfig = { local: false, errorsDsn: '', release: 'test' };
+  mockConfig = { ...CONFIG };
+  if (getDevPanel()) toggleDevPanel();
+  mockSetBase.mockResolvedValue(); mockPing.mockResolvedValue(true);
   mockParams = { id: '42', product: 'single' };
   mockSession = { user: { id: 1, email: 'test@example.org' }, token: 'test' };
   mockReading = { data: { id: 42, product: 'personal', access: 'locked' }, loading: false, reload: mockReload };
@@ -377,9 +384,10 @@ describe('shared account deletion', () => {
     alert.mockRestore();
   });
   it('requires explicit confirmation before the local native crash probe', async () => {
-    mockConfig = { local: true, errorsDsn: 'https://public@example.org/1', release: 'test' };
+    mockConfig = { ...CONFIG, local: true, errorsDsn: 'https://public@example.org/1' };
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     await render(<Settings />);
+    for (let i = 0; i < 5; i++) await fireEvent.press(screen.getByTestId('app-version'));
     await fireEvent.press(screen.getByTestId('native-error-probe'));
     expect(mockNativeCrash).not.toHaveBeenCalled();
     expect(alert.mock.calls[0][1]).toContain('Приложение закроется');
@@ -390,7 +398,49 @@ describe('shared account deletion', () => {
   it('hides the destructive native crash probe from release builds', async () => {
     mockConfig.errorsDsn = 'https://public@example.org/1';
     await render(<Settings />);
+    for (let i = 0; i < 5; i++) await fireEvent.press(screen.getByTestId('app-version'));
+    expect(screen.getByTestId('dev-panel')).toBeTruthy();
     expect(screen.queryByTestId('native-error-probe')).toBeNull();
+  });
+});
+
+describe('the developer panel', () => {
+  const open = async () => { for (let i = 0; i < 5; i++) await fireEvent.press(screen.getByTestId('app-version')); };
+  it('appears after five taps on the version and hides after five more', async () => {
+    await render(<Settings />);
+    for (let i = 0; i < 4; i++) await fireEvent.press(screen.getByTestId('app-version'));
+    expect(screen.queryByTestId('dev-panel')).toBeNull();
+    await fireEvent.press(screen.getByTestId('app-version'));
+    expect(screen.getByTestId('dev-panel')).toBeTruthy();
+    expect(screen.getByTestId('stand-local')).toBeTruthy();
+    expect(screen.getByTestId('stand-test')).toBeTruthy();
+    expect(screen.getByTestId('stand-prod')).toBeTruthy();
+    await open();
+    expect(screen.queryByTestId('dev-panel')).toBeNull();
+  });
+  it('switches to a stand only after its health/ping answers', async () => {
+    await render(<Settings />);
+    await open();
+    mockPing.mockResolvedValueOnce(false);
+    await act(async () => { fireEvent.press(screen.getByTestId('stand-prod')); });
+    expect(mockPing).toHaveBeenCalledWith('https://arcana-sense.com');
+    expect(screen.getByTestId('stand-prod-status')).toHaveTextContent(/Нет связи с https:\/\/arcana-sense.com за 10 с/);
+    expect(mockSetBase).not.toHaveBeenCalled();
+    await act(async () => { fireEvent.press(screen.getByTestId('stand-prod')); });
+    expect(mockSetBase).toHaveBeenCalledWith('https://arcana-sense.com');
+    expect(screen.getByTestId('stand-prod-status')).toHaveTextContent(/подключено к https:\/\/arcana-sense.com/);
+    await act(async () => { fireEvent.press(screen.getByTestId('stand-local')); });
+    expect(mockSetBase).toHaveBeenLastCalledWith('http://192.168.0.95:3000');
+  });
+  it('does not switch to the test stand without its password in the build', async () => {
+    await render(<Settings />);
+    await open();
+    await act(async () => { fireEvent.press(screen.getByTestId('stand-test')); });
+    expect(screen.getByTestId('stand-test-status')).toHaveTextContent(/нет пароля тестового контура/);
+    expect(mockSetBase).not.toHaveBeenCalled();
+    mockConfig.testBasic = 'dXNlcjpwYXNz';
+    await act(async () => { fireEvent.press(screen.getByTestId('stand-test')); });
+    expect(mockSetBase).toHaveBeenCalledWith('https://test.arcana-sense.com');
   });
 });
 

@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { router, type Href } from 'expo-router';
+import { router, usePathname, type Href } from 'expo-router';
 import { useApp } from '../state/AppState';
 import { useUnread } from '../state/unread';
 import { BrandLogo, Icon } from './BrandArt';
@@ -13,6 +13,8 @@ export function TopBar() {
   const { t, session } = useApp();
   const unread = useUnread();
   const go = (href: string) => router.push(href as Href);
+  // «Купить» on the «Для вас» tab shows everything, the gold section too, as on the site's landing
+  const buy = usePathname() === '/individual' ? '/buy?for=all' : '/buy';
   return <View testID="top-bar" style={s.bar}>
     <Pressable testID="top-home" accessibilityRole="link" accessibilityLabel="Arcana Sense" onPress={() => router.navigate('/' as Href)} hitSlop={6}>
       <BrandLogo compact />
@@ -30,7 +32,7 @@ export function TopBar() {
       <Pressable testID="top-account" accessibilityRole="link" onPress={() => go('/account')} style={({ pressed }) => [s.account, pressed && s.pressed]}>
         <Text style={s.accountText}>{t('Кабинет', 'Account')}</Text>
       </Pressable>
-      <Pressable testID="top-buy" accessibilityRole="link" onPress={() => go('/buy')} style={({ pressed }) => [s.buy, pressed && s.pressed]}>
+      <Pressable testID="top-buy" accessibilityRole="link" onPress={() => go(buy)} style={({ pressed }) => [s.buy, pressed && s.pressed]}>
         <Text style={s.buyText}>{t('Купить', 'Buy')}</Text>
       </Pressable>
     </View>

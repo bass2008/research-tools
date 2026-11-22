@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import * as SecureStore from 'expo-secure-store';
 import type { Lang } from '@/lib/i18n/hosts';
 import { config } from '../native/config';
+import { basicFor, isStand } from '../native/stands';
 import { clearPrivateCache, revokePrivateAccess } from '../native/cache';
 import { ApiError, request, type Guard, type Connection } from '../native/http';
 import { isSession, type Session } from '../native/contracts';
@@ -38,7 +39,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       SecureStore.getItemAsync('arcana.base')]).then(([l, s, b]) => {
       if (!live) return;
       if (l === 'ru' || l === 'en') changeLocale(l);
-      if (config.local && b) changeBase(b);
+      if (b && (config.local || isStand(b))) changeBase(b);
       if (s) { try { const value: unknown = JSON.parse(s); if (isSession(value)) changeSession(value); } catch {} }
     }).catch(() => { if (live) setStorageError('Не удалось открыть защищённое хранилище / Secure storage unavailable'); })
       .finally(() => { if (live) setReady(true); });
@@ -63,13 +64,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     void persist(() => SecureStore.setItemAsync('arcana.locale', next)).catch(() => setStorageError('Language could not be saved'));
   }, [persist]);
   const setBase = useCallback(async (next: string) => {
-    if (!config.local) return;
+    if (!config.local && !isStand(next)) return;
     const url = new URL(next);
     if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.pathname !== '/' || url.search || url.hash) throw new Error('Введите адрес сервера / Enter the server origin');
     await logout(); await persist(() => SecureStore.setItemAsync('arcana.base', url.origin)); changeBase(url.origin);
   }, [logout, persist]);
   const connection = useMemo(() => ({ base, locale, token: session?.token,
-    basic: base === config.apiBase && config.basic ? config.basic : undefined }), [base, locale, session?.token]);
+    basic: basicFor(base) }), [base, locale, session?.token]);
   const invalidateAccess = useCallback((readingId?: number | null) => {
     if (readingId !== undefined && sessionRef.current) revokePrivateAccess(sessionRef.current.user.id, readingId);
     setVersion(v => v + 1);

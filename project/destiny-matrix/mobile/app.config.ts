@@ -5,6 +5,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   const base = process.env.EXPO_PUBLIC_API_BASE ?? 'https://arcana-sense.com';
   const errorsDsn = process.env.EXPO_PUBLIC_ERRORS_DSN ?? '';
   const basic = process.env.EXPO_PUBLIC_API_BASIC ?? '';
+  const localBase = process.env.ARCANA_MOBILE_LOCAL_BASE ?? 'http://192.168.0.95:3000';
+  const testBasic = process.env.EXPO_PUBLIC_TEST_BASIC ?? '';
   const release = process.env.ARCANA_MOBILE_RELEASE ?? 'mobile@0.1.0';
   if (!local && !base.startsWith('https://')) throw new Error('Release API requires HTTPS');
   return {
@@ -31,7 +33,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         resizeMode: 'horizontal|vertical', updatePeriodMillis: 1800000,
       }] }]] as ExpoConfig['plugins'],
     extra: { ...config.extra, apiBase: base.replace(/\/+$/, ''), local,
-      errorsDsn, release, basic,
+      errorsDsn, release, basic, localBase, testBasic,
     },
   };
 };

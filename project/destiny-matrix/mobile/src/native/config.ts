@@ -7,4 +7,7 @@ export const config = {
   release: String(extra.release ?? 'mobile@0.1.0'),
   // base64 user:password of the password-protected test domain; empty in store builds
   basic: String(extra.basic ?? ''),
+  // the developer panel's stands: the computer on the home network, and the test stand's password
+  localBase: String(extra.localBase ?? 'http://192.168.0.95:3000'),
+  testBasic: String(extra.testBasic ?? ''),
 };

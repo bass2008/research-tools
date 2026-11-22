@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { D } from '@/lib/i18n';
 import { todayPhrases } from '@/lib/today/phrases';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -11,6 +11,7 @@ import { useRemote } from '../state/useRemote';
 import { isSession, isUser } from '../native/contracts';
 import { isRecord } from '../native/http';
 import { config } from '../native/config';
+import { STANDS, basicFor, ping, toggleDevPanel, useDevPanel, type Stand } from '../native/stands';
 import { sendErrorProbe, sendNativeCrashProbe } from '../native/errors';
 import { AppLink } from '../components/AppLink';
 import { ReminderSetting } from '../components/ReminderSetting';
@@ -32,6 +33,25 @@ export default function Settings() {
   const [emailCurrent, setEmailCurrent] = useState(''), [deleteCurrent, setDeleteCurrent] = useState('');
   const [base, setBase] = useState(app.base), [notice, setNotice] = useState(''), [passwordOpen, setPasswordOpen] = useState(false);
   const palette = usePalette();
+  const dev = useDevPanel();
+  const taps = useRef<number[]>([]);
+  const [checks, setChecks] = useState<Partial<Record<Stand['id'], string>>>({});
+  const tapVersion = () => {
+    const now = Date.now();
+    // five taps in a row, each within two seconds of the previous one
+    taps.current = now - (taps.current[taps.current.length - 1] ?? 0) < 2000 ? [...taps.current, now] : [now];
+    if (taps.current.length >= 5) { taps.current = []; toggleDevPanel(); }
+  };
+  const standName = (id: Stand['id']) => ({ local: t('Локалхост', 'Localhost'), test: t('Тест', 'Test'), prod: t('Прод', 'Prod') })[id];
+  // a stand is switched to only after its health/ping answers; switching signs out, the session belongs to the stand
+  const connect = async (stand: Stand) => {
+    const status = (text: string) => setChecks(c => ({ ...c, [stand.id]: text }));
+    status(t('Проверяю связь…', 'Checking the connection…'));
+    if (!(await ping(stand.base))) return status(t(`Нет связи с ${stand.base} за 10 с`, `No answer from ${stand.base} in 10 s`));
+    if (stand.id === 'test' && !basicFor(stand.base)) return status(t('Связь есть, но в этой сборке нет пароля тестового контура (EXPO_PUBLIC_TEST_BASIC)', 'The stand answers, but this build has no test password (EXPO_PUBLIC_TEST_BASIC)'));
+    if (stand.base !== app.base) await app.setBase(stand.base);
+    status(t(`Связь есть · подключено к ${stand.base}`, `Connected to ${stand.base}`));
+  };
   const me = useRemote(session && !session.deletion ? '/auth/me' : null, isUser, { private: true });
   const hasPassword = (me.data?.user.has_password ?? session?.user.has_password) !== false;
   const deletion = useRemote(session?.deletion ? '/mobile/account/deletion' : null, isRecord, { cache: false });
@@ -134,23 +154,31 @@ export default function Settings() {
     </> : <Reveal><LuxCard><GoldText style={s.heading}>{t('Аккаунт', 'Account')}</GoldText><AppLink href="/login" label={t('Войти', 'Sign in')} /></LuxCard></Reveal>}
     {session && <Action secondary testID="logout" title={t('Выйти', 'Sign out')} onPress={async () => { await app.logout(); router.replace('/account'); }} />}
     <Reveal><LuxCard><AppLink href="/support" label={t('Поддержка', 'Support')} /><AppLink href="/contacts" label={t('Контакты', 'Contact')} /><AppLink href="/privacy" label={t('Конфиденциальность', 'Privacy')} /><AppLink href="/terms" label={t('Условия', 'Terms')} /></LuxCard></Reveal>
-    {config.local && <Reveal><LuxCard><GoldText style={s.heading}>{t('Локальная проверка', 'Local testing')}</GoldText>
-      <Field testID="server-address" label={t('Адрес сервера', 'Server address')} value={base} onChangeText={setBase} autoCapitalize="none" autoCorrect={false} keyboardType="url" />
-      <Action secondary title={t('Подключиться (выход из аккаунта)', 'Connect (signs out)')} onPress={async () => { await app.setBase(base); setNotice(t('Адрес сохранён.', 'Server saved.')); }} />
+    {/* five taps on the version open the developer panel under it, five more hide it */}
+    <Pressable testID="app-version" onPress={tapVersion} style={{ minHeight: 44, justifyContent: 'center' }}><Body muted>{config.release}</Body></Pressable>
+    {dev && <Reveal><View testID="dev-panel"><LuxCard><GoldText style={s.heading}>{t('Разработка', 'Development')}</GoldText>
+      <View testID="dev-base"><Body>{`${t('Сервер', 'Server')}: ${app.base}`}</Body></View>
+      <Body muted>{t('Переключение стенда выходит из аккаунта.', 'Switching the stand signs you out.')}</Body>
+      {STANDS.map(stand => <View key={stand.id} style={{ gap: 4 }}>
+        <Action secondary testID={`stand-${stand.id}`} title={`${standName(stand.id)}${app.base === stand.base ? ' ✓' : ''}`} onPress={() => connect(stand)} />
+        <Body muted>{stand.base}</Body>
+        {!!checks[stand.id] && <View testID={`stand-${stand.id}-status`}><Body>{checks[stand.id]}</Body></View>}
+      </View>)}
+      {config.local && <><Field testID="server-address" label={t('Адрес сервера', 'Server address')} value={base} onChangeText={setBase} autoCapitalize="none" autoCorrect={false} keyboardType="url" />
+      <Action secondary title={t('Подключиться (выход из аккаунта)', 'Connect (signs out)')} onPress={async () => { await app.setBase(base); setNotice(t('Адрес сохранён.', 'Server saved.')); }} /></>}
       {billing.status?.provider === 'mock' && <><Body>{t('Страна тестового магазина', 'Mock storefront country')}: {billing.country}</Body><View style={styles.row}>
         <Action testID="mock-country-ru" title="RU" secondary onPress={() => billing.setMockCountry('RU')} /><Action testID="mock-country-us" title="US" secondary onPress={() => billing.setMockCountry('US')} />
       </View>{billing.receipt && <><Body>{billing.receipt.state}</Body>{(['pending', 'purchased', 'refunded', 'grace', 'hold', 'expired', 'renewed', 'canceled'] as const).map(state =>
         <Action key={state} testID={`mock-${state}`} title={`Mock: ${state}`} secondary onPress={() => billing.simulate(state)} />)}</>}</>}
       {!!billing.error && <Body muted>{billing.error}</Body>}
-      {config.errorsDsn && <Action secondary testID="error-probe" title={t('Проверить доставку ошибки', 'Test error delivery')} onPress={async () => { await sendErrorProbe(); setNotice(t('Тестовая ошибка отправлена.', 'Test error sent.')); }} />}
-      {config.errorsDsn && <Action secondary testID="native-error-probe" title={t('Проверить native crash · приложение закроется', 'Test native crash · app will close')} onPress={() => {
+      {config.local && config.errorsDsn && <Action secondary testID="error-probe" title={t('Проверить доставку ошибки', 'Test error delivery')} onPress={async () => { await sendErrorProbe(); setNotice(t('Тестовая ошибка отправлена.', 'Test error sent.')); }} />}
+      {config.local && config.errorsDsn && <Action secondary testID="native-error-probe" title={t('Проверить native crash · приложение закроется', 'Test native crash · app will close')} onPress={() => {
         Alert.alert(t('Проверка сбоя Android', 'Android crash test'), t('Приложение закроется. Откройте его снова для отправки отчёта о тестовом сбое.', 'The app will close. Reopen it to send the test crash report.'), [
           { text: t('Отмена', 'Cancel'), style: 'cancel' },
           { text: t('Вызвать тестовый сбой', 'Test native crash'), style: 'destructive', onPress: sendNativeCrashProbe },
         ]);
       }} />}
-    </LuxCard></Reveal>}
-    <Body muted>{config.release}</Body>
+    </LuxCard></View></Reveal>}
   </Page>;
 }
 
