@@ -217,7 +217,7 @@ with sync_playwright() as pw:
         gp.goto(f"{RU}/register", wait_until="domcontentloaded")
         gp.get_by_test_id("auth-email").fill(address)
         gp.get_by_test_id("auth-password").fill("accept-123")
-        gp.locator(".consent input[type=checkbox]").check()
+        expect(gp.get_by_test_id("auth-accept")).to_be_visible()
         gp.get_by_test_id("auth-submit").click()
         expect(gp.get_by_test_id("signup-sent")).to_contain_text(address)
         gp.screenshot(path=str(SHOTS / "signup-sent-390.png"))
@@ -384,6 +384,29 @@ with sync_playwright() as pw:
         expect(p.get_by_test_id("user-details-dialog")).to_contain_text("Индивидуальных оплачено", timeout=30_000)
         a.close()
         return f"админка открывается, новый пользователь в списке, «Сведения» открываются; журнал безопасности: источник у {len(sources)} строк"
+    def vk_sign_in():
+        # real VK refuses headless browsers: the full sign-in is checked by hand on test.arcana-sense.com
+        out = []
+        for base, lang in ((RU, "ru"), (COM, "en")):
+            c = ctx(390); p = c.new_page()
+            for form in ("login", "register"):
+                p.goto(f"{base}/{lang}/{form}", wait_until="domcontentloaded")
+                expect(p.get_by_test_id("vk-signin-sdk")).to_be_visible(timeout=30_000)
+                expect(p.get_by_test_id("vk-signin-mail")).to_be_visible()
+                expect(p.get_by_test_id("auth-accept")).to_be_visible()
+            start = p.evaluate("""() => fetch('/api/auth/vk/start', {method: 'POST', headers: {'content-type': 'application/json'},
+                body: JSON.stringify({back: '/account', deletion: '/account', from: '/login'})}).then(async r => [r.status, await r.json()])""")
+            assert start[0] == 200 and start[1]["url"].startswith("https://id.vk.ru/authorize?"), start
+            assert start[1]["params"]["client_id"] == "54915116", start[1]["params"]
+            assert start[1]["params"]["redirect_uri"] == f"{base}/api/auth/vk/callback", start[1]["params"]
+            p.screenshot(path=str(SHOTS / f"vk-{lang}-register-390.png"))
+            head = p.request.get(f"{base}/{lang}/vk-data", max_redirects=0)
+            assert "noindex" in (head.headers.get("x-robots-tag") or ""), head.headers
+            out.append(f"{base.split('//')[1]}: кнопки VK и Mail.ru, строка согласия, start → {start[1]['params']['redirect_uri']}")
+            c.close()
+        return "; ".join(out)
+    check("вход через VK ID: кнопки, start, /vk-data закрыт", vk_sign_in)
+
     check("админка", admin)
 
     def individual_address():

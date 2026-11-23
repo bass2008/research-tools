@@ -12,12 +12,13 @@ from sqlalchemy.orm import Session
 
 from ..i18n import say, current_locale
 from .. import access, audit, account_operations as operations
-from .. import google_sign_in
+from .. import google_sign_in, letter_wait, vk_id
+from ..google_sign_in import digest
 from ..http_errors import LocalizedHTTPException, error
 from ..config import settings
 from ..db import get_db, begin_write
 from ..deps import current_user, ghost_session, writable_user
-from ..models import Reading, User, MetrikaClient, as_utc, utcnow
+from ..models import GoogleIdentity, Reading, User, MetrikaClient, as_utc, utcnow
 from ..schemas import (Credentials, LoginIn, MailLogin, RegisterIn, SignupConfirm, ResetApply, ResetRequest, MetrikaClientIn,
                        PasswordChange, EmailChange, OperationConfirm)
 from .. import mail
@@ -55,6 +56,58 @@ def google_login(payload: google_sign_in.CredentialIn, request: Request, db: Ses
                              "code": exc.code}, status_code=exc.status_code)
 
 
+@router.get("/vk/config")
+def vk_config(request: Request, platform: vk_id.Platform = "web") -> dict:
+    google_sign_in.throttle(request, "vk-config", cap=120, seconds=60)
+    return vk_id.configuration(platform)
+
+
+@router.post("/vk/challenge")
+def vk_challenge(request: Request, payload: vk_id.ChallengeIn | None = None, db: Session = Depends(get_db)) -> dict:
+    return vk_id.challenge(db, request, payload.platform if payload else "web")
+
+
+@router.post("/vk")
+def vk_login(payload: vk_id.CodeIn, request: Request, db: Session = Depends(get_db)):
+    try:
+        return vk_id.sign_in(db, request, payload)
+    except vk_id.EmailRequired as exc:
+        return JSONResponse({"detail": exc.detail, "messages": exc.messages, "code": exc.code, "ticket": exc.ticket,
+                             "email": exc.email, "birth": exc.birth, "sex": exc.sex}, status_code=exc.status_code)
+
+
+@router.post("/vk/link/challenge")
+def vk_link_challenge(request: Request, payload: vk_id.ChallengeIn | None = None, user: User = Depends(current_user),
+                      db: Session = Depends(get_db)) -> dict:
+    return vk_id.challenge(db, request, payload.platform if payload else "web", link_user=user)
+
+
+@router.delete("/vk/link")
+def vk_unlink(request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict:
+    return vk_id.unlink(db, request, user)
+
+
+@router.post("/vk/pending")
+def vk_pending(payload: vk_id.TicketIn, request: Request) -> dict:
+    google_sign_in.throttle(request, "vk-pending", cap=60, seconds=300)
+    return vk_id.pending(payload)
+
+
+@router.post("/vk/email")
+def vk_email(payload: vk_id.EmailIn, request: Request, db: Session = Depends(get_db)) -> dict:
+    return vk_id.provide_email(db, request, payload)
+
+
+@router.post("/wait")
+def letter_wait_sign_in(payload: letter_wait.WaitIn, request: Request, db: Session = Depends(get_db)) -> dict:
+    return letter_wait.take(db, request, payload)
+
+
+@router.post("/vk/link/confirm")
+def vk_link_confirm(payload: vk_id.LinkIn, request: Request, db: Session = Depends(get_db)) -> dict:
+    return vk_id.confirm_link(db, request, payload)
+
+
 @router.post("/register")
 def register(payload: RegisterIn, request: Request, db: Session = Depends(get_db)) -> dict:
     site = sites.current()  # Проверяем контекст до записи пользователя и отправки письма.
@@ -65,13 +118,14 @@ def register(payload: RegisterIn, request: Request, db: Session = Depends(get_db
         raise LocalizedHTTPException(status.HTTP_400_BAD_REQUEST, detail=lambda: say("auth.email_taken"))
     if not payload.purchase:
         # registration without a purchase ends with the email: the account appears from its link
-        token = create_signup_token(payload.email, hash_password(payload.password))
+        wait = letter_wait.start(db, "signup", payload.wait)
+        token = create_signup_token(payload.email, hash_password(payload.password), digest(wait))
         link = f"{mail.link_origin(site.origin)}/{current_locale()}/account/confirm#token={token}&kind=signup"
         if payload.back:
             link += "&back=" + quote(payload.back, safe="")
         operations.service_mail(payload.email, "signup", link=link)
         audit.record("register", "pending", email=payload.email, ip=ip)
-        return {"ok": True, "verification_sent": True, "email": payload.email}
+        return {"ok": True, "verification_sent": True, "email": payload.email, "wait": wait}
     user = User(email=payload.email, password_hash=hash_password(payload.password), checkout_pending_at=utcnow())
     db.add(user)
     try:
@@ -98,7 +152,7 @@ def register_confirm(payload: SignupConfirm, request: Request, db: Session = Dep
     if found is None:
         raise error(400, "Ссылка устарела или неверна. Зарегистрируйтесь ещё раз.",
                     "The link has expired or is invalid. Please sign up again.")
-    email, password_hash, issued = found
+    email, password_hash, issued, wait_hash = found
     user = db.scalar(select(User).where(User.email == email))
     if user is None:
         user = User(email=email, password_hash=password_hash, email_verified_at=utcnow())
@@ -117,9 +171,13 @@ def register_confirm(payload: SignupConfirm, request: Request, db: Session = Dep
     fresh = user is not None and user.auth_version == 0 and as_utc(user.created_at).timestamp() >= issued
     if user is None or user.deleted_at or (user.password_hash != password_hash and not fresh):
         raise LocalizedHTTPException(status.HTTP_400_BAD_REQUEST, detail=lambda: say("auth.email_taken"))
+    # VK ID or Google opened the account after this letter was sent: the password typed at sign-up becomes its password
+    if fresh and not user.has_password:
+        user.password_hash, user.has_password = password_hash, True
     if not user.email_verified_at:
         user.email_verified_at = utcnow()
-        db.commit()
+    letter_wait.mark(db, wait_hash, user, "signup")
+    db.commit()
     return signed_in(db, user)
 
 
@@ -179,6 +237,9 @@ def me(user: User = Depends(current_user), db: Session = Depends(get_db)) -> dic
         "unlimited": rights["unlimited_matrices"],
         "until": rights["until"],
         "google_play_subscriptions": [play_result(db, row) for row in subscriptions],
+        "vk": vk_id.profile(db, user),
+        # an account without a password names the sign-in it really has (VK ID, Google or none left)
+        "google": db.scalar(select(GoogleIdentity.subject).where(GoogleIdentity.user_id == user.id)) is not None,
     }
 
 

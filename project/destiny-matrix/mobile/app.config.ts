@@ -8,6 +8,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   const localBase = process.env.ARCANA_MOBILE_LOCAL_BASE ?? 'http://192.168.0.95:3000';
   const testBasic = process.env.EXPO_PUBLIC_TEST_BASIC ?? '';
   const release = process.env.ARCANA_MOBILE_RELEASE ?? 'mobile@0.1.0';
+  // VK ID Android application: VK returns the code to vk<id>://vk.ru/blank.html (api/app/vk_id.py)
+  const vkApp = process.env.ARCANA_VK_ID_ANDROID ?? '54915115';
+  if (!/^[1-9]\d{0,19}$/.test(vkApp)) throw new Error('ARCANA_VK_ID_ANDROID must be a VK ID application id');
   if (!local && !base.startsWith('https://')) throw new Error('Release API requires HTTPS');
   return {
     ...config,
@@ -17,7 +20,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       intentFilters: [{ action: 'VIEW', autoVerify: true, category: ['BROWSABLE', 'DEFAULT'],
         data: ['arcana-sense.com', 'test.arcana-sense.com'].flatMap(host =>
           ['/ru/', '/en/'].map(pathPrefix => ({ scheme: 'https', host, pathPrefix }))),
-      }],
+      }, { action: 'VIEW', category: ['BROWSABLE', 'DEFAULT'], data: [{ scheme: `vk${vkApp}`, host: 'vk.ru' }] }],
     },
     // Android Google Credential Manager autolinks from the native dependency and
     // receives an explicit client ID from our API. The library's config plugin

@@ -78,11 +78,17 @@ def service_mail(to: str, kind: str, *, link: str = "", new_email: str = "", loc
         "requested": ("Запрошена смена email", "Email change requested", "Запрошена смена email на", "An email change was requested to"),
         "changed": ("Email аккаунта изменён", "Account email changed", "Новый адрес аккаунта:", "Your new account email:"),
         "password": ("Пароль изменён", "Password changed", "Пароль вашего аккаунта изменён.", "Your account password has changed."),
+        "vk_signup": ("Подтвердите почту", "Confirm your email",
+                      "Чтобы закончить вход через VK ID и открыть аккаунт Arcana Sense с этой почтой, откройте ссылку.",
+                      "To finish signing in with VK ID and open the Arcana Sense account with this email, open the link."),
+        "vk_link": ("Вход через VK ID", "Sign in with VK ID",
+                    "Чтобы войти через VK ID в аккаунт Arcana Sense с этой почтой, откройте ссылку: VK ID будет привязан к аккаунту.",
+                    "To sign in with VK ID to the Arcana Sense account with this email, open the link: VK ID is linked to the account."),
     }
     ru_subject, en_subject, ru_body, en_body = texts[kind]
     body = (en_body if en else ru_body) + (f" {new_email}" if new_email else "")
     if link:
-        body += "\n\n" + link + "\n\n" + (("Link valid for 24 hours." if kind in ("verify", "signup") else "Link valid for 30 minutes.") if en else ("Ссылка действует 24 часа." if kind in ("verify", "signup") else "Ссылка действует 30 минут."))
+        body += "\n\n" + link + "\n\n" + (("Link valid for 24 hours." if kind in ("verify", "signup", "vk_link", "vk_signup") else "Link valid for 30 minutes.") if en else ("Ссылка действует 24 часа." if kind in ("verify", "signup", "vk_link", "vk_signup") else "Ссылка действует 30 минут."))
     body += "\n\n" + ("If this was not you, contact " if en else "Если это были не вы, напишите: ") + settings.mail_reply_to
     try:
         return mail.send(to, en_subject if en else ru_subject, body)

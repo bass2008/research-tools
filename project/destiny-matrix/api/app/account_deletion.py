@@ -22,7 +22,7 @@ from .http_errors import error
 from .i18n import current_locale
 from .models import (AccountOperation, Entitlement, GoogleAuthChallenge, GoogleIdentity, IndividualReading, MetrikaClient, Notification,
                      NotificationDelivery, Payment, PaymentSweep, PlayOrder, PlayPurchase,
-                     Purchase, Reading, ReportJob, SecurityAudit, TodayPerson, User, as_utc, iso, utcnow)
+                     Purchase, Reading, ReportJob, SecurityAudit, TodayChoice, TodayPerson, User, VkIdentity, LetterWait, as_utc, iso, utcnow)
 from .security import (create_mail_login_token, create_restore_token, create_token, password_fingerprint,
                        read_restore_token)
 from .store import store
@@ -165,7 +165,7 @@ def purge(db: Session, user_id: int) -> bool:
             "period_days", "currency", "channel", "locale", "site_origin", "auto_renewing"}})
     db.flush()
     for model in (ReportJob, Entitlement, IndividualReading, Reading, AccountOperation, MetrikaClient,
-                  GoogleAuthChallenge, GoogleIdentity, TodayPerson):
+                  GoogleAuthChallenge, GoogleIdentity, VkIdentity, LetterWait, TodayPerson, TodayChoice):
         db.execute(delete(model).where(model.user_id == uid))
     user.email, user.password_hash = f"deleted-{uid}@invalid", "!deleted"
     user.has_password = False

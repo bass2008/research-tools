@@ -411,6 +411,48 @@ def individual_public_id(cur: sqlite3.Cursor) -> dict:
     return {"individual_readings.public_id": len(ids)}
 
 
+def today_choice(cur: sqlite3.Cursor) -> dict:
+    if "today_choice" not in _tables(cur):
+        _create(cur, "today_choice")
+    return {"today_choice": "created"}
+
+
+def vk_id(cur: sqlite3.Cursor) -> dict:
+    for table in ("vk_identities", "vk_auth_challenges"):
+        if table not in _tables(cur):
+            _create(cur, table)
+    return {"vk_id": "created"}
+
+
+def vk_profile(cur: sqlite3.Cursor) -> dict:
+    added = {}
+    for table, columns in {"vk_identities": {"name": "VARCHAR(120)", "avatar": "VARCHAR(500)"},
+                           "vk_auth_challenges": {"link_user_id": "INTEGER REFERENCES users(id) ON DELETE CASCADE",
+                                                  "link_version": "INTEGER"}}.items():
+        existing = {r[1] for r in cur.execute(f"PRAGMA table_info({table})")}
+        for column, ddl in columns.items():
+            if column not in existing:
+                cur.execute(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
+                added[f"{table}.{column}"] = "added"
+    return added
+
+
+def vk_birth(cur: sqlite3.Cursor) -> dict:
+    existing = {r[1] for r in cur.execute("PRAGMA table_info(vk_identities)")}
+    added = {}
+    for column, ddl in {"birth": "VARCHAR(10)", "sex": "VARCHAR(1)"}.items():
+        if column not in existing:
+            cur.execute(f"ALTER TABLE vk_identities ADD COLUMN {column} {ddl}")
+            added[f"vk_identities.{column}"] = "added"
+    return added
+
+
+def letter_wait(cur: sqlite3.Cursor) -> dict:
+    if "letter_waits" not in _tables(cur):
+        _create(cur, "letter_waits")
+    return {"letter_waits": "created"}
+
+
 MIGRATIONS: list[tuple[str, Callable[[sqlite3.Cursor], dict]]] = [
     ("001_products", migrate_products),
     ("002_subscription_price", subscription_price),
@@ -430,6 +472,11 @@ MIGRATIONS: list[tuple[str, Callable[[sqlite3.Cursor], dict]]] = [
     ("018_checkout_pending", checkout_pending),
     ("019_audit_source", audit_source),
     ("020_individual_public_id", individual_public_id),
+    ("021_today_choice", today_choice),
+    ("022_vk_id", vk_id),
+    ("023_vk_profile", vk_profile),
+    ("024_vk_birth", vk_birth),
+    ("025_letter_wait", letter_wait),
 ]
 
 

@@ -6,6 +6,7 @@ import { forLocale as matrixForLocale } from '@/lib/matrix';
 import { readingTrio, type Trio } from '@/lib/arcanaTrio';
 import { INDIVIDUAL_PENDING_NOTE, individualDates, individualHeading, individualKindLine } from '@/lib/individualReading';
 import { pairOnToday } from '@/lib/today/close';
+import { pairView } from '@/lib/pair/view';
 import { todayPhrases } from '@/lib/today/phrases';
 import type { ReadingItem } from '@/lib/api';
 import { useApp } from '../state/AppState';
@@ -14,6 +15,9 @@ import type { IndividualItem } from '../native/contracts';
 import { isReading } from '../native/contracts';
 import { isEmpty, isRecord } from '../native/http';
 import { useNavigate } from './AppLink';
+import { useNavigation } from 'expo-router';
+import { returnToTab } from '../native/tabs';
+import { matrixShown, pairShown, shownOnTab } from '../state/shownOnTab';
 import { ArcanumImage } from './ArcanumImage';
 import { Field, fonts } from './ui';
 import { c, themed } from '../theme/scheme';
@@ -80,7 +84,14 @@ export function ReadingCard({ row, reload, me }: { row: ReadingItem; reload: () 
   try { dates = pair ? (a && b ? `${label(a)} + ${label(b)}` : '') : row.birth ? label(row.birth) : ''; } catch { /* a broken historical date keeps its link */ }
   let trio: Trio | null = null;
   try { trio = readingTrio({ birth: row.birth, ...row.inputs }); } catch { trio = null; }
-  const open = () => { void navigate(pair ? `/readings/${row.id}` : `/matrices/${row.id}`).catch(e => Alert.alert(String(e.message))); };
+  const navigation = useNavigation();
+  const open = () => {
+    const view = pair ? pairView(row.inputs, L, { title: row.title, renamed: row.renamed, me }) : null;
+    const same = pair ? !!view && shownOnTab('pair') === pairShown(view.dates.a, view.dates.b, view.names.a, view.names.b)
+      : shownOnTab('matrix') === matrixShown(row.id);
+    if (same && returnToTab(navigation, pair ? 'compatibility' : 'matrix')) return;
+    void navigate(pair ? `/readings/${row.id}` : `/matrices/${row.id}`).catch(e => Alert.alert(String(e.message)));
+  };
   const onToday = pairOnToday(row, me), toggle = todayPhrases(L).onToday(!!row.today_hidden);
   return <Frame testID={pair ? 'pair-card' : 'matrix-card'} kind={pair ? (en ? 'Compatibility' : 'Совместимость') : D.account.kindPersonal[L]}
     badges={<AccessPill row={row} />} fan={trio ? <TrioFan trio={trio} /> : null}>

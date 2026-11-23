@@ -57,7 +57,7 @@ def test_calculator_payment_keeps_inputs_when_language_changes(page, mail):
     expect(page.get_by_test_id("pay-submit")).to_have_text("Pay 390 ₽ · 31 March 1993")
     expect(page.get_by_test_id("pay-email")).to_have_value(mail)
     expect(page.get_by_test_id("pay-password")).to_have_value("123")
-    expect(page.locator(".consent input")).to_be_checked()
+    expect(page.get_by_test_id("pay-terms")).to_contain_text("By paying, you accept the offer")
 
 
 @pytest.mark.parametrize("form", ["login", "register", "forgot", "reset", "pay", "calc"])
@@ -78,7 +78,8 @@ def test_validation_message_switches_without_resubmitting(page, form, request):
         page.goto(BASE + ("/reset?token=broken" if form == "reset" else f"/{form}"))
         if form == "register":
             page.get_by_test_id("auth-email").fill("user@example.ru")
-            page.get_by_test_id("auth-password").fill("123")
+            # the consent box is gone (Decision 39): a too short password is the refusal here
+            page.get_by_test_id("auth-password").fill("12")
         button = "auth-submit" if form in ("login", "register") else f"{form}-submit"
         page.get_by_test_id(button).click()
     error = page.locator(".err").first
@@ -95,8 +96,9 @@ def test_validation_message_switches_without_resubmitting(page, form, request):
 @pytest.mark.parametrize("form", ["login", "reset"])
 def test_server_error_switches_without_repeating_post(page, mail, form):
     writes = []
+    # the VK ID button prepares its flow with a POST of its own on every render (api/auth/vk/start)
     page.on("request", lambda req: writes.append(req.url)
-            if req.method == "POST" and "/api/auth/" in req.url else None)
+            if req.method == "POST" and "/api/auth/" in req.url and "/api/auth/vk/" not in req.url else None)
     page.goto(BASE + ("/login" if form == "login" else "/reset?token=broken"))
     if form == "login":
         page.get_by_test_id("auth-email").fill(mail)

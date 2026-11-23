@@ -3,25 +3,31 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { router, type Href } from 'expo-router';
 import { useApp } from '../state/AppState';
+import { LANDING } from '../native/navigation';
 import { fonts } from './ui';
 import { lux } from './lux/palette';
 import { c, themed } from '../theme/scheme';
 
-// The cabinet's «＋ Новый разбор» of the site (AccountView cabinet-new), as a Material floating button
-export function NewReadingFab({ lift = 0 }: { lift?: number }) {
+// The cabinet's «＋ Новый разбор» of the site (AccountView cabinet-new), as a Material floating button: the three
+// products. The tabs and the cabinet show it (components/ui.tsx Page, lux/LuxPage); `inside` — over a page's scroll
+// area, already above its insets.
+export function NewReadingFab({ lift = 0, inside = false }: { lift?: number; inside?: boolean }) {
   const { t } = useApp();
   const inset = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
   const [open, setOpen] = useState(false);
   const go = (href: string) => { setOpen(false); router.push(href as Href); };
   return <>
     {open && <Pressable testID="new-reading-scrim" accessibilityLabel={t('Закрыть', 'Close')} style={s.scrim} onPress={() => setOpen(false)} />}
-    <View pointerEvents="box-none" style={[s.dock, { bottom: 22 + (lift ? lift + inset : inset) }]}>
+    <View pointerEvents="box-none" style={[s.dock, { bottom: 22 + (inside ? 0 : lift ? lift + inset : inset) }]}>
       {open && <View style={s.menu}>
         <Pressable testID="new-reading-personal" accessibilityRole="link" onPress={() => go('/calculate')} style={({ pressed }) => [s.item, pressed && s.pressed]}>
           <Text style={s.itemText}>{t('Личный разбор', 'Personal reading')}</Text>
         </Pressable>
         <Pressable testID="new-reading-pair" accessibilityRole="link" onPress={() => go('/compatibility')} style={({ pressed }) => [s.item, pressed && s.pressed]}>
           <Text style={s.itemText}>{t('Совместимость', 'Compatibility')}</Text>
+        </Pressable>
+        <Pressable testID="new-reading-individual" accessibilityRole="link" onPress={() => go(LANDING)} style={({ pressed }) => [s.item, pressed && s.pressed]}>
+          <Text style={s.itemText}>{t('Индивидуальный разбор', 'Individual reading')}</Text>
         </Pressable>
       </View>}
       <Pressable testID="new-reading" accessibilityRole="button" accessibilityLabel={t('Новый разбор', 'New reading')}

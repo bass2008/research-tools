@@ -4,7 +4,7 @@ import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { fonts } from '../ui';
-import { useMotion } from './motion';
+import { useReducedMotion } from './motion';
 import { Shimmer } from './Shimmer';
 import { buttonFill, buttonInk } from './palette';
 import { c, themed } from '../../theme/scheme';
@@ -16,7 +16,7 @@ export function LuxButton({ title, onPress, testID, disabled, tone = 'teal', shi
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const pending = useRef(false);
-  const { reduced } = useMotion();
+  const reduced = useReducedMotion();
   const scale = useSharedValue(1);
   const animated = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   const press = (value: number) => { scale.set(reduced ? 1 : withSpring(value, { damping: 16, stiffness: 250 })); };

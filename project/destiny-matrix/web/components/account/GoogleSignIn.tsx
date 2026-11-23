@@ -11,14 +11,13 @@ import PasswordInput from "@/components/ui/PasswordInput";
 interface Props {
   locale: Lang;
   mode: "login" | "register";
-  consent: boolean;
   disabled: boolean;
   onBusy: (busy: boolean) => void;
   onAuthenticated: (result: AuthResponse) => Promise<void>;
 }
 
 export default function GoogleSignIn(props: Props) {
-  const { locale, mode, consent, disabled } = props, en = locale === "en";
+  const { locale, mode, disabled } = props, en = locale === "en";
   const { api } = forLocale(locale);
   const [enabled, setEnabled] = useState(false);
   const [challenge, setChallenge] = useState<GoogleAuthChallenge | null>(null);
@@ -65,7 +64,7 @@ export default function GoogleSignIn(props: Props) {
   }, [api, en, retry]);
 
   async function authenticate(credential: string, challengeValue: string, currentPassword?: string) {
-    if (inFlight.current || !mounted.current || latest.current.disabled || !latest.current.consent) return;
+    if (inFlight.current || !mounted.current || latest.current.disabled) return;
     inFlight.current = true; setBusy(true); latest.current.onBusy(true); setError("");
     try {
       const result = await api.googleLogin(credential, challengeValue, currentPassword);
@@ -92,7 +91,7 @@ export default function GoogleSignIn(props: Props) {
   useEffect(() => { if (linking) passwordInput.current?.focus(); }, [linking]);
 
   useEffect(() => {
-    if (!challenge || !scriptReady || !consent || !element.current) return;
+    if (!challenge || !scriptReady || !element.current) return;
     const identity = googleIdentity();
     if (!identity) { setScriptFailed(true); setError(en ? "Google sign-in could not load." : "Не удалось загрузить вход Google."); return; }
     let active = true;
@@ -104,7 +103,7 @@ export default function GoogleSignIn(props: Props) {
       });
     } catch { setScriptFailed(true); setError(en ? "Google sign-in could not load." : "Не удалось загрузить вход Google."); }
     return () => { active = false; element.current?.replaceChildren(); };
-  }, [challenge, scriptReady, consent, locale, mode]);
+  }, [challenge, scriptReady, locale, mode]);
 
   function startAgain() {
     if (scriptFailed) { window.location.reload(); return; }
@@ -118,9 +117,8 @@ export default function GoogleSignIn(props: Props) {
   return <section aria-label={en ? "Google sign-in" : "Вход Google"} style={{ margin: "18px 0" }}>
     <Script id="google-identity-services" src="https://accounts.google.com/gsi/client" strategy="afterInteractive"
       onReady={() => setScriptReady(true)} onError={() => { setScriptFailed(true); setError(en ? "Google sign-in could not load. You can use email and password." : "Не удалось загрузить вход Google. Можно войти по почте и паролю."); }} />
-    {!consent && <p className="hint">{en ? "Confirm your agreement above to continue with Google." : "Чтобы продолжить с Google, подтвердите согласие выше."}</p>}
-    <div ref={element} data-testid="google-sign-in" aria-hidden={!consent || linking || busy || disabled}
-      style={{ display: !consent || linking || busy || disabled ? "none" : "block" }} />
+    <div ref={element} data-testid="google-sign-in" aria-hidden={linking || busy || disabled}
+      style={{ display: linking || busy || disabled ? "none" : "block" }} />
     {mode === "login" && <p className="hint">{en ? "By continuing with Google, you accept the " : "Продолжая с Google, вы принимаете "}
       <Link href="/terms" target="_blank" rel="noopener">{en ? "Terms" : "условия использования"}</Link>{en ? " and " : " и "}
       <Link href="/privacy" target="_blank" rel="noopener">{en ? "Privacy Policy" : "политику конфиденциальности"}</Link>.</p>}

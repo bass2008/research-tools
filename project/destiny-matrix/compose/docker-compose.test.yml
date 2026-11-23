@@ -37,6 +37,9 @@ services:
       PRINT_SLOTS: 1
       MOCK_PAYMENTS: 1
       ADMIN_EMAILS: ${ADMIN_EMAILS:-snborodaenko@mail.ru}
+      # VK ID application ids are public: VK prints them in every authorize link (docs/vk-id-sign-in.md)
+      VK_ID_CLIENT_ID: 54915116
+      VK_ID_ANDROID_CLIENT_ID: 54915115
       MATRICES_HARD_CAP: 2000
       BROWSER_URL: http://browser:3001
       # адрес именно тестового web: имя «web» браузер печати резолвил бы в своей сети — то есть

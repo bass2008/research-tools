@@ -10,6 +10,7 @@ import { Action, Body, Segments, styles } from './ui';
 import { TextLink } from './today/parts';
 import { todayUi } from '@/lib/today/ui';
 import { LuxButton, lux } from './lux';
+import { openTab } from '../native/tabs';
 
 // `day`: the first screen of «Today» — as on the site, no sex field and the day opens right here.
 export function MyDateForm({ editing = false, luxury = false, day = false }: { editing?: boolean; luxury?: boolean; day?: boolean }) {
@@ -41,9 +42,9 @@ export function MyDateForm({ editing = false, luxury = false, day = false }: { e
         Keyboard.dismiss();
         if (editing && router.canGoBack()) { router.back(); return; }
         if (day) return;
-        router.replace({ pathname: '/matrix', params: { point: '', chapter: '', selection: String(Date.now()) } });
+        openTab({ pathname: '/matrix', params: { point: '', chapter: '', selection: String(Date.now()) } });
       }} />
     {day && editing && <TextLink testID="my-date-cancel" color={lux.muted} title={todayUi(locale).form.cancel}
-      onPress={() => { if (router.canGoBack()) router.back(); else router.replace('/'); }} />}
+      onPress={() => { if (router.canGoBack()) router.back(); else openTab('/'); }} />}
   </View>;
 }

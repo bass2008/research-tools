@@ -32,6 +32,9 @@ services:
       BROWSER_SECRET: local-multilingual-browser
       WEB_INTERNAL_URL: http://web:3000
       SITE_PROFILES: *site-profiles
+      # VK ID through the stand-in below (e2e/test_vk_id.py); the browser never reaches the real VK
+      VK_ID_CLIENT_ID: "54915116"
+      VK_ID_API_BASE: http://vk:8099
     volumes:
       - api-var:/srv/api/var
     ports:
@@ -61,6 +64,12 @@ services:
       timeout: 5s
       retries: 4
       start_period: 10s
+
+  vk:
+    image: python:3.12-slim
+    command: ["python", "/vk_mock.py", "8099"]
+    volumes:
+      - ../e2e/vk_mock.py:/vk_mock.py:ro
 
   browser:
     build:

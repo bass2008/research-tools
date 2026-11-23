@@ -40,7 +40,9 @@ it.each(['/support', '/contacts', '/privacy', '/terms', '/refund'])('opens the s
 });
 
 it('opens individual readings, their samples and the bank return inside the app', () => {
-  expect(internalTarget('https://arcana-sense.com/ru/matrix/individual/7')).toEqual({ locale: 'ru', path: `/web?path=${encodeURIComponent('/matrix/individual/7')}` });
+  expect(internalTarget('https://arcana-sense.com/ru/matrix/individual/7')).toEqual({ locale: 'ru', path: '/individual-reading/7' });
+  // the cabinet and the notifications give a ready reading by its public address
+  expect(internalTarget('/ru/matrix/individual/5d1c2f0e-8b3a-4c6d-9e7f-0a1b2c3d4e5f')).toEqual({ locale: 'ru', path: '/individual-reading/5d1c2f0e-8b3a-4c6d-9e7f-0a1b2c3d4e5f' });
   expect(internalTarget('/en/matrix/individual-example/child')).toEqual({ locale: 'en', path: `/web?path=${encodeURIComponent('/matrix/individual-example/child')}` });
   expect(internalTarget('/ru/pay/done?order=arcana-12-0123abcd')).toEqual({ locale: 'ru', path: '/payment?order=arcana-12-0123abcd&outcome=done' });
   expect(internalTarget('/ru/pay/fail')).toEqual({ locale: 'ru', path: '/payment?latest=1' });

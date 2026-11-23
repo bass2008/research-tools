@@ -64,10 +64,8 @@ def fill_email(page: Page, email: str) -> None:
 
 
 def agree(page: Page) -> None:
-    """Галочка согласия есть только у гостя: вошедший принимает оферту оплатой."""
-    page.wait_for_selector("[data-testid=pay-account], .consent input", timeout=15_000)
-    if page.locator(".consent input").count():
-        page.locator(".consent input[type=checkbox]").check()
+    """Галочек согласия нет (решение 22.11.2026): оферту принимают оплатой или регистрацией, форма показывает строку условий."""
+    page.locator("[data-testid=pay-terms], [data-testid=auth-accept], [data-testid=iorder-terms]").first.wait_for(timeout=15_000)
 
 
 def pay(page: Page, email: str, password: str = "1234") -> str:

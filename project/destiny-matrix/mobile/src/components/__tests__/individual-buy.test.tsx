@@ -6,11 +6,13 @@ import Buy from '../../app/buy';
 import { TopBar } from '../TopBar';
 import { DEFAULT_TABLE } from '@/lib/individualPricing';
 import { IndividualRow } from '../IndividualRow';
+import { NavigationRouteContext } from 'expo-router/react-navigation';
 
 const BASE = 'https://arcana-sense.com';
 let mockCanPurchase = false;
 let mockChannel: 'google' | 'tbank' | undefined;
 let mockPathname = '/';
+let mockSession: Record<string, unknown> | null = null;
 let mockAccess = { unlimited: false, until: null as string | null };
 const mockOpen = jest.fn();
 const mockPush = jest.fn(), mockNavigate = jest.fn();
@@ -23,9 +25,9 @@ const TARIFFS: Record<string, unknown> = {
   '/individual-orders/terms': { prices: { first: 1990, second: 2990, third: 3590, next: 1190, after_three: 1190 }, bought: 0, max_days: 3 },
 };
 let mockParams: Record<string, string> = {};
-jest.mock('expo-router', () => ({ router: { push: (...a: unknown[]) => mockPush(...a), navigate: (...a: unknown[]) => mockNavigate(...a) }, useLocalSearchParams: () => mockParams, useFocusEffect: () => {}, usePathname: () => mockPathname }));
+jest.mock('expo-router', () => ({ router: { push: (...a: unknown[]) => mockPush(...a), navigate: (...a: unknown[]) => mockNavigate(...a), dismissTo: (...a: unknown[]) => mockNavigate(...a) }, useLocalSearchParams: () => mockParams, useFocusEffect: () => {}, usePathname: () => mockPathname }));
 jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn(async () => ({})) }));
-jest.mock('../../state/AppState', () => ({ useApp: () => ({ locale: 'ru', base: BASE, session: null, t: (ru: string) => ru }) }));
+jest.mock('../../state/AppState', () => ({ useApp: () => ({ locale: 'ru', base: BASE, session: mockSession, t: (ru: string) => ru }) }));
 jest.mock('../../state/Me', () => ({ useMe: () => ({ me: { birth: '1993-03-31', sex: 'f' } }) }));
 jest.mock('../../state/Billing', () => ({ useBilling: () => ({ canPurchase: mockCanPurchase, channel: mockChannel, price: () => null }) }));
 jest.mock('../../state/unread', () => ({ useUnread: () => 0 }));
@@ -34,7 +36,7 @@ jest.mock('../AppLink', () => ({ useNavigate: () => async (href: string) => { mo
 jest.mock('../../state/useProductAccess', () => ({ useProductAccess: () => mockAccess }));
 
 
-beforeEach(() => { mockParams = {}; mockCanPurchase = false; mockChannel = undefined; mockPathname = '/'; delete (TARIFFS['/individual-orders/terms'] as Record<string, unknown>).table; mockAccess = { unlimited: false, until: null }; mockOpen.mockClear(); delete (TARIFFS['/tariffs'] as Record<string, unknown>).payment_providers; mockPush.mockClear(); mockNavigate.mockClear(); (WebBrowser.openBrowserAsync as jest.Mock).mockClear(); });
+beforeEach(() => { mockSession = null; delete TARIFFS['/individual-readings?page=1&page_size=20']; mockParams = {}; mockCanPurchase = false; mockChannel = undefined; mockPathname = '/'; delete (TARIFFS['/individual-orders/terms'] as Record<string, unknown>).table; mockAccess = { unlimited: false, until: null }; mockOpen.mockClear(); delete (TARIFFS['/tariffs'] as Record<string, unknown>).payment_providers; mockPush.mockClear(); mockNavigate.mockClear(); (WebBrowser.openBrowserAsync as jest.Mock).mockClear(); });
 
 it('opens «Для вас» as the site’s own /individual in the app window, with the set a link carries', async () => {
   const view = await render(<Individual />);
@@ -113,13 +115,12 @@ it('says in «Купить» there is no payment for the region when individual 
 
 // «Купить» of the site's landing shows /pay?for=all (web/components/ui/BuyButton.tsx): the «Для вас» tab is that landing
 it('sends «Купить» of the «Для вас» tab to everything, the gold section too', async () => {
-  mockPathname = '/individual';
-  const view = await render(<TopBar />);
+  // the bar knows its tab from the route it stands on
+  const view = await render(<NavigationRouteContext.Provider value={{ key: 'individual-1', name: 'individual' } as never}><TopBar /></NavigationRouteContext.Provider>);
   await fireEvent.press(screen.getByTestId('top-buy'));
   expect(mockPush).toHaveBeenCalledWith('/buy?for=all');
   await view.unmount();
-  mockPathname = '/';
-  await render(<TopBar />);
+  await render(<NavigationRouteContext.Provider value={{ key: 'index-1', name: 'index' } as never}><TopBar /></NavigationRouteContext.Provider>);
   await fireEvent.press(screen.getByTestId('top-buy'));
   expect(mockPush).toHaveBeenLastCalledWith('/buy');
 });
@@ -145,4 +146,32 @@ it('crosses the regular price of the gold card after three paid readings, as the
   await render(<Buy />);
   expect(screen.getByTestId('buy-individual')).toHaveTextContent(/от 1\s190/);
   expect(screen.getByTestId('buy-individual-was')).toHaveTextContent(/1\s990/);
+});
+
+const READY = { id: 7, kind: 'personal', product: 'personal', status: 'done', title: 'Добродетель, которой нет в колоде', year: null,
+  created_at: '2026-11-15T00:00:00Z', approved_at: '2026-11-16T00:00:00Z', href: '/matrix/individual/5d1c2f0e-8b3a-4c6d-9e7f-0a1b2c3d4e5f',
+  inputs: { birth: '1992-08-12', sex: 'f' } };
+
+it('shows «Для вас» as the ordered readings with the cabinet’s «+» for someone who ordered', async () => {
+  mockSession = { user: { id: 1, email: 'buyer@example.ru' }, token: 'session' };
+  TARIFFS['/individual-readings?page=1&page_size=20'] = { items: [READY], total: 1 };
+  await render(<Individual />);
+  expect(screen.getByTestId('individual-mine-7')).toBeTruthy();
+  expect(screen.queryByTestId('web-window')).toBeNull();
+  // the page's «+» is the cabinet's: three products, the individual one goes to the landing
+  await fireEvent.press(screen.getByTestId('new-reading'));
+  await fireEvent.press(screen.getByTestId('new-reading-individual'));
+  expect(mockPush).toHaveBeenCalledWith(`/web?path=${encodeURIComponent('/individual')}`);
+});
+
+it('keeps the landing for someone who has not ordered yet and for a link with a set', async () => {
+  mockSession = { user: { id: 1, email: 'buyer@example.ru' }, token: 'session' };
+  TARIFFS['/individual-readings?page=1&page_size=20'] = { items: [], total: 0 };
+  const view = await render(<Individual />);
+  expect(screen.getByTestId('web-window')).toHaveTextContent(`${BASE}/api/mobile/web-session?next=${encodeURIComponent('/ru/individual')}`);
+  await view.unmount();
+  TARIFFS['/individual-readings?page=1&page_size=20'] = { items: [READY], total: 1 };
+  mockParams = { personal: '1', year: '1', y: '2027' };
+  await render(<Individual />);
+  expect(screen.getByTestId('web-window')).toHaveTextContent(`${BASE}/api/mobile/web-session?next=${encodeURIComponent('/ru/individual?personal=1&year=1&y=2027')}`);
 });

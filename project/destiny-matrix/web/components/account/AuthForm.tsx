@@ -1,6 +1,5 @@
 "use client";
 
-import { publicPath } from "@/lib/publicRouting";
 
 import { forLocale as localizedUseSession } from "@/components/account/useSession";
 import { useLocale } from "@/components/ui/LocaleProvider";
@@ -16,8 +15,12 @@ import Link from "@/components/ui/LocalizedLink";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import GoogleSignIn from "./GoogleSignIn";
+import VkIdSignIn from "./VkIdSignIn";
+import { AcceptNote } from "./AcceptNote";
+import { useLetterWait } from "./useLetterWait";
+import { afterSignIn } from "@/lib/afterSignIn";
 import PasswordInput from "@/components/ui/PasswordInput";
-import { holdPair } from "@/lib/storage";
+import { holdPair, restoreHeldPair } from "@/lib/storage";
 
 export const forLocale = localized((L: Locale) => {
   const { api } = localizedApi(L);
@@ -26,17 +29,6 @@ export const forLocale = localized((L: Locale) => {
 
   return { api, emailError, normalizeEmail, refreshSession };
 });
-
-const ORDER = /^arcana-\d+-[0-9a-f]{8}$/;
-
-export function authDestination(search: string, deletion = false): string {
-  const params = new URLSearchParams(search);
-  if (deletion || params.get("return") === "account-delete") return "/account/delete";
-  if (params.get("return") === "pair") return "/compatibility?save=1";
-  const order = params.get("order") ?? "", reading = params.get("reading") ?? "";
-  return ORDER.test(order) ? `/pay/done?order=${order}`
-    : /^[1-9]\d*$/.test(reading) ? `/matrix/individual/${reading}` : "/account";
-}
 
 export default function AuthForm({ locale: requestedLocale, ...localeProps }: ({ mode: "login" | "register" }) & { locale?: Locale }) {
   const activeLocale = useLocale();
@@ -47,14 +39,12 @@ export default function AuthForm({ locale: requestedLocale, ...localeProps }: ({
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [agreed, setAgreed] = useState(false);
   // where to go after signing in travels between the two forms
   const [back, setBack] = useState("");
   useEffect(() => setBack(window.location.search), []);
   const [error, setError] = useMessage(L);
   const emailInput = useRef<HTMLInputElement | null>(null);
   const passwordInput = useRef<HTMLInputElement | null>(null);
-  const consentInput = useRef<HTMLInputElement | null>(null);
   const [busy, setBusy] = useState(false);
   // registration: the account waits for the link sent to this address; or the address is already taken
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -63,13 +53,20 @@ export default function AuthForm({ locale: requestedLocale, ...localeProps }: ({
 
   const isRegister = mode === "register";
   // Сообщение о проверке поля гасим на первом же изменении: иначе форма продолжает требовать
-  // то, что человек уже сделал, — «нужно согласие» висит с поставленной галочкой.
+  // то, что человек уже сделал.
   const clear = () => { setError(null); setTaken(false); };
 
   async function signedIn(result: AuthResponse) {
     await refreshSession();
-    router.replace(publicPath(authDestination(window.location.search, Boolean(result.deletion)), L));
+    router.replace(afterSignIn(window.location.search, L, Boolean(result.deletion)));
   }
+
+  // the registration letter opened anywhere signs this page in too, as its own link does (ConfirmOperation)
+  useLetterWait(L, Boolean(sentTo), async (reply) => {
+    await refreshSession();
+    restoreHeldPair();
+    router.replace(afterSignIn(window.location.search, L, Boolean(reply.deletion)));
+  });
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -87,12 +84,6 @@ export default function AuthForm({ locale: requestedLocale, ...localeProps }: ({
       reportFormCheck(mode, "password:short");
       setError((locale) => D.auth.shortPassword[locale]);
       passwordInput.current?.focus();
-      return;
-    }
-    if (isRegister && !agreed) {
-      reportFormCheck(mode, "consent");
-      setError((locale) => D.auth.consentRequired[locale]);
-      consentInput.current?.focus();
       return;
     }
     setBusy(true);
@@ -125,10 +116,10 @@ export default function AuthForm({ locale: requestedLocale, ...localeProps }: ({
 
   return (
     <div className="form narrow">
-      <h1>{isRegister ? D.auth.registerTitle[L] : D.auth.loginTitle[L]}</h1>
-      <div className="sub">
-        {isRegister ? D.auth.registerLead[L] : D.auth.loginLead[L]}
-      </div>
+      <h1 className="auth-title">{isRegister ? D.auth.registerTitle[L] : D.auth.loginTitle[L]}</h1>
+
+      <VkIdSignIn locale={L} disabled={busy || !hydrated}
+        destination={(deletion) => afterSignIn(window.location.search, L, deletion)} />
 
       <form method="post" onSubmit={submit} noValidate>
 
@@ -169,12 +160,6 @@ export default function AuthForm({ locale: requestedLocale, ...localeProps }: ({
         placeholder={D.auth.passwordPlaceholder[L]}
       />
 
-      {isRegister && <label className="consent">
-        <input ref={consentInput} type="checkbox" disabled={!hydrated || busy} checked={agreed}
-          onChange={event => { clear(); setAgreed(event.target.checked); }} />
-        <span>{D.auth.consentHead[L]}{" "}<Link href="/privacy" target="_blank" rel="noopener">{D.auth.consentPolicy[L]}</Link>{" "}
-          {D.auth.consentAnd[L]}{" "}<Link href="/terms" target="_blank" rel="noopener">{D.auth.consentTerms[L]}</Link>.</span>
-      </label>}
 
       <button className="btn wide" data-testid="auth-submit" style={{ marginTop: 14 }} disabled={busy || !hydrated}>
         {!hydrated
@@ -185,6 +170,7 @@ export default function AuthForm({ locale: requestedLocale, ...localeProps }: ({
               ? D.auth.createAccount[L]
               : D.auth.signIn[L]}
       </button>
+      <AcceptNote locale={L} testId="auth-accept" />
 
       {error ? (
         <div className="err" role="alert" aria-live="assertive">
@@ -197,18 +183,18 @@ export default function AuthForm({ locale: requestedLocale, ...localeProps }: ({
       </p>}
       </form>
 
-      <GoogleSignIn key={`${L}-${mode}`} locale={L} mode={mode} consent={!isRegister || agreed}
+      <GoogleSignIn key={`${L}-${mode}`} locale={L} mode={mode}
         disabled={busy || !hydrated} onBusy={setBusy} onAuthenticated={signedIn} />
 
-      <p className="hint">
+      <p className="hint auth-links">
         {isRegister ? (
           <>
-            {D.auth.haveAccount[L]} <Link href={`/login${back}`}>{D.auth.signIn[L]}</Link>{" "}
+            {D.auth.haveAccount[L]} <Link href={`/login${back}`}>{D.auth.signIn[L]}</Link><br />
             {D.auth.forgotQuestion[L]} <Link data-testid="register-forgot" href={`/forgot${email ? `?email=${encodeURIComponent(normalizeEmail(email))}` : ""}`}>{D.auth.restore[L]}</Link>
           </>
         ) : (
           <>
-            {D.auth.noAccount[L]} <Link href={`/register${back}`}>{D.auth.register[L]}</Link>{" "}
+            {D.auth.noAccount[L]} <Link href={`/register${back}`}>{D.auth.register[L]}</Link><br />
             {D.auth.forgotQuestion[L]} <Link href="/forgot">{D.auth.restore[L]}</Link>
           </>
         )}

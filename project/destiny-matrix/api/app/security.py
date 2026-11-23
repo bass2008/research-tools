@@ -70,21 +70,23 @@ def create_reset_token(user_id: int, password_hash: str, email: str = "", auth_v
 SIGNUP_TTL_HOURS = 24
 
 
-def create_signup_token(email: str, password_hash: str) -> str:
+def create_signup_token(email: str, password_hash: str, wait_hash: str | None = None) -> str:
     """A registration waiting for its email: the account is created only from this link, so an
     address nobody can read never becomes an account."""
     now = dt.datetime.now(dt.timezone.utc)
     return jwt.encode({"typ": "signup", "email": email, "hash": password_hash, "iat": int(now.timestamp()),
+                       **({"wait": wait_hash} if wait_hash else {}),
                        "exp": int((now + dt.timedelta(hours=SIGNUP_TTL_HOURS)).timestamp())},
                       settings.jwt_secret, algorithm=settings.jwt_algorithm)
 
 
-def read_signup_token(token: str) -> tuple[str, str, int] | None:
+def read_signup_token(token: str) -> tuple[str, str, int, str | None] | None:
     try:
         payload = jwt.decode(token, settings.jwt_secret, algorithms=[settings.jwt_algorithm])
         if payload.get("typ") != "signup":
             return None
-        return str(payload["email"]), str(payload["hash"]), int(payload["iat"])
+        wait = payload.get("wait")
+        return str(payload["email"]), str(payload["hash"]), int(payload["iat"]), wait if isinstance(wait, str) else None
     except (jwt.PyJWTError, KeyError, TypeError, ValueError):
         return None
 

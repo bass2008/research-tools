@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, jest } from '@jest/globals';
-import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import type { MobileArticle } from '@/lib/mobileContentContract';
 import { D } from '@/lib/i18n';
@@ -120,6 +120,11 @@ it.each(['ru', 'en'] as const)('keeps every %s library destination', async local
   await render(<Article path={mockArticle.path} tab />);
   await screen.findByTestId(`design-ready-atelier-library-${locale}`);
   expect(screen.getByTestId('design-library')).toBeTruthy();
+  // the first row of sections is there at once; the rest and the articles come once the page is scrolled
+  const firstRow = screen.getAllByTestId(/^library-topic-\d/).length;
+  expect(firstRow).toBeGreaterThan(0); expect(firstRow).toBeLessThan(9);
+  expect(screen.queryByTestId('library-articles')).toBeNull();
+  await fireEvent.scroll(screen.getByTestId('page-scroll'), { nativeEvent: { contentOffset: { y: 120, x: 0 }, contentSize: { height: 4000, width: 400 }, layoutMeasurement: { height: 800, width: 400 } } });
   // as on the site: the sections are tiles, articles sit in their own block under the heading
   expect(screen.getAllByTestId(/^library-topic-\d/)).toHaveLength(9);
   expect(screen.getByTestId('library-articles')).toHaveTextContent(/^Articles heading.*Month article/);
@@ -147,7 +152,8 @@ it('keeps prose readable on canvas and tables/cards on paper without marking an 
   expect(screen.getByRole('header', { name: 'Canvas title' })).toBeTruthy();
   expect(screen.getByRole('header', { name: 'Canvas heading' })).toBeTruthy();
   expect(StyleSheet.flatten(screen.getByText('Table meaning').props.style).color).toBe('#243632');
-  expect(StyleSheet.flatten(screen.getByText('5 · Card caption').props.style).color).toBe('#79551d');
+  // the fourth block comes with the next portion (drawInSteps)
+  expect(StyleSheet.flatten((await screen.findByText('5 · Card caption')).props.style).color).toBe('#79551d');
   expect(screen.queryByTestId('design-library')).toBeNull();
   expect(screen.queryByTestId(/^design-ready-.*-library-/)).toBeNull();
 });
@@ -182,13 +188,16 @@ it.each(['ru', 'en'] as const)('searches the %s arcana and clears back to all 22
   mockLocale = locale;
   mockArticle = { ...mockArticle, access: 'public', path: '/encyclopedia', blocks: [] };
   await render(<Article path="/encyclopedia" tab />);
-  expect(screen.getAllByTestId(/^library-arcanum-/)).toHaveLength(22);
+  // the rail holds all 22 and mounts the cards near the view
+  expect(screen.getByTestId('library-arcana').props.data).toHaveLength(22);
+  expect(screen.getByTestId('library-arcanum-1')).toBeTruthy();
   await fireEvent.changeText(screen.getByTestId('library-search'), locale === 'ru' ? 'Жрица' : 'Priestess');
   expect(screen.queryByTestId('library-arcanum-1')).toBeNull();
   await fireEvent.press(screen.getByRole('link', { name: locale === 'ru' ? 'Жрица' : 'The High Priestess' }));
   expect(mockNavigate).toHaveBeenLastCalledWith('/encyclopedia/arcanum/2');
   await fireEvent.press(screen.getByRole('button', { name: locale === 'ru' ? 'Очистить поиск' : 'Clear search' }));
-  expect(screen.getAllByTestId(/^library-arcanum-/)).toHaveLength(22);
+  expect(screen.getByTestId('library-arcana').props.data).toHaveLength(22);
+  expect(screen.getByTestId('library-arcanum-1')).toBeTruthy();
 });
 
 it('omits website breadcrumbs from a public article', async () => {
@@ -263,7 +272,18 @@ it('gives a long article the contents of its sections, as the matrix reading has
   await render(<Article path="/encyclopedia/method" />);
   expect(await screen.findByTestId('reader-toolbar')).toHaveTextContent(/Разделы статьи/);
   expect(screen.getByTestId('reader-section-s1')).toHaveTextContent(/Как считается/);
-  expect(screen.getByTestId('reader-section-s2')).toHaveTextContent(/Второй раздел/);
+  // blocks follow in portions (drawInSteps): the end of the second section is there a moment later
+  await waitFor(() => expect(screen.getByTestId('reader-section-s2')).toHaveTextContent(/Второй раздел/));
+});
+
+it('draws a long article without sections in portions, all of it a moment later', async () => {
+  mockLocale = 'ru';
+  mockArticle = { ...mockArticle, access: 'public', path: '/encyclopedia/long', title: 'Длинная', lead: '',
+    blocks: Array.from({ length: 14 }, (_, i) => ({ type: 'paragraph', text: `Абзац ${i + 1}.` })) } as MobileArticle;
+  await render(<Article path="/encyclopedia/long" />);
+  expect(await screen.findByText('Абзац 3.')).toBeTruthy();
+  expect(screen.queryByText('Абзац 14.')).toBeNull();
+  expect(await screen.findByText('Абзац 14.')).toBeTruthy();
 });
 
 it('keeps a short article without contents', async () => {

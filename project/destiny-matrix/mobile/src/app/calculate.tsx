@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { router } from 'expo-router';
 import { Keyboard, Text, View } from 'react-native';
 import { forLocale as matrixForLocale, type Sex } from '@/lib/matrix';
 import { D } from '@/lib/i18n';
@@ -10,6 +9,7 @@ import { Body, Heading, Page, Segments, fonts } from '../components/ui';
 import { DeckFan, GoldText, LuxButton, LuxCard, Ornament, lux } from '../components/lux';
 import { AppLink } from '../components/AppLink';
 import { c } from '../theme/scheme';
+import { openTab } from '../native/tabs';
 
 export default function Calculator() {
   const { locale, t } = useApp();
@@ -23,12 +23,12 @@ export default function Calculator() {
     const value = isoDate(birth); matrixForLocale(locale).calculate(value, sex); Keyboard.dismiss();
     if (!me) {
       await saveMe({ birth: value, sex });
-      router.replace({ pathname: '/matrix', params: { point: '', chapter: '', selection: String(Date.now()) } });
+      openTab({ pathname: '/matrix', params: { point: '', chapter: '', selection: String(Date.now()) } });
       return;
     }
-    router.navigate({ pathname: '/matrix', params: { birth: value, sex } });
+    openTab({ pathname: '/matrix', params: { birth: value, sex } });
   }} />;
-  return <Page scene="date">
+  return <Page newReading={false} scene="date">
     <>
       <Text style={{ fontFamily: fonts.bold, fontSize: 10, lineHeight: 17, letterSpacing: 1.7, textTransform: 'uppercase', color: lux.goldDark }}>{t('Личная матрица · первая страница', 'Your personal chart · page one')}</Text>
       <GoldText>{t('Начните\nс вашей даты.', 'Begin with\nyour date.')}</GoldText>

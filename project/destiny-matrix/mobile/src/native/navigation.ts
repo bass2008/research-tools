@@ -1,4 +1,6 @@
 export const LEGAL = ['/support', '/contacts', '/privacy', '/terms', '/refund'];
+// the site's landing of the individual readings in the app window: «+» of «Для вас» and of the cabinet
+export const LANDING = `/web?path=${encodeURIComponent('/individual')}`;
 
 export function internalTarget(href: string): { locale?: 'ru' | 'en'; path: string; external?: boolean } {
   const url = new URL(href, 'https://arcana-sense.com');
@@ -25,7 +27,10 @@ export function internalTarget(href: string): { locale?: 'ru' | 'en'; path: stri
     return { locale, path: order ? `/payment?order=${encodeURIComponent(order)}&outcome=${path.slice(5)}` : '/payment?latest=1' };
   }
   if (/^\/pay(?:\/|$)/.test(path)) return { locale, path: `/purchase?site=${encodeURIComponent(path + query)}` };
-  if (/^\/matrix\/individual\/[1-9]\d*$|^\/matrix\/individual-example\/[a-z-]+$/.test(path)) return { locale, path: `/web?path=${encodeURIComponent(path + query)}` };
+  // an individual reading by its number or by its public address (a uuid, api/app/individual_readings.py `href`): the native reader
+  const individual = /^\/matrix\/individual\/([1-9]\d*|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/.exec(path);
+  if (individual) return { locale, path: `/individual-reading/${individual[1]}` };
+  if (/^\/matrix\/individual-example\/[a-z-]+$/.test(path)) return { locale, path: `/web?path=${encodeURIComponent(path + query)}` };
   if (path === '/individual') return { locale, path: '/individual' + query };
   if (/^\/matrices\/\d+$/.test(path)) return { locale, path: `/report?id=${path.split('/').pop()}` };
   if (/^\/readings\/\d+$/.test(path)) return { locale, path: `/reading/${path.split('/').pop()}` };

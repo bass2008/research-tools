@@ -34,3 +34,8 @@ it('sends a legitimate unsupported website page to the external link screen', ()
 it.each(['javascript:alert(1)', 'file:///private/token', 'http://[invalid'])('rejects an unsafe or malformed system link %s', path => {
   expect(redirectSystemPath({ path, initial: true })).toBe('/+not-found');
 });
+
+it('leaves the VK ID return to the waiting browser session instead of navigating', () => {
+  for (const initial of [true, false])
+    expect(redirectSystemPath({ path: 'vk54915115://vk.ru/blank.html?code=c&state=s&device_id=d', initial })).toBe('');
+});

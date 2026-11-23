@@ -18,6 +18,10 @@ import { GoldText, LuxCard, LuxSkeleton, NightSurface, Ornament, Reveal, TarotCa
 import { c, themed } from '../theme/scheme';
 import type { JumpTarget } from './today/scroll';
 import { ReaderAnchor, ReaderPage, useReaderSections } from './ReaderNavigation';
+import { useWhyRender } from '../perf/PerformanceLogger';
+import { useDrawInSteps } from './drawInSteps';
+
+const PORTION = 3;
 
 // This reader uses the shared public cache. Private reports have their own
 // account-scoped reader and must never be admitted by this cache's guard.
@@ -144,10 +148,26 @@ function sectionsOf(blocks: ContentBlock[]) {
   }
   return { intro, sections };
 }
-function ArticleSections({ path, sections, arcanum, anchor, anchorRef }: { path: string; sections: ReturnType<typeof sectionsOf>['sections']; arcanum?: number; anchor?: string; anchorRef?: JumpTarget }) {
-  useReaderSections(sections.map(({ key, title }) => ({ key, title })), path);
-  return <>{sections.map(section => <ReaderAnchor key={section.key} sectionKey={section.key} open>
-    <Blocks blocks={section.blocks} arcanum={arcanum} anchor={anchor} anchorRef={anchorRef} />
+// every item of the contents carries arcana (owner's rule 22.11.2026): those its section shows or links to,
+// otherwise the article's own
+const sectionArcana = (blocks: ContentBlock[]) => blocks.flatMap(block => block.type === 'cards' ? block.cards.map(card => card.arcanum)
+  : block.type === 'link' ? linkArcana(block.href) : []);
+const articleFan = (list: number[]) => [...new Set(list.filter(n => n >= 1 && n <= 22))].slice(0, 3).map(n => ({ arcanum: n }));
+function ArticleSections({ path, sections, arcanum, anchor, anchorRef, own = [], scrolled }: { path: string; sections: ReturnType<typeof sectionsOf>['sections']; arcanum?: number; anchor?: string; anchorRef?: JumpTarget; own?: number[]; scrolled: { current: number } }) {
+  const main = articleFan([...(arcanum ? [arcanum] : []), ...own, ...sections.flatMap(section => sectionArcana(section.blocks))]);
+  const reader = useReaderSections(sections.map(({ key, title, blocks }) => {
+    const shown = articleFan(sectionArcana(blocks));
+    return { key, title, positions: shown.length ? shown : main };
+  }), path);
+  // a whole section per step still cost 70 ms frames: blocks come in portions across the sections; a section chosen
+  // in the contents, or a part to scroll to, brings everything up to it at once
+  const offsets = sections.map((_, i) => sections.slice(0, i).reduce((n, section) => n + section.blocks.length, 0));
+  const total = sections.reduce((n, section) => n + section.blocks.length, 0);
+  const asked = sections.findIndex(section => section.key === reader?.openKey);
+  const upTo = anchor ? total : asked >= 0 ? offsets[asked] + sections[asked].blocks.length : 0;
+  const shown = useDrawInSteps(Math.ceil(total / PORTION), scrolled, { floor: Math.ceil(upTo / PORTION) }) * PORTION;
+  return <>{sections.map((section, i) => offsets[i] < shown && <ReaderAnchor key={section.key} sectionKey={section.key} open>
+    <Blocks blocks={section.blocks.slice(0, shown - offsets[i])} arcanum={arcanum} anchor={anchor} anchorRef={anchorRef} />
   </ReaderAnchor>)}</>;
 }
 
@@ -166,6 +186,7 @@ function useTransitionSettled() {
 }
 
 export function Article({ path, tab = false }: { path: string; tab?: boolean }) {
+  useWhyRender('Article', { path, tab });
   const { locale, t } = useApp();
   const settled = useTransitionSettled();
   const remote = useRemote(`/content?path=${encodeURIComponent(path)}`, isPublicArticle);
@@ -189,6 +210,8 @@ export function Article({ path, tab = false }: { path: string; tab?: boolean }) 
   const part = arcanum ? /[?&]tab=(combos|where)(?:&|$)/.exec(path)?.[1] : undefined;
   const anchor = part ? (part === 'combos' ? D.encArcanum.tabCombos : D.encArcanum.tabWhere)[locale] : undefined;
   const scrollRef = useRef<ScrollViewInstance>(null), anchorRef: JumpTarget = useRef<ComponentRef<typeof View>>(null);
+  const scrolled = useRef(0);
+  const [down, setDown] = useState(false);
   useEffect(() => {
     if (!anchor || !article || !settled) return;
     const id = setTimeout(() => {
@@ -201,12 +224,19 @@ export function Article({ path, tab = false }: { path: string; tab?: boolean }) 
   }, [anchor, article, settled]);
   const split = sectionsOf(body);
   const reading = !isLibrary && !isCatalog && split.sections.length >= 2;
-  const pageProps = { reveal: true, tab, scrollRef, scene: isLibrary ? 'library' as const : undefined, title: article || isLibrary ? undefined : t('Энциклопедия', 'Encyclopedia') };
+  // an article without sections comes in portions of blocks
+  const portions = useDrawInSteps(Math.ceil(body.length / PORTION), scrolled, { active: settled && !!article && !reading, floor: anchor ? Infinity : 0 });
+  const pageProps = { reveal: true, tab, scrollRef, scene: isLibrary ? 'library' as const : undefined, title: article || isLibrary ? undefined : t('Энциклопедия', 'Encyclopedia'),
+    onScroll: (event: { nativeEvent: { contentOffset: { y: number } } }) => {
+      scrolled.current = Date.now();
+      if (!down && event.nativeEvent.contentOffset.y > 24) setDown(true);
+    } };
   const content = <>
     {isLibrary && <LibraryTopics
       links={article ? catalog.filter(link => libraryHead < 0 || article.blocks.indexOf(link) < libraryHead) : navigationForLocale(locale).ENCYCLOPEDIA_SECTIONS.flatMap(item => 'hub' in item ? [{ href: item.hub, label: item.title }] : [])}
       articles={article && libraryHead >= 0 ? catalog.filter(link => article.blocks.indexOf(link) > libraryHead) : []}
-      articlesTitle={libraryHead >= 0 && article?.blocks[libraryHead].type === 'heading' ? article.blocks[libraryHead].text : undefined} />}
+      articlesTitle={libraryHead >= 0 && article?.blocks[libraryHead].type === 'heading' ? article.blocks[libraryHead].text : undefined}
+      below={down} />}
     <RemoteStatus {...remote} />
     {article && !isLibrary && !settled && <LuxSkeleton />}
     {article && !isLibrary && settled && <>
@@ -228,8 +258,9 @@ export function Article({ path, tab = false }: { path: string; tab?: boolean }) 
       </View>}
       {reading ? <>
         {split.intro.length > 0 && <Blocks blocks={split.intro} arcanum={arcanum ? Number(arcanum) : undefined} />}
-        <ArticleSections path={articlePath} sections={split.sections} arcanum={arcanum ? Number(arcanum) : undefined} anchor={anchor} anchorRef={anchorRef} />
-      </> : <Blocks blocks={body} arcanum={arcanum ? Number(arcanum) : undefined} anchor={anchor} anchorRef={anchorRef} />}
+        <ArticleSections path={articlePath} sections={split.sections} arcanum={arcanum ? Number(arcanum) : undefined} anchor={anchor} anchorRef={anchorRef}
+          own={heroCards?.map(card => card.arcanum) ?? []} scrolled={scrolled} />
+      </> : <Blocks blocks={body.slice(0, portions * PORTION)} arcanum={arcanum ? Number(arcanum) : undefined} anchor={anchor} anchorRef={anchorRef} />}
     </>}
   </>;
   return reading

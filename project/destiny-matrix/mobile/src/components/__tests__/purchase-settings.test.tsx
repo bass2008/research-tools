@@ -28,7 +28,9 @@ jest.mock('../../state/AppState', () => ({ useApp: () => ({ session: mockSession
 jest.mock('../../state/Billing', () => ({ useBilling: () => mockBilling }));
 jest.mock('../../state/useReadingProgress', () => ({ useReadingProgress: () => ({ readKeys: [] }) }));
 jest.mock('../../state/useProductAccess', () => ({ useProductAccess: () => mockRights }));
-jest.mock('../../state/useRemote', () => ({ useRemote: (path: string | null) => path?.startsWith('/readings/') ? mockReading : path === '/mobile/account/deletion' ? mockDeletion : { loading: false, reload: mockReload } }));
+let mockMe: unknown;
+jest.mock('../../state/useRemote', () => ({ useRemote: (path: string | null) => path?.startsWith('/readings/') ? mockReading : path === '/mobile/account/deletion' ? mockDeletion
+  : path === '/auth/me' ? { loading: false, reload: mockReload, data: mockMe } : { loading: false, reload: mockReload } }));
 jest.mock('../../native/config', () => ({ get config() { return mockConfig; } }));
 jest.mock('../../native/stands', () => ({ ...jest.requireActual<object>('../../native/stands'), ping: (base: string) => mockPing(base) }));
 jest.mock('../../native/errors', () => ({ sendErrorProbe: jest.fn(), sendNativeCrashProbe: () => mockNativeCrash() }));
@@ -64,6 +66,21 @@ it.each(['ru', 'en'] as const)('lets a Google-only account establish a password 
   });
   expect(screen.getByText(locale === 'ru' ? /Письмо со ссылкой для создания пароля отправлено/ : /A link to set your password has been sent/)).toBeTruthy();
   expect(mockAccountApi).toHaveBeenCalledTimes(1);
+});
+
+it.each([
+  [{ name: 'Сергей' }, 'Вы вошли через VK ID', 'Вход через VK ID сохранится'],
+  [null, 'Вы вошли через Google', 'Вход через Google сохранится'],
+])('names the sign-in a passwordless account really uses (vk=%j)', async (vk, uses, keeps) => {
+  mockSession = { token: 'session', user: { id: 1, email: 'owner@gmail.com', has_password: false } };
+  mockMe = { user: mockSession.user, access: {}, vk };
+  try {
+    await render(<Settings />);
+    expect(screen.getByText(new RegExp(uses))).toBeTruthy();
+    expect(screen.getByText(new RegExp(keeps))).toBeTruthy();
+  } finally {
+    mockMe = undefined;
+  }
 });
 
 describe('purchase eligibility', () => {
@@ -431,6 +448,17 @@ describe('the developer panel', () => {
     expect(screen.getByTestId('stand-prod-status')).toHaveTextContent(/подключено к https:\/\/arcana-sense.com/);
     await act(async () => { fireEvent.press(screen.getByTestId('stand-local')); });
     expect(mockSetBase).toHaveBeenLastCalledWith('http://192.168.0.95:3000');
+  });
+  it('pings a stand without switching to it', async () => {
+    await render(<Settings />);
+    await open();
+    await act(async () => { fireEvent.press(screen.getByTestId('ping-test')); });
+    expect(mockPing).toHaveBeenCalledWith('https://test.arcana-sense.com');
+    expect(screen.getByTestId('stand-test-status')).toHaveTextContent(/Связь есть · \d+ мс/);
+    mockPing.mockResolvedValueOnce(false);
+    await act(async () => { fireEvent.press(screen.getByTestId('ping-local')); });
+    expect(screen.getByTestId('stand-local-status')).toHaveTextContent(/Нет связи с http:\/\/192.168.0.95:3000 за 10 с/);
+    expect(mockSetBase).not.toHaveBeenCalled();
   });
   it('does not switch to the test stand without its password in the build', async () => {
     await render(<Settings />);

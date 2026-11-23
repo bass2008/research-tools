@@ -24,3 +24,59 @@ export const deck = [
   require('../../../web/public/img/arcana/gen-21.webp'),
   require('../../../web/public/img/arcana/gen-22.webp'),
 ];
+
+// the same cards at half size (260×390): a thumbnail drawn from the full art kept a 1.6 MB texture for a 30 dp fan, and
+// all of them together pushed a 1440p phone past its GPU cache
+export const halfDeck = [
+  null,
+  require('../../../web/public/img/arcana/half/gen-01.webp'),
+  require('../../../web/public/img/arcana/half/gen-02.webp'),
+  require('../../../web/public/img/arcana/half/gen-03.webp'),
+  require('../../../web/public/img/arcana/half/gen-04.webp'),
+  require('../../../web/public/img/arcana/half/gen-05.webp'),
+  require('../../../web/public/img/arcana/half/gen-06.webp'),
+  require('../../../web/public/img/arcana/half/gen-07.webp'),
+  require('../../../web/public/img/arcana/half/gen-08.webp'),
+  require('../../../web/public/img/arcana/half/gen-09.webp'),
+  require('../../../web/public/img/arcana/half/gen-10.webp'),
+  require('../../../web/public/img/arcana/half/gen-11.webp'),
+  require('../../../web/public/img/arcana/half/gen-12.webp'),
+  require('../../../web/public/img/arcana/half/gen-13.webp'),
+  require('../../../web/public/img/arcana/half/gen-14.webp'),
+  require('../../../web/public/img/arcana/half/gen-15.webp'),
+  require('../../../web/public/img/arcana/half/gen-16.webp'),
+  require('../../../web/public/img/arcana/half/gen-17.webp'),
+  require('../../../web/public/img/arcana/half/gen-18.webp'),
+  require('../../../web/public/img/arcana/half/gen-19.webp'),
+  require('../../../web/public/img/arcana/half/gen-20.webp'),
+  require('../../../web/public/img/arcana/half/gen-21.webp'),
+  require('../../../web/public/img/arcana/half/gen-22.webp'),
+];
+
+// and at three quarters (390×585) for cards of 100 dp: 375 px on a 1440p phone took the full art, 1.6 MB of GPU memory a
+// card, and thirty of them on «Знания» came back into the cache after every article (130–190 ms frames)
+export const mediumDeck = [
+  null,
+  require('../../../web/public/img/arcana/medium/gen-01.webp'),
+  require('../../../web/public/img/arcana/medium/gen-02.webp'),
+  require('../../../web/public/img/arcana/medium/gen-03.webp'),
+  require('../../../web/public/img/arcana/medium/gen-04.webp'),
+  require('../../../web/public/img/arcana/medium/gen-05.webp'),
+  require('../../../web/public/img/arcana/medium/gen-06.webp'),
+  require('../../../web/public/img/arcana/medium/gen-07.webp'),
+  require('../../../web/public/img/arcana/medium/gen-08.webp'),
+  require('../../../web/public/img/arcana/medium/gen-09.webp'),
+  require('../../../web/public/img/arcana/medium/gen-10.webp'),
+  require('../../../web/public/img/arcana/medium/gen-11.webp'),
+  require('../../../web/public/img/arcana/medium/gen-12.webp'),
+  require('../../../web/public/img/arcana/medium/gen-13.webp'),
+  require('../../../web/public/img/arcana/medium/gen-14.webp'),
+  require('../../../web/public/img/arcana/medium/gen-15.webp'),
+  require('../../../web/public/img/arcana/medium/gen-16.webp'),
+  require('../../../web/public/img/arcana/medium/gen-17.webp'),
+  require('../../../web/public/img/arcana/medium/gen-18.webp'),
+  require('../../../web/public/img/arcana/medium/gen-19.webp'),
+  require('../../../web/public/img/arcana/medium/gen-20.webp'),
+  require('../../../web/public/img/arcana/medium/gen-21.webp'),
+  require('../../../web/public/img/arcana/medium/gen-22.webp'),
+];

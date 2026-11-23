@@ -17,6 +17,9 @@ export REPORTS_STORE="${REPORTS_STORE:-local}"
 # как в compose: без постоянного ключа API подписывает токены случайным при каждом старте —
 # сессии слетают после перезапуска, а токен агента индивидуальных разборов не принимается
 export JWT_SECRET="${JWT_SECRET:-local-development-secret-not-for-prod-000}"
+# the phone at home and the Android emulator reach the stand by these addresses (the app's «Локалхост»):
+# the site profile and next dev's allowedDevOrigins both read them
+export MOBILE_LOCAL_HOSTS="${MOBILE_LOCAL_HOSTS-192.168.0.95,10.0.2.2}"
 
 PY="${PY:-/home/sergey/miniconda3/envs/research3.12/bin/python}"
 LOGS=/tmp/arcana; mkdir -p "$LOGS"
@@ -37,14 +40,21 @@ port = os.environ["WEB_PORT"]
 provider = os.environ.get("PAYMENT_PROVIDER", "mock")
 ru = f"http://localhost:{port}"
 mobile_hosts = [f"{host.strip()}:{port}" for host in os.environ.get("MOBILE_LOCAL_HOSTS", "").split(",") if host.strip()]
+com = lambda origin, hosts: {"origin": origin, "hosts": hosts, "defaultLocale": "en", "locales": ["en", "ru"],
+                             "payments": [{"id": provider, "provider": provider,
+                                           "notificationUrl": f"{ru}/api/payments/notify/{provider}"}]}
+# a phone's address gets a profile of its own: links the server builds (a PDF file, a bank's return) lead back to the
+# address the phone used — under 127.0.0.1 they pointed at the phone itself
 print(json.dumps([
     {"origin": ru, "hosts": [f"localhost:{port}", f"ru.localhost:{port}"],
      "defaultLocale": "ru", "locales": ["ru", "en"],
      "payments": [{"id": provider, "provider": provider,
                    "notificationUrl": f"{ru}/api/payments/notify/{provider}"}]},
-    {"origin": f"http://127.0.0.1:{port}",
-     "hosts": [f"127.0.0.1:{port}", f"com.localhost:{port}", f"host.docker.internal:{port}", *mobile_hosts],
-     "defaultLocale": "en", "locales": ["en", "ru"], "payments": []},
+    com(f"http://127.0.0.1:{port}", [f"127.0.0.1:{port}", f"com.localhost:{port}", f"host.docker.internal:{port}"]),
+    *[com(f"http://{host}", [host]) for host in mobile_hosts],
+    # http://localhost without a port: VK ID sign-in works locally only here (scripts/local-port80.py forwards it)
+    {"origin": "http://localhost", "hosts": ["localhost"], "defaultLocale": "ru", "locales": ["ru", "en"],
+     "payments": [{"id": provider, "provider": provider, "notificationUrl": f"{ru}/api/payments/notify/{provider}"}]},
 ]))
 CONFIG
 )"
@@ -106,5 +116,11 @@ if [ "${ready:-0}" != 1 ]; then
   curl -sf -o /dev/null "http://127.0.0.1:$API_PORT/api/health" || { echo "-- api ($LOGS/api.log)"; tail -5 "$LOGS/api.log"; }
   curl -sf -o /dev/null "http://127.0.0.1:$WEB_PORT/" || { echo "-- фронт ($LOGS/web.log)"; tail -5 "$LOGS/web.log"; }
   exit 1
+fi
+# Port 80 needs `sysctl net.ipv4.ip_unprivileged_port_start=80` once; without it the forwarder is skipped.
+if [ "$(cat /proc/sys/net/ipv4/ip_unprivileged_port_start 2>/dev/null || echo 1024)" -le 80 ]; then
+  for pid in $(ss -ltnp 2>/dev/null | grep ":80 " | grep -o 'pid=[0-9]*' | cut -d= -f2); do kill "$pid"; done
+  setsid --fork "$PY" ../compose/scripts/local-port80.py "$WEB_PORT" </dev/null >>"$LOGS/port80.log" 2>&1
+  echo "VK ID локально: http://localhost (порт 80 → $WEB_PORT)"
 fi
 echo "сайт: http://127.0.0.1:$WEB_PORT (COM) / http://localhost:$WEB_PORT (RU)  ·  логи: $LOGS"

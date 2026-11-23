@@ -4,6 +4,7 @@ import { MatrixMap, type MatrixMapProps } from './MatrixMap';
 import { Action, Body, Paper, fonts, styles } from './ui';
 import { GoldText, LuxCard, Ornament } from './lux';
 import { c, themed } from '../theme/scheme';
+import { useWhyRender } from '../perf/PerformanceLogger';
 
 interface ChartCoverProps extends MatrixMapProps {
   title: string; showDetails?: boolean;
@@ -15,6 +16,7 @@ interface ChartCoverProps extends MatrixMapProps {
 }
 
 export function ChartCover({ title, dates = [], subtitle, caption, action, testID, showDetails = false, ...map }: ChartCoverProps) {
+  useWhyRender('ChartCover', { title, dates, subtitle, caption, action, testID, showDetails, ...map });
   const { design } = useDesign();
   const titleBlock = <View style={{ gap: 6, alignItems: 'center' }}>
     <Text style={[styles.eyebrow, { color: design.gold, textAlign: 'center' }]}>{title}</Text>

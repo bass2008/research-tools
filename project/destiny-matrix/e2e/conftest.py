@@ -63,7 +63,10 @@ def pytest_configure(config):
 # восемь десятков «посетителей» с адреса машины, и отчёты перестают показывать живых людей.
 # Глушим подменой адресов, а не перехватом запросов: перехват включает обработку всей сети в
 # Playwright и под нагрузкой полного прогона регистрация не успевала за таймаут.
-COUNTERS = "MAP mc.yandex.ru 0.0.0.0, MAP mc.yandex.com 0.0.0.0, MAP mc.webvisor.org 0.0.0.0"
+COUNTERS = ("MAP mc.yandex.ru 0.0.0.0, MAP mc.yandex.com 0.0.0.0, MAP mc.webvisor.org 0.0.0.0, "
+            # VK ID: the stand talks to its stand-in; the tests answer id.vk.ru/authorize themselves
+            "MAP id.vk.ru 0.0.0.0, MAP login.vk.ru 0.0.0.0, MAP oauth.vk.ru 0.0.0.0, MAP api.vk.ru 0.0.0.0, "
+            "MAP stacks.vk-portal.net 0.0.0.0, MAP mytopf.com 0.0.0.0")
 
 
 def _credentials() -> dict | None:

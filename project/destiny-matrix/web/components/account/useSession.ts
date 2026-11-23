@@ -12,7 +12,7 @@ import { localized } from "@/lib/i18n/localized";
 import { ApiError } from "@/lib/api";
 import { D } from "@/lib/i18n";
 import { needsReload, ownerChanged, sessionAppeared } from "@/lib/session";
-import { cachePaid, cachedPaid, claimOwner, clearBirth, forgetSession, rememberSigned } from "@/lib/storage";
+import { cachePaid, cachedPaid, claimOwner, clearBirth, forgetSession, rememberSigned, syncAccountChoice } from "@/lib/storage";
 import { useEffect, useState } from "react";
 
 export type SessionStatus = "loading" | "guest" | "user" | "offline";
@@ -69,8 +69,15 @@ let snapshot: Session = EMPTY;
 let inflight: Promise<Session> | null = null;
 const listeners = new Set<(s: Session) => void>();
 
+let syncedFor: string | null = null;
+
 function publish(next: Session): Session {
   snapshot = next;
+  if (next.status === "user" && syncedFor !== next.email) {
+    syncedFor = next.email;
+    void syncAccountChoice();
+  }
+  if (next.status === "guest") syncedFor = null;
   if (next.status === "user" || next.status === "guest") rememberSigned(next.status === "user");
   for (const listener of listeners) listener(next);
   return next;

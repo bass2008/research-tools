@@ -1,3 +1,4 @@
+import { heldWait, keepWait } from "./letterWait";
 import { forLocale as emailForLocale } from "@/lib/email";
 import { isAppRequest } from "@/lib/inApp";
 import { requestLocale } from "@/lib/i18n/request";
@@ -24,13 +25,16 @@ export async function credentials(req: Request, action: "login" | "register", ca
   const wrong = emailError(mail);
   if (wrong) return jsonError((locale) => emailForLocale(locale).emailError(mail)!, L, 422);
   if (password.length < 3) return jsonError(D.bffErrors.shortPassword, L, 422);
-  return forward(`/auth/${action}`, {
+  const out = await forward(`/auth/${action}`, {
     method: "POST",
     body: { email: mail, password, ...(body.purchase === true ? { purchase: true } : {}),
-      ...(typeof body.back === "string" && body.back ? { back: body.back.slice(0, 300) } : {}) },
+      ...(typeof body.back === "string" && body.back ? { back: body.back.slice(0, 300) } : {}),
+      ...(action === "register" && capture && body.purchase !== true ? await heldWait() : {}) },
     capture,
     source: req,
   });
+  // the site keeps the registration letter's wait key in a cookie; the app gets it in the body
+  return action === "register" && capture ? keepWait(out) : out;
 }
 
 export async function payment(req: Request, path = "/payments/mock") {

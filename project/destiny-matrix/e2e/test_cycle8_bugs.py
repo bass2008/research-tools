@@ -26,11 +26,12 @@ def test_form_error_clears_once_the_field_is_fixed(page: Page):
     page.goto(f"{BASE}/register", wait_until="domcontentloaded")
     page.wait_for_selector('[data-testid="auth-submit"]:not([disabled])')
     page.get_by_test_id("auth-email").fill(_mail("errclear"))
-    page.get_by_test_id("auth-password").fill("secret1")
+    # the consent box is gone (Decision 39): the field refused and fixed is the password
+    page.get_by_test_id("auth-password").fill("12")
     page.get_by_test_id("auth-submit").click()
     expect(page.locator(".err")).to_be_visible(timeout=10_000)
 
-    flows.agree(page)
+    page.get_by_test_id("auth-password").fill("secret1")
     page.wait_for_timeout(600)
     assert page.locator(".err").count() == 0, (
         f"после исправления поля осталось: «{page.locator('.err').first.inner_text()}»"

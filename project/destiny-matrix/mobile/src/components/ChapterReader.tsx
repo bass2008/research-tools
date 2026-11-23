@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import { router, type Href } from 'expo-router';
 import type { SectionOut } from '@/lib/publicSpec';
 import { useApp } from '../state/AppState';
@@ -12,6 +12,7 @@ import { AppLink } from './AppLink';
 import { ArcanumCards } from './ArcanumCards';
 import { ArcanumImage } from './ArcanumImage';
 import { ReadingNavigation } from './ReadingNavigation';
+import { chapterCount, chapterNumber } from './ChapterContents';
 import { ReadingSectionBody } from './ReadingSections';
 import { Icon } from './BrandArt';
 import { chapterHaptic } from '../native/haptics';
@@ -79,17 +80,24 @@ export function LockedChapter({ section, sections, params }: {
   </View>;
 }
 
-export function ChapterReader({ params }: { params: ReportParams }) {
+export interface PagerItem { key: string; title: string; locked?: boolean; positions?: { arcanum: number }[]; intro?: boolean }
+
+// One chapter on the screen: the numeral, «Раздел 01 · из N», the title, the body, the next chapter and the reader's
+// contents below; a swipe turns to the neighbour. The personal reading and the couple's read the same way.
+export function ChapterPager<T extends PagerItem>({ items, chapterKey, readerKey, subtitle, remote, renderBody, empty }: {
+  items: T[]; chapterKey?: string; readerKey: string; subtitle?: string;
+  remote?: { loading: boolean; error?: string; offline?: boolean; reload: () => void };
+  renderBody: (item: T, index: number) => ReactNode; empty?: ReactNode;
+}) {
   const { t } = useApp();
-  const report = usePersonalReport(params);
-  const { readKeys, complete, remember } = useReadingProgress(report.readerKey);
+  const { readKeys, complete, remember } = useReadingProgress(readerKey);
   const [contents, setContents] = useState(false);
   const scroll = useRef<ScrollViewInstance | null>(null);
   const completed = useRef(false);
   const endY = useRef<{ key: string; y: number } | null>(null);
-  const { sections = [], calculation, remote } = report;
-  const index = sections.findIndex(section => section.key === params.chapter);
-  const section = sections[index], next = sections[index + 1], previous = index > 0 ? sections[index - 1] : undefined;
+  const index = items.findIndex(item => item.key === chapterKey);
+  const section = items[index], next = items[index + 1], previous = index > 0 ? items[index - 1] : undefined;
+  const number = chapterNumber(items, index), total = chapterCount(items);
   const contentY = useRef(0);
   const rememberRef = useRef(remember);
   useEffect(() => { rememberRef.current = remember; }, [remember]);
@@ -101,7 +109,7 @@ export function ChapterReader({ params }: { params: ReportParams }) {
       chapterHaptic();
       void rememberRef.current(sectionKey);
     }
-  }, [sectionKey, report.readerKey]);
+  }, [sectionKey, readerKey]);
   const select = useCallback((key: string) => {
     setContents(false);
     router.setParams({ chapter: key });
@@ -112,9 +120,25 @@ export function ChapterReader({ params }: { params: ReportParams }) {
     if (nextKey) select(nextKey);
   }, [unlockedKey, nextKey, complete, select]);
   const goPrevious = useCallback(() => { if (previousKey) select(previousKey); }, [previousKey, select]);
-  const swipe = useSwipePages(nextKey ? goNext : undefined, previousKey ? goPrevious : undefined);
+  // a hard swap of the text read as a jerk: the next chapter slides in from its side and fades in
+  const [enter] = useState(() => new Animated.Value(0));
+  const [fade] = useState(() => new Animated.Value(1));
+  const swipe = useSwipePages(nextKey ? goNext : undefined, previousKey ? goPrevious : undefined, fade);
+  const { settle } = swipe;
+  const shown = useRef(index);
+  useLayoutEffect(() => {
+    const from = shown.current;
+    shown.current = index;
+    if (from < 0 || index < 0 || from === index) return;
+    settle();
+    enter.setValue(index > from ? 36 : -36); fade.setValue(0);
+    Animated.parallel([
+      Animated.timing(enter, { toValue: 0, duration: 200, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+      Animated.timing(fade, { toValue: 1, duration: 200, useNativeDriver: true }),
+    ]).start();
+  }, [index, enter, fade, settle]);
   return <>
-    <Page footer={sections.length > 0 && <ReadingNavigation items={sections.map(item => ({
+    <Page footer={items.length > 0 && <ReadingNavigation items={items.map(item => ({
       ...item, title: chapterTitle(item.title),
     }))} activeKey={section?.key} contentsOpen={contents} onContents={setContents}
       onSelect={select} readKeys={readKeys} />} scrollRef={scroll} onScroll={event => {
@@ -125,22 +149,18 @@ export function ChapterReader({ params }: { params: ReportParams }) {
       }
     }}>
 
-      <RemoteStatus {...remote} />
+      {remote && <RemoteStatus {...remote} />}
       {section && <Animated.View {...swipe.handlers} onLayout={event => { contentY.current = event.nativeEvent.layout.y; }}
-        style={[{ gap: 22 }, swipe.style]}>
+        style={[{ gap: 22, opacity: fade, transform: [{ translateX: Animated.add(swipe.shift, enter) }] }]}>
         <View testID={`chapter-${section.key}`} style={s.header}>
-          <GoldText accessibilityRole="text" style={s.numeral}>{ROMAN[index] ?? String(index + 1)}</GoldText>
-          <Text style={s.chapterKicker}>{t(`Раздел ${String(index + 1).padStart(2, '0')} · из ${sections.length}`, `Section ${String(index + 1).padStart(2, '0')} · of ${sections.length}`)}</Text>
+          {number !== null && <GoldText accessibilityRole="text" style={s.numeral}>{ROMAN[number - 1] ?? String(number)}</GoldText>}
+          <Text style={s.chapterKicker}>{number === null ? t('Введение', 'Introduction')
+            : t(`Раздел ${String(number).padStart(2, '0')} · из ${total}`, `Section ${String(number).padStart(2, '0')} · of ${total}`)}</Text>
           <Text accessibilityRole="header" style={s.title}>{chapterTitle(section.title)}</Text>
-          {calculation?.birth && <Text style={s.birth}>{report.engine.birthLabel(calculation.birth)}</Text>}
+          {!!subtitle && <Text style={s.birth}>{subtitle}</Text>}
           <Ornament />
         </View>
-        {section.locked ? <LockedChapter section={section} sections={sections}
-          params={{ ...params, birth: calculation?.birth, sex: calculation?.sex }} />
-          : <>
-            {section.longform && section.positions.length > 0 && <ChapterCards section={section} />}
-            <ReadingSectionBody section={section} />
-          </>}
+        {renderBody(section, index)}
         <View testID="chapter-end" onLayout={event => {
           endY.current = { key: section.key, y: contentY.current + event.nativeEvent.layout.y };
         }} style={s.end}>
@@ -149,7 +169,7 @@ export function ChapterReader({ params }: { params: ReportParams }) {
             select(next.key);
           }} style={s.next}>
             <View style={{ flex: 1, gap: 6 }}>
-              <Text style={s.nightKicker}>{t(`Следующий раздел · ${ROMAN[index + 1] ?? index + 2}`, `Next section · ${ROMAN[index + 1] ?? index + 2}`)}</Text>
+              <Text style={s.nightKicker}>{t(`Следующий раздел · ${ROMAN[(number ?? 0)] ?? (number ?? 0) + 1}`, `Next section · ${ROMAN[(number ?? 0)] ?? (number ?? 0) + 1}`)}</Text>
               <Text style={s.nextTitle}>{chapterTitle(next.title)}</Text>
             </View>
             <View style={s.nextRing}><Icon name={next.locked ? 'lock' : 'arrow'} color={lux.goldLight} size={18} /></View>
@@ -157,11 +177,25 @@ export function ChapterReader({ params }: { params: ReportParams }) {
             onPress={() => { if (!section.locked) void complete(section.key); setContents(true); }} />}
         </View>
       </Animated.View>}
-      {!section && !remote.loading && !remote.error && <AppLink href="/matrix"
-        label={t('Открыть оглавление моей матрицы', 'Open my matrix contents')} />}
+      {!section && !remote?.loading && !remote?.error && empty}
     </Page>
 
   </>;
+}
+
+export function ChapterReader({ params }: { params: ReportParams }) {
+  const { t } = useApp();
+  const report = usePersonalReport(params);
+  const { sections = [], calculation, remote } = report;
+  return <ChapterPager items={sections} chapterKey={params.chapter} readerKey={report.readerKey} remote={remote}
+    subtitle={calculation?.birth ? report.engine.birthLabel(calculation.birth) : undefined}
+    renderBody={section => section.locked ? <LockedChapter section={section} sections={sections}
+      params={{ ...params, birth: calculation?.birth, sex: calculation?.sex }} />
+      : <>
+        {section.longform && section.positions.length > 0 && <ChapterCards section={section} />}
+        <ReadingSectionBody section={section} />
+      </>}
+    empty={<AppLink href="/matrix" label={t('Открыть оглавление моей матрицы', 'Open my matrix contents')} />} />;
 }
 
 const s = themed(() => StyleSheet.create({

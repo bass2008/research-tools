@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Keyboard, Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useApp } from '../state/AppState';
-import { ChapterContents, type ContentsItem } from './ChapterContents';
+import { ChapterContents, chapterCount, chapterNumber, type ContentsItem } from './ChapterContents';
 import { Icon } from './BrandArt';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Heading, colors, fonts } from './ui';
@@ -88,7 +88,8 @@ function ReaderToolbar({ items, activeKey, onContents, onSelect, sectionsLabel }
       onPress={() => onContents(true)} style={({ pressed }) => [s.current, pressed && s.pressed]}>
       {!compact && <View style={s.bookRing}><Icon name="book" color={lux.gold} size={17} /></View>}
       <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
-        <Text style={s.progress}>{current ? `${index + 1} / ${items.length} · ${t('Оглавление', 'Contents')}` : sections}</Text>
+        <Text style={s.progress}>{current ? `${chapterNumber(items, index) === null ? t('Введение', 'Introduction')
+          : `${chapterNumber(items, index)} / ${chapterCount(items)}`} · ${t('Оглавление', 'Contents')}` : sections}</Text>
         <Text testID="reader-current-title" style={s.currentTitle}>{current?.title ?? t('Выбрать раздел', 'Choose a section')}</Text>
       </View>
     </Pressable>

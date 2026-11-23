@@ -116,13 +116,40 @@ def test_register_without_purchase_waits_for_the_email(client, db, monkeypatch):
     from app.models import User
     from sqlalchemy import select
     r, links = _signup_link(client, monkeypatch, "Wait@Example.ru")
-    assert r.json() == {"ok": True, "verification_sent": True, "email": "wait@example.ru"} and "token" not in r.json()
+    assert {k: v for k, v in r.json().items() if k != "wait"} == {"ok": True, "verification_sent": True, "email": "wait@example.ru"}
+    assert "token" not in r.json() and len(r.json()["wait"]) >= 40
     assert db.scalar(select(User).where(User.email == "wait@example.ru")) is None
     assert links and links[0][:2] == ("wait@example.ru", "signup") and "#token=" in links[0][2] and "kind=signup" in links[0][2]
     # signing in before the link says what to do instead of «wrong password»
     early = client.post("/api/auth/login", json={"email": "wait@example.ru", "password": "secret123"})
     assert early.status_code == 403 and "ссылке из письма" in early.json()["detail"]
     assert client.post("/api/auth/login", json={"email": "never@example.ru", "password": "secret123"}).status_code == 401
+
+
+def test_the_registration_form_signs_in_once_its_letter_is_opened_anywhere(client, db, monkeypatch):
+    r, links = _signup_link(client, monkeypatch, "far@example.ru")
+    key = r.json()["wait"]
+    assert client.post("/api/auth/wait", json={"wait": key}).json() == {"waiting": True}
+    made = client.post("/api/auth/register/confirm", json={"token": links[0][2].split("#token=")[1].split("&")[0]}).json()
+    signed = client.post("/api/auth/wait", json={"wait": key})
+    assert signed.status_code == 200 and signed.json()["user"]["id"] == made["user"]["id"]
+    assert read_token(signed.json()["token"])[0] == made["user"]["id"]
+    assert client.post("/api/auth/wait", json={"wait": key}).status_code == 400
+
+
+def test_a_repeated_registration_letter_keeps_the_wait(client, db, monkeypatch):
+    r, links = _signup_link(client, monkeypatch, "twice@example.ru")
+    key = r.json()["wait"]
+    again = client.post("/api/auth/register", json={"email": "twice@example.ru", "password": "secret123", "wait": key})
+    assert again.json()["wait"] == key and len(links) == 2
+    made = client.post("/api/auth/register/confirm", json={"token": links[0][2].split("#token=")[1].split("&")[0]}).json()
+    assert client.post("/api/auth/wait", json={"wait": key}).json()["user"]["id"] == made["user"]["id"]
+
+
+def test_an_old_signup_letter_without_a_wait_key_still_opens_the_account(client, db):
+    from app.security import create_signup_token, hash_password
+    token = create_signup_token("old@example.ru", hash_password("secret123"))
+    assert client.post("/api/auth/register/confirm", json={"token": token}).json()["user"]["email"] == "old@example.ru"
 
 
 def test_signup_link_creates_a_confirmed_account_and_signs_in(client, db, monkeypatch):
@@ -308,3 +335,14 @@ def test_email_change_link_signs_in_with_the_new_address(client, auth, monkeypat
     assert client.get("/api/auth/me", headers=headers).status_code == 401           # old sessions end
     me = client.get("/api/auth/me", headers={"Authorization": f"Bearer {reply.json()['token']}"})
     assert me.json()["user"]["email"] == "after@example.ru"
+
+
+def test_me_says_whether_google_sign_in_is_linked(client, db):
+    from app.models import GoogleIdentity
+    token = signup(client, "google-flag@example.ru").json()["token"]
+    headers = {"Authorization": f"Bearer {token}"}
+    me = client.get("/api/auth/me", headers=headers).json()
+    assert me["google"] is False and me["vk"] is None
+    db.add(GoogleIdentity(subject="google-subject-1", user_id=me["user"]["id"]))
+    db.commit()
+    assert client.get("/api/auth/me", headers=headers).json()["google"] is True

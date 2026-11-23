@@ -87,8 +87,9 @@ export const TERMS: LegalDocs = {
       {
         p: ["Заказчик формирует задание в форме на сайте и оплачивает выбранный объём работ. "
           + "Договор считается заключённым с момента оплаты: оплата является полным и "
-          + "безоговорочным акцептом оферты (статья 438 ГК РФ). Отдельный документ на бумаге не "
-          + "оформляется."],
+          + "безоговорочным акцептом оферты (статья 438 ГК РФ). Регистрация и вход на сайте, в том "
+          + "числе через VK ID, — акцепт оферты в части бесплатных функций кабинета. Отметок о "
+          + "согласии и отдельного документа на бумаге не требуется."],
       },
       { h2: "5. Порядок оплаты и чек" },
       {
@@ -267,7 +268,9 @@ export const TERMS: LegalDocs = {
         p: ["The customer creates the task in the form on the website and pays for the chosen scope of "
           + "works. The contract is concluded at the moment of payment: the payment is full and "
           + "unconditional acceptance of the offer (Article 438 of the Civil Code of the Russian "
-          + "Federation). No separate paper document is drawn up."],
+          + "Federation). Signing up and signing in on the website, including with VK ID, is acceptance "
+          + "of the offer for the free features of the account. No consent boxes and no separate paper "
+          + "document are needed."],
       },
       { h2: "5. Payment and receipt" },
       {

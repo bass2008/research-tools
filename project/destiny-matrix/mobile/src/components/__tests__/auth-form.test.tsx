@@ -11,14 +11,17 @@ const mockApi = jest.fn<(...args: unknown[]) => Promise<unknown>>();
 const mockAuthenticate = jest.fn<(session: Session) => Promise<void>>();
 const signedIn: Session = { token: 'arcana-session', user: { id: 7, email: 'member@gmail.com' } };
 const target = '/purchase?product=pair&a=1987-06-14&b=1992-08-12';
+const mockReplace = jest.fn();
 jest.mock('expo-router', () => ({
-  router: { push: (...args: unknown[]) => mockPush(...args), dismissTo: (...args: unknown[]) => mockDismissTo(...args) },
+  router: { push: (...args: unknown[]) => mockPush(...args), dismissTo: (...args: unknown[]) => mockDismissTo(...args),
+    replace: (...args: unknown[]) => mockReplace(...args) },
   useLocalSearchParams: () => mockParams,
 }));
 jest.mock('../../state/AppState', () => ({ useApp: () => ({
   locale: 'ru', t: (ru: string) => ru, api: mockApi, authenticate: mockAuthenticate, setLocale: jest.fn(),
 }) }));
 jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn() }));
+jest.mock('../VkIdSignIn', () => ({ VkIdSignIn: () => null }));
 jest.mock('../GoogleSignIn', () => {
   const React = jest.requireActual<typeof import('react')>('react');
   const { Pressable } = jest.requireActual<typeof import('react-native')>('react-native');
@@ -51,7 +54,6 @@ it.each(['login', 'register'] as const)('returns from %s to the selected pair af
   await render(<AuthForm mode={mode} />);
   await fireEvent.changeText(screen.getByTestId('auth-email'), 'member@gmail.com');
   await fireEvent.changeText(screen.getByTestId('auth-password'), 'correct-password');
-  if (mode === 'register') await fireEvent.press(screen.getByTestId('auth-consent'));
   await fireEvent.press(screen.getByTestId('auth-submit'));
   expect(mockApi).toHaveBeenCalledWith(`/mobile/auth/${mode}`, expect.any(Function), {
     method: 'POST', anonymous: true, body: { email: 'member@gmail.com', password: 'correct-password' },
@@ -102,11 +104,10 @@ it('accepts existing sessions and validates the Google-only password capability'
   expect(isUser({ user: { ...signedIn.user, has_password: 'false' }, access: {} })).toBe(false);
 });
 
-it('asks for consent before creating an account', async () => {
-  await render(<AuthForm mode="register" />);
-  await fireEvent.press(screen.getByTestId('auth-submit'));
-  expect(await screen.findByText('Нужно согласие на обработку персональных данных.')).toBeTruthy();
-  expect(mockApi).not.toHaveBeenCalled();
+it.each(['login', 'register'] as const)('%s takes the offer by continuing: no consent box, the note under the button', async mode => {
+  await render(<AuthForm mode={mode} />);
+  expect(screen.queryByTestId('auth-consent')).toBeNull();
+  expect(screen.getByTestId('auth-accept')).toHaveTextContent('Продолжая, вы принимаете оферту и политику обработки персональных данных.');
 });
 
 it('ends a registration with the letter: no session until its link is opened', async () => {
@@ -114,7 +115,6 @@ it('ends a registration with the letter: no session until its link is opened', a
   await render(<AuthForm mode="register" />);
   await fireEvent.changeText(screen.getByTestId('auth-email'), 'New@gmail.com');
   await fireEvent.changeText(screen.getByTestId('auth-password'), 'new-password');
-  await fireEvent.press(screen.getByTestId('auth-consent'));
   await fireEvent.press(screen.getByTestId('auth-submit'));
   await waitFor(() => expect(screen.getByTestId('signup-sent')).toHaveTextContent(/Подтвердите почту.*new@gmail\.com/));
   expect(mockAuthenticate).not.toHaveBeenCalled();
@@ -125,4 +125,41 @@ it('ends a registration with the letter: no session until its link is opened', a
 it.each(['login', 'register'] as const)('offers «Забыли пароль?» on the %s screen', async mode => {
   await render(<AuthForm mode={mode} />);
   expect(screen.getByText('Забыли пароль?')).toBeTruthy();
+});
+
+it('a VK sign-in with a birth date and no «Моя дата» opens the «Данные из VK ID» step before the destination', async () => {
+  mockGoogleSession = { ...signedIn, vk_birth: { birth: '1993-03-31', sex: 'm' } };
+  await render(<AuthForm mode="login" />);
+  await fireEvent.press(screen.getByTestId('google-sign-in'));
+  await waitFor(() => expect(mockReplace).toHaveBeenCalledWith({ pathname: '/vk-data', params: { birth: '1993-03-31', sex: 'm', next: target } }));
+  expect(mockDismissTo).not.toHaveBeenCalled();
+});
+
+it('the «Подтвердите почту» screen signs in by itself once the registration letter is opened elsewhere', async () => {
+  jest.useFakeTimers();
+  try {
+    let opened = false;
+    mockApi.mockImplementation(async (...args: unknown[]) => {
+      const [path, , options] = args as [string, unknown, { body?: unknown }];
+      if (path === '/mobile/auth/register') return { ok: true, verification_sent: true, email: 'new@gmail.com', wait: 'k'.repeat(43) };
+      if (path === '/mobile/auth/wait') {
+        expect(options).toEqual({ method: 'POST', anonymous: true, body: { wait: 'k'.repeat(43) } });
+        return opened ? signedIn : { waiting: true };
+      }
+      throw new Error(`unexpected ${path}`);
+    });
+    await render(<AuthForm mode="register" />);
+    await fireEvent.changeText(screen.getByTestId('auth-email'), 'new@gmail.com');
+    await fireEvent.changeText(screen.getByTestId('auth-password'), 'new-password');
+    await fireEvent.press(screen.getByTestId('auth-submit'));
+    await waitFor(() => expect(screen.getByTestId('signup-sent')).toBeTruthy());
+    await act(async () => { jest.advanceTimersByTime(3000); });
+    expect(mockAuthenticate).not.toHaveBeenCalled();
+    opened = true;
+    await act(async () => { jest.advanceTimersByTime(3000); });
+    await waitFor(() => expect(mockAuthenticate).toHaveBeenCalledWith(signedIn));
+    expect(mockDismissTo).toHaveBeenCalledWith(target);
+  } finally {
+    jest.useRealTimers();
+  }
 });

@@ -7,7 +7,7 @@ import { ApiError, forLocale as localizedApi, type AccountDeletion } from "@/lib
 import { D } from "@/lib/i18n";
 import { useMessage } from "@/lib/i18n/useMessage";
 import { refreshSession } from "./useSession";
-import PasswordSetup from "./PasswordSetup";
+import PasswordSetup, { passwordlessVia, type SignInVia } from "./PasswordSetup";
 import PasswordInput from "@/components/ui/PasswordInput";
 
 export default function DeleteAccount() {
@@ -17,6 +17,7 @@ export default function DeleteAccount() {
   const [password, setPassword] = useState("");
   const [signedIn, setSignedIn] = useState(false);
   const [hasPassword, setHasPassword] = useState(true);
+  const [via, setVia] = useState<SignInVia>(null);
   const [deletion, setDeletion] = useState<AccountDeletion | null>(null);
   const [error, setError] = useMessage(locale);
   const [busy, setBusy] = useState(false);
@@ -31,7 +32,7 @@ export default function DeleteAccount() {
         const pending = await api.accountDeletion().catch(() => null);
         if (pending && !disposed) { setDeletion(pending.deletion); setEmail(pending.user.email); setHasPassword(pending.user.has_password !== false); return; }
         const me = await api.me().catch(() => null);
-        if (me && !disposed) { setEmail(me.user.email); setHasPassword(me.user.has_password !== false); setSignedIn(true); }
+        if (me && !disposed) { setEmail(me.user.email); setHasPassword(me.user.has_password !== false); setVia(passwordlessVia(me)); setSignedIn(true); }
       } finally { if (!disposed) setLoading(false); }
     })();
     return () => { disposed = true; };
@@ -71,15 +72,15 @@ export default function DeleteAccount() {
     <h1>{deletion ? (en ? "Restore account" : "Восстановление аккаунта") : (en ? "Delete account" : "Удаление аккаунта")}</h1>
     {loading ? <div className="sub">{en ? "Loading…" : "Загрузка…"}</div> : <>
       {deletion ? <div className="sub">{en
-        ? <>The account <strong style={{ overflowWrap: "anywhere" }}>{email}</strong> will be deleted on {date}. Until then you can restore it: saved dates, couples and readings stay in place.</>
-        : <>Аккаунт <strong style={{ overflowWrap: "anywhere" }}>{email}</strong> будет удалён {date}. До этой даты его можно восстановить — сохранённые даты, пары и разборы останутся.</>}
+        ? <>The account <strong>{email}</strong> will be deleted on {date}. Until then you can restore it: saved dates, couples and readings stay in place.</>
+        : <>Аккаунт <strong>{email}</strong> будет удалён {date}. До этой даты его можно восстановить — сохранённые даты, пары и разборы останутся.</>}
       </div> : <div className="sub">
-        {D.account.deleteShared[en ? "en" : "ru"]}{signedIn && <>{D.account.deleteEmail[en ? "en" : "ru"]}<strong style={{ overflowWrap: "anywhere" }}>{email}</strong></>}. {D.account.deleteTerms[en ? "en" : "ru"]}
+        {D.account.deleteShared[en ? "en" : "ru"]}{signedIn && <>{D.account.deleteEmail[en ? "en" : "ru"]}<strong>{email}</strong></>}. {D.account.deleteTerms[en ? "en" : "ru"]}
       </div>}
       {restored && <p className="okmsg" role="status">{en ? "Account restored. Google Play renewal remains disabled." : "Аккаунт восстановлен. Продление Google Play остаётся выключенным."}</p>}
       {deletion?.renewal_cancellation === "pending" && <p className="hint">{en ? "Cancelling future Google Play charges is still in progress. " : "Отключение будущих списаний Google Play ещё выполняется. "}
         <a href="https://play.google.com/store/account/subscriptions">{en ? "Manage in Google Play" : "Управлять в Google Play"}</a></p>}
-      {signedIn && !hasPassword && !deletion && <PasswordSetup email={email} locale={locale} />}
+      {signedIn && !hasPassword && !deletion && <PasswordSetup email={email} locale={locale} via={via} />}
       {(askPassword || deletion) && <form method="post" onSubmit={submit} noValidate>
         {askPassword && <>
           {!signedIn && <>

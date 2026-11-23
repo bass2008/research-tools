@@ -19,7 +19,7 @@ const now = new Date(2026, 10, 9, 12);
 const selected = selectionForDate(now);
 jest.mock('expo-router', () => ({
   router: { push: (...args: unknown[]) => mockNavigate(...args),
-    navigate: (...args: unknown[]) => mockNavigate(...args),
+    navigate: (...args: unknown[]) => mockNavigate(...args), dismissTo: (...args: unknown[]) => mockNavigate(...args),
     replace: (...args: unknown[]) => mockNavigate(...args) },
   useFocusEffect: jest.fn(),
   useLocalSearchParams: () => ({}),

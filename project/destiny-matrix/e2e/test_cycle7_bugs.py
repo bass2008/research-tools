@@ -7,7 +7,7 @@ import re
 import uuid
 
 import pytest
-from playwright.sync_api import Page
+from playwright.sync_api import Page, expect
 
 import flows
 from conftest import BASE
@@ -107,7 +107,7 @@ def test_receipt_survives_reload_on_its_own_address(page: Page):
     page.wait_for_selector('[data-testid="pay-submit"]')
     page.get_by_test_id("pay-email").fill(f"agent-receipt-{uuid.uuid4().hex[:8]}@example.com")
     page.get_by_test_id("pay-password").fill("test-pass-123")
-    page.locator('input[type="checkbox"]').first.check()
+    expect(page.get_by_test_id("pay-terms")).to_be_visible()
     page.get_by_test_id("pay-submit").click()
     page.wait_for_url("**paid=**", timeout=30000)
     page.wait_for_timeout(1200)

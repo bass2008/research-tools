@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ComponentProps } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as SecureStore from 'expo-secure-store';
@@ -15,19 +15,20 @@ import { ArcanumImage } from './ArcanumImage';
 import { Action, Body, Heading, fonts } from './ui';
 import { AppLink } from './AppLink';
 import { useReader } from './ReaderNavigation';
-import { GoldText, LuxButton, Ornament, TarotCard, useMotion } from './lux';
+import { GoldText, LuxButton, Ornament, TarotCard, useReducedMotion } from './lux';
 import { LinearGradient } from 'expo-linear-gradient';
 import { c } from '../theme/scheme';
+import { useWhyRender } from '../perf/PerformanceLogger';
 
 export function PersonalChart({ points, sections = [], initialPoint, onReadChapter, birthLabel, luxury = false }: {
   birthLabel?: string; points: Record<string, number>; sections?: SectionOut[]; initialPoint?: string;
   onReadChapter?: (key: string) => void; luxury?: boolean;
 }) {
+  useWhyRender('PersonalChart', { points, sections, initialPoint, onReadChapter, birthLabel, luxury });
   const { locale, t } = useApp();
   const { design } = useDesign();
   const reader = useReader();
-  const focused = useIsFocused();
-  const { reduced } = useMotion();
+  const reduced = useReducedMotion();
   const Button = luxury ? LuxButton : Action;
   const [selected, setSelected] = useState<string | null>(initialPoint ?? null);
   const [open, setOpen] = useState(!!initialPoint);
@@ -53,7 +54,7 @@ export function PersonalChart({ points, sections = [], initialPoint, onReadChapt
           void Haptics.selectionAsync().catch(() => {});
           void SecureStore.setItemAsync('arcana.point-tapped', '1').catch(() => {});
         }} />
-    <Modal visible={focused && open && !!arcanum} transparent animationType={reduced ? 'none' : 'slide'} onRequestClose={() => setOpen(false)}>
+    <FocusedModal visible={open && !!arcanum} transparent animationType={reduced ? 'none' : 'slide'} onRequestClose={() => setOpen(false)}>
       <SafeAreaView style={s.overlay}>
         <Pressable style={StyleSheet.absoluteFill} accessibilityRole="button"
           accessibilityLabel={t('Закрыть', 'Close')} onPress={() => setOpen(false)} />
@@ -95,8 +96,14 @@ export function PersonalChart({ points, sections = [], initialPoint, onReadChapt
           </View>
         </DesignSurface>
       </SafeAreaView>
-    </Modal>
+    </FocusedModal>
   </>;
+}
+
+// the sheet hides while another screen is on top; only it follows the focus, so the chart is not re-rendered
+function FocusedModal({ visible, ...props }: ComponentProps<typeof Modal>) {
+  const focused = useIsFocused();
+  return <Modal visible={focused && visible} {...props} />;
 }
 
 const s = StyleSheet.create({

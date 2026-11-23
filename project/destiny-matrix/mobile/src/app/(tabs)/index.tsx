@@ -33,6 +33,7 @@ import { c } from '../../theme/scheme';
 import { TodayScroll } from '../../components/today/scroll';
 import { AccountDates } from '../../components/today/AccountDates';
 import { todayUi } from '@/lib/today/ui';
+import { openTab } from '../../native/tabs';
 
 export default function Home() {
   const { locale, t, session, base } = useApp();
@@ -60,7 +61,7 @@ export default function Home() {
   const start = cards.start({ n: day.arcanum });
   const intro = todayUi(locale).intro;
   // as on the site: both modes begin with the date; «Совместимость» says what the pair view will show
-  if (!me) return <LuxPage key="first">
+  if (!me) return <LuxPage key="first" newReading={false}>
     <Reveal><DeckFan /></Reveal>
     <ModeTabs value={mode ?? 'personal'} onChange={setMode} />
     {mode === 'pair' ? <Reveal order={1}><View testID="today-pair-intro" style={{ gap: 12 }}>
@@ -131,7 +132,7 @@ export default function Home() {
       <Reveal order={1}><View style={{ gap: 18 }}>
         <DailyTheme compact selection={offset ? theme : undefined} offset={offset}>
         {!!mine && <Pressable testID="daily-matrix-point" accessibilityRole="button"
-          onPress={() => router.navigate({ pathname: '/matrix', params: {
+          onPress={() => openTab({ pathname: '/matrix', params: {
             point: mine.point, chapter: '', selection: String(Date.now()),
           } })} style={({ pressed }) => ({
             minHeight: 52, paddingVertical: 14, borderTopWidth: 1, borderColor: c('#d6bb7e80'),

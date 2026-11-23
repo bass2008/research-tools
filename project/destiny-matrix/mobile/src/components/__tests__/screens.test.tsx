@@ -15,10 +15,14 @@ let mockLocale: Lang = 'ru';
 let mockSession: { user: { id: number; email: string } } | null = null;
 const mockPush = jest.fn(), mockReplace = jest.fn(), mockApi = jest.fn<(...args: unknown[]) => Promise<unknown>>(), mockAuthenticate = jest.fn();
 let mockRemote: Record<string, unknown> = { loading: false, reload: jest.fn() };
-jest.mock('expo-router', () => ({ router: { dismissTo: (...args: unknown[]) => mockReplace(...args), push: (...args: unknown[]) => mockPush(...args), navigate: (...args: unknown[]) => mockPush(...args), replace: (...args: unknown[]) => mockReplace(...args) }, useLocalSearchParams: () => ({}) }));
+const TABS = ['index', 'matrix', 'compatibility', 'encyclopedia', 'individual'];
+let mockTabsBelow = 1;
+const mockNavigation = { dispatch: jest.fn(), goBack: jest.fn(), getState: () => ({ index: 1, routes: [{ name: '(tabs)',
+  state: { key: 'tabs-1', index: mockTabsBelow, routeNames: TABS, routes: TABS.map(name => ({ name })) } }, { name: 'account/index' }] }) };
+jest.mock('expo-router', () => ({ router: { dismissTo: (...args: unknown[]) => mockReplace(...args), push: (...args: unknown[]) => mockPush(...args), navigate: (...args: unknown[]) => mockPush(...args), replace: (...args: unknown[]) => mockReplace(...args), setParams: jest.fn() }, useLocalSearchParams: () => ({}), usePathname: () => '/account', useNavigation: () => mockNavigation }));
 jest.mock('../../state/AppState', () => ({ useApp: () => ({ locale: mockLocale, t: (ru: string, en: string) => mockLocale === 'ru' ? ru : en,
   api: mockApi, authenticate: mockAuthenticate, session: mockSession }) }));
-jest.mock('../../state/useRemote', () => ({ useRemote: () => mockRemote }));
+jest.mock('../../state/useRemote', () => ({ useRemote: () => ({ recheck: () => {}, ...mockRemote }) }));
 jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn() }));
 // The native Google surface has its own tests; these cover email and reading screens.
 jest.mock('../GoogleSignIn', () => ({ GoogleSignIn: () => null }));
@@ -32,7 +36,8 @@ it('keeps a date while changing language and calculates with the shared engine',
   mockLocale = 'en'; await view.rerender(<Calculator />);
   expect(screen.getByDisplayValue('1987')).toBeTruthy();
   await fireEvent.press(screen.getByTestId('calculate'));
-  await waitFor(() => expect(mockPush).toHaveBeenCalledWith({ pathname: '/matrix', params: { birth: '1987-06-14', sex: 'f' } }));
+  // the tabs already open take the chosen date: no second copy of them
+  await waitFor(() => expect(mockReplace).toHaveBeenCalledWith({ pathname: '/matrix', params: { birth: '1987-06-14', sex: 'f' } }));
 });
 it('rejects an impossible date before navigating', async () => {
   await render(<Calculator />);
@@ -75,6 +80,31 @@ it('says until when the subscription is active, without how it was obtained', as
   expect(screen.getByTestId('account-subscription')).toHaveTextContent('Подписка активна до 08.02.2027');
 });
 
+it('keeps the top bar in the cabinet: the palette and «Купить» at hand, «Кабинет» stays put', async () => {
+  mockSession = { user: { id: 1, email: 'reader@example.org' } };
+  mockRemote = { loading: false, reload: jest.fn(), data: { user: mockSession.user, items: [] } };
+  await render(<Account />);
+  expect(screen.getByTestId('top-bar')).toBeTruthy();
+  await fireEvent.press(screen.getByTestId('top-account'));
+  expect(mockPush).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByTestId('top-buy'));
+  expect(mockPush).toHaveBeenLastCalledWith('/buy');
+});
+
+it('a tab pressed in the cabinet switches the tab underneath and closes the cabinet, without going there by address', async () => {
+  mockSession = { user: { id: 1, email: 'reader@example.org' } };
+  mockRemote = { loading: false, reload: jest.fn(), data: { user: mockSession.user, items: [] } };
+  await render(<Account />);
+  await fireEvent.press(screen.getByTestId('tab-today'));
+  expect(mockNavigation.dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: 'JUMP_TO', payload: expect.objectContaining({ name: 'index' }), target: 'tabs-1' }));
+  expect(mockNavigation.goBack).toHaveBeenCalledTimes(1);
+  // the tab already underneath: the cabinet only closes
+  mockNavigation.dispatch.mockClear();
+  await fireEvent.press(screen.getByTestId('tab-matrix'));
+  expect(mockNavigation.dispatch).not.toHaveBeenCalled(); expect(mockNavigation.goBack).toHaveBeenCalledTimes(2);
+  expect(mockReplace).not.toHaveBeenCalled();
+});
+
 it('starts date input from an empty account and the not-found calculator link', async () => {
   mockLocale = 'en'; mockSession = { user: { id: 1, email: 'reader@example.org' } }; mockMe = null;
   mockRemote = { loading: false, reload: jest.fn(), data: { user: mockSession.user, items: [] } };
@@ -90,8 +120,9 @@ it('keeps reading calculator and pair slots pointed at their own input forms', a
   await render(<><CorpusParagraph paragraph={{ slot: 'calc' }} /><CorpusParagraph paragraph={{ slot: 'pair' }} /></>);
   await fireEvent.press(screen.getByRole('link', { name: '→' }));
   expect(mockPush).toHaveBeenLastCalledWith('/calculate');
+  // a tab opens where the tabs already are
   await fireEvent.press(screen.getByRole('link', { name: '↗' }));
-  expect(mockPush).toHaveBeenLastCalledWith('/compatibility');
+  expect(mockReplace).toHaveBeenLastCalledWith('/compatibility');
 });
 describe('authentication', () => {
   it.each(['ru', 'en'] as Lang[])('shows a failed sign-in without accepting a token (%s)', async locale => {

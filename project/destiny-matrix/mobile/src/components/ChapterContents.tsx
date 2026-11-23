@@ -5,10 +5,18 @@ import { ArcanumImage } from './ArcanumImage';
 import { Icon } from './BrandArt';
 import { colors, fonts } from './ui';
 import { c, themed } from '../theme/scheme';
+import { useWhyRender } from '../perf/PerformanceLogger';
 
 export interface ContentsItem {
   key: string; title: string; locked?: boolean; positions?: { arcanum: number }[];
+  // an introduction before the chapters: it has no number, and the chapters count from 1 after it
+  intro?: boolean;
 }
+
+// the number of a chapter among the numbered ones; an introduction has none
+export const chapterNumber = (items: ContentsItem[], index: number) =>
+  items[index]?.intro ? null : items.slice(0, index + 1).filter(item => !item.intro).length;
+export const chapterCount = (items: ContentsItem[]) => items.filter(item => !item.intro).length;
 
 export function ChapterFan({ section, luxury = false }: { section: ContentsItem; luxury?: boolean }) {
   const cards = section.positions ?? [];
@@ -26,6 +34,7 @@ export function ChapterContents({ sections, readKeys = [], selected, onSelect, o
   sections: ContentsItem[]; luxury?: boolean; order?: ContentsItem[]; readKeys?: string[]; selected?: string; statuses?: boolean;
   onSelect?: (key: string) => void;
 }) {
+  useWhyRender('ChapterContents', { sections, readKeys, selected, onSelect, order, luxury, statuses });
   const { t } = useApp();
   // an article's sections have no cards: no empty column for them, the title follows the number
   const fans = sections.some(section => section.positions?.length);
@@ -33,11 +42,12 @@ export function ChapterContents({ sections, readKeys = [], selected, onSelect, o
     {sections.map(section => {
       const title = chapterTitle(section.title);
       const index = order.findIndex(item => item.key === section.key);
+      const number = chapterNumber(order, index);
       const read = !section.locked && readKeys.includes(section.key);
       const status = section.locked ? t('Закрыт', 'Locked')
         : read ? t('Прочитан', 'Read') : t('Открыт', 'Open');
       const content = <>
-        <Text style={s.number}>{String(index + 1).padStart(2, '0')}</Text>
+        <Text style={s.number}>{number === null ? '✦' : String(number).padStart(2, '0')}</Text>
         {fans && <ChapterFan section={section} luxury={luxury} />}
         <View style={{ flex: 1, gap: 3 }}>
           <Text style={s.title}>{title}</Text>
@@ -48,7 +58,7 @@ export function ChapterContents({ sections, readKeys = [], selected, onSelect, o
       </>;
       const style = [s.row, !fans && s.plain, selected === section.key && { backgroundColor: colors.card2 }];
       return onSelect ? <Pressable key={section.key} testID={`contents-${section.key}`}
-        accessibilityRole="button" accessibilityLabel={statuses ? `${index + 1}. ${title}. ${status}` : `${index + 1}. ${title}`}
+        accessibilityRole="button" accessibilityLabel={`${number === null ? '' : `${number}. `}${title}${statuses ? `. ${status}` : ''}`}
         accessibilityState={{ selected: selected === section.key }}
         onPress={() => onSelect(section.key)} style={style}>{content}</Pressable>
         : <View key={section.key} style={style}>{content}</View>;

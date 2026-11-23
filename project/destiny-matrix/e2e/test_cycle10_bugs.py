@@ -73,7 +73,8 @@ def test_form_errors_are_announced(page: Page):
     page.goto(f"{BASE}/register", wait_until="domcontentloaded")
     page.wait_for_selector('[data-testid="auth-submit"]:not([disabled])')
     page.get_by_test_id("auth-email").fill(f"a11y-{uuid.uuid4().hex[:6]}@example.com")
-    page.get_by_test_id("auth-password").fill("secret1")
+    # a refused form: the consent box is gone (Decision 39), a too short password still refuses
+    page.get_by_test_id("auth-password").fill("12")
     page.get_by_test_id("auth-submit").click()
     err = page.locator(".err[role=alert]")
     assert err.count(), "у сообщения нет role=alert"

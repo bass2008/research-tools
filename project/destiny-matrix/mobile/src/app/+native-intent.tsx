@@ -1,5 +1,8 @@
 import { internalTarget } from '../native/navigation';
 export function redirectSystemPath({ path }: { path: string; initial: boolean }) {
+  // VK ID returns its code to vk<application id>://; the waiting browser session reads it (native/vkSignIn.ts),
+  // and an empty path keeps expo-router where it is
+  if (/^vk\d+:/i.test(path)) return '';
   try {
     // A development client restores its Metro launcher URL after Android recreates
     // the activity (for example when changing display size). This is an app launch.

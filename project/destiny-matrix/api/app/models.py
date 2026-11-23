@@ -157,6 +157,47 @@ class GoogleAuthChallenge(Base):
     auth_version: Mapped[int | None] = mapped_column(Integer)
 
 
+class VkIdentity(Base):
+    __tablename__ = "vk_identities"
+    subject: Mapped[str] = mapped_column(String(32), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"),
+                                         nullable=False, unique=True)
+    created_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    # shown in the cabinet as «signed in as»; refreshed on every VK sign-in
+    name: Mapped[str | None] = mapped_column(String(120))
+    avatar: Mapped[str | None] = mapped_column(String(500))
+    # offered once as «Моя дата» (YYYY-MM-DD, m/f); only a full date with a year is kept
+    birth: Mapped[str | None] = mapped_column(String(10))
+    sex: Mapped[str | None] = mapped_column(String(1))
+
+
+class LetterWait(Base):
+    # the form that sent a sign-in letter waits here; opening the letter's link fills user_id and the form signs in
+    __tablename__ = "letter_waits"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)  # SHA-256 of the key the form keeps
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)  # vk | signup
+    created_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+
+
+class VkAuthChallenge(Base):
+    __tablename__ = "vk_auth_challenges"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)  # SHA-256 of the browser-held key
+    state_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    # PKCE verifier stays server-side: the browser only ever carries the code
+    verifier: Mapped[str] = mapped_column(String(128), nullable=False)
+    client_id: Mapped[str] = mapped_column(String(20), nullable=False)
+    redirect_uri: Mapped[str] = mapped_column(String(300), nullable=False)
+    site_origin: Mapped[str] = mapped_column(String(200), nullable=False)
+    ip_hash: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    created_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    expires_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
+    consumed_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
+    # set when a signed-in person links VK ID from the cabinet: the code is attached to this account
+    link_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    link_version: Mapped[int | None] = mapped_column(Integer)
+
+
 class MetrikaClient(Base):
     __tablename__ = "metrika_clients"
 
@@ -691,3 +732,24 @@ class TodayPerson(Base):
 
     def public(self) -> dict:
         return {"id": self.client_id, "name": self.name, "birth": self.birth.isoformat()}
+
+
+class TodayChoice(Base):
+    # «Моя дата» and the couple open on «Пара»: one choice for the account, on the site and in the app
+    __tablename__ = "today_choice"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    me_birth: Mapped[dt.date | None] = mapped_column(Date)
+    me_sex: Mapped[str | None] = mapped_column(String(1))
+    pair_a: Mapped[dt.date | None] = mapped_column(Date)
+    pair_b: Mapped[dt.date | None] = mapped_column(Date)
+    pair_a_name: Mapped[str] = mapped_column(String(40), nullable=False, default="", server_default="")
+    pair_b_name: Mapped[str] = mapped_column(String(40), nullable=False, default="", server_default="")
+    updated_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
+
+    def me(self) -> dict | None:
+        return {"birth": self.me_birth.isoformat(), "sex": self.me_sex or "f"} if self.me_birth else None
+
+    def pair(self) -> dict | None:
+        if not (self.pair_a and self.pair_b):
+            return None
+        return {"a": self.pair_a.isoformat(), "b": self.pair_b.isoformat(), "a_name": self.pair_a_name, "b_name": self.pair_b_name}

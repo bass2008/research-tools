@@ -14,7 +14,8 @@ let mockParams: Record<string, string | string[]> = {};
 let mockSession: { user: { id: number } } | null = null;
 jest.mock('expo-router', () => ({
   router: { push: (...args: unknown[]) => mockPush(...args), replace: (...args: unknown[]) => mockReplace(...args),
-    navigate: (...args: unknown[]) => mockNavigate(...args), setParams: (...args: unknown[]) => mockSetParams(...args) },
+    navigate: (...args: unknown[]) => mockNavigate(...args), dismissTo: (...args: unknown[]) => mockNavigate(...args),
+    setParams: (...args: unknown[]) => mockSetParams(...args) },
   useLocalSearchParams: () => mockParams, useFocusEffect: jest.fn(), Redirect: () => null,
 }));
 jest.mock('../../state/AppState', () => ({ useApp: () => ({

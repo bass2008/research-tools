@@ -3,7 +3,7 @@ import { forLocale as matrixForLocale } from '@/lib/matrix';
 import { isMobileSections, type MobileSections } from '@/lib/mobileContentContract';
 import type { ReadingItem } from '@/lib/api';
 import { useApp } from './AppState';
-import { useRemote } from './useRemote';
+import { useRemote, type RemoteOptions } from './useRemote';
 import { useProductAccess } from './useProductAccess';
 import { ApiError, record } from '../native/http';
 import { isReading } from '../native/contracts';
@@ -11,24 +11,31 @@ import { dropCache } from '../native/cache';
 import { personalReaderKey, type ReportParams } from '../native/personalReading';
 
 interface SavedReport { row: ReadingItem; report: MobileSections }
-const isSavedReport = (v: unknown): v is SavedReport => record(v) && isReading(v.row) && isMobileSections(v.report);
-export function usePersonalReport(params: ReportParams) {
-  const { locale, session, api, base, t, invalidateAccess } = useApp();
-  const rights = useProductAccess('personal');
+export const isSavedReport = (v: unknown): v is SavedReport => record(v) && isReading(v.row) && isMobileSections(v.report);
+
+export function savedReportRemote(app: ReturnType<typeof useApp>, id: string): RemoteOptions<SavedReport> {
+  const { locale, session, api, base, t } = app;
   const engine = matrixForLocale(locale);
-  const saved = useRemote(params.id ? `/mobile/report/${params.id}` : null, isSavedReport, {
+  return {
     private: true,
     grant: value => session ? { userId: session.user.id, until: value.row.access_until, readingId: value.row.id } : undefined,
     load: async () => {
-      const row = await api(`/readings/${params.id}`, isReading);
+      const row = await api(`/readings/${id}`, isReading);
       if (row.product !== 'personal') throw new ApiError(404, t('Личная матрица не найдена', 'Personal matrix not found'));
-      if (!row.unlocked) dropCache(JSON.stringify([1, base, locale, `/mobile/report/${params.id}`, session?.user.id ?? null]));
+      if (!row.unlocked) dropCache(JSON.stringify([1, base, locale, `/mobile/report/${id}`, session?.user.id ?? null]));
       const birth = row.birth ?? String(row.inputs.birth);
       const matrix = engine.calculate(birth, (row.sex ?? row.inputs.sex) === 'm' ? 'm' : 'f');
       const report = await api(row.unlocked ? `/sections?m=${row.id}` : `/sections?preview=free&slug=${matrix.day}-${matrix.month}-${matrix.year}`, isMobileSections);
       return { row, report };
     },
-  });
+  };
+}
+export function usePersonalReport(params: ReportParams) {
+  const app = useApp();
+  const { locale, session, invalidateAccess } = app;
+  const rights = useProductAccess('personal');
+  const engine = matrixForLocale(locale);
+  const saved = useRemote(params.id ? `/mobile/report/${params.id}` : null, isSavedReport, savedReportRemote(app, params.id ?? ''));
   const savedId = saved.data?.row.id, savedOpen = saved.data?.row.unlocked;
   const revoked = useRef<number | null>(null);
   useEffect(() => {

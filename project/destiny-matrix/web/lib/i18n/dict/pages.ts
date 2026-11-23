@@ -159,9 +159,9 @@ export const pages = {
   } satisfies Phrase,
   privacyDescription: {
     ru: "Какие данные собирает сервис расчёта матрицы судьбы, зачем, на каком основании, "
-      + "сколько хранит и как отозвать согласие.",
+      + "сколько хранит и как удалить данные.",
     en: "Which data the destiny matrix service collects, why, on which basis, how long it is "
-      + "kept and how to withdraw consent.",
+      + "kept and how to delete it.",
   } satisfies Phrase,
   refundTitle: { ru: "Условия возврата", en: "Refund policy" } satisfies Phrase,
   refundDescription: {

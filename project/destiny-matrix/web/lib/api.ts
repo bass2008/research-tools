@@ -26,6 +26,10 @@ export interface AuthResponse {
   authenticated: boolean;
   user: User;
   deletion?: AccountDeletion;
+  /** VK ID gave a full birth date and «Моя дата» is empty: the «Данные из VK ID» step follows */
+  vk_birth?: { birth: string; sex: "m" | "f" };
+  // the date choice of the «Данные из VK ID» form, carried through the letter and applied after its link
+  vk_apply?: { birth: string; sex: "m" | "f"; save: boolean; create: boolean };
 }
 
 export interface SignupSent {
@@ -35,9 +39,28 @@ export interface SignupSent {
 
 export interface GoogleAuthConfig { enabled: boolean; client_id: string | null }
 export interface GoogleAuthChallenge { challenge: string; nonce: string; client_id: string }
+function vkProfile(raw: unknown): MeResponse["vk"] {
+  if (!raw || typeof raw !== "object") return null;
+  const v = raw as Record<string, unknown>;
+  const text = (value: unknown) => typeof value === "string" && value ? value : null;
+  const avatar = text(v.avatar);
+  const url = text(v.url);
+  const birth = text(v.birth);
+  return { name: text(v.name), avatar: avatar?.startsWith("https://") ? avatar : null, linked_at: text(v.linked_at),
+    url: url && /^https:\/\/vk\.com\/id[1-9]\d{0,19}$/.test(url) ? url : null,
+    birth: birth && /^\d{4}-\d{2}-\d{2}$/.test(birth) ? birth : null, sex: v.sex === "m" || v.sex === "f" ? v.sex : null };
+}
+
+export interface VkStart {
+  url: string;
+  params: { client_id: string; redirect_uri: string; state: string; code_challenge: string; scope: string };
+}
 
 /** Что открыто — решают действующие права, поле тарифа у пользователя не хранится. */
 export interface MeResponse {
+  vk?: { name: string | null; avatar: string | null; linked_at: string | null; url: string | null;
+    birth: string | null; sex: "m" | "f" | null } | null;
+  google?: boolean;
   google_play_subscriptions?: Array<{ order_id: string; expires_at: string | null; auto_renewing: boolean; access: boolean }>;
   pending_email_change?: PendingEmailChange | null;
   user: User;
@@ -442,6 +465,19 @@ export const forLocale = localized((L: Locale) => {
 
     googleConfig: () => request<GoogleAuthConfig>("/auth/google/config", { cache: "no-store" }),
     googleChallenge: () => request<GoogleAuthChallenge>("/auth/google/challenge", { method: "POST", body: "{}" }),
+    vkConfig: () => request<{ enabled: boolean }>("/auth/vk/config", { cache: "no-store" }),
+    vkStart: (back: string, deletion: string, from: string) =>
+      request<VkStart>("/auth/vk/start", { method: "POST", body: JSON.stringify({ back, deletion, from }) }),
+    vkEmail: (email: string, back: string, choice: { save_birth: boolean; create_matrix: boolean }) =>
+      request<AuthResponse | SignupSent>("/auth/vk/email", { method: "POST", body: JSON.stringify({ email, back, ...choice }) }),
+    letterWait: () => request<AuthResponse | { waiting: true }>("/auth/wait", { method: "POST" }),
+    vkPending: () => request<{ pending: boolean; email: string | null; birth: string | null; sex: "m" | "f" | null }>(
+      "/auth/vk/pending", { cache: "no-store" }),
+    vkLinkStart: (back: string) =>
+      request<VkStart>("/auth/vk/start", { method: "POST", body: JSON.stringify({ back, deletion: back, from: back, intent: "link" }) }),
+    vkUnlink: () => request<{ ok: boolean }>("/auth/vk/link", { method: "DELETE" }),
+    vkLinkConfirm: (token: string) =>
+      request<AuthResponse>("/auth/vk/link/confirm", { method: "POST", body: JSON.stringify({ token }) }),
 
     accountDeletion: () => request<{ deletion: AccountDeletion; user: User }>("/mobile/account/deletion", { cache: "no-store" }),
     deleteAccount: (current_password: string) =>
@@ -476,6 +512,8 @@ export const forLocale = localized((L: Locale) => {
         user: raw.user as User,
         pending_email_change: raw.pending_email_change as PendingEmailChange | null,
         google_play_subscriptions: Array.isArray(raw.google_play_subscriptions) ? raw.google_play_subscriptions : [],
+        vk: vkProfile(raw.vk),
+        google: raw.google === true,
         scopes: scopeList(rights.scopes),
         can_store: raw.can_store === true,
         unlimited: raw.unlimited === true,
@@ -631,6 +669,9 @@ export const forLocale = localized((L: Locale) => {
         method: "POST",
         body: JSON.stringify({ birth, sex, title }),
       }),
+
+    saveMyBirth: (birth: string, sex: Sex) =>
+      request<unknown>("/people", { method: "PUT", body: JSON.stringify({ me: { birth, sex } }) }),
 
     /** `matrixId` — какую сохранённую дату открыть; без него право ждёт следующую сохранённую. */
     payMock: (

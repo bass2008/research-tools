@@ -5,13 +5,19 @@ import Confirm from '../../app/account/confirm';
 let mockParams: { token?: string; kind?: string };
 const mockApi = jest.fn<(...args: unknown[]) => Promise<Record<string, unknown>>>();
 const mockLogout = jest.fn<() => Promise<void>>();
-jest.mock('expo-router', () => ({ router: { push: jest.fn() }, useLocalSearchParams: () => mockParams }));
+const mockDismissTo = jest.fn(), mockReplace = jest.fn(), mockSaveMe = jest.fn<(value: unknown) => Promise<void>>();
+let mockSession: unknown = null;
+const mockAuthenticate = jest.fn(async (value: unknown) => { mockSession = value; });
+jest.mock('expo-router', () => ({ router: { push: jest.fn(), dismissTo: (...a: unknown[]) => mockDismissTo(...a), replace: (...a: unknown[]) => mockReplace(...a) },
+  useLocalSearchParams: () => mockParams }));
 jest.mock('../../state/AppState', () => ({ useApp: () => ({ t: (_ru: string, en: string) => en,
-  api: (...args: unknown[]) => mockApi(...args), logout: () => mockLogout(), setLocale: jest.fn() }) }));
+  api: (...args: unknown[]) => mockApi(...args), logout: () => mockLogout(), setLocale: jest.fn(),
+  session: mockSession, authenticate: mockAuthenticate }) }));
+jest.mock('../../state/Me', () => ({ useMe: () => ({ saveMe: mockSaveMe }) }));
 jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn() }));
 
 beforeEach(() => {
-  jest.clearAllMocks(); mockApi.mockReset(); mockLogout.mockResolvedValue();
+  jest.clearAllMocks(); mockApi.mockReset(); mockLogout.mockResolvedValue(); mockSaveMe.mockResolvedValue(); mockSession = null;
   mockParams = { kind: 'change_email', token: 'old-address-token' };
 });
 
@@ -56,4 +62,28 @@ it('does not apply a late response from the first link to the second link', asyn
   await act(async () => { finishFirst({ changed: false }); });
   expect(screen.getByRole('button', { name: 'Confirm address' })).toBeTruthy();
   expect(screen.queryByText('Address confirmed. Confirmation of the other address is still required.')).toBeNull();
+});
+
+const vkSession = (extra: Record<string, unknown>) => ({ token: 'vk-token', user: { id: 9, email: 'new@yandex.ru' }, ...extra });
+
+it('the VK letter applies the date choice made on the form: no second form', async () => {
+  mockParams = { kind: 'vk_link', token: 'letter-token' };
+  mockApi.mockResolvedValue(vkSession({ vk_apply: { birth: '1993-03-31', sex: 'f', save: false, create: true } }));
+  await render(<Confirm />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Sign in with VK ID' }));
+  await waitFor(() => expect(mockDismissTo).toHaveBeenCalledWith('/account'));
+  expect(mockAuthenticate).toHaveBeenCalled();
+  expect(mockSaveMe).not.toHaveBeenCalled();
+  expect(mockApi).toHaveBeenCalledWith('/readings', expect.any(Function), { method: 'POST',
+    body: { product: 'personal', inputs: { birth: '1993-03-31', sex: 'f' } } });
+  expect(mockReplace).not.toHaveBeenCalled();
+});
+
+it('the VK letter without a form choice still offers the date on its own screen', async () => {
+  mockParams = { kind: 'vk_link', token: 'letter-token' };
+  mockApi.mockResolvedValue(vkSession({ vk_birth: { birth: '1993-03-31', sex: 'm' } }));
+  await render(<Confirm />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Sign in with VK ID' }));
+  await waitFor(() => expect(mockReplace).toHaveBeenCalledWith({ pathname: '/vk-data', params: { birth: '1993-03-31', sex: 'm', next: '/account' } }));
+  expect(mockSaveMe).not.toHaveBeenCalled();
 });

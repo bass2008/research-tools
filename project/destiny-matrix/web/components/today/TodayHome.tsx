@@ -137,7 +137,7 @@ export default function TodayHome({ prices: tariffs }: { prices: Omit<TodayDeps[
         dayTexts: L === "ru" ? dayTextsRu : dayTextsEn,
         // the widget asks no sex; the calculator's default, and it changes neither numbers nor texts
         saveBirth: (iso: string) => alignBirth({ birth: iso, sex: saved?.sex ?? "f" }),
-        forget: () => clearBirth(),
+        forget: () => clearBirth(true),
         points: pointsFor(L),
         unitKey,
         loadPairTexts: (keys: string[]) => loadPairTexts(L, keys),

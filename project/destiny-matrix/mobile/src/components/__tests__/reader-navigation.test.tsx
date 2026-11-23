@@ -4,7 +4,7 @@ import { Keyboard, type KeyboardEvent, type NativeScrollEvent, type NativeSynthe
 import type { SectionOut } from '@/lib/publicSpec';
 import { ReaderAnchor, ReaderContentsButton, ReaderPage, ReaderSectionEnd, useReaderSections } from '../ReaderNavigation';
 import { ReadingSection } from '../ReadingSections';
-import { PairReading } from '../PairReading';
+import { PairChapterReader, PairReading } from '../PairReading';
 import type { PageProps } from '../ui';
 import { readerPosition } from '../../native/readerPosition';
 import type { Grant } from '../../native/cache';
@@ -20,14 +20,16 @@ const mockScrollTo = jest.fn();
 const frames = new Map<number, FrameRequestCallback>();
 const keyboardListeners = new Map<string, (event: KeyboardEvent) => void>();
 let nextFrame = 1;
-jest.mock('expo-router', () => ({ router: { push: jest.fn() },
+jest.mock('expo-router', () => ({ router: { push: jest.fn(), setParams: jest.fn() },
   useFocusEffect: (effect: () => void) => jest.requireActual<typeof import('react')>('react').useEffect(effect, [effect]),
 }));
 jest.mock('../../state/AppState', () => ({ useApp: () => ({ locale: mockLocale, t: (ru: string, en: string) => mockLocale === 'ru' ? ru : en, session: mockSession, base: 'https://example.test' }) }));
 jest.mock('../../native/cache', () => ({ cacheGeneration: () => mockEpoch, readCache: (key: string) => mockRead(key), writeCache: (...args: Parameters<typeof mockWrite>) => mockWrite(...args) }));
 jest.mock('../../state/Billing', () => ({ useBilling: () => ({ canPurchase: false }) }));
 jest.mock('../../state/useProductAccess', () => ({ useProductAccess: () => ({ unlimited: false, until: null }) }));
-jest.mock('../../state/useRemote', () => ({ useRemote: () => ({ loading: false, data: { units: {} }, reload: jest.fn() }) }));
+let mockReadings: unknown[] = [];
+jest.mock('../../state/useRemote', () => ({ useRemote: (url: string | null) => ({ loading: false, reload: jest.fn(),
+  data: url === '/readings' ? { items: mockReadings } : { units: {} } }) }));
 jest.mock('../AppLink', () => ({ AppLink: () => null, useNavigate: () => jest.fn() }));
 jest.mock('../MatrixMap', () => ({ MatrixMap: () => null }));
 jest.mock('../ui', () => {
@@ -182,24 +184,41 @@ it('hides the dock while the keyboard is visible and restores it after editing',
   expect(screen.getByTestId('reader-toolbar')).toBeTruthy();
 });
 
-it('registers the actual couple spheres, charts, chakras and business sections with matching access', async () => {
-  await render(<ReaderPage readerKey="pair"><PairReading dates={{ a: '1987-06-14', b: '1990-03-21' }} /></ReaderPage>);
-  await fireEvent.press(screen.getByTestId('reader-contents'));
+it('lists the actual couple spheres, charts, chakras and business sections as chapters, as the personal reading does', async () => {
+  const { router } = jest.requireMock<{ router: { push: jest.Mock } }>('expo-router');
+  await render(<PairReading dates={{ a: '1987-06-14', b: '1990-03-21' }} />);
   const entries = screen.getAllByTestId(/^contents-/);
   expect(entries.length).toBeGreaterThan(10);
-  for (const entry of entries) {
-    const key = String(entry.props.testID).slice('contents-'.length);
-    expect(screen.getByTestId(`section-${key}`, { includeHiddenElements: true })).toBeTruthy();
-  }
   expect(screen.getAllByTestId(/^arcanum-image-/).length).toBeGreaterThan(10);
   expect(screen.getByTestId('contents-pair-chakras').props.accessibilityLabel).toContain('Locked');
   expect(screen.getByTestId('contents-business-map').props.accessibilityLabel).not.toContain('Locked');
+  // no endless feed of open spheres: a chapter opens on its own screen
+  expect(screen.queryByTestId('section-pair-chakras')).toBeNull();
   await fireEvent.press(screen.getByTestId('contents-pair-chakras'));
-  expect(screen.getByTestId('section-pair-chakras').props.accessibilityState.expanded).toBe(true);
+  expect(router.push).toHaveBeenLastCalledWith('/pair-chapter?a=1987-06-14&b=1990-03-21&chapter=pair-chakras');
+});
+
+it('shows a couple already in the account as that saved couple, with no detour to open it', async () => {
+  const { router } = jest.requireMock<{ router: { push: jest.Mock } }>('expo-router');
+  mockSession = { user: { id: 1 } };
+  mockReadings = [{ id: 41, product: 'pair', title: '', unlocked: false, access_until: null,
+    inputs: { a: { birth: '1990-03-21' }, b: { birth: '1987-06-14' } } }];
+  await render(<PairReading dates={{ a: '1987-06-14', b: '1990-03-21' }} />);
+  // already in the account: no card, no «Сохранено в кабинете»
+  expect(screen.queryByTestId('save-pair')).toBeNull();
+  expect(screen.queryByTestId('pair-saved-open')).toBeNull();
+  await fireEvent.press(screen.getByTestId('contents-pair-meet'));
+  expect(router.push).toHaveBeenLastCalledWith('/pair-chapter?a=1987-06-14&b=1990-03-21&chapter=pair-meet&id=41');
+  mockSession = null; mockReadings = [];
+});
+
+it('reads one couple chapter on its own screen: its number, a closed chapter on offer, the next one', async () => {
+  const { router } = jest.requireMock<{ router: { setParams: jest.Mock } }>('expo-router');
+  await render(<PairChapterReader dates={{ a: '1987-06-14', b: '1990-03-21' }} chapter="pair-chakras" />);
+  expect(screen.getByTestId('chapter-pair-chakras')).toHaveTextContent(/Section \d{2} · of \d+/);
   expect(screen.getByText('The full text is in the full couple reading.')).toBeTruthy();
-  await fireEvent.press(screen.getByTestId('reader-next'));
-  expect(screen.getByTestId('section-business-map').props.accessibilityState.expanded).toBe(true);
-  expect(screen.getByTestId('section-pair-chakras').props.accessibilityState.expanded).toBe(false);
+  await fireEvent.press(screen.getByTestId('chapter-next'));
+  expect(router.setParams).toHaveBeenLastCalledWith({ chapter: 'business-map' });
 });
 
 it('restores the selected chapter after reopening, waits for layout, and stores no text', async () => {

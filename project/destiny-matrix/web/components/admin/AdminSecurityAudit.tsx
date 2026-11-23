@@ -9,7 +9,8 @@ import { useEffect, useState } from "react";
 import { ApiError, type AuditCategory, type SecurityAuditRow } from "@/lib/api";
 
 const ACTION: Record<string, string> = { login: "вход", mail_login: "вход по ссылке из письма", register: "регистрация", reset: "сброс",
-                                        impersonate: "имперсонированный вход" };
+                                        impersonate: "имперсонированный вход", vk_login: "вход через VK ID",
+                                        vk_register: "регистрация через VK ID", vk_link: "привязка VK ID", vk_unlink: "отвязка VK ID" };
 const SOURCE: Record<string, string> = { site: "сайт", mobile: "приложение" };
 const OUTCOME: Record<string, string> = { success: "успех", failed: "отказ", throttled: "лимит", pending: "ждёт письма" };
 

@@ -8,7 +8,8 @@ import { D } from "@/lib/i18n";
 import { useMessage } from "@/lib/i18n/useMessage";
 import { operationText, profileNotices } from "@/lib/i18n/dict/accountOperations";
 import { useSession } from "./useSession";
-import PasswordSetup from "./PasswordSetup";
+import PasswordSetup, { passwordlessVia } from "./PasswordSetup";
+import VkProfileLink from "./VkProfileLink";
 import PasswordInput from "@/components/ui/PasswordInput";
 import LanguageLink from "@/components/ui/LanguageLink";
 import { useBirth } from "@/lib/useBirth";
@@ -170,7 +171,7 @@ export default function AccountProfile() {
           </div>
         )}
         {form !== "email" && message("email")}
-        {form === "email" && !hasPassword && <PasswordSetup email={me!.user.email} locale={L} />}
+        {form === "email" && !hasPassword && <PasswordSetup email={me!.user.email} locale={L} via={passwordlessVia(me)} />}
         {form === "email" && hasPassword && (
           <form className="profile-form" onSubmit={e => { e.preventDefault(); void changeEmail(); }}>
             <label>
@@ -201,7 +202,7 @@ export default function AccountProfile() {
           </button>
         </div>
         {form !== "password" && message("password")}
-        {form === "password" && !hasPassword && <PasswordSetup email={me!.user.email} locale={L} />}
+        {form === "password" && !hasPassword && <PasswordSetup email={me!.user.email} locale={L} via={passwordlessVia(me)} />}
         {form === "password" && hasPassword && (
           <form className="profile-form" onSubmit={e => { e.preventDefault(); void changePassword(); }}>
             <label>
@@ -222,6 +223,7 @@ export default function AccountProfile() {
           </form>
         )}
       </div>
+      <VkProfileLink locale={L} me={me} hasPassword={hasPassword} onChange={reload} />
       {me?.google_play_subscriptions?.some(row => row.access) && <div className="cabinet-profile-panel">
         <h2>Google Play</h2>
         {me.google_play_subscriptions.filter(row => row.access).map(row => <p key={row.order_id}>

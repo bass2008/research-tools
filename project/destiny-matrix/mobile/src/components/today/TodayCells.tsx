@@ -1,6 +1,5 @@
 import { memo, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, type GestureResponderEvent } from 'react-native';
-import { router } from 'expo-router';
 import { useApp } from '../../state/AppState';
 import { addDays, cellLit, dayNumber, dayOf, keyOf, monthNumber, noon, parseBirth, periodOf, themeOfDay, yearOf, type Birth, type Day } from '@/lib/today/model';
 import { energyColor, energyInk } from '../../daily/todayModel';
@@ -15,6 +14,7 @@ import { c, themed } from '../../theme/scheme';
 import { CARD } from '../cardSize';
 import { todayPhrases } from '@/lib/today/phrases';
 import { todayUi } from '@/lib/today/ui';
+import { openTab } from '../../native/tabs';
 
 interface Marks { today: string }
 // lived days in full colour, the days ahead faded
@@ -34,7 +34,7 @@ export function TodayCells({ birth, points, dateKey }: { birth: string; points: 
 
 interface CellsProps { parsed: Birth; points: Record<string, number>; today: Date; marks: Marks }
 
-const openPoint = (symbol: string) => router.navigate({ pathname: '/matrix', params: { point: symbol, chapter: '', selection: String(Date.now()) } });
+const openPoint = (symbol: string) => openTab({ pathname: '/matrix', params: { point: symbol, chapter: '', selection: String(Date.now()) } });
 
 function DayDetail({ day, today }: { day: Day; today: Date }) {
   const navigate = useNavigate();

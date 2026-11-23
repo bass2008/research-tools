@@ -1,5 +1,5 @@
 import { useContext, type ReactNode, type Ref } from 'react';
-import { KeyboardAvoidingView, StyleSheet } from 'react-native';
+import { KeyboardAvoidingView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
@@ -7,8 +7,9 @@ import { ScrollMotion } from './motion';
 import { c } from '../../theme/scheme';
 import { useTabTop } from '../tabTop';
 import { TabBarSlot } from '../tabBarSlot';
+import { NewReadingFab } from '../NewReadingFab';
 
-export function LuxPage({ children, scrollRef }: { children: ReactNode; scrollRef?: Ref<Animated.ScrollView> }) {
+export function LuxPage({ children, scrollRef, newReading = true }: { children: ReactNode; scrollRef?: Ref<Animated.ScrollView>; newReading?: boolean }) {
   const scroll = useSharedValue(0);
   const top = useTabTop(scrollRef, true);
   const topBar = useContext(TabBarSlot);
@@ -18,10 +19,13 @@ export function LuxPage({ children, scrollRef }: { children: ReactNode; scrollRe
       {topBar}
       <KeyboardAvoidingView style={s.fill} behavior="padding">
         <ScrollMotion.Provider value={scroll}>
+          <View style={s.fill}>
           <Animated.ScrollView ref={top} onScroll={onScroll} scrollEventThrottle={16} keyboardShouldPersistTaps="handled"
-            contentContainerStyle={s.page}>
+            contentContainerStyle={[s.page, newReading && { paddingBottom: 96 }]}>
             {children}
           </Animated.ScrollView>
+          {newReading && <NewReadingFab inside />}
+          </View>
         </ScrollMotion.Provider>
       </KeyboardAvoidingView>
     </SafeAreaView>

@@ -98,19 +98,72 @@ def test_forms_never_put_the_password_in_the_address(page, mail):
             f"после отправки без кода в адресе оказались данные: {page.url}"
 
 
-def test_consent_checkbox_waits_for_the_page_like_the_rest(page, mail):
-    """Галочка согласия осталась единственным полем, работавшим до готовности страницы: отметка
-    снималась при монтировании, и отправка отвечала «нужно согласие» — человек видел отказ на
-    заполненной форме. Поля и кнопки к этому времени уже ждали готовности, галочка — нет."""
+def test_registration_on_a_slow_page_needs_no_consent_box(page, mail):
+    """Галочек согласия нет (решение 22.11.2026): регистрация — акцепт оферты, под кнопкой строка
+    условий. Форма на медленной странице всё так же доходит до письма о подтверждении."""
     flows.slow_scripts(page)
     page.goto(f"{BASE}/register", wait_until="commit")
-    box = page.locator(".consent input[type=checkbox]")
-    box.check()                                    # playwright дождётся готовности сам
+    page.fill("#email", mail)
+    page.fill("#password", "1234")
+    expect(page.locator(".consent input")).to_have_count(0)
+    expect(page.get_by_test_id("auth-accept")).to_contain_text(
+        "Продолжая, вы принимаете оферту и политику обработки персональных данных.")
+    page.get_by_test_id("auth-submit").click()
+    expect(page.get_by_test_id("signup-sent")).to_be_visible(timeout=30_000)
+
+
+def test_registration_page_signs_in_by_itself_when_the_letter_is_opened_elsewhere(page, mail, api_log):
+    """Ссылку из письма часто открывают в почтовом приложении или на телефоне: страница «Подтвердите
+    почту» тогда входит сама, а не висит (api/app/letter_wait.py)."""
+    page.goto(f"{BASE}/ru/register", wait_until="domcontentloaded")
     page.fill("#email", mail)
     page.fill("#password", "1234")
     page.get_by_test_id("auth-submit").click()
-    # дошли до письма о подтверждении — значит согласие не потерялось
     expect(page.get_by_test_id("signup-sent")).to_be_visible(timeout=30_000)
+    line = api_log("kind=signup")
+    assert line, "письма о регистрации нет в логе"
+    link = line[line.index("http"):].split()[0]
+    elsewhere = page.context.browser.new_context()
+    try:
+        elsewhere.new_page().goto(BASE + link[link.index("/ru/"):], wait_until="domcontentloaded")
+        page.wait_for_url(f"{BASE}/ru/account", timeout=20_000)
+    finally:
+        elsewhere.close()
+    assert page.request.get(f"{BASE}/api/auth/me").json()["user"]["email"] == mail
+
+
+def test_the_first_of_two_registration_letters_signs_the_waiting_page_in(page, mail, api_log):
+    """Аудит 23.11, N2: письмо отправили дважды и открыли первое — страница «Подтвердите почту» ждала вечно."""
+    links = []
+    for _ in range(2):
+        page.goto(f"{BASE}/ru/register", wait_until="domcontentloaded")
+        page.fill("#email", mail)
+        page.fill("#password", "1234")
+        page.get_by_test_id("auth-submit").click()
+        expect(page.get_by_test_id("signup-sent")).to_be_visible(timeout=30_000)
+        line = api_log("kind=signup")
+        assert line, "письма о регистрации нет в логе"
+        links.append(line[line.index("http"):].split()[0])
+    assert links[0] != links[1]
+    elsewhere = page.context.browser.new_context()
+    try:
+        elsewhere.new_page().goto(BASE + links[0][links[0].index("/ru/"):], wait_until="domcontentloaded")
+        page.wait_for_url(f"{BASE}/ru/account", timeout=20_000)
+    finally:
+        elsewhere.close()
+    assert page.request.get(f"{BASE}/api/auth/me").json()["user"]["email"] == mail
+
+
+def test_long_address_on_the_letter_page_fits_a_narrow_phone(page):
+    """Аудит 23.11, F8: длинный адрес без мест переноса выходил за карточку «Подтвердите почту» на 320 px."""
+    page.set_viewport_size({"width": 320, "height": 800})
+    mail = f"verylongaddresswithoutanybreakpoints{uuid.uuid4().hex[:12]}@example.ru"
+    page.goto(f"{BASE}/ru/register", wait_until="domcontentloaded")
+    page.fill("#email", mail)
+    page.fill("#password", "1234")
+    page.get_by_test_id("auth-submit").click()
+    expect(page.get_by_test_id("signup-sent")).to_be_visible(timeout=30_000)
+    assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
 
 
 def test_a3_second_tab_forgets_the_previous_person(page, mail):
@@ -261,15 +314,15 @@ def test_a11_pdf_keeps_the_footer(page, mail, print_site):
     assert "Arcana Sense" in words and urlsplit(print_site).netloc in words, "подписи сервиса внизу PDF нет"
 
 
-def test_a13_consent_links_open_in_a_new_tab(page, mail):
-    """A13. Ссылки в согласии не должны уводить со страницы оплаты вместе с введёнными полями."""
+def test_a13_terms_links_open_in_a_new_tab(page, mail):
+    """A13. Ссылки в строке условий не должны уводить со страницы оплаты вместе с введёнными полями."""
     page.set_viewport_size({"width": 390, "height": 844})
     flows.calculate(page, 10, 10, 1990)
     flows.open_pay(page)
-    targets = page.locator(".consent a").evaluate_all(
+    targets = page.locator("[data-testid=pay-terms] a").evaluate_all(
         "els => els.map(e => e.getAttribute('target'))")
     assert targets and all(t == "_blank" for t in targets), \
-        f"ссылки в согласии открываются в этой же вкладке: {targets}"
+        f"ссылки в строке условий открываются в этой же вкладке: {targets}"
 
 
 def test_sitemap_is_published_only_on_the_live_site(page):

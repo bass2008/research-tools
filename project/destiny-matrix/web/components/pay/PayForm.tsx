@@ -23,6 +23,7 @@ import { pairTitle } from "@/lib/pair/title";
 import { saveBirth, savePair, type StoredBirth, type StoredPair } from "@/lib/storage";
 import { BirthPicker, PairPicker, isoOf, type PickedDate } from "./BirthPicker";
 import Link from "@/components/ui/LocalizedLink";
+import { PayTerms } from "./PayTerms";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import PayReceipt from "./PayReceipt";
@@ -77,7 +78,6 @@ export default function PayForm({ locale: requestedLocale, ...localeProps }: ({
   const [chosen, setChosen] = useState(initial);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [agreed, setAgreed] = useState(false);
   const [error, setError] = useMessage(L);
   const [busy, setBusy] = useState(false);
   const hydrated = useHydrated();
@@ -265,10 +265,6 @@ export default function PayForm({ locale: requestedLocale, ...localeProps }: ({
     if (wrongMail) {
       reportFormCheck("pay", `email:${emailProblem(mail)}`);
       return setError((locale) => localizedEmail(locale).emailError(raw));
-    }
-    if (!signedIn && !agreed) {
-      reportFormCheck("pay", "consent");
-      return setError((locale) => D.payForm.errors.consent[locale]);
     }
     // Про чужую почту говорим раньше, чем про пароль: вошедшему человеку бессмысленно требовать
     // пароль от аккаунта, которым он не пользуется.
@@ -591,36 +587,7 @@ export default function PayForm({ locale: requestedLocale, ...localeProps }: ({
         </>
       )}
 
-      {session.status === "loading" ? null : signedIn ? (
-        // Договор заключается оплатой (оферта, раздел 4), а согласие на данные человек дал при
-        // регистрации или первой покупке: вторая галочка ему не нужна.
-        <p className="hint" style={{ textAlign: "left" }} data-testid="pay-terms">
-          {D.payForm.termsByPaying[L]}{" "}
-          <Link href="/terms" target="_blank" rel="noopener">{D.payForm.consentTerms[L]}</Link>{" "}
-          {D.payForm.consentAnd[L]}{" "}
-          <Link href="/refund" target="_blank" rel="noopener">{D.payForm.consentRefund[L]}</Link>.
-        </p>
-      ) : (
-        <label className="consent">
-          <input
-            type="checkbox"
-            disabled={!hydrated}
-            checked={agreed}
-            onChange={(e) => {
-              setError(null);
-              setAgreed(e.target.checked);
-            }}
-          />
-          <span>
-            {D.payForm.consentHead[L]}{" "}
-            <Link href="/privacy" target="_blank" rel="noopener">{D.payForm.consentPolicy[L]}</Link>
-            {D.payForm.consentAccept[L]}{" "}
-            <Link href="/terms" target="_blank" rel="noopener">{D.payForm.consentTerms[L]}</Link>{" "}
-            {D.payForm.consentAnd[L]}{" "}
-            <Link href="/refund" target="_blank" rel="noopener">{D.payForm.consentRefund[L]}</Link>.
-          </span>
-        </label>
-      )}
+      {session.status === "loading" ? null : <PayTerms locale={L} testId="pay-terms" />}
 
       {/* Уже открытое второй раз не продаём: кнопка гасится, а не отказывает после списания. */}
       <button

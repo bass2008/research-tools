@@ -6,7 +6,7 @@ const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ router: { push: (...a: unknown[]) => mockPush(...a) } }));
 jest.mock('../../state/AppState', () => ({ useApp: () => ({ t: (ru: string) => ru }) }));
 
-it('offers a new personal reading or compatibility, as the site cabinet does', async () => {
+it('offers a new personal reading, compatibility or an individual reading', async () => {
   await render(<NewReadingFab />);
   expect(screen.queryByTestId('new-reading-personal')).toBeNull();
   await fireEvent.press(screen.getByTestId('new-reading'));
@@ -16,4 +16,7 @@ it('offers a new personal reading or compatibility, as the site cabinet does', a
   await fireEvent.press(screen.getByTestId('new-reading'));
   await fireEvent.press(screen.getByTestId('new-reading-pair'));
   expect(mockPush).toHaveBeenLastCalledWith('/compatibility');
+  await fireEvent.press(screen.getByTestId('new-reading'));
+  await fireEvent.press(screen.getByTestId('new-reading-individual'));
+  expect(mockPush).toHaveBeenLastCalledWith(`/web?path=${encodeURIComponent('/individual')}`);
 });

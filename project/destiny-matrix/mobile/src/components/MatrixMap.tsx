@@ -1,5 +1,5 @@
-import { useEffect, useId, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, View, Text, StyleSheet } from 'react-native';
+import { useContext, useEffect, useId, useRef, useState } from 'react';
+import { AccessibilityInfo, Animated, AppState, Easing, PixelRatio, View, Text, StyleSheet } from 'react-native';
 import Svg, { Circle, Defs, G, Line, LinearGradient, RadialGradient, Path, Polygon, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import { forLocale as mapForLocale } from '@/lib/matrixMap';
 import { CHAKRA_COLORS } from '@/lib/octagramColors';
@@ -9,8 +9,9 @@ import { useApp } from '../state/AppState';
 import { AppLink } from './AppLink';
 import { colors, fonts, styles } from './ui';
 import { CENTER as C, INNER, OUTER, OUTLINE, YEAR_EDGES, YEAR_RADIUS, YEAR_THIRDS, hitRegion, linkPath, nodeSize, polygon, xy } from './matrixMapGeometry';
-import { useMotion } from './lux/motion';
+import { NavigationContext } from 'expo-router/react-navigation';
 import { c, themed, tokens } from '../theme/scheme';
+import { useWhyRender } from '../perf/PerformanceLogger';
 
 const FONT = fonts.bold;
 const color: Record<string, string> = tokens({ A: CHAKRA_COLORS[2], B: CHAKRA_COLORS[6], C: CHAKRA_COLORS[4], D: CHAKRA_COLORS[0],
@@ -33,6 +34,7 @@ export interface MatrixMapProps {
 }
 
 export function MatrixMap({ points, highlight = [], year = false, variant = 'personal', links = [], selectedPoint, onSelectPoint, showCaption = true, miniature = false, luxury = false }: MatrixMapProps) {
+  useWhyRender('MatrixMap', { points, highlight, year, variant, links, selectedPoint, onSelectPoint, showCaption, miniature, luxury });
   const { locale, t } = useApp();
   const map = mapForLocale(locale);
   const [localSelected, setSelected] = useState<string | null>(null);
@@ -40,7 +42,10 @@ export function MatrixMap({ points, highlight = [], year = false, variant = 'per
   const [reducedMotion, setReducedMotion] = useState<boolean | null>(null);
   const [reveal] = useState(() => new Animated.Value(1));
   const [pulse] = useState(() => new Animated.Value(0));
-  const { running } = useMotion();
+  // whether it comes in with motion is decided once: a focus subscription re-rendered the whole chart on every
+  // visit to the cabinet, and the tabs then drew it from scratch on the way back
+  const navigation = useContext(NavigationContext);
+  const [entering] = useState(() => (navigation?.isFocused() ?? true) && AppState.currentState === 'active');
   useEffect(() => {
     let live = true;
     const listener = AccessibilityInfo.addEventListener('reduceMotionChanged', setReducedMotion);
@@ -53,21 +58,25 @@ export function MatrixMap({ points, highlight = [], year = false, variant = 'per
   useEffect(() => {
     if (shown.current || reducedMotion === null) return;
     shown.current = true;
-    if (reducedMotion || miniature || (luxury && !running)) { reveal.setValue(1); return; }
+    if (reducedMotion || miniature || (luxury && !entering)) { reveal.setValue(1); return; }
     reveal.setValue(0);
     const animation = Animated.timing(reveal, { toValue: 1, duration: luxury ? 700 : 420, easing: Easing.out(Easing.cubic), useNativeDriver: true, isInteraction: false });
     animation.start();
     return () => { animation.stop(); reveal.setValue(1); };
-  }, [reducedMotion, reveal, luxury, running, miniature]);
+  }, [reducedMotion, reveal, luxury, entering, miniature]);
   useEffect(() => {
-    if (reducedMotion !== false || !selected || !luxury || !running) { pulse.setValue(0); return; }
+    if (reducedMotion !== false || !selected || !luxury) { pulse.setValue(0); return; }
     pulse.setValue(0);
     const animation = Animated.loop(Animated.timing(pulse, { toValue: 1, duration: 1400,
       easing: Easing.out(Easing.quad), useNativeDriver: true, isInteraction: false }), { iterations: 3 });
     animation.start();
     return () => animation.stop();
-  }, [selected, reducedMotion, pulse, luxury, running]);
+  }, [selected, reducedMotion, pulse, luxury]);
   const [width, setWidth] = useState(350);
+  // The library draws the chart as one bitmap of the view's size: 1100 px a side, 5 MB, on a 1440p phone. With every
+  // chart, dial and card the tabs passed the GPU cache and each frame of a swipe uploaded them again (150 ms frames).
+  // Drawn at up to 720 px and scaled up, it looks the same at 3.5× and takes half the memory.
+  const sharpness = Math.min(1, 720 / Math.max(1, width * PixelRatio.get()));
   const gradientId = useId().replace(/\W/g, '');
   const guide = Object.keys(points).length === 0;
   const palette = year ? yearFrame : luxury
@@ -95,7 +104,9 @@ export function MatrixMap({ points, highlight = [], year = false, variant = 'per
   })() : null;
   return <View style={chart.wrap} onLayout={event => { if (event.nativeEvent.layout.width > 0) setWidth(event.nativeEvent.layout.width); }}>
     <Animated.View style={{ opacity: reveal, transform: [{ scale: reveal.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }] }}>
-    <Svg testID="matrix-chart" viewBox="0 0 620 620" width="100%" style={chart.svg}
+    <View style={{ width: '100%', aspectRatio: 1 }}>
+    <Svg testID="matrix-chart" viewBox="0 0 620 620" width={width * sharpness} height={width * sharpness}
+      style={sharpness < 1 ? { transform: [{ scale: 1 / sharpness }], transformOrigin: 'top left' } : undefined}
       accessibilityLabel={year ? t('Матрица года', 'Year matrix') : t('Схема матрицы', 'Matrix chart')}>
       {year && <>
         <Defs><LinearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%">
@@ -179,6 +190,7 @@ export function MatrixMap({ points, highlight = [], year = false, variant = 'per
           points={hitRegion(positions.get(point.symbol)!, [...positions.values()], width).map(vertex => vertex.join(',')).join(' ')} fill="transparent" />
       </G>)}
     </Svg>
+    </View>
     {ring && <Animated.View pointerEvents="none" style={[chart.ring, ring, {
       opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.85, 0] }),
       transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.9] }) }],

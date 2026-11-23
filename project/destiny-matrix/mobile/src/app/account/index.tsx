@@ -1,12 +1,11 @@
-import { useState } from 'react';
-import { router, useLocalSearchParams, type Href } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { router, useLocalSearchParams, useNavigation, type Href } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { TabHeading } from '../../components/TabHeading';
 import { useApp } from '../../state/AppState';
 import { useRemote } from '../../state/useRemote';
 import { isIndividualPage, isNotifications, isReading, isReadingList, isUser } from '../../native/contracts';
 import { IndividualCard, ReadingCard } from '../../components/CabinetCard';
-import { NewReadingFab } from '../../components/NewReadingFab';
 import { AppTabBar, tabHref } from '../../components/AppTabBar';
 import { individualAt } from '@/lib/individualReading';
 import { isRecord } from '../../native/http';
@@ -26,6 +25,9 @@ import { c, themed } from '../../theme/scheme';
 import { CARD } from '../../components/cardSize';
 import { AfterArrival } from '../../components/AfterArrival';
 import { useDesign } from '../../state/Design';
+import { TabBarSlot } from '../../components/tabBarSlot';
+import { TopBar } from '../../components/TopBar';
+import { openTab, returnToTab } from '../../native/tabs';
 
 
 const FILTERS = ['all', 'personal', 'pair', 'individual'] as const;
@@ -36,8 +38,11 @@ export default function Account() {
   const { me: myDate } = useMe();
   const engine = matrixForLocale(locale);
   const navigate = useNavigate();
+  const navigation = useNavigation();
   const { tab: opened, filter } = useLocalSearchParams<{ tab?: string; filter?: string }>();
-  const [tab, setTab] = useState<'readings' | 'notifications'>(opened === 'notifications' ? 'notifications' : 'readings');
+  // the tab lives in the address: the top bar's bell opens the notifications on this very screen
+  const tab = opened === 'notifications' ? 'notifications' : 'readings';
+  const setTab = (value: 'readings' | 'notifications') => router.setParams({ tab: value });
   const me = useRemote(session && !session.deletion ? '/auth/me' : null, isUser, { private: true });
   const readings = useRemote(session && !session.deletion ? '/readings' : null, isReadingList, { private: true });
   // individual readings are a separate list on the site too (the cabinet's «Индивидуальные» filter)
@@ -56,7 +61,9 @@ export default function Account() {
   const notices = useRemote(session && !session.deletion && tab === 'notifications' ? '/notifications?page_size=50' : null, isNotifications, { private: true });
   const unread = useUnread();
   const { design } = useDesign();
-  return <View style={{ flex: 1 }}><Page bottomInset={false}>
+  // in the cabinet itself the bar must not stack a second cabinet over it; one element, or every render here redraws it
+  const topBar = useMemo(() => <TopBar inAccount />, []);
+  return <TabBarSlot.Provider value={topBar}><View style={{ flex: 1 }}><Page tab bottomInset={false}>
     <TabHeading luxury title={t('Кабинет', 'Account')} settings />
     <AfterArrival style={{ gap: design.spacing }}>{!session ? <NightSurface>
       <Text accessibilityRole="header" style={{ fontFamily: fonts.display, fontVariant: ['lining-nums'], fontSize: 32, lineHeight: 38, color: lux.cream }}>{t('Ваши разборы — рядом', 'Your readings, together')}</Text>
@@ -127,9 +134,8 @@ export default function Account() {
       </>}
     </>}</AfterArrival>
   </Page>
-    {session && !session.deletion && tab === 'readings' && <AfterArrival pointerEvents="box-none" style={StyleSheet.absoluteFill}><NewReadingFab lift={66} /></AfterArrival>}
-    <AppTabBar active={null} onSelect={name => router.navigate(tabHref(name) as Href)} />
-  </View>;
+    <AppTabBar active={null} onSelect={name => { if (!returnToTab(navigation, name)) openTab(tabHref(name) as Href); }} />
+  </View></TabBarSlot.Provider>;
 }
 
 const a = themed(() => StyleSheet.create({

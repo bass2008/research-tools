@@ -14,8 +14,11 @@ import { DailyProvider } from '../daily/DailyProvider';
 import { arcanumTitle } from '../daily/arcanumTitles';
 import { ReminderProvider } from '../state/Reminder';
 import { PeopleSync } from '../state/PeopleSync';
+import { Prefetch } from '../state/Prefetch';
 import { useScheme } from '../theme/scheme';
 import { applyScheme, onSchemeChange } from '../theme/schemeSwitch';
+import { listenForPerfCommands } from '../perf/PerformanceLogger';
+import { overTabs } from '../native/tabs';
 
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   useEffect(() => reportError(error), [error]);
@@ -42,20 +45,27 @@ function SchemeVeil() {
   return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: veil, opacity }]} />;
 }
 
+// a link's ?lang= switches the language; read apart, since the params change on every navigation and the whole
+// navigator re-rendered with them
+function LangParam() {
+  const { setLocale } = useApp();
+  const { lang } = useGlobalSearchParams<{ lang?: string }>();
+  useEffect(() => { if (lang === 'ru' || lang === 'en') setLocale(lang); }, [lang, setLocale]);
+  return null;
+}
+
 function Navigation() {
-  const { setLocale, ready, storageError, t, locale } = useApp();
+  const { ready, storageError, t, locale } = useApp();
   const { design } = useDesign();
   const { ready: meReady } = useMe();
   // A new scheme remounts every screen: their style sheets are rebuilt from the other palette.
   const scheme = useScheme();
-  const { lang } = useGlobalSearchParams<{ lang?: string }>();
-  useEffect(() => { if (lang === 'ru' || lang === 'en') setLocale(lang); }, [lang, setLocale]);
   if (!ready || !meReady) return <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: 24, backgroundColor: design.background }}><BrandLogo /><ActivityIndicator color={design.accent} /></View>;
   if (storageError) return <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 24, backgroundColor: colors.bg }}><BrandLogo /><Card><Text accessibilityRole="alert" style={{ fontFamily: fonts.body, fontSize: 15, lineHeight: 24, color: colors.error }}>{storageError}</Text></Card></View>;
   const titles: Record<string, string> = {
     settings: t('Настройки', 'Settings'), 'my-date': t('Моя дата', 'My birth date'), 'my-days': t('Мои дни', 'My days'),
     calculate: t('Новая матрица', 'New chart'), year: t('Год', 'Year'),
-    report: t('Матрица', 'Matrix'), 'reading/[id]': t('Разбор', 'Reading'),
+    report: t('Матрица', 'Matrix'), 'reading/[id]': t('Разбор', 'Reading'), 'individual-reading/[id]': t('Индивидуальный разбор', 'Individual reading'), 'pair-chapter': t('Разбор пары', 'Couple reading'),
     login: t('Вход', 'Sign in'), register: t('Регистрация', 'Create account'),
     forgot: t('Восстановление пароля', 'Reset password'), reset: t('Новый пароль', 'New password'),
     'account/confirm': t('Подтверждение', 'Confirmation'), purchase: t('Полный разбор', 'Full reading'),
@@ -86,24 +96,29 @@ function Navigation() {
     };
     return names[category[0]] ?? t('Статья', 'Article');
   };
-  return <><StatusBar style="dark" />
+  return <><StatusBar style="dark" /><LangParam />
     <Stack key={scheme} screenOptions={({ route }) => ({ title: ['article', 'encyclopedia/[...path]'].includes(route.name)
       ? articleTitle((route.params as { path?: string | string[] } | undefined)?.path, (route.params as { group?: string } | undefined)?.group)
       : titles[route.name] ?? '', headerTintColor: design.chromeInk,
       headerTitleStyle: { fontFamily: fonts.display, fontSize: 20 }, headerBackButtonDisplayMode: 'minimal',
-      animation: 'ios_from_right',
+      animation: 'ios_from_right', presentation: 'card',
       headerStyle: { backgroundColor: design.chrome }, headerShadowVisible: false,
       statusBarStyle: 'dark',
       contentStyle: { backgroundColor: design.background },
     })}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      {/* the cabinet carries the tabs' top bar: the palette and «Купить» stay at hand */}
+      <Stack.Screen name="account/index" options={args => ({ headerShown: false, ...overTabs(args) })} />
+      <Stack.Screen name="encyclopedia/[...path]" options={overTabs} />
+      <Stack.Screen name="article" options={overTabs} />
     </Stack>
     <SchemeVeil />
   </>;
 
 }
 export default function Layout() {
-  return <SafeAreaProvider><AppProvider><PeopleSync /><MeProvider><DailyProvider><ReminderProvider>
+  useEffect(() => listenForPerfCommands(), []);
+  return <SafeAreaProvider><AppProvider><PeopleSync /><Prefetch /><MeProvider><DailyProvider><ReminderProvider>
     <BillingProvider><Navigation /></BillingProvider>
   </ReminderProvider></DailyProvider></MeProvider></AppProvider></SafeAreaProvider>;
 }

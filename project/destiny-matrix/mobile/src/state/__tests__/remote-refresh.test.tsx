@@ -60,6 +60,8 @@ it.each(['path', 'owner'] as const)('immediately hides the prior data after chan
 it.each([401, 402, 403, 404, 410])('clears retained text as soon as the refresh confirms denial %s', async status => {
   const next = pending(); mockApi.mockResolvedValueOnce(first).mockReturnValueOnce(next.promise);
   await render(<Probe />); await waitFor(() => expect(remote.data).toEqual(first));
+  // only a first open may read the device copy; the refresh of shown text must not
+  jest.mocked(readCache).mockClear();
   await act(async () => remote.reload()); await waitFor(() => expect(mockApi).toHaveBeenCalledTimes(2));
   expect(screen.getByText('Loaded reading')).toBeTruthy();
   await act(async () => next.reject(new ApiError(status, 'Denied')));
@@ -104,4 +106,19 @@ it('rejects a response whose grant expires during its cache write', async () => 
   await render(<Probe />); await waitFor(() => expect(finish).toBeDefined());
   await act(async () => jest.advanceTimersByTime(1000)); await act(async () => finish());
   expect(remote.data).toBeUndefined(); expect(remote.error).toBe('Срок доступа истёк'); expect(dropCache).toHaveBeenCalled();
+});
+
+it('keeps the shown state and the stored copy when a refresh brings the same answer', async () => {
+  const renders = jest.fn();
+  function Chart() { renders(); return null; }
+  function Counted() { const value = useRemote('/reading/1', guard, { private: true }); useEffect(() => { remote = value; }, [value]); return <Chart />; }
+  mockApi.mockResolvedValue({ ...first });
+  await render(<Counted />); await waitFor(() => expect(remote.data).toEqual(first));
+  const before = renders.mock.calls.length;
+  await act(async () => remote.reload()); await waitFor(() => expect(mockApi).toHaveBeenCalledTimes(2));
+  await act(async () => {});
+  expect(renders).toHaveBeenCalledTimes(before); expect(writeCache).toHaveBeenCalledTimes(1);
+  mockApi.mockResolvedValue({ text: 'Changed', until: null });
+  await act(async () => remote.reload()); await waitFor(() => expect(remote.data?.text).toBe('Changed'));
+  expect(writeCache).toHaveBeenCalledTimes(2);
 });

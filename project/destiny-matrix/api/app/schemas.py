@@ -51,13 +51,51 @@ class PersonIn(BaseModel):
         return v
 
 
+def _birth_in_range(v: dt.date) -> dt.date:
+    # a day of slack: «today» on a phone east of the server is still tomorrow here
+    if v.year < 1900 or v > dt.date.today() + dt.timedelta(days=1):
+        raise ValueError("birth out of range")
+    return v
+
+
+class MeIn(BaseModel):
+    birth: dt.date
+    sex: Sex
+
+    @field_validator("birth")
+    @classmethod
+    def _range(cls, v: dt.date) -> dt.date:
+        return _birth_in_range(v)
+
+
+class ChosenPairIn(BaseModel):
+    a: dt.date
+    b: dt.date
+    a_name: str = Field(default="", max_length=40)
+    b_name: str = Field(default="", max_length=40)
+
+    @field_validator("a", "b")
+    @classmethod
+    def _range(cls, v: dt.date) -> dt.date:
+        return _birth_in_range(v)
+
+    @field_validator("a_name", "b_name")
+    @classmethod
+    def _trim(cls, v: str) -> str:
+        return v.strip()
+
+
 class PeopleIn(BaseModel):
-    items: list[PersonIn] = Field(max_length=50)
+    # a field left out stays as it is: a client that only changes «Моя дата» does not resend the list;
+    # null clears «Моя дата» or the couple
+    items: list[PersonIn] | None = Field(default=None, max_length=50)
+    me: MeIn | None = None
+    pair: ChosenPairIn | None = None
 
     @field_validator("items")
     @classmethod
-    def _unique(cls, v: list[PersonIn]) -> list[PersonIn]:
-        if len({p.id for p in v}) != len(v):
+    def _unique(cls, v: list[PersonIn] | None) -> list[PersonIn] | None:
+        if v is not None and len({p.id for p in v}) != len(v):
             raise ValueError("duplicate id")
         return v
 
@@ -81,6 +119,8 @@ class RegisterIn(Credentials):
     purchase: bool = False
     # where the person was going (the query of /register), carried through the email link
     back: str = Field("", max_length=300)
+    # the browser's unanswered wait key: a repeated letter shares it (app/letter_wait.py)
+    wait: str | None = Field(None, min_length=20, max_length=100)
 
 
 class LoginIn(Credentials):

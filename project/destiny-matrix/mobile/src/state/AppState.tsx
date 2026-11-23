@@ -39,7 +39,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       SecureStore.getItemAsync('arcana.base')]).then(([l, s, b]) => {
       if (!live) return;
       if (l === 'ru' || l === 'en') changeLocale(l);
-      if (b && (config.local || isStand(b))) changeBase(b);
+      if (b && isStand(b)) changeBase(b);
       if (s) { try { const value: unknown = JSON.parse(s); if (isSession(value)) changeSession(value); } catch {} }
     }).catch(() => { if (live) setStorageError('Не удалось открыть защищённое хранилище / Secure storage unavailable'); })
       .finally(() => { if (live) setReady(true); });
@@ -64,7 +64,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     void persist(() => SecureStore.setItemAsync('arcana.locale', next)).catch(() => setStorageError('Language could not be saved'));
   }, [persist]);
   const setBase = useCallback(async (next: string) => {
-    if (!config.local && !isStand(next)) return;
+    if (!isStand(next)) return;
     const url = new URL(next);
     if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.pathname !== '/' || url.search || url.hash) throw new Error('Введите адрес сервера / Enter the server origin');
     await logout(); await persist(() => SecureStore.setItemAsync('arcana.base', url.origin)); changeBase(url.origin);

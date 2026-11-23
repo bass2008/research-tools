@@ -49,13 +49,13 @@ function SiteCheckout({ site, id, product, birth, sex, a, b }: CheckoutParams & 
     return () => { alive = false; };
   }, [direct, dates, session, product, api, attempt]);
   const path = direct ?? (dates ? saved : '/pay');
-  if (!session) return <Page><OfferIntro /><Card>
+  if (!session) return <Page newReading={false}><OfferIntro /><Card>
     <Body>{t('Один аккаунт для сайта и приложения. Войдите, чтобы купить: разбор сохранится в кабинете.', 'One account for the website and app. Sign in to buy: the reading is kept in your account.')}</Body>
     <Action testID="purchase-sign-in" title={t('Войти', 'Sign in')} onPress={() => router.push(authHref('login', returnTo) as Href)} />
   </Card></Page>;
-  if (session.deletion) return <Page><Card><Body>{t('Аккаунт ожидает удаления: покупки закрыты.', 'The account is pending deletion: purchases are closed.')}</Body><AppLink href="/settings" label={t('Восстановить аккаунт', 'Restore account')} /></Card></Page>;
-  if (error) return <Page><RemoteStatus loading={false} error={error} reload={() => { setError(''); setAttempt(n => n + 1); }} /></Page>;
-  if (!path) return <Page><RemoteStatus loading reload={() => undefined} /></Page>;
+  if (session.deletion) return <Page newReading={false}><Card><Body>{t('Аккаунт ожидает удаления: покупки закрыты.', 'The account is pending deletion: purchases are closed.')}</Body><AppLink href="/settings" label={t('Восстановить аккаунт', 'Restore account')} /></Card></Page>;
+  if (error) return <Page newReading={false}><RemoteStatus loading={false} error={error} reload={() => { setError(''); setAttempt(n => n + 1); }} /></Page>;
+  if (!path) return <Page newReading={false}><RemoteStatus loading reload={() => undefined} /></Page>;
   return <WebPage path={path} />;
 }
 
@@ -148,7 +148,7 @@ function Checkout({ id, product, birth, sex, a, b, chapter }: CheckoutParams) {
       : openedId ? `/reading/${openedId}` : oneTimeTarget && product === 'pair' && a && b ? `/compatibility?${new URLSearchParams({ a, b })}`
       : oneTimeTarget && birth ? `/report?${new URLSearchParams({ birth, sex: sex === 'm' ? 'm' : 'f' })}` : '/account';
     const renewing = receiptAccess ? receipt!.auto_renewing : billing.status?.subscriptions.find(item => item.access)?.auto_renewing;
-    return <Page key="complete"><Entrance><PurchaseComplete
+    return <Page newReading={false} key="complete"><Entrance><PurchaseComplete
       cards={subscription ? [17, 21, 1] : product === 'pair' ? [2, 6, 14] : [1, 9, 17]}
       eyebrow={t('Можно переходить к чтению', 'Ready to read')}
       title={subscription ? t('Подписка активна', 'Your subscription is active') : unlimited ? t('Разборы уже доступны', 'Your readings are available')
@@ -170,7 +170,7 @@ function Checkout({ id, product, birth, sex, a, b, chapter }: CheckoutParams) {
   }
   if (session && !session.deletion && (waitingForPayment || restoreState === 'running' || busy && attempt)) {
     const restoring = restoreState === 'running';
-    return <Page key="waiting"><PurchaseNotice waiting title={restoring ? t('Проверяем покупки', 'Checking purchases') : waitingForPayment ? t('Ожидаем подтверждение оплаты', 'Payment confirmation pending') : t('Завершаем покупку', 'Completing your purchase')}
+    return <Page newReading={false} key="waiting"><PurchaseNotice waiting title={restoring ? t('Проверяем покупки', 'Checking purchases') : waitingForPayment ? t('Ожидаем подтверждение оплаты', 'Payment confirmation pending') : t('Завершаем покупку', 'Completing your purchase')}
       description={restoring ? t('Проверяем прежние покупки и доступ к разборам в этом аккаунте.', 'Checking previous purchases and reading access for this account.')
         : waitingForPayment ? t('Покупка ожидает подтверждения. Полный доступ откроется после завершения оплаты.', 'The purchase is awaiting confirmation. Full access will unlock once payment is complete.')
           : t('Подтверждаем покупку и открываем полный доступ.', 'Confirming your purchase and unlocking full access.')}
@@ -178,7 +178,7 @@ function Checkout({ id, product, birth, sex, a, b, chapter }: CheckoutParams) {
       {waitingForPayment && !restoring && <Action secondary testID="restore-purchases" title={t('Проверить покупку', 'Check purchase')} disabled={busy} onPress={handleRestore} />}
     </PurchaseNotice><AppLink href="/account" label={t('Перейти в кабинет', 'Go to account')} /></Page>;
   }
-  if (session && !session.deletion && restoreState === 'done') return <Page key="restored"><PurchaseNotice title={t('Покупки проверены', 'Purchases checked')}
+  if (session && !session.deletion && restoreState === 'done') return <Page newReading={false} key="restored"><PurchaseNotice title={t('Покупки проверены', 'Purchases checked')}
     description={t('Откройте кабинет, чтобы увидеть доступные разборы. Если покупка была для другой даты или пары, ищите её там.', 'Open your account to see available readings, including purchases for a different date or couple.')}>
     <Action testID="restore-open-account" title={t('Мои разборы', 'My readings')} onPress={() => router.replace('/account')} />
     <Action secondary title={t('Вернуться к выбору', 'Back to options')} onPress={() => setRestoreState('idle')} />
@@ -186,7 +186,7 @@ function Checkout({ id, product, birth, sex, a, b, chapter }: CheckoutParams) {
   const paymentIssue = issue?.message || billing.error;
   const targetBirth = birth ?? reading.data?.birth ?? reading.data?.inputs?.birth;
   const targetSex = sex ?? reading.data?.sex ?? reading.data?.inputs?.sex;
-  return <Page key="offers">
+  return <Page newReading={false} key="offers">
     {product !== 'pair' && typeof targetBirth === 'string'
       ? <PurchaseContents birth={targetBirth} sex={typeof targetSex === 'string' ? targetSex : undefined} />
       : <OfferIntro />}

@@ -22,7 +22,7 @@ def test_save_button_requires_login(page, mail, locale):
     expect(page.locator("main h1")).to_have_text("Sign up" if locale == "en" else "Регистрация")
     page.get_by_test_id("auth-email").fill(mail)
     page.get_by_test_id("auth-password").fill("test-123")
-    page.locator("input[type=checkbox]").check()
+    expect(page.get_by_test_id("auth-accept")).to_be_visible()
     page.get_by_test_id("auth-submit").click()
     expect(page.get_by_test_id("signup-sent")).to_contain_text(mail)
     flows.confirmed(page, mail, "test-123")

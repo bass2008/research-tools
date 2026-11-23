@@ -10,9 +10,10 @@ import { SwipeLock } from '../../native/SwipeLock';
 import { TopBar } from '../../components/TopBar';
 import { AppTabBar, type TabName } from '../../components/AppTabBar';
 
-// The tab view passes no page limit to its pager, which then keeps one neighbour attached: a tab coming back
-// from further away re-attached and redrew all of itself, images decoded again, in the middle of the turn.
-(PagerView as { defaultProps?: { offscreenPageLimit: number } }).defaultProps = { offscreenPageLimit: 4 };
+// Only the neighbours stay attached. With all five tabs attached their pictures (charts drawn as screen-wide bitmaps,
+// card art) took ~200 MB of GPU textures on a 1440p phone: past the cache, every frame of a swipe uploaded them again
+// (150 ms frames). A tab coming back from further away is drawn again once instead.
+(PagerView as { defaultProps?: { offscreenPageLimit: number } }).defaultProps = { offscreenPageLimit: 1 };
 
 let warmed = false;
 

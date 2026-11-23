@@ -4,6 +4,7 @@ import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, StyleSh
 import { HeaderHeightContext } from 'expo-router/react-navigation';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useApp } from '../state/AppState';
+import { NewReadingFab } from './NewReadingFab';
 import { useNavigate } from './AppLink';
 import { DesignSurface, useDesign, usePalette, type DesignScene } from '../state/Design';
 import * as Haptics from 'expo-haptics';
@@ -43,8 +44,11 @@ export interface PageProps {
   scene?: DesignScene; reveal?: boolean;
   // false when the screen puts the app's own bottom panel under the page: the panel keeps the system inset
   bottomInset?: boolean;
+  // the «+» of the three products: only where one chooses what to do next — the tabs and the cabinet (owner's rule
+  // 22.11.2026); a reading, an article or a form has none: it covered the text and «Далее»
+  newReading?: boolean;
 }
-export function Page({ title, children, tab = false, scrollRef, onScroll, onContentSizeChange, footer, header, scene, reveal = false, bottomInset = true }: PageProps) {
+export function Page({ title, children, tab = false, scrollRef, onScroll, onContentSizeChange, footer, header, scene, reveal = false, bottomInset = true, newReading = tab }: PageProps) {
   const scroll = useSharedValue(0);
   const top = useTabTop(scrollRef, tab);
   const headerHeight = useContext(HeaderHeightContext) ?? 0;
@@ -59,11 +63,15 @@ export function Page({ title, children, tab = false, scrollRef, onScroll, onCont
     {tab && topBar}
     {header}
     <ScrollMotion.Provider value={reveal ? scroll : null}>
-    <ScrollView ref={top} contentContainerStyle={[styles.page, { gap: design.spacing }]} keyboardShouldPersistTaps="handled"
+    {/* the «+» sits over the scroll area: above a reader's toolbar and the tab bar, whatever the page puts under it */}
+    <View style={{ flex: 1 }}>
+    <ScrollView testID="page-scroll" ref={top} contentContainerStyle={[styles.page, { gap: design.spacing }, newReading && { paddingBottom: 96 }]} keyboardShouldPersistTaps="handled"
       onScroll={reveal ? event => { scroll.value = event.nativeEvent.contentOffset.y; onScroll?.(event); } : onScroll}
       scrollEventThrottle={reveal || onScroll ? 16 : undefined} onContentSizeChange={onContentSizeChange}>
       {title && <Text accessibilityRole="header" style={[styles.title, { color: design.ink }]}>{title}</Text>}{children}
     </ScrollView>
+    {newReading && <NewReadingFab inside />}
+    </View>
     </ScrollMotion.Provider>
     {footer}
     </KeyboardAvoidingView>

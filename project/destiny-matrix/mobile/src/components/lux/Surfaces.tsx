@@ -16,6 +16,8 @@ export function Ornament({ light = false }: { light?: boolean }) {
   </View>;
 }
 
+// A repeated pattern is drawn into one bitmap as large as the area it covers: sized by its 1080 px file, the star layer
+// was a 4050 px, 65 MB texture on a 1440p phone, uploaded again on every return to a screen with a dark card.
 const vignette = require('../../../assets/night-vignette.png');
 const stars = require('../../../assets/night-stars.png');
 
@@ -23,8 +25,10 @@ const stars = require('../../../assets/night-stars.png');
 export function NightSurface({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   return <View style={[s.nightShadow, style]}>
     <LinearGradient colors={[c('#154e4b'), lux.night, lux.nightDeep]} locations={[0, 0.44, 1]} style={s.night}>
-      <Image source={vignette} resizeMode="stretch" accessible={false} style={s.layer} />
-      <Image source={stars} resizeMode="repeat" accessible={false} style={s.layer} />
+      <View pointerEvents="none" style={s.layer}>
+        <Image source={vignette} resizeMode="stretch" accessible={false} style={s.fill} />
+        <Image source={stars} resizeMode="repeat" accessible={false} style={s.fill} />
+      </View>
       <View pointerEvents="none" style={[s.innerBorder, { borderColor: c('#d8b86a38') }]} />
       {children}
     </LinearGradient>
@@ -49,6 +53,8 @@ const s = themed(() => StyleSheet.create({
   nightShadow: { borderRadius: 22, boxShadow: c('0 18px 35px -12px #05272f77, 0 2px 5px #ac812926') },
   night: { borderRadius: 22, overflow: 'hidden', borderWidth: 1, borderColor: c('#b69a5c'), padding: 23, gap: 18 },
   layer: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
+  // a bundled image takes its file's size unless told otherwise; percentages of the padded card itself fell short of it
+  fill: { position: 'absolute', width: '100%', height: '100%' },
   ornament: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
   line: { height: 1, flex: 1 },
 }));

@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { D } from '@/lib/i18n';
 import { todayPhrases } from '@/lib/today/phrases';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import { usePalette } from '../state/Design';
 import { router } from 'expo-router';
 import { useMe } from '../state/Me';
@@ -12,6 +12,7 @@ import { isSession, isUser } from '../native/contracts';
 import { isRecord } from '../native/http';
 import { config } from '../native/config';
 import { STANDS, basicFor, ping, toggleDevPanel, useDevPanel, type Stand } from '../native/stands';
+import { perfAvailable, profilerAvailable, setRenderLog, startProfiling, stopProfiling, useRenderLog } from '../perf/PerformanceLogger';
 import { sendErrorProbe, sendNativeCrashProbe } from '../native/errors';
 import { AppLink } from '../components/AppLink';
 import { ReminderSetting } from '../components/ReminderSetting';
@@ -31,16 +32,21 @@ export default function Settings() {
   const scheme = useScheme();
   const [current, setCurrent] = useState(''), [password, setPassword] = useState(''), [email, setEmail] = useState('');
   const [emailCurrent, setEmailCurrent] = useState(''), [deleteCurrent, setDeleteCurrent] = useState('');
-  const [base, setBase] = useState(app.base), [notice, setNotice] = useState(''), [passwordOpen, setPasswordOpen] = useState(false);
+  const [notice, setNotice] = useState(''), [passwordOpen, setPasswordOpen] = useState(false);
   const palette = usePalette();
   const dev = useDevPanel();
+  const renderLog = useRenderLog();
+  const [profile, setProfile] = useState('');
   const taps = useRef<number[]>([]);
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  // the panel opens under the last line of the page: the page goes down to it at once
+  const toPanel = useRef(false);
   const [checks, setChecks] = useState<Partial<Record<Stand['id'], string>>>({});
   const tapVersion = () => {
     const now = Date.now();
     // five taps in a row, each within two seconds of the previous one
     taps.current = now - (taps.current[taps.current.length - 1] ?? 0) < 2000 ? [...taps.current, now] : [now];
-    if (taps.current.length >= 5) { taps.current = []; toggleDevPanel(); }
+    if (taps.current.length >= 5) { taps.current = []; toPanel.current = !dev; toggleDevPanel(); }
   };
   const standName = (id: Stand['id']) => ({ local: t('Локалхост', 'Localhost'), test: t('Тест', 'Test'), prod: t('Прод', 'Prod') })[id];
   // a stand is switched to only after its health/ping answers; switching signs out, the session belongs to the stand
@@ -52,11 +58,22 @@ export default function Settings() {
     if (stand.base !== app.base) await app.setBase(stand.base);
     status(t(`Связь есть · подключено к ${stand.base}`, `Connected to ${stand.base}`));
   };
+  // Ping only checks the stand and how fast it answers, without switching to it
+  const pingOnly = async (stand: Stand) => {
+    const status = (text: string) => setChecks(c => ({ ...c, [stand.id]: text }));
+    status(t('Пингую…', 'Pinging…'));
+    const started = Date.now();
+    const up = await ping(stand.base);
+    const ms = Date.now() - started;
+    status(up ? t(`Связь есть · ${ms} мс`, `Up · ${ms} ms`) : t(`Нет связи с ${stand.base} за 10 с`, `No answer from ${stand.base} in 10 s`));
+  };
   const me = useRemote(session && !session.deletion ? '/auth/me' : null, isUser, { private: true });
   const hasPassword = (me.data?.user.has_password ?? session?.user.has_password) !== false;
+  const viaVk = isRecord(me.data?.vk);
   const deletion = useRemote(session?.deletion ? '/mobile/account/deletion' : null, isRecord, { cache: false });
   const cancellation = (isRecord(deletion.data?.deletion) ? deletion.data.deletion.renewal_cancellation : null) ?? session?.deletion?.renewal_cancellation;
-  return <Page reveal key={session?.deletion ? 'deletion' : 'settings'}>
+  return <Page newReading={false} reveal key={session?.deletion ? 'deletion' : 'settings'} scrollRef={scrollRef}
+    onContentSizeChange={() => { if (toPanel.current) { toPanel.current = false; scrollRef.current?.scrollToEnd({ animated: true }); } }}>
     <NightSurface>
       <View style={{ flexDirection: 'row', gap: 18, alignItems: 'center' }}>
         <View style={{ flex: 1 }}>
@@ -110,7 +127,9 @@ export default function Settings() {
       </LuxCard></Reveal>
       <Reveal><LuxCard><GoldText style={s.heading}>{t('Вход и безопасность', 'Sign-in and security')}</GoldText>
         {!hasPassword && <>
-          <Body>{t('Вы вошли через Google и ещё не задали пароль Arcana Sense. Для смены почты или удаления аккаунта сначала задайте пароль по ссылке в письме. Вход через Google сохранится.', 'You signed in with Google and have not set an Arcana Sense password. To change your email or delete your account, first set a password using the email link. Google sign-in will remain available.')}</Body>
+          <Body>{viaVk
+            ? t('Вы вошли через VK ID и ещё не задали пароль Arcana Sense. Для смены почты или удаления аккаунта сначала задайте пароль по ссылке в письме. Вход через VK ID сохранится.', 'You signed in with VK ID and have not set an Arcana Sense password. To change your email or delete your account, first set a password using the email link. VK ID sign-in will remain available.')
+            : t('Вы вошли через Google и ещё не задали пароль Arcana Sense. Для смены почты или удаления аккаунта сначала задайте пароль по ссылке в письме. Вход через Google сохранится.', 'You signed in with Google and have not set an Arcana Sense password. To change your email or delete your account, first set a password using the email link. Google sign-in will remain available.')}</Body>
           <Action secondary testID="set-account-password" title={t('Задать пароль по почте', 'Set a password by email')} onPress={async () => {
             await api('/auth/reset/request', isRecord, { method: 'POST', anonymous: true, body: { email: me.data?.user.email ?? session.user.email } });
             setNotice(t('Письмо со ссылкой для создания пароля отправлено. Проверьте также папку «Спам».', 'A link to set your password has been sent. Check your spam folder too.'));
@@ -156,21 +175,32 @@ export default function Settings() {
     <Reveal><LuxCard><AppLink href="/support" label={t('Поддержка', 'Support')} /><AppLink href="/contacts" label={t('Контакты', 'Contact')} /><AppLink href="/privacy" label={t('Конфиденциальность', 'Privacy')} /><AppLink href="/terms" label={t('Условия', 'Terms')} /></LuxCard></Reveal>
     {/* five taps on the version open the developer panel under it, five more hide it */}
     <Pressable testID="app-version" onPress={tapVersion} style={{ minHeight: 44, justifyContent: 'center' }}><Body muted>{config.release}</Body></Pressable>
-    {dev && <Reveal><View testID="dev-panel"><LuxCard><GoldText style={s.heading}>{t('Разработка', 'Development')}</GoldText>
+    {dev && <View testID="dev-panel" collapsable={false}><LuxCard><GoldText style={s.heading}>{t('Разработка', 'Development')}</GoldText>
       <View testID="dev-base"><Body>{`${t('Сервер', 'Server')}: ${app.base}`}</Body></View>
       <Body muted>{t('Переключение стенда выходит из аккаунта.', 'Switching the stand signs you out.')}</Body>
       {STANDS.map(stand => <View key={stand.id} style={{ gap: 4 }}>
-        <Action secondary testID={`stand-${stand.id}`} title={`${standName(stand.id)}${app.base === stand.base ? ' ✓' : ''}`} onPress={() => connect(stand)} />
+        <View style={s.stand}>
+          <View style={{ flex: 1 }}><Action secondary testID={`stand-${stand.id}`} title={`${standName(stand.id)}${app.base === stand.base ? ' ✓' : ''}`} onPress={() => connect(stand)} /></View>
+          <Action secondary testID={`ping-${stand.id}`} title="Ping" onPress={() => pingOnly(stand)} />
+        </View>
         <Body muted>{stand.base}</Body>
         {!!checks[stand.id] && <View testID={`stand-${stand.id}-status`}><Body>{checks[stand.id]}</Body></View>}
       </View>)}
-      {config.local && <><Field testID="server-address" label={t('Адрес сервера', 'Server address')} value={base} onChangeText={setBase} autoCapitalize="none" autoCorrect={false} keyboardType="url" />
-      <Action secondary title={t('Подключиться (выход из аккаунта)', 'Connect (signs out)')} onPress={async () => { await app.setBase(base); setNotice(t('Адрес сохранён.', 'Server saved.')); }} /></>}
       {billing.status?.provider === 'mock' && <><Body>{t('Страна тестового магазина', 'Mock storefront country')}: {billing.country}</Body><View style={styles.row}>
         <Action testID="mock-country-ru" title="RU" secondary onPress={() => billing.setMockCountry('RU')} /><Action testID="mock-country-us" title="US" secondary onPress={() => billing.setMockCountry('US')} />
       </View>{billing.receipt && <><Body>{billing.receipt.state}</Body>{(['pending', 'purchased', 'refunded', 'grace', 'hold', 'expired', 'renewed', 'canceled'] as const).map(state =>
         <Action key={state} testID={`mock-${state}`} title={`Mock: ${state}`} secondary onPress={() => billing.simulate(state)} />)}</>}</>}
       {!!billing.error && <Body muted>{billing.error}</Body>}
+      {perfAvailable() && <>
+        <View testID="perf-renders-state"><Body>{renderLog ? t('Журнал перерисовок сейчас включён', 'Render log is on now') : t('Журнал перерисовок сейчас выключен', 'Render log is off now')}</Body></View>
+        <Body muted>{t('Пишет в журнал телефона (logcat), что перерисовалось и почему: схемы, круги, экраны разборов. Читает его perf.py measure … --renders. Остаётся включённым и после перезапуска приложения.', 'Writes to the phone log (logcat) what re-rendered and why: charts, dials, reading screens. perf.py measure … --renders reads it. Stays on after the app restarts.')}</Body>
+        <Action secondary testID="perf-renders" title={renderLog ? t('Выключить журнал перерисовок', 'Turn the render log off') : t('Включить журнал перерисовок', 'Turn the render log on')} onPress={() => setRenderLog(!renderLog)} />
+        {profilerAvailable() && <View style={styles.row}>
+          <Action secondary testID="perf-profile-start" title={t('Профиль JS: старт', 'JS profile: start')} onPress={() => { startProfiling(); setProfile(t('Профиль пишется…', 'Profiling…')); }} />
+          <Action secondary testID="perf-profile-stop" title={t('Стоп', 'Stop')} onPress={() => setProfile(stopProfiling() ?? '')} />
+        </View>}
+        {!!profile && <Body muted>{profile}</Body>}
+      </>}
       {config.local && config.errorsDsn && <Action secondary testID="error-probe" title={t('Проверить доставку ошибки', 'Test error delivery')} onPress={async () => { await sendErrorProbe(); setNotice(t('Тестовая ошибка отправлена.', 'Test error sent.')); }} />}
       {config.local && config.errorsDsn && <Action secondary testID="native-error-probe" title={t('Проверить native crash · приложение закроется', 'Test native crash · app will close')} onPress={() => {
         Alert.alert(t('Проверка сбоя Android', 'Android crash test'), t('Приложение закроется. Откройте его снова для отправки отчёта о тестовом сбое.', 'The app will close. Reopen it to send the test crash report.'), [
@@ -178,11 +208,12 @@ export default function Settings() {
           { text: t('Вызвать тестовый сбой', 'Test native crash'), style: 'destructive', onPress: sendNativeCrashProbe },
         ]);
       }} />}
-    </LuxCard></View></Reveal>}
+    </LuxCard></View>}
   </Page>;
 }
 
 const s = StyleSheet.create({
   heading: { fontSize: 27, lineHeight: 33 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  stand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
 });

@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { router } from 'expo-router';
-import { Pressable, StyleSheet, View, Text } from 'react-native';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { router, type Href } from 'expo-router';
+import { StyleSheet, View, Text } from 'react-native';
 import { DP } from '@/lib/i18n/dict/pair';
 import { forLocale as matrixForLocale } from '@/lib/matrix';
 import { computePair, pointsOf } from '@/lib/pair/engine';
@@ -15,20 +15,25 @@ import { useRemote } from '../state/useRemote';
 import { useProductAccess } from '../state/useProductAccess';
 import { isReading, isReadingList } from '../native/contracts';
 import { record } from '../native/http';
-import { authHref } from '../native/authReturn';
 import { AppLink } from './AppLink';
 import { MatrixMap } from './MatrixMap';
 import { ChartCover } from './ChartCover';
 import { CorpusParagraph, Longform } from './ReadingSections';
 import { ReadingActions } from './ReadingActions';
-import { Action, Body, Card, Field, Heading, RemoteStatus, RichText, colors, fonts, styles } from './ui';
-import { TextLink } from './today/parts';
+import { Action, Body, Heading, RemoteStatus, RichText, colors, fonts, styles } from './ui';
 import { Icon } from './BrandArt';
 import { ArcanumImage } from './ArcanumImage';
-import { GoldText, LuxCard, Ornament, Reveal, TarotCard, lux } from './lux';
-import { ReaderAnchor, ReaderContentsButton, ReaderSectionEnd, useReaderSections } from './ReaderNavigation';
+import { GoldText, LuxCard, NightSurface, Ornament, lux } from './lux';
+import { ChapterContents } from './ChapterContents';
+import { SaveCard } from './SaveMatrix';
+import { ReadingPlinth } from './ReadingPlinth';
+import { ChapterPager } from './ChapterReader';
+import { ArcanumCards } from './ArcanumCards';
+import { useReadingProgress } from '../state/useReadingProgress';
 import { c, themed } from '../theme/scheme';
 import { CARD } from './cardSize';
+import { openTab } from '../native/tabs';
+import { useWhyRender } from '../perf/PerformanceLogger';
 
 export const isUnits = (v: unknown): v is { units: Record<string, PairUnit | null> } => record(v) && record(v.units) && Object.values(v.units).every(x => x === null || record(x) && typeof x.unit === 'string' &&
   (x.text === undefined || x.text === null || typeof x.text === 'string' || Array.isArray(x.text) && x.text.every(t => typeof t === 'string')));
@@ -42,49 +47,6 @@ function Unit({ unit }: { unit: PairUnit | null | undefined }) {
     {unit.article && <AppLink href={unit.article} label={unit.title ?? unit.article} />}
   </View>;
 }
-function SphereCard({ title, lead, numbers, locked, cards, children, sectionKey, open: controlledOpen, onOpenChange, footer }: {
-  title: string; lead: string; numbers: string; locked: boolean; children: React.ReactNode;
-  // a closed sphere still shows its cards with their roles, as on the site
-  cards?: { n: number; role: string }[];
-  sectionKey: string; open?: boolean; onOpenChange?: (open: boolean) => void; footer?: React.ReactNode;
-}) {
-  const { t, locale } = useApp(); const [localOpen, setLocalOpen] = useState(false); const { canBuy: canPurchase } = useBilling();
-  const [rowWidth, setRowWidth] = useState(0);
-  const open = controlledOpen ?? localOpen;
-  const arcana = (numbers.match(/\d+/g) ?? []).map(Number).filter(n => n > 0 && n <= 22).slice(0, 3);
-  return <Reveal><LuxCard>
-    <Pressable testID={`section-${sectionKey}`} accessibilityRole="button" accessibilityState={{ expanded: open }}
-      onPress={() => {
-        if (controlledOpen === undefined) setLocalOpen(!open);
-        onOpenChange?.(!open);
-      }} style={{ minHeight: 44, flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-      <View style={{ flex: 1, gap: 5 }}>
-        <GoldText style={{ fontSize: 28, lineHeight: 34 }}>{title}</GoldText>
-        {!!numbers && <Body muted>{numbers}</Body>}
-        {locked && <Text style={[styles.eyebrow, { color: colors.gold, fontSize: 9 }]}>{t('Полный разбор', 'Full reading')}</Text>}
-      </View>
-      <Icon name={locked ? 'lock' : 'arrow'} size={18} color={colors.gold} />
-    </Pressable>
-    <Ornament />
-    {open && <>
-      {locked && !!cards?.length ? <View style={{ gap: 10 }}>{cards.map((card, i) => <View key={i} testID="locked-sphere-card" style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-        <ArcanumImage n={card.n} width={CARD.s} decorative />
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text style={[styles.eyebrow, { color: colors.gold }]}>{card.role}</Text>
-          <Text style={{ fontFamily: fonts.display, fontVariant: ['lining-nums'], fontSize: 18, lineHeight: 23, color: lux.ink }}>{`${card.n} · ${arcanaForLocale(locale).arcanumTitle(card.n)}`}</Text>
-        </View>
-      </View>)}</View> : arcana.length > 0 && <View onLayout={event => setRowWidth(event.nativeEvent.layout.width)}
-        style={{ flexDirection: 'row', gap: 12, justifyContent: 'center', marginVertical: 8 }}>
-        {rowWidth > 0 && arcana.map((n, i) => <TarotCard key={i} n={n} shine={false}
-          width={Math.min(CARD.m, Math.floor((rowWidth - 12 * (arcana.length - 1)) / arcana.length))} />)}
-      </View>}
-      {!!lead && <Body>{lead}</Body>}
-      {locked ? <Body muted>{(canPurchase ? DP.lockedText : DP.lockedInFull)[locale]}</Body> : children}
-      {footer}
-    </>}
-  </LuxCard></Reveal>;
-}
-
 type Points = ReturnType<typeof computePair>['a'];
 const MERGE_KEYS = ['E', 'A', 'B', 'D', 'N', 'M'] as const;
 
@@ -138,35 +100,18 @@ const m = themed(() => StyleSheet.create({
   bubbleText: { fontFamily: fonts.bold, fontSize: 14, color: lux.goldLight },
 }));
 
-export function PairReading({ dates, partnerName, firstName, sample = false, id, unlocked: savedUnlocked = false, until: savedUntil = null, autoSave = false }: {
-  dates: { a: string; b: string }; partnerName?: string; firstName?: string; sample?: boolean; id?: number; unlocked?: boolean; until?: string | null;
-  // came back from «Войти и сохранить пару»: the sign-in promised the save, so it happens at once
-  autoSave?: boolean;
+export interface PairChapter { key: string; title: string; locked: boolean; positions: { arcanum: number }[]; lead: string; numbers: string;
+  cards?: { n: number; role: string }[]; body: ReactNode; intro?: boolean }
+
+// Everything the couple's reading shows, chapter by chapter: the main page lists the chapters, the pair chapter screen
+// (app/pair-chapter.tsx) reads one of them, as the personal reading does.
+export function usePairReading({ dates, id, savedUnlocked = false, savedUntil = null }: {
+  dates: { a: string; b: string }; id?: number; savedUnlocked?: boolean; savedUntil?: string | null;
 }) {
-  const { locale, api, session, t } = useApp();
-  const billing = useBilling();
+  const { locale, session, t } = useApp();
   const rights = useProductAccess('pair');
   const unlocked = savedUnlocked || rights.unlimited;
   const until = savedUnlocked ? savedUntil : rights.until;
-  const [title, setTitle] = useState('');
-  // the couple is already in the account: open it there instead of saving it twice, as the site does
-  const saved = useRemote(session && !session.deletion && !id && !sample ? '/readings' : null, isReadingList, { private: true });
-  const known = saved.data?.items?.find(row => {
-    const a = (row.inputs.a as { birth?: string } | undefined)?.birth, b = (row.inputs.b as { birth?: string } | undefined)?.birth;
-    return row.product === 'pair' && ((a === dates.a && b === dates.b) || (a === dates.b && b === dates.a));
-  });
-  const save = async () => {
-    const row = await api('/readings', isReading, { method: 'POST', body: { product: 'pair', inputs: { a: firstName ? { birth: dates.a, name: firstName } : { birth: dates.a }, b: partnerName ? { birth: dates.b, name: partnerName } : { birth: dates.b } }, title } });
-    router.navigate({ pathname: '/compatibility', params: { id: String(row.id) } });
-  };
-  const saving = useRef(false);
-  const [autoError, setAutoError] = useState('');
-  useEffect(() => {
-    if (!autoSave || sample || id || !session || saved.loading || known || saving.current) return;
-    saving.current = true;
-    // one attempt: a refusal (no free place) is shown, as after «Сохранить в кабинет»
-    save().catch(e => { router.setParams({ save: undefined }); setAutoError(e instanceof Error ? e.message : String(e)); });
-  }, [autoSave, sample, id, session, saved.loading, known]); // eslint-disable-line react-hooks/exhaustive-deps
   const result = useMemo(() => computePair(dates.a, dates.b, locale), [dates.a, dates.b, locale]);
   const spheres = visible(result.a, result.b);
   const business = useMemo(() => businessMatrix(dates.a, dates.b, locale), [dates.a, dates.b, locale]);
@@ -183,91 +128,182 @@ export function PairReading({ dates, partnerName, firstName, sample = false, id,
   }, [unlocked, units.data, locale, dates]);
   const positions = (numbers: number[]) => numbers.map(arcanum => ({ arcanum }));
   const chakraTotals = pairChakraMap(locale, dates).totals;
-  const reader = useReaderSections([
+  const unit = (key: string) => <Unit key={key} unit={units.data?.units[key]} />;
+  const chapters: PairChapter[] = [
+    { key: 'pair-summary', title: DP.summaryTitle[locale], locked: false, intro: true, lead: '', numbers: '',
+      positions: positions([...new Set(summaryRows(result, units.data?.units).flatMap(row => row.cards))].slice(0, 3)),
+      body: <PairSummary result={result} units={units.data?.units} unlocked={unlocked} /> },
     ...spheres.map(s => ({ key: `pair-${s.id}`, title: DP.sphere[s.id].title[locale], locked: !unlocked && !FREE.includes(s.id),
-      positions: positions(s.id === 'characters' ? characters(result.a, result.b).map(item => item.card)
-        : (s.cards ?? []).map(([key]) => result.p[key])),
-    })),
-    { key: 'pair-merge', title: DP.mergeTitle[locale], positions: positions([result.a.E, result.b.E]) },
-    { key: 'pair-chakras', title: DP.chakras.title[locale], locked: !unlocked,
-      positions: positions([chakraTotals.physics, chakraTotals.energy, chakraTotals.emotions]) },
-    { key: 'business-map', title: DP.business.title[locale], positions: positions([pointsOf(business).E]) },
-    ...BUSINESS_SPHERES.map(s => ({ key: `business-${s.id}`, title: DP.business.sphere[s.id].title[locale], locked: !unlocked && !(BUSINESS_FREE as readonly string[]).includes(s.id),
-      positions: positions(s.points.map(point => bp[point])),
-    })),
-  ], JSON.stringify([session?.user.id ?? null, id, dates.a, dates.b, unlocked]), !rights.loading && !units.loading);
-  const navigation = (key: string) => ({ sectionKey: key, open: reader ? reader.openKey === key : undefined,
-    onOpenChange: (open: boolean) => reader?.toggle(key, open), footer: <ReaderSectionEnd sectionKey={key} /> });
-  return <>
-    <PairSum a={result.a} b={result.b} dates={dates} names={{ a: firstName, b: partnerName }} />
-    <ChartCover luxury showDetails title={DP.mapTitle[locale]} dates={[matrixForLocale(locale).birthLabel(dates.a), matrixForLocale(locale).birthLabel(dates.b)]}
-      points={result.p} variant="pair" />
-    <RemoteStatus {...units} />
-    {sample ? null : id ? <ReadingActions id={id} unlocked={unlocked} until={until} /> : known ? <View testID="pair-saved"><Card>
-      <Body>{known.title || DP.savedAlready[locale]}</Body>
-      <TextLink testID="pair-saved-open" title={DP.openSaved[locale]} onPress={() => router.navigate({ pathname: '/compatibility', params: { id: String(known.id) } })} /></Card></View> : session ? <Card>
-      {!!autoError && <Text testID="save-pair-error" accessibilityRole="alert" style={styles.error}>{autoError}</Text>}
-      <Field label={t('Подпись пары (необязательно)', 'Couple label (optional)')} value={title} onChangeText={setTitle} maxLength={200} />
-      <Action testID="save-pair" title={DP.saveToAccount[locale]} onPress={save} /></Card> : <AppLink testID="save-pair-auth" href={authHref('login', `/compatibility?${new URLSearchParams({ ...dates, save: '1' })}`)} label={t('Войти и сохранить пару', 'Sign in to save this couple')} />}
-    <PairSummary result={result} units={units.data?.units} unlocked={unlocked} />
-    <GoldText style={{ fontSize: 34, lineHeight: 40 }}>{DP.readingTitle[locale]}</GoldText>
-    <Ornament />
-    <ReaderContentsButton />
-    {!sample && billing.canBuy && !unlocked && <AppLink href={`/purchase?product=pair&${id ? `id=${id}` : `a=${dates.a}&b=${dates.b}`}`} label={DP.openFull[locale]} />}
-    {spheres.map(s => <ReaderAnchor key={s.id} sectionKey={`pair-${s.id}`}><SphereCard {...navigation(`pair-${s.id}`)} title={DP.sphere[s.id].title[locale]} lead={DP.sphere[s.id].lead[locale]}
-      numbers={s.nums?.(result.p) ?? ''} locked={!unlocked && !FREE.includes(s.id)}
-      cards={sphereCards(s, result.a, result.b, result.p).map(card => ({ n: card.n, role: DP.role[card.role][locale] }))}>
-      {unitKeys(s, result.a, result.b, result.p).map(key => <Unit key={key} unit={units.data?.units[key]} />)}
-    </SphereCard></ReaderAnchor>)}
-    <ReaderAnchor sectionKey="pair-merge"><SphereCard {...navigation('pair-merge')} title={DP.mergeTitle[locale]} lead={DP.mergeLead[locale]} numbers="" locked={false}>
-      <PairSumTable a={result.a} b={result.b} p={result.p} />
-    </SphereCard></ReaderAnchor>
-    <ReaderAnchor sectionKey="pair-chakras"><SphereCard {...navigation('pair-chakras')} title={DP.chakras.title[locale]} lead="" numbers="" locked={!unlocked}>
-      {chakraReading ? <Longform value={chakraReading} /> : <View style={{ gap: 6 }}>
+      positions: positions(s.id === 'characters' ? characters(result.a, result.b).map(item => item.card) : (s.cards ?? []).map(([key]) => result.p[key])),
+      lead: DP.sphere[s.id].lead[locale], numbers: s.nums?.(result.p) ?? '',
+      cards: sphereCards(s, result.a, result.b, result.p).map(card => ({ n: card.n, role: DP.role[card.role][locale] })),
+      body: <>{unitKeys(s, result.a, result.b, result.p).map(unit)}</> })),
+    { key: 'pair-merge', title: DP.mergeTitle[locale], locked: false, positions: positions([result.a.E, result.b.E]), lead: DP.mergeLead[locale], numbers: '',
+      body: <PairSumTable a={result.a} b={result.b} p={result.p} /> },
+    { key: 'pair-chakras', title: DP.chakras.title[locale], locked: !unlocked, positions: positions([chakraTotals.physics, chakraTotals.energy, chakraTotals.emotions]),
+      lead: '', numbers: '', body: chakraReading ? <Longform value={chakraReading} /> : <View style={{ gap: 6 }}>
         <Text style={[styles.eyebrow, { color: colors.gold }]}>{t('Физика / энергия / эмоции', 'Physics / energy / emotions')}</Text>
         {pairChakraMap(locale, dates).rows.map(row => <Text key={row.key} testID="locked-pair-chakra" style={{ fontFamily: fonts.body, fontSize: 15, lineHeight: 22, color: lux.ink }}>
           {`${row.title}: ${row.physics} / ${row.energy} / ${row.emotions}`}</Text>)}
-        <Body muted>{t('Разбор чакр пары входит в полный разбор.', 'The chakra reading is included in the full couple reading.')}</Body>
-      </View>}
-    </SphereCard></ReaderAnchor>
-    <ReaderAnchor sectionKey="business-map"><SphereCard {...navigation('business-map')} title={DP.business.title[locale]} lead={DP.business.lead[locale]} numbers="" locked={false}>
-      <MatrixMap points={pointsOf(business)} />
-    </SphereCard></ReaderAnchor>
-    {BUSINESS_SPHERES.map(s => <ReaderAnchor key={s.id} sectionKey={`business-${s.id}`}><SphereCard {...navigation(`business-${s.id}`)} title={DP.business.sphere[s.id].title[locale]} lead={DP.business.sphere[s.id].lead[locale]}
-      numbers={s.points.map(p => bp[p]).join(' · ')} locked={!unlocked && !(BUSINESS_FREE as readonly string[]).includes(s.id)}>
-      {s.points.map(p => <Unit key={p} unit={units.data?.units[businessUnitKey(p, bp[p])]} />)}
-    </SphereCard></ReaderAnchor>)}
+      </View> },
+    { key: 'business-map', title: DP.business.title[locale], locked: false, positions: positions([pointsOf(business).E]), lead: DP.business.lead[locale], numbers: '',
+      body: <MatrixMap points={pointsOf(business)} /> },
+    ...BUSINESS_SPHERES.map(s => ({ key: `business-${s.id}`, title: DP.business.sphere[s.id].title[locale],
+      locked: !unlocked && !(BUSINESS_FREE as readonly string[]).includes(s.id), positions: positions(s.points.map(point => bp[point])),
+      lead: DP.business.sphere[s.id].lead[locale], numbers: s.points.map(p => bp[p]).join(' · '),
+      body: <>{s.points.map(p => unit(businessUnitKey(p, bp[p])))}</> })),
+  ];
+  const readerKey = id ? `saved-pair:${id}:${session?.user.id ?? 'guest'}` : `pair:${dates.a}:${dates.b}:${session?.user.id ?? 'guest'}`;
+  return { result, units, unlocked, until, chapters, readerKey, loading: rights.loading || units.loading };
+}
+
+export function pairChapterHref({ dates, id, first, partner }: { dates: { a: string; b: string }; id?: number; first?: string; partner?: string }, chapter: string) {
+  const query = new URLSearchParams({ a: dates.a, b: dates.b, chapter });
+  if (id) query.set('id', String(id));
+  if (first) query.set('first', first);
+  if (partner) query.set('partner', partner);
+  return `/pair-chapter?${query}`;
+}
+
+// A chapter of the couple's reading, open: its cards, the lead and the texts
+export function PairChapterBody({ chapter }: { chapter: PairChapter }) {
+  const { locale } = useApp();
+  // the introduction shows each sphere's own cards beside its text
+  const cards = chapter.intro ? [] : chapter.positions.filter(p => p.arcanum > 0 && p.arcanum <= 22);
+  return <View style={{ gap: 18 }}>
+    {cards.length > 0 && <ArcanumCards maxWidth={92} columns={cards.length >= 4 ? 4 : undefined}
+      cards={cards.map(p => ({ arcanum: p.arcanum, label: arcanaForLocale(locale).arcanumTitle(p.arcanum), href: `/encyclopedia/arcanum/${p.arcanum}` }))} />}
+    {!!chapter.numbers && <Body muted>{chapter.numbers}</Body>}
+    {!!chapter.lead && <Body>{chapter.lead}</Body>}
+    {chapter.body}
+  </View>;
+}
+
+// A closed chapter: its cards with their roles, as on the site, and the full reading on offer
+export function PairLockedChapter({ chapter, dates, id }: { chapter: PairChapter; dates: { a: string; b: string }; id?: number }) {
+  const { t, locale } = useApp();
+  const billing = useBilling();
+  return <View style={{ gap: 22 }}>
+    {!!chapter.cards?.length && <View style={{ gap: 10 }}>{chapter.cards.map((card, i) => <View key={i} testID="locked-sphere-card" style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+      <ArcanumImage n={card.n} width={CARD.s} decorative />
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={[styles.eyebrow, { color: colors.gold }]}>{card.role}</Text>
+        <Text style={{ fontFamily: fonts.display, fontVariant: ['lining-nums'], fontSize: 18, lineHeight: 23, color: lux.ink }}>{`${card.n} · ${arcanaForLocale(locale).arcanumTitle(card.n)}`}</Text>
+      </View>
+    </View>)}</View>}
+    {!!chapter.lead && <Body>{chapter.lead}</Body>}
+    <NightSurface style={{ marginHorizontal: -4 }}>
+      <View style={{ alignItems: 'center', gap: 10 }}>
+        <View style={locked.ring}><Icon name="lock" size={20} color={lux.goldLight} /></View>
+        <Text style={locked.kicker}>{t('Полный разбор', 'Full reading')}</Text>
+        <Text style={locked.body}>{(billing.canBuy ? DP.lockedText : DP.lockedInFull)[locale]}</Text>
+      </View>
+      {billing.canBuy && <><Ornament light />
+        <Action testID="pair-chapter-purchase" tone="gold" title={DP.openFull[locale]}
+          onPress={() => router.push(`/purchase?product=pair&${id ? `id=${id}` : `a=${dates.a}&b=${dates.b}`}` as Href)} /></>}
+    </NightSurface>
+  </View>;
+}
+
+const locked = themed(() => StyleSheet.create({
+  ring: { width: 46, height: 46, borderRadius: 23, borderWidth: 1, borderColor: c('#d8b86a90'), alignItems: 'center', justifyContent: 'center', backgroundColor: c('#ffffff0d') },
+  kicker: { fontFamily: fonts.bold, fontSize: 10, lineHeight: 14, letterSpacing: 2.4, color: c('#d8b766'), textTransform: 'uppercase' },
+  body: { fontFamily: fonts.body, fontSize: 15, lineHeight: 23, color: lux.cream, textAlign: 'center' },
+}));
+
+export function PairReading({ dates, partnerName, firstName, saveNames, sample = false, id, unlocked: savedUnlocked = false, until: savedUntil = null, autoSave = false }: {
+  dates: { a: string; b: string }; partnerName?: string; firstName?: string; sample?: boolean; id?: number; unlocked?: boolean; until?: string | null;
+  // the names a save writes, when the shown ones are labels («Вы», «Партнёр 1») rather than typed names
+  saveNames?: { a?: string; b?: string };
+  // came back from «Войти и сохранить пару»: the sign-in promised the save, so it happens at once
+  autoSave?: boolean;
+}) {
+  useWhyRender('PairReading', { dates, partnerName, firstName, sample, id, savedUnlocked, savedUntil, autoSave });
+  const { locale, api, session } = useApp();
+  const saved = useRemote(session && !session.deletion && !id && !sample ? '/readings' : null, isReadingList, { private: true });
+  const known = saved.data?.items?.find(row => {
+    const a = (row.inputs.a as { birth?: string } | undefined)?.birth, b = (row.inputs.b as { birth?: string } | undefined)?.birth;
+    return row.product === 'pair' && ((a === dates.a && b === dates.b) || (a === dates.b && b === dates.a));
+  });
+  // the couple already in the account is the one shown here: its access and actions, with no detour to «open» it
+  const here = id ? { id, unlocked: savedUnlocked, until: savedUntil } : known ? { id: known.id, unlocked: !!known.unlocked, until: known.access_until } : null;
+  const { result, units, unlocked, until, chapters, readerKey } = usePairReading({ dates, id: here?.id, savedUnlocked: here?.unlocked ?? false, savedUntil: here?.until ?? null });
+  const { readKeys } = useReadingProgress(readerKey);
+  const save = async (title = '') => {
+    const typed = saveNames ?? { a: firstName, b: partnerName };
+    const row = await api('/readings', isReading, { method: 'POST', body: { product: 'pair', inputs: { a: typed.a ? { birth: dates.a, name: typed.a } : { birth: dates.a }, b: typed.b ? { birth: dates.b, name: typed.b } : { birth: dates.b } }, title } });
+    openTab({ pathname: '/compatibility', params: { id: String(row.id) } });
+  };
+  const saving = useRef(false);
+  const [autoError, setAutoError] = useState('');
+  useEffect(() => {
+    if (!autoSave || sample || id || !session || saved.loading || known || saving.current) return;
+    saving.current = true;
+    // one attempt: a refusal (no free place) is shown, as after «Сохранить в кабинет»
+    save().catch(e => { router.setParams({ save: undefined }); setAutoError(e instanceof Error ? e.message : String(e)); });
+  }, [autoSave, sample, id, session, saved.loading, known]); // eslint-disable-line react-hooks/exhaustive-deps
+  // the chapters read one by one on their own screen, as the personal reading does
+  const openChapter = (key: string) => router.push(pairChapterHref({ dates, id: here?.id, first: firstName, partner: partnerName }, key) as Href);
+  return <>
+    <PairSum a={result.a} b={result.b} dates={dates} names={{ a: firstName, b: partnerName }} />
+    <ChartCover luxury title={DP.mapTitle[locale]} dates={[matrixForLocale(locale).birthLabel(dates.a), matrixForLocale(locale).birthLabel(dates.b)]}
+      points={result.p} variant="pair" />
+    {sample ? null : id ? <ReadingActions id={id} unlocked={unlocked} until={until} />
+      : <SaveCard what="pair" authReturn={`/compatibility?${new URLSearchParams({ ...dates, save: '1' })}`} saved={!!known} busy={saved.loading}
+        error={autoError} onSave={save} />}
+    <RemoteStatus {...units} />
+    <ReadingPlinth sections={chapters} readKeys={readKeys} onRead={openChapter}
+      unlock={sample ? undefined : { product: 'pair', href: `/purchase?product=pair&${here ? `id=${here.id}` : `a=${dates.a}&b=${dates.b}`}` }} />
+    <LuxCard style={{ paddingTop: 2, paddingBottom: 5, paddingHorizontal: 16, gap: 0 }}>
+      <ChapterContents sections={chapters} readKeys={readKeys} onSelect={openChapter} />
+    </LuxCard>
   </>;
 }
 
-// «Главное о вашей паре» as on the site: the main line of five spheres, the locked ones named only.
-function PairSummary({ result, units, unlocked }: { result: PairResult; units?: Record<string, PairUnit | null>; unlocked: boolean }) {
+// One chapter of the couple's reading on its own screen (app/pair-chapter.tsx), the personal reading's reader
+export function PairChapterReader({ dates, id, chapter, firstName, partnerName }: {
+  dates: { a: string; b: string }; id?: number; chapter?: string; firstName?: string; partnerName?: string;
+}) {
   const { locale } = useApp();
-  const catalog = arcanaForLocale(locale);
+  const row = useRemote(id ? `/readings/${id}` : null, isReading, { private: true });
+  const { chapters, readerKey, units } = usePairReading({ dates, id, savedUnlocked: !!row.data?.unlocked, savedUntil: row.data?.access_until ?? null });
+  const names = [firstName, partnerName].filter(Boolean).join(' и ');
+  const label = `${matrixForLocale(locale).birthLabel(dates.a)} · ${matrixForLocale(locale).birthLabel(dates.b)}`;
+  return <ChapterPager items={chapters} chapterKey={chapter} readerKey={readerKey} remote={units} subtitle={names ? `${names} · ${label}` : label}
+    renderBody={item => item.locked ? <PairLockedChapter chapter={item} dates={dates} id={id} /> : <PairChapterBody chapter={item} />} />;
+}
+
+// «Главное о вашей паре» as on the site: the main line of five spheres with their cards, the locked ones named only.
+function summaryRows(result: PairResult, units?: Record<string, PairUnit | null>) {
   const all = visible(result.a, result.b);
-  const open = (id: SphereId) => unlocked || FREE.includes(id);
-  const rows = SUMMARY.map(id => all.find(sphere => sphere.id === id)).filter((sphere): sphere is Sphere => !!sphere).map(sphere => {
+  return SUMMARY.map(id => all.find(sphere => sphere.id === id)).filter((sphere): sphere is Sphere => !!sphere).map(sphere => {
     const unit = unitKeys(sphere, result.a, result.b, result.p).map(key => units?.[key]).find(Boolean);
     const cards = [...new Set(sphere.kind === 'cards' ? sphere.cards!.map(([key]) => result.p[key])
       : blocks(sphere, result.a, result.b, result.p).map(block => block.card))];
     return { sphere, text: unit?.meaning ?? null, cards };
-  }).filter(row => row.text || !open(row.sphere.id));
+  });
+}
+
+function PairSummary({ result, units, unlocked }: { result: PairResult; units?: Record<string, PairUnit | null>; unlocked: boolean }) {
+  const { locale } = useApp();
+  const catalog = arcanaForLocale(locale);
+  const open = (id: SphereId) => unlocked || FREE.includes(id);
+  const rows = summaryRows(result, units).filter(row => row.text || !open(row.sphere.id));
   if (!rows.length) return null;
-  return <View testID="pair-summary"><LuxCard style={{ gap: 14 }}>
-    <GoldText style={{ fontSize: 26, lineHeight: 31 }}>{DP.summaryTitle[locale]}</GoldText>
-    {rows.map(({ sphere, text, cards }) => <View key={sphere.id} testID={`pair-summary-${sphere.id}`} style={{ gap: 4 }}>
+  return <View testID="pair-summary" style={{ gap: 22 }}>
+    {rows.map(({ sphere, text, cards }) => <View key={sphere.id} testID={`pair-summary-${sphere.id}`} style={{ gap: 6 }}>
       <Text style={summary.label}>{DP.summary[sphere.id as keyof typeof DP.summary][locale]}</Text>
-      <Text style={summary.cards}>{cards.map(n => `${n} · ${catalog.arcanumTitle(n)}`).join(', ')}</Text>
+      <ArcanumCards maxWidth={84} columns={Math.min(cards.length, 4) as 1 | 2 | 3 | 4}
+        cards={cards.map(n => ({ arcanum: n, label: catalog.arcanumTitle(n), href: `/encyclopedia/arcanum/${n}` }))} />
       {open(sphere.id) ? <Text style={summary.text}>{text}</Text>
         : <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Icon name="lock" size={13} color={lux.muted} />
           <Text style={summary.locked}>{DP.inFull[locale]}</Text></View>}
     </View>)}
-  </LuxCard></View>;
+  </View>;
 }
 
 const summary = themed(() => StyleSheet.create({
   label: { fontFamily: fonts.bold, fontSize: 11, letterSpacing: 1.2, textTransform: 'uppercase', color: lux.goldDark },
-  cards: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 19, color: lux.ink },
   text: { fontFamily: fonts.body, fontSize: 15, lineHeight: 23, color: lux.ink },
   locked: { fontFamily: fonts.body, fontSize: 13.5, lineHeight: 19, color: lux.muted },
 }));

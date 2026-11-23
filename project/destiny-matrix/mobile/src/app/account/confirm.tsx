@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useApp } from '../../state/AppState';
 import { isRecord } from '../../native/http';
+import { isSession, vkApplyOf, vkBirthOf } from '../../native/contracts';
+import { useVkDate } from '../../native/useVkDate';
 import { Action, Body, Card, Page } from '../../components/ui';
 import { AppLink } from '../../components/AppLink';
 export default function Confirm() {
@@ -10,10 +12,25 @@ export default function Confirm() {
 }
 
 function ConfirmLink({ token, kind }: { token?: string; kind?: string }) {
-  const { api, logout, t } = useApp();
+  const { api, logout, authenticate, t } = useApp();
+  const applyDate = useVkDate();
   const [done, setDone] = useState('');
-  return <Page title={t('Подтверждение почты', 'Email confirmation')}><Card>
-    {done ? <Body>{done}</Body> : !token || !['verify_email', 'change_email'].includes(kind ?? '') ?
+  return <Page newReading={false} title={t('Подтверждение почты', 'Email confirmation')}><Card>
+    {done ? <Body>{done}</Body> : token && kind === 'vk_link' ?
+      <Action title={t('Войти через VK ID', 'Sign in with VK ID')} onPress={async () => {
+        // the letter proves the mailbox: VK ID is linked to that account (api/app/vk_id.py confirm_link)
+        const reply = await api('/mobile/auth/vk/link/confirm', isSession, { method: 'POST', anonymous: true, body: { token } });
+        await authenticate(reply);
+        const apply = !reply.deletion && vkApplyOf(reply);
+        if (apply) {
+          applyDate({ date: { birth: apply.birth, sex: apply.sex }, save: apply.save, create: apply.create,
+            then: () => router.dismissTo('/account') });
+          return;
+        }
+        const offer = !reply.deletion && vkBirthOf(reply);
+        if (offer) router.replace({ pathname: '/vk-data', params: { ...offer, next: '/account' } } as never);
+        else router.dismissTo(reply.deletion ? '/settings' : '/account');
+      }} /> : !token || !['verify_email', 'change_email'].includes(kind ?? '') ?
       <Body>{t('Ссылка неполная. Откройте её из письма.', 'The link is incomplete. Open it from your email.')}</Body> :
       <Action title={t('Подтвердить адрес', 'Confirm address')} onPress={async () => {
         const result = await api('/mobile/auth/confirm', isRecord, { method: 'POST', anonymous: true, body: { token, kind } });

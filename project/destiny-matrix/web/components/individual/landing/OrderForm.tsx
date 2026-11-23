@@ -8,6 +8,7 @@ import { YearInput, forgetIndividualTerms, useIndividualTerms } from "@/componen
 import { useLocale } from "@/components/ui/LocaleProvider";
 import { useMessage } from "@/lib/i18n/useMessage";
 import Link from "@/components/ui/LocalizedLink";
+import { PayTerms } from "@/components/pay/PayTerms";
 import RichText from "@/components/ui/RichText";
 import { track } from "@/lib/analytics";
 import { ApiError, forLocale as localizedApi, type IndividualQuote } from "@/lib/api";
@@ -57,7 +58,6 @@ export default function OrderForm({ cart, baseYear, total, amount, was, provider
   useEffect(() => { setChildTags((c) => ({ ...c, p0: Boolean(preset.childFirst) })); }, [preset.childFirst]);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useMessage(L);
   const [lostPassword, setLostPassword] = useState(false);
@@ -179,7 +179,6 @@ export default function OrderForm({ cart, baseYear, total, amount, was, provider
     if (problem) return setError(problem === "samePerson" ? T.errSamePerson : T.errDuplicate);
     if (slots.some((s) => s.kind === "personal" && tooOld(s.roles[0]))) return setError(T.errChildAdult);
     if (!signedIn && password.length < MIN_PASSWORD) return setError((l) => D.payForm.errors.shortPassword[l](MIN_PASSWORD));
-    if (!agreed) return setError(D.payForm.errors.consent);
     setBusy(true);
     track("individual_order_submit", { count: readings.length });
     try {
@@ -273,17 +272,6 @@ export default function OrderForm({ cart, baseYear, total, amount, was, provider
           <PasswordInput autoComplete="new-password" placeholder={TL.passwordPlaceholder[L]} value={password} onChange={(e) => setPassword(e.target.value)} disabled={busy} data-testid="iorder-password" />
         </label>
       </>}
-      <label className="lp-check">
-        <input type="checkbox" checked={agreed} onChange={(e) => { setError(null); setAgreed(e.target.checked); }} data-testid="iorder-consent" />
-        <span>
-          {D.payForm.consentHead[L]}{" "}
-          <Link href="/privacy" target="_blank" rel="noopener">{D.payForm.consentPolicy[L]}</Link>
-          {D.payForm.consentAccept[L]}{" "}
-          <Link href="/terms" target="_blank" rel="noopener">{D.payForm.consentTerms[L]}</Link>{" "}
-          {D.payForm.consentAnd[L]}{" "}
-          <Link href="/refund" target="_blank" rel="noopener">{D.payForm.consentRefund[L]}</Link>.
-        </span>
-      </label>
       <div className="lp-pay">
         <p className="lp-mini-sum"><RichText text={summary} /></p>
         {owners.length > 0 && <p className="lp-mini-sum" data-testid="iorder-dates">{T.forDates[L]}: <b>{owners.map(dateOf).join(", ")}</b></p>}
@@ -295,6 +283,7 @@ export default function OrderForm({ cart, baseYear, total, amount, was, provider
         {payable && <button className="lp-btn lp-gold" type="submit" disabled={busy || !readings.length} data-testid="iorder-submit">
           {busy ? T.sending[L] : <span className="btn-price">{T.payFor[L](total)}<Strike now={amount} was={was} /></span>}
         </button>}
+        <PayTerms locale={L} className="lp-fine" testId="iorder-terms" />
         <p className="lp-fine"><RichText text={TL.payFine[L](latest)} /></p>
       </div>
     </form>

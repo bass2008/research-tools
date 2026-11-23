@@ -3,21 +3,27 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import Compatibility from '../../app/(tabs)/compatibility';
 
 let mockMe: { birth: string; sex: 'f' } | null = null;
-jest.mock('../../state/Me', () => ({ useMe: () => ({ me: mockMe }) }));
+jest.mock('../../state/Me', () => ({ useMe: () => ({ me: mockMe }), useChosenPair: () => ({ pair: null, savePair: async () => {} }) }));
 
 let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({ useLocalSearchParams: () => mockParams, useFocusEffect: jest.fn() }));
 jest.mock('../../state/AppState', () => ({ useApp: () => ({ locale: 'ru', session: null, t: (ru: string) => ru }) }));
-jest.mock('../AppLink', () => ({ useNavigate: () => jest.fn() }));
+jest.mock('../AppLink', () => {
+  const { createElement } = jest.requireActual<typeof import('react')>('react');
+  const { Pressable, Text } = jest.requireActual<typeof import('react-native')>('react-native');
+  return { useNavigate: () => jest.fn(), AppLink: () => null,
+    LinkButton: ({ label, onPress, testID }: { label: string; onPress: () => void; testID?: string }) => createElement(Pressable, { testID, onPress }, createElement(Text, null, label)) };
+});
 jest.mock('../../native/cache', () => ({
   ...jest.requireActual<object>('../../native/cache'),
   readDeviceData: async (key: string) => key === 'arcana.people.v1'
     ? { version: 1, people: [{ id: 'pmama', name: 'Мама', birth: '1963-11-23' }, { id: 'pdate', name: '', birth: '1988-11-28' }] } : null,
   writeDeviceData: async () => {},
 }));
-jest.mock('../PairReading', () => ({ PairReading: ({ dates }: { dates: { a: string; b: string } }) => {
+jest.mock('../PairReading', () => ({ PairReading: ({ dates, firstName, partnerName, saveNames }: { dates: { a: string; b: string }; firstName?: string; partnerName?: string; saveNames?: { a?: string; b?: string } }) => {
   const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
-  return <Text testID="pair-dates">{`${dates.a} / ${dates.b}`}</Text>;
+  return <><Text testID="pair-dates">{`${dates.a} / ${dates.b}`}</Text>
+    <Text testID="pair-names">{`${firstName ?? '-'} | ${partnerName ?? '-'} | save ${saveNames?.a ?? '-'} | ${saveNames?.b ?? '-'}`}</Text></>;
 } }));
 
 beforeEach(() => { mockParams = {}; mockMe = null; });
@@ -80,4 +86,11 @@ it('fills the second date from someone close saved on this device', async () => 
   expect(screen.getByTestId('partner-b-close-pmama')).toBeSelected();
   await fireEvent.press(screen.getByTestId('calculate-pair'));
   expect(screen.getByText('1987-06-14 / 1963-11-23')).toBeTruthy();
+});
+
+it('calls one\'s own date «Вы» as the saved couple does, and saves only the typed names', async () => {
+  mockMe = { birth: '1987-06-14', sex: 'f' };
+  mockParams = { a: '1987-06-14', b: '1999-05-27' };
+  await render(<Compatibility />);
+  expect(screen.getByTestId('pair-names')).toHaveTextContent('Вы | Партнёр 2 | save - | -');
 });

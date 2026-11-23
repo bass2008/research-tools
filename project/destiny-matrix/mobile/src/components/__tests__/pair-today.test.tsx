@@ -15,7 +15,7 @@ const me = '1993-03-31', partner = '1996-02-05';
 const pair = computePair(me, partner, 'ru');
 const meetKey = `meet:${pair.p.A}+${pair.p.B}`;
 const mockPreview = { units: { [meetKey]: { unit: meetKey, title: 'Открытый заголовок', meaning: 'Смысл встречи', text: ['Открытый текст сферы'] } } };
-jest.mock('expo-router', () => ({ router: { navigate: (...args: unknown[]) => mockNavigate(...args), push: (...args: unknown[]) => mockNavigate(...args) } }));
+jest.mock('expo-router', () => ({ router: { navigate: (...args: unknown[]) => mockNavigate(...args), push: (...args: unknown[]) => mockNavigate(...args), dismissTo: (...args: unknown[]) => mockNavigate(...args) } }));
 jest.mock('../DailyTheme', () => ({ DailyTheme: () => null }));
 let mockSession: { user: { id: number } } | null = null;
 const mockReadings = { items: [

@@ -25,9 +25,9 @@ it('saves once and offers no second save for an unpaid saved matrix', async () =
   mockItems = [row({})];
   await view.rerender(<SaveMatrix birth="1987-06-14" sex="f" />);
   expect(screen.queryByTestId('save-reading')).toBeNull();
-  expect(screen.getByText('Сохранено в кабинете')).toBeTruthy();
-  await fireEvent.press(screen.getByText('Кабинет'));
-  expect(mockPush).toHaveBeenCalledWith('/account');
+  // already in the account: nothing is shown
+  expect(screen.queryByText('Сохранено в кабинете')).toBeNull();
+  expect(view.toJSON()).toBeNull();
 });
 
 it('still offers saving when only another date or a pair is saved', async () => {

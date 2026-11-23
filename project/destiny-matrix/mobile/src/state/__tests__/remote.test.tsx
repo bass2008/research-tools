@@ -23,10 +23,18 @@ it.each([0, 429, 503])('uses owner-validated offline data on transient status %s
   expect(remote.data?.text).toBe('Saved reading'); expect(readCache).toHaveBeenCalledWith(expect.stringContaining('private-reading'), guard, 1);
   expect(dropCache).not.toHaveBeenCalled();
 });
-it.each([401, 402, 403, 404, 410])('removes a private reading on a confirmed denial %s', async status => {
-  mockApi.mockRejectedValue(new ApiError(status, 'Denied'));
+it.each([401, 402, 403, 404, 410])('removes a private reading on a confirmed denial %s, even the device copy shown first', async status => {
+  mockApi.mockRejectedValue(new ApiError(status, 'Denied')); jest.mocked(readCache).mockResolvedValue({ text: 'Saved reading' });
   await render(<Probe />); await waitFor(() => expect(remote.error).toBe('Denied'));
-  expect(dropCache).toHaveBeenCalled(); expect(readCache).not.toHaveBeenCalled(); expect(remote.data).toBeUndefined();
+  expect(dropCache).toHaveBeenCalled(); expect(remote.data).toBeUndefined();
+});
+it('shows the device copy at once on a first open and replaces it with the server answer', async () => {
+  let finish!: (value: { text: string }) => void;
+  mockApi.mockImplementationOnce(() => new Promise(ok => { finish = ok; })); jest.mocked(readCache).mockResolvedValue({ text: 'Saved reading' });
+  await render(<Probe />); await waitFor(() => expect(remote.data?.text).toBe('Saved reading'));
+  expect(remote.loading).toBe(false);
+  await act(async () => finish({ text: 'Fresh reading' }));
+  expect(remote.data?.text).toBe('Fresh reading');
 });
 it('does not display an old response after the account changes', async () => {
   let finish!: (value: { text: string }) => void;

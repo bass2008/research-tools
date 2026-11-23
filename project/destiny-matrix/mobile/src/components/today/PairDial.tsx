@@ -4,9 +4,10 @@ import Svg, { Circle, Defs, G, Line, Path, Polygon, Polyline, RadialGradient, Re
 import { MAP_POINTS } from '@/lib/matrixMap';
 import { SPHERES, FREE, type SphereId } from '@/lib/pair/spheres';
 import { fonts } from '../ui';
-import { useMotion } from '../lux/motion';
+import { useReducedMotion } from '../lux/motion';
 import { dial } from './TodayDial';
 import { c } from '../../theme/scheme';
+import { useWhyRender } from '../../perf/PerformanceLogger';
 
 const C = 200, RO = 146, RING = { inner: 162, outer: 196, text: 179 };
 const FONT = fonts.bold;
@@ -134,7 +135,8 @@ export function PairDial({ values, labels, centre, valuesLabel, index, onSphere,
   values: Record<string, number>; labels: string[]; centre: string; valuesLabel: string; index: number;
   onSphere: (index: number) => void; onPoint: (symbol: string) => void; accessibilityLabel: string;
 }) {
-  const { reduced } = useMotion();
+  useWhyRender('PairDial', { values, labels, centre, valuesLabel, index, onSphere, onPoint, accessibilityLabel });
+  const reduced = useReducedMotion();
   const [size, setSize] = useState(0);
   const [fade] = useState(() => new Animated.Value(1));
   useEffect(() => {

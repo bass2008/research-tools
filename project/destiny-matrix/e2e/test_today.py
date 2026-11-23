@@ -93,7 +93,8 @@ def test_dates_added_by_hand_follow_the_account_to_another_browser(page: Page, b
     try:
         login(other, mail)
         open_today(other)
-        enter_date(other)
+        # «Моя дата» follows the account too (today_choice, owner's decision 22.11.2026): no date form here
+        expect(other.locator("#today #cap h2")).to_be_visible(timeout=30_000)
         other.locator("#today .modetabs a[data-mode=pair]").click()
         expect(other.locator("#today .person", has_text="Олег")).to_be_visible()
     finally:

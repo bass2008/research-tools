@@ -1,13 +1,26 @@
 import { record } from './http';
 import type { ReadingItem, MatrixListItem, NotificationPage } from '@/lib/api';
 import type { IndividualTerms } from '@/lib/individualPricing';
-import { INDIVIDUAL_KINDS, type IndividualKind } from '@/lib/individualReading';
+import { INDIVIDUAL_KINDS, type IndividualKind, type IndividualReading } from '@/lib/individualReading';
 
 export interface Session {
   token: string;
   user: { id: number; email: string; email_verified_at?: string | null; has_password?: boolean };
   deletion?: { requested_at: string; delete_at: string; renewal_cancellation: 'complete' | 'pending' } | null;
+  // VK ID gave a full birth date and «Моя дата» is empty: the «Данные из VK ID» step follows the sign-in
+  vk_birth?: { birth: string; sex: 'm' | 'f' };
+  // what the «Данные из VK ID» form ticked before the letter; applied after its link
+  vk_apply?: { birth: string; sex: 'm' | 'f'; save: boolean; create: boolean };
 }
+export const vkBirthOf = (session: Session) => {
+  const offer = session.vk_birth;
+  return offer && /^\d{4}-\d{2}-\d{2}$/.test(offer.birth) && (offer.sex === 'm' || offer.sex === 'f') ? offer : null;
+};
+export const vkApplyOf = (session: Session) => {
+  const chosen = session.vk_apply;
+  return chosen && /^\d{4}-\d{2}-\d{2}$/.test(chosen.birth) && (chosen.sex === 'm' || chosen.sex === 'f')
+    && typeof chosen.save === 'boolean' && typeof chosen.create === 'boolean' ? chosen : null;
+};
 export const isSession = (v: unknown): v is Session => record(v) && typeof v.token === 'string' &&
   record(v.user) && Number.isInteger(v.user.id) && typeof v.user.email === 'string' &&
   (v.user.has_password === undefined || typeof v.user.has_password === 'boolean') &&
@@ -15,7 +28,7 @@ export const isSession = (v: unknown): v is Session => record(v) && typeof v.tok
     typeof v.deletion.requested_at === 'string' && Number.isFinite(Date.parse(v.deletion.requested_at)) &&
     typeof v.deletion.delete_at === 'string' && Number.isFinite(Date.parse(v.deletion.delete_at)) &&
     ['complete', 'pending'].includes(String(v.deletion.renewal_cancellation)));
-export const isUser = (v: unknown): v is { user: Session['user']; access: Record<string, unknown>; pending_email_change?: unknown } =>
+export const isUser = (v: unknown): v is { user: Session['user']; access: Record<string, unknown>; pending_email_change?: unknown; vk?: unknown } =>
   record(v) && record(v.user) && Number.isInteger(v.user.id) && typeof v.user.email === 'string' &&
   (v.user.has_password === undefined || typeof v.user.has_password === 'boolean') && record(v.access);
 const access = ['open', 'forever', 'granted', 'subscription', 'locked'];
@@ -40,6 +53,10 @@ export interface IndividualItem { id: number; kind: IndividualKind; product: str
 export const isIndividualPage = (v: unknown): v is { items: IndividualItem[]; total: number } => record(v) && Array.isArray(v.items) && typeof v.total === 'number' &&
   v.items.every(x => record(x) && typeof x.id === 'number' && typeof x.status === 'string' && typeof x.href === 'string' && record(x.inputs)
     && typeof x.kind === 'string' && x.kind in INDIVIDUAL_KINDS);
+
+// /individual-readings/…/open: the reading with its article, the site's own type (web/lib/individualReading.ts)
+export const isIndividualOpen = (v: unknown): v is IndividualReading => record(v) && typeof v.id === 'number' && typeof v.kind === 'string'
+  && typeof v.locale === 'string' && typeof v.status === 'string' && typeof v.href === 'string' && (v.article == null || record(v.article));
 
 // /tariffs: the storefront of one product (the same offers as /pay on the site)
 export interface TariffItem { id: string; name: string; price: number; scope: string[]; period_days: number | null; products?: string[]; per_reading?: boolean }

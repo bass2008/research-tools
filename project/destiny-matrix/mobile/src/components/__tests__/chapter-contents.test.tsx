@@ -34,6 +34,14 @@ it('keeps server order, position cards and read/locked states in compact content
   await fireEvent.press(screen.getByTestId('contents-purpose'));
   expect(select).toHaveBeenCalledWith('purpose');
 });
+it('gives an introduction no number and counts the chapters from one after it', async () => {
+  await render(<ChapterContents sections={[{ key: 'pair-summary', title: 'Главное о вашей паре', intro: true }, free, locked]}
+    readKeys={[]} onSelect={jest.fn()} />);
+  expect(screen.getByText('✦')).toBeTruthy();
+  expect(screen.getByText('01')).toBeTruthy();
+  expect(screen.getByText('02')).toBeTruthy();
+  expect(screen.queryByText('03')).toBeNull();
+});
 it.each(['ru', 'en'] as const)('offers only the current date’s closed chapters with Billing price (%s)', async locale => {
   mockLocale = locale;
   await render(<LockedChapter section={locked} sections={[free, locked]} params={{ birth: '1989-09-21', sex: 'f' }} />);

@@ -21,6 +21,7 @@ import { lux } from '../components/lux/palette';
 import { Kick } from '../components/today/parts';
 import { themed } from '../theme/scheme';
 import { WebPage } from '../components/WebPage';
+import { openTab } from '../native/tabs';
 
 // the gold section is gold in both schemes, as on the site: these colours bypass c()
 const GOLD_INK = '#8a6a1f';
@@ -46,10 +47,10 @@ export default function Buy() {
   ];
   const site = (path: string) => { void WebBrowser.openBrowserAsync(`${base}/${L}${path}`); };
   const choose = (item: TariffItem) => {
-    if (item.products?.[0] === 'pair') return router.navigate('/compatibility' as Href);
+    if (item.products?.[0] === 'pair') return openTab('/compatibility' as Href);
     if (!billing.canPurchase) return site(`/pay/${item.id}`);
     if (item.period_days !== null) return router.push('/purchase?product=month' as Href);
-    if (!me) return router.navigate('/matrix' as Href);
+    if (!me) return openTab('/matrix' as Href);
     router.push(`/purchase?product=single&birth=${me.birth}&sex=${me.sex}` as Href);
   };
   const price = (item: TariffItem) => (billing.canPurchase && billing.price(item.id as ProductId)) || priceLabel(item as Tariff);
@@ -63,7 +64,7 @@ export default function Buy() {
   const year = terms.data?.default_year || defaultYearFor(moscowDay());
   // T-Bank: the site's /pay itself, one to one; its «Купить» goes through the app's payment
   if (billing.channel === 'tbank') return <WebPage path={everything ? '/pay?for=all' : '/pay'} />;
-  return <Page>
+  return <Page newReading={false}>
     <RemoteStatus {...personal} />
     <Text style={s.lead}>{subscribed ? T.leadSubscribed[L] : T.lead[L]}</Text>
     {subscribed ? <LuxCard style={s.card}><Text testID="buy-subscribed" style={s.feature}>
@@ -80,7 +81,7 @@ export default function Buy() {
     {!billing.canPurchase && !unpayable && <Text style={s.note}>{t('Оплата откроется на сайте — войдите там тем же аккаунтом.', 'Payment opens on the website — sign in there with the same account.')}</Text>}
     </>}
     <Text style={[s.divider, { color: GOLD_INK }]}>{T.goldDivider[L]}</Text>
-    <Pressable testID="buy-individual" accessibilityRole="link" onPress={() => router.navigate('/individual' as Href)}>
+    <Pressable testID="buy-individual" accessibilityRole="link" onPress={() => openTab('/individual' as Href)}>
       <LuxCard style={[s.card, s.gold]}>
         <Kick style={{ color: GOLD_INK }}>{`${T.goldCapLeft[L]} · ${T.goldCapRight[L]}`}</Kick>
         <Text style={s.title}>{T.heading[L]}</Text>

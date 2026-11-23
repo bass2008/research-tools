@@ -8,7 +8,7 @@ import { capital } from '../today/parts';
 const mockNavigate = jest.fn();
 let mockLocale: 'ru' | 'en' = 'ru';
 jest.mock('expo-router', () => ({
-  router: { push: jest.fn(), navigate: (...args: unknown[]) => mockNavigate(...args) },
+  router: { push: jest.fn(), navigate: (...args: unknown[]) => mockNavigate(...args), dismissTo: (...args: unknown[]) => mockNavigate(...args) },
   useFocusEffect: jest.fn(),
 }));
 const mockApi = async () => mockCorpus;

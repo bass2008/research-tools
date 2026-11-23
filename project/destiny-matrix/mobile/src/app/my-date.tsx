@@ -9,7 +9,7 @@ export default function MyDateScreen() {
   const { t, locale } = useApp();
   // from «Сегодня»: the date only, no sex field — the day does not use it
   const { day } = useLocalSearchParams<{ day?: string }>();
-  return <Page>
+  return <Page newReading={false}>
     <GoldText>{day === '1' ? todayUi(locale).form.titleChange : t('Моя дата', 'My birth date')}</GoldText>
     <DeckFan />
     <LuxCard style={{ padding: 24, gap: 22 }}>

@@ -2,9 +2,8 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, type Href } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import type { SectionOut } from '@/lib/publicSpec';
 import { useApp } from '../state/AppState';
-import { useBilling } from '../state/Billing';
+import { useBilling, type ProductId } from '../state/Billing';
 import { chapterTitle, type ReportParams } from '../native/personalReading';
 import { Icon } from './BrandArt';
 import { fonts } from './ui';
@@ -13,19 +12,25 @@ import { c, themed, tokens } from '../theme/scheme';
 
 const plinth = tokens({ read: '#efd39a', open: '#5fd3c9', locked: '#ffffff1f' });
 
-export function ReadingPlinth({ sections, readKeys, params, onRead, actions }: {
-  sections: SectionOut[]; readKeys: string[]; params: ReportParams; onRead: (key: string) => void; actions?: ReactNode;
+export interface Unlock { product: ProductId; href: string }
+
+export function singleUnlock(params: ReportParams): Unlock {
+  const query = new URLSearchParams({ product: 'single' });
+  if (params.id) query.set('id', params.id);
+  else for (const key of ['birth', 'sex'] as const) if (params[key]) query.set(key, params[key]!);
+  return { product: 'single', href: `/purchase?${query}` };
+}
+
+export function ReadingPlinth({ sections, readKeys, unlock, onRead, actions }: {
+  sections: { key: string; title: string; locked?: boolean }[]; readKeys: string[]; unlock?: Unlock; onRead: (key: string) => void; actions?: ReactNode;
 }) {
-  const { t, session } = useApp();
+  const { t } = useApp();
   const billing = useBilling();
   const read = sections.filter(section => !section.locked && readKeys.includes(section.key));
   const open = sections.filter(section => !section.locked);
   const locked = sections.length - open.length;
   const next = open.find(section => !readKeys.includes(section.key)) ?? sections.find(section => section.locked) ?? sections[0];
-  const price = billing.canBuy && locked > 0 ? billing.price('single') : null;
-  const query = new URLSearchParams({ product: 'single' });
-  if (params.id) query.set('id', params.id);
-  else for (const key of ['birth', 'sex'] as const) if (params[key]) query.set(key, params[key]!);
+  const price = unlock && billing.canBuy && locked > 0 ? billing.price(unlock.product) : null;
   const stats = locked > 0 ? [
     { n: read.length, label: t('прочитано', 'read'), color: plinth.read },
     { n: open.length, label: t('открыто', 'open'), color: plinth.open },
@@ -58,7 +63,7 @@ export function ReadingPlinth({ sections, readKeys, params, onRead, actions }: {
       <Icon name="arrow" size={18} color={lux.night} />
     </Pressable>}
     {price && <Pressable testID="reading-plinth-unlock" accessibilityRole="link"
-      onPress={() => router.push(`/purchase?${query}` as Href)}
+      onPress={() => router.push(unlock!.href as Href)}
       style={({ pressed }) => [s.unlock, pressed && { opacity: 0.7 }]}>
       <Text style={s.unlockText}>{t(`✦ Открыть все закрытые разделы · ${price}`, `✦ Unlock every locked section · ${price}`)}</Text>
       <Icon name="arrow" size={15} color={plinth.read} />

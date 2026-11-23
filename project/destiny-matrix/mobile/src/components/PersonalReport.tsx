@@ -15,11 +15,13 @@ import { ChartCover } from './ChartCover';
 import { ReadingActions } from './ReadingActions';
 import { ChapterContents } from './ChapterContents';
 import { LuxCard, LuxPage, LuxSkeleton, Reveal, lux } from './lux';
-import { ReadingPlinth } from './ReadingPlinth';
+import { ReadingPlinth, singleUnlock } from './ReadingPlinth';
 import { SaveMatrix } from './SaveMatrix';
 import { TextLink } from './today/parts';
+import { useWhyRender } from '../perf/PerformanceLogger';
 
 export function PersonalReport({ params, tab = false, other = false }: { params: ReportParams; tab?: boolean; other?: boolean }) {
+  useWhyRender('PersonalReport', { params, tab, other });
   const { session, t } = useApp();
   const { calculation, sections, remote, saved, rights, readerKey, engine } = usePersonalReport(params);
   const { readKeys } = useReadingProgress(readerKey);
@@ -56,7 +58,7 @@ export function PersonalReport({ params, tab = false, other = false }: { params:
       : tab && remote.loading ? <LuxSkeleton /> : <RemoteStatus {...remote} />}
     {!calculation && !remote.loading && !remote.error && (!params.id || session)
       && <Body>{t('Проверьте дату рождения', 'Check the birth date')}</Body>}
-    {sections && <Reveal order={2}><ReadingPlinth sections={sections} readKeys={readKeys} params={params} onRead={openChapter} /></Reveal>}
+    {sections && <Reveal order={2}><ReadingPlinth sections={sections} readKeys={readKeys} unlock={singleUnlock(params)} onRead={openChapter} /></Reveal>}
     {sections && <LuxCard style={s.contents}>
       <ChapterContents sections={sections} readKeys={readKeys} onSelect={openChapter} />
     </LuxCard>}

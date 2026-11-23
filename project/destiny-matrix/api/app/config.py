@@ -56,6 +56,16 @@ class Settings(BaseSettings):
     # Public Web OAuth audience. Empty means Google Sign-In is unavailable.
     google_sign_in_client_id: str = Field(default="", max_length=255)
 
+    # VK ID application id; empty means the VK ID button is hidden. The service token is set only
+    # for a confidential application (code exchange from whitelisted server IPs).
+    vk_id_client_id: str = Field(default="", max_length=20)
+    vk_id_service_token: str = ""
+    # The Android app is a separate VK ID application: its code returns to vk<id>://vk.ru/blank.html.
+    vk_id_android_client_id: str = Field(default="", max_length=20)
+    vk_id_android_service_token: str = ""
+    # Where the server exchanges codes; only the e2e stand points it at its VK stand-in (e2e/vk_mock.py).
+    vk_id_api_base: str = Field(default="https://id.vk.ru", pattern=r"^https?://[^/\s]+$")
+
     # Общий режим доступа, независимый от языка: при включении разбор открыт всем.
     # По умолчанию выключен. Фронт получает согласованное значение через свою переменную
     # сборки NEXT_PUBLIC_ALL_FREE_WITHOUT_PAYMENT; отдельного бесплатного EN-контура нет.
@@ -244,6 +254,8 @@ SENSITIVE_SETTINGS = frozenset({
     "tbank_terminal_key",
     "tbank_password",
     "google_play_credentials",
+    "vk_id_service_token",
+    "vk_id_android_service_token",
     "admin_password",
     "monitoring_folder",
 })

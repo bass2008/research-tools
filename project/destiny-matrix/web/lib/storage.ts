@@ -1,4 +1,5 @@
-// Дата рождения живёт только в браузере: localStorage (помнится и гостю), никогда не в URL и не в аналитике.
+// Дата рождения живёт в браузере: localStorage (помнится и гостю), никогда не в URL и не в аналитике;
+// у вошедшего она ещё и в аккаунте (syncAccountChoice ниже).
 // Токена здесь нет намеренно: сессия — httpOnly-кука, которую ставит BFF, из JS она не читается.
 import type { Sex } from "./matrix";
 
@@ -36,6 +37,7 @@ function announce(v: StoredBirth | null): void {
 }
 
 export function saveBirth(v: StoredBirth): void {
+  shareChoice({ me: v });
   memory = v;
   calculationRequest = v;
   try {
@@ -51,7 +53,8 @@ export function saveBirth(v: StoredBirth): void {
 /** Привести сохранённую дату к тому, что открыто на экране. От `saveBirth` отличается тем, что
  * не заводит запрос расчёта: это не новое действие человека, а согласование с уже открытой
  * купленной записью. */
-export function alignBirth(v: StoredBirth): void {
+export function alignBirth(v: StoredBirth, share = true): void {
+  if (share) shareChoice({ me: v });
   memory = v;
   try {
     localStorage.setItem(BIRTH_KEY, JSON.stringify(v));
@@ -108,7 +111,10 @@ export function loadBirth(): StoredBirth | null {
   }
 }
 
-export function clearBirth(): void {
+// `share` only for the visitor's own «Забыть дату»: a sign-out or another person signing in clears the browser,
+// not the account
+export function clearBirth(share = false): void {
+  if (share) shareChoice({ me: null });
   memory = null;
   calculationRequest = null;
   try {
@@ -212,7 +218,8 @@ function validPair(value: unknown): value is StoredPair {
   return Boolean(pair) && ok(pair!.a) && ok(pair!.b);
 }
 
-export function savePair(v: StoredPair): void {
+export function savePair(v: StoredPair, share = true): void {
+  if (share) shareChoice({ pair: v });
   pairMemory = v;
   try {
     sessionStorage.setItem(PAIR_KEY, JSON.stringify(v));
@@ -262,4 +269,59 @@ export function restoreHeldPair(): void {
   } catch {
     /* приватный режим */
   }
+}
+
+// «Моя дата» and the chosen couple of a signed-in visitor live in the account (/api/people), so the site and the
+// app show the same choice; a guest keeps them in the browser. Only a choice made by hand is sent there.
+interface AccountChoice { me?: StoredBirth | null; pair?: StoredPair | null }
+
+export function wasSigned(): boolean {
+  try { return localStorage.getItem(SIGNED_KEY) === "1"; } catch { return false; }
+}
+
+function toAccount(choice: AccountChoice): Record<string, unknown> {
+  const body: Record<string, unknown> = {};
+  if ("me" in choice) body.me = choice.me ? { birth: choice.me.birth, sex: choice.me.sex } : null;
+  if ("pair" in choice) body.pair = choice.pair
+    ? { a: choice.pair.a.birth, b: choice.pair.b.birth, a_name: choice.pair.a.name ?? "", b_name: choice.pair.b.name ?? "" } : null;
+  return body;
+}
+
+function shareChoice(choice: AccountChoice): void {
+  if (!wasSigned()) return;
+  try {
+    void fetch("/api/people", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(toAccount(choice)) })
+      .catch(() => {});
+  } catch {
+    /* сервер */
+  }
+}
+
+function fromAccount(value: unknown): AccountChoice {
+  const v = value as { me?: { birth?: unknown; sex?: unknown } | null; pair?: { a?: unknown; b?: unknown; a_name?: unknown; b_name?: unknown } | null };
+  const date = (x: unknown) => typeof x === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x) ? x : null;
+  const me = v?.me && date(v.me.birth) && (v.me.sex === "m" || v.me.sex === "f") ? { birth: date(v.me.birth)!, sex: v.me.sex as Sex } : null;
+  const a = date(v?.pair?.a), b = date(v?.pair?.b);
+  const name = (x: unknown) => typeof x === "string" && x ? { name: x } : {};
+  const pair = a && b ? { a: { birth: a, ...name(v!.pair!.a_name) }, b: { birth: b, ...name(v!.pair!.b_name) } } : null;
+  return { me, pair };
+}
+
+/** Called when the session answers with a user. Opening the site writes nothing to the account: it takes the
+ * account's choice (what was chosen by hand, otherwise the first saved matrix and couple) and keeps its own only when
+ * the account has none. */
+export async function syncAccountChoice(): Promise<void> {
+  let account: AccountChoice;
+  try {
+    const r = await fetch("/api/people");
+    if (!r.ok) return;
+    account = fromAccount(await r.json());
+  } catch {
+    return;
+  }
+  const me = loadBirth(), pair = loadPair();
+  if (account.me && (!me || me.birth !== account.me.birth || me.sex !== account.me.sex)) alignBirth(account.me, false);
+  const samePair = (x: StoredPair | null | undefined, y: StoredPair | null | undefined) =>
+    JSON.stringify(toAccount({ pair: x ?? null }).pair) === JSON.stringify(toAccount({ pair: y ?? null }).pair);
+  if (account.pair && !samePair(account.pair, pair)) savePair(account.pair, false);
 }

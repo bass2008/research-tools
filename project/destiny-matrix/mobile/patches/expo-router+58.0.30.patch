@@ -1,0 +1,20 @@
+diff --git a/node_modules/expo-router/build/global-state/routingQueueContext.js b/node_modules/expo-router/build/global-state/routingQueueContext.js
+index 54629aa..afebf3c 100644
+--- a/node_modules/expo-router/build/global-state/routingQueueContext.js
++++ b/node_modules/expo-router/build/global-state/routingQueueContext.js
+@@ -131,10 +131,13 @@ function ImperativeRoutingQueueBridge({ enqueue, setTransitionMode }) {
+         }
+         boundBridges++;
+         // The exported router identity must stay stable, so the bridge mutates it in place.
+-        Object.assign(_router.router, (0, _router.createImperativeRouter)(enqueue, setTransitionMode));
++        const bound = (0, _router.createImperativeRouter)(enqueue, setTransitionMode);
++        Object.assign(_router.router, bound);
+         return ()=>{
+             boundBridges--;
+-            Object.assign(_router.router, _router.unboundRouter);
++            // An Android activity recreated (density, locale) mounts the new root before the old one unmounts:
++            // unbinding unconditionally left the live container without the imperative router.
++            if (_router.router.push === bound.push) Object.assign(_router.router, _router.unboundRouter);
+         };
+     }, [
+         enqueue,

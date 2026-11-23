@@ -1,0 +1,4 @@
+interface:
+  display_name: "Arcana Mobile"
+  short_description: "Приложение Arcana Sense на телефоне: сборка, установка, замеры плавности, поиск причины рывка"
+  default_prompt: "Используй $arcana-mobile-skill: собери APK, поставь на телефон и сравни переходы с эталоном."

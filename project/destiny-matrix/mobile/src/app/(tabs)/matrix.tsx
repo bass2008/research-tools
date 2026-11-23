@@ -6,6 +6,7 @@ import { LuxPage, LuxCard } from '../../components/lux';
 import { MyDateForm } from '../../components/MyDateForm';
 import { TabHeading } from '../../components/TabHeading';
 import { AccountDates } from '../../components/today/AccountDates';
+import { matrixShown, useShownOnTab } from '../../state/shownOnTab';
 
 export default function MyMatrix() {
   const { t } = useApp();
@@ -13,6 +14,10 @@ export default function MyMatrix() {
   const { point, chapter, selection, id, birth, sex } = useLocalSearchParams<{ point?: string; chapter?: string; selection?: string; id?: string; birth?: string; sex?: string }>();
   // another date or a saved reading opened from the account, a link or a payment; otherwise my own matrix
   const other = id ? { id } : birth ? { birth, sex } : null;
+  // the saved reading on screen: by its number, or my own matrix when it is a saved one; the cabinet opens it by going
+  // back here (my own view keeps its «Изменить»)
+  const onScreen = other ? (id && !point && !chapter ? id : null) : params.id ?? null;
+  useShownOnTab('matrix', onScreen ? matrixShown(onScreen) : null);
   if (!me && !other) return <LuxPage>
     <TabHeading title={t('Матрица', 'Matrix')} luxury />
     <AccountDates what="matrix" />

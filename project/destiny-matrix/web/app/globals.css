@@ -232,8 +232,37 @@ select:focus, input:focus { outline: 2px solid rgba(14, 143, 136, 0.45); outline
 }
 .sexrow button.on { border-color: var(--gold); background: #e6f2f1; color: var(--gold2); }
 .hint { font-size: 12px; color: var(--dim2); margin-top: 10px; text-align: center; }
+.auth-title { text-align: center; }
+/* typed addresses have no break points; one rule for every account and payment card */
+.narrow, .paybox, .cabinet-profile-panel, .allbox { overflow-wrap: anywhere; }
+:is(.narrow, .paybox, .cabinet-profile-panel, .allbox) :is(button, .btn) { overflow-wrap: normal; }
+.hint.auth-links { font-size: 13.4px; margin-top: 14px; }
 .err { margin-top: 10px; font-size: 13px; color: var(--warn); }
 .err.inline { display: block; margin-top: 6px; width: 100%; }
+/* VK ID secondary button: VK allows only #0077FF or white with this outline (brand rules) */
+.vkid-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 48px; padding: 0 14px;
+  background: #fff; border: 1px solid rgba(0, 0, 0, 0.12); border-radius: 12px; color: #000; font: 600 16px var(--sans); cursor: pointer; }
+.vkid-btn:hover { background: #f5f5f7; }
+.vkid-btn:active { background: #ebecef; }
+.vkid-btn:disabled { opacity: 0.6; cursor: default; }
+.vkid-btn svg { flex: none; width: 28px; height: 28px; }
+/* the SDK prints «или войти через VK ID с использованием данных из сервиса» over the Mail button; its own
+   #id-scoped style outranks a plain class selector */
+.vkid-sdk .VkIdSdk_oauth_link_text { display: none !important; }
+.vk-email-note { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 16px; padding: 12px 14px; border-radius: 12px;
+  background: #eef5ff; border: 1px solid rgba(0, 119, 255, 0.25); font-size: 14.5px; line-height: 1.5; color: var(--text); }
+.vk-email-note svg { flex: none; width: 28px; height: 28px; }
+/* the VK email choice: radios in the consent row, not the form's full-width inputs */
+.consent input[type="radio"] { appearance: auto; -webkit-appearance: radio; width: 19px; height: 19px; flex: none; padding: 0;
+  margin: 2px 0 0; border: 0; box-shadow: none; background: none; accent-color: var(--gold); cursor: pointer; }
+.vk-data-lead { margin: 18px 0 6px; font-size: 15px; line-height: 1.5; color: var(--text); }
+.consent[aria-disabled="true"] { opacity: 0.5; cursor: default; }
+.vk-profile { display: flex; gap: 12px; align-items: center; }
+.vk-profile svg, .vk-avatar { flex: none; width: 36px; height: 36px; }
+.vk-avatar { border-radius: 50%; object-fit: cover; }
+.linkish { background: none; border: 0; padding: 0; color: var(--gold); font: inherit; cursor: pointer; }
+.vkid-stack { display: flex; flex-direction: column; gap: 12px; }
+.or-divider { margin: 16px 0 6px; text-align: center; font-size: 12px; color: var(--dim2); text-transform: uppercase; letter-spacing: 0.08em; }
 /* заголовок-заглушка внутри панели: размер подзаголовка, роль первого заголовка страницы */
 .panel-h1 { margin: 0 0 6px; font-size: 20px; line-height: 1.25; }
 .okmsg { margin-top: 10px; font-size: 13px; color: var(--ok); }
@@ -1946,17 +1975,21 @@ table.mx td.self { background: var(--card2); }
 .cabinet-profile-panel { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 25px; margin-bottom: 18px; }
 .cabinet-profile-panel h2 { font: 600 21px var(--ser); margin-bottom: 22px; }
 .profile-row { display: flex; justify-content: space-between; align-items: center; gap: 18px; }
-.profile-row > div { min-width: 0; overflow-wrap: anywhere; }
+.profile-row > div { min-width: 0; }
 .profile-row strong { font-size: 14px; }
 .profile-row p { margin: 4px 0 0; }
 .profile-text-button { background: none; padding: 0; border: 0; font: inherit; color: var(--gold2); cursor: pointer; text-align: left; }
 .profile-text-button:disabled { opacity: .6; cursor: default; }
 .cabinet-profile-panel > .profile-text-button { font-size: 13px; margin-top: 14px; }
 .profile-form { display: grid; gap: 14px; max-width: 380px; margin-top: 24px; font-size: 13px; }
+.profile-setup { display: grid; gap: 12px; margin-top: 18px; font-size: 13px; line-height: 1.6; color: var(--dim); }
+.profile-setup p { margin: 0; }
+.profile-setup .btn { justify-self: start; }
+.profile-note { margin: 14px 0 0; line-height: 1.6; }
 .profile-form label { display: grid; gap: 6px; }
 .profile-form input { width: 100%; }
 .profile-form p { margin: 0; }
-.profile-pending { margin-top: 18px; background: var(--bg2); border-radius: 10px; padding: 16px; font-size: 13px; overflow-wrap: anywhere; }
+.profile-pending { margin-top: 18px; background: var(--bg2); border-radius: 10px; padding: 16px; font-size: 13px; }
 .profile-pending p { margin: 6px 0 0; }
 .notification-date { margin: 24px 0 10px; font-size: 12px; color: var(--dim); font-weight: 500; }
 .notification-card { border: 1px solid var(--line); border-radius: 14px; background: var(--card); padding: 21px 24px; margin-bottom: 10px; }

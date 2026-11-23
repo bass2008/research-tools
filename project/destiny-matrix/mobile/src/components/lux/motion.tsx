@@ -60,6 +60,14 @@ export function useMotion() {
   return { reduced, ready: preference !== null, running: !reduced && focused && active, focused: focused && active };
 }
 
+// The reduced-motion setting alone: useMotion re-renders on every focus change, and a chart re-rendered behind the
+// cabinet is drawn again from scratch when the tabs come back.
+export function useReducedMotion() {
+  const [preference, setReduced] = useState<boolean | null>(knownReduced);
+  useEffect(() => subscribeReduced(setReduced), []);
+  return preference !== false;
+}
+
 export function Reveal({ children, order = 0 }: { children: ReactNode; order?: number }) {
   const motion = useMotion();
   // a block remounted by a palette change is already on screen: no entrance again

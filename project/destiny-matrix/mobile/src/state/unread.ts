@@ -1,14 +1,12 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect } from 'react';
 import { isNotifications } from '../native/contracts';
 import { useApp } from './AppState';
 import { useRemote } from './useRemote';
 
-let revision = 0;
 const listeners = new Set<() => void>();
 const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
 
 export function refreshUnread() {
-  revision += 1;
   listeners.forEach(listener => listener());
 }
 
@@ -16,9 +14,9 @@ export function refreshUnread() {
 export function useUnread(): number {
   const { session } = useApp();
   const signedIn = !!session && !session.deletion;
-  const turn = useSyncExternalStore(subscribe, () => revision);
   const remote = useRemote(signedIn ? '/notifications?page_size=1&unread_only=true' : null, isNotifications, { private: true });
-  const { reload } = remote;
-  useEffect(() => { if (turn) reload(); }, [turn, reload]);
+  const { recheck } = remote;
+  // a tab press asks the server again; as state it re-rendered every copy of the top bar on every press
+  useEffect(() => subscribe(recheck), [recheck]);
   return signedIn ? remote.data?.unread_count ?? 0 : 0;
 }

@@ -78,7 +78,7 @@ def test_registration_and_both_domains_share_one_account(page, browser, mail):
     switch(page, "en")
     expect(page.get_by_test_id("auth-email")).to_have_value(mail)
     expect(page.get_by_test_id("auth-password")).to_have_value("local-password-123")
-    page.locator("input[type=checkbox]").check()
+    expect(page.get_by_test_id("auth-accept")).to_be_visible()
     page.get_by_test_id("auth-submit").click()
     # registration without a purchase waits for the email link; the account then is the checkout's
     expect(page.get_by_test_id("signup-sent")).to_contain_text(mail)

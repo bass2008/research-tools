@@ -4,7 +4,7 @@ import { config } from './config';
 
 export interface Stand { id: 'local' | 'test' | 'prod'; base: string }
 
-// The developer panel switches between fixed stands only; a local build may still type any address.
+// The developer panel switches between these fixed stands only.
 export const STANDS: Stand[] = [
   { id: 'local', get base() { return config.localBase; } },
   { id: 'test', base: 'https://test.arcana-sense.com' },

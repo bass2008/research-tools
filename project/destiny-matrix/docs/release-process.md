@@ -165,7 +165,10 @@ cd ../api && python -m pytest -q
 cd .. && PYTHONPATH=. python -m pytest content/tests -q
 ```
 
-Приложение в гейт не входит, его тесты — отдельно: `cd mobile && npx jest`.
+Приложение в гейт не входит, его тесты — отдельно: `cd mobile && npx jest`. Если релиз меняет код
+приложения, который задевает вкладки, схемы, картинки, переходы или загрузку данных, — ещё проверка отклика на
+телефоне: `cd mobile && python3 scripts/perf.py measure all --strict` (`docs/mobile-requirements.md`, «Отклик и
+плавность»).
 
 ## 3. E2E
 

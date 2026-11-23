@@ -1,7 +1,7 @@
-import { Image, View } from 'react-native';
+import { Image, PixelRatio, View } from 'react-native';
 import { useApp } from '../state/AppState';
 
-import { deck } from '../native/deck';
+import { deck, halfDeck, mediumDeck } from '../native/deck';
 import { c } from '../theme/scheme';
 
 const waiteDeck = [
@@ -35,7 +35,11 @@ export function ArcanumImage({ n, width = 112, decorative = false, waite = false
 }) {
   const { t } = useApp();
   if (!Number.isInteger(n) || n < 1 || n > 22) return null;
-  const source = (waite ? waiteDeck : deck)[n];
+  // the art no larger than the card on screen: up to ~370 px the half size (260 px), up to ~585 px three quarters
+  // (390 px), above it the full art. The full art for every card kept the tabs past a 1440p phone's GPU cache, and each
+  // swipe frame uploaded them again.
+  const pixels = width * PixelRatio.get();
+  const source = (waite ? waiteDeck : pixels <= 370 ? halfDeck : pixels <= 585 ? mediumDeck : deck)[n];
   const asset = Image.resolveAssetSource(source);
   const height = waite ? width * (asset?.height ?? 780) / (asset?.width ?? 520) : width * 700 / 520;
   // Match .arccard on the website: hide the generated caption at the bottom, keep the entire top.

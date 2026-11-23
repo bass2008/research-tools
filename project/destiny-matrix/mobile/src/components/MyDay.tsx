@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
-import { router, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import type { SectionOut } from '@/lib/publicSpec';
 import { useApp } from '../state/AppState';
@@ -21,6 +21,7 @@ import { c, themed } from '../theme/scheme';
 import { CARD } from './cardSize';
 import { todayPhrases } from '@/lib/today/phrases';
 import { todayUi } from '@/lib/today/ui';
+import { openTab } from '../native/tabs';
 
 
 interface MyDayProps {
@@ -60,7 +61,7 @@ function MyDayContent({ birth, points, dateKey, sections = [], onChapter, onSele
     setSelected(next); onSelect?.(next);
   }, [onSelect]);
   const openPoint = useCallback((symbol: string) => {
-    router.navigate({ pathname: '/matrix', params: { point: symbol, chapter: '', selection: String(Date.now()) } });
+    openTab({ pathname: '/matrix', params: { point: symbol, chapter: '', selection: String(Date.now()) } });
   }, []);
   const { cards } = useCards();
   const day = week[selected];

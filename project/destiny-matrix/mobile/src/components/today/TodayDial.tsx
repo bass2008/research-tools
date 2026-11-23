@@ -1,15 +1,16 @@
 import { memo, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, type GestureResponderEvent } from 'react-native';
+import { Animated, Easing, PixelRatio, Pressable, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import Svg, { Circle, Defs, G, Line, Path, Polygon, RadialGradient, Stop, Text as SvgText } from 'react-native-svg';
 import { MAP_POINTS } from '@/lib/matrixMap';
 import type { Day } from '@/lib/today/model';
 import { yearFraction } from '../../daily/todayModel';
 import { fonts } from '../ui';
-import { useMotion } from '../lux/motion';
+import { useReducedMotion } from '../lux/motion';
 import {
   C, DOT, MONTH, RO, W, WEEK, YEAR, arc, dialRadius, f1, kindOf, monthAngle, polar, poly, sector, weekAngle, yearAngle,
 } from './dialGeometry';
 import { c, themed, tokens } from '../../theme/scheme';
+import { useWhyRender } from '../../perf/PerformanceLogger';
 
 export const dial = tokens({
   cream: '#fff3d7', gold: '#efd39a', goldDeep: '#d7b25e', teal: '#17a297', mint: '#9ff0e8', night: '#082f32',
@@ -165,7 +166,8 @@ export interface TodayDialProps extends BaseProps {
 }
 
 export function TodayDial({ selected, lit, onSelectDay, onPoint, onRing, accessibilityLabel, evening = false, ...base }: TodayDialProps) {
-  const { reduced } = useMotion();
+  useWhyRender('TodayDial', { selected, lit, onSelectDay, onPoint, onRing, accessibilityLabel, evening, ...base });
+  const reduced = useReducedMotion();
   const [size, setSize] = useState(0);
   const day = base.week[selected];
   const target = POINTS.find(point => point.symbol !== 'E' && lit.includes(point.symbol));
@@ -216,20 +218,28 @@ export function TodayDial({ selected, lit, onSelectDay, onPoint, onRing, accessi
     else if (r >= MONTH.inner - 1 && r <= MONTH.outer + 1) onRing?.('month');
   };
   const scale = size / 400;
+  // each layer is a bitmap of the dial's size, 1300 px a side on a 1440p phone: drawn at up to 720 px and scaled up
+  // they look the same and keep the tabs inside the GPU cache (MatrixMap has the same note)
+  const sharp = size > 0 ? Math.min(1, 720 / (size * PixelRatio.get())) : 1;
+  const layer = sharp < 1 ? { position: 'absolute' as const, left: 0, top: 0, width: size * sharp, height: size * sharp,
+    transform: [{ scale: 1 / sharp }], transformOrigin: 'top left' } : StyleSheet.absoluteFill;
   return <Pressable testID="today-dial" accessibilityRole="image" accessibilityLabel={accessibilityLabel}
     onPress={press} onLayout={event => setSize(event.nativeEvent.layout.width)} style={s.box}>
-    <DialBase week={base.week} weekdays={base.weekdays} month={base.month} year={base.year} period={base.period} today={today} />
+    {/* drawn once its size is known: the first frame drew all three layers at full size, 1380 px and 7 MB each */}
+    {size > 0 && <View pointerEvents="none" style={layer}>
+      <DialBase week={base.week} weekdays={base.weekdays} month={base.month} year={base.year} period={base.period} today={today} />
+    </View>}
     {size > 0 && <Animated.View pointerEvents="none" style={[s.hand, {
       left: size / 2, top: size / 2 - 1.5, width: HAND_MAX * scale, opacity: shown,
       transform: [{ rotate: angle.interpolate({ inputRange: [-3600, 3600], outputRange: ['-3600deg', '3600deg'] }) }, { scaleX: length }],
     }]} />}
-    <DialPoints points={base.points} />
-    <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: fade }]}>
+    {size > 0 && <View pointerEvents="none" style={layer}><DialPoints points={base.points} /></View>}
+    {size > 0 && <Animated.View pointerEvents="none" style={[layer, { opacity: fade }]}>
       <DialOverlay points={base.points} selected={selected} day={day} label={base.weekdays[selected]} lit={lit}
         tomorrow={evening && selected === 0 && base.week[1] ? base.week[1].where : null}
         monthHot={sameMonth && day.n === base.month} yearHot={sameYear && day.n === base.year.n}
         tick={sameMonth && selected > 0 ? day.date.getDate() : null} days={days} month={base.month} year={base.year.n} date={day.date} />
-    </Animated.View>
+    </Animated.View>}
   </Pressable>;
 }
 

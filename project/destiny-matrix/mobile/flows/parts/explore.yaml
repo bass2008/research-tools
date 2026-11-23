@@ -35,26 +35,28 @@ appId: com.arcanasense.app
     timeout: 30000
 - waitForAnimationToEnd
 - takeScreenshot: 13-pair
+- scrollUntilVisible:
+    element:
+      id: contents-pair-meet
+    direction: DOWN
+- takeScreenshot: pair-toc-open
+- tapOn:
+    id: contents-pair-meet
 - assertVisible:
-    id: reader-toolbar
+    id: chapter-pair-meet
 - tapOn:
     id: reader-next
 - assertVisible:
-    id: section-pair-meet
+    id: chapter-pair-atmosphere
 - tapOn:
     id: reader-contents
 - assertVisible:
-    id: chapter-contents
-- assertVisible:
     id: contents-pair-meet
-- takeScreenshot: pair-toc-open
 - tapOn:
-    id: contents-pair-atmosphere
+    id: contents-pair-meet
 - assertVisible:
-    id: section-pair-atmosphere
-- tapOn:
-    id: reader-next
-- assertVisible: 'Полный текст доступен с покупкой или подпиской.|The full text is available with a purchase or subscription.'
+    id: chapter-pair-meet
+- back
 - tapOn:
     id: tab-today
 - scrollUntilVisible:

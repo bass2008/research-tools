@@ -54,6 +54,7 @@ def test_signed_in_pays_into_own_account_without_email_and_consent(page, mail):
     expect(page.get_by_test_id("pay-email")).to_have_count(0)
     expect(page.locator(".consent input")).to_have_count(0)
     expect(page.get_by_test_id("pay-terms")).to_contain_text("оферту")
+    expect(page.get_by_test_id("pay-terms")).to_contain_text("политику обработки персональных данных")
     page.get_by_test_id("pay-submit").click()
     expect(page.get_by_test_id("paid-matrix")).to_be_visible(timeout=30_000)
 
@@ -78,15 +79,16 @@ def test_double_click_makes_one_payment(page, mail):
     assert rows.count() == 1, f"платежей {rows.count()}"
 
 
-def test_consent_is_required(page, mail):
+def test_guest_takes_the_offer_by_paying_without_a_consent_box(page, mail):
     flows.calculate(page, 16, 4, 1992)
     flows.open_pay(page)
     page.get_by_test_id("pay-email").fill(mail)
     page.get_by_test_id("pay-password").fill("1234")
+    expect(page.locator(".consent input")).to_have_count(0)
+    expect(page.get_by_test_id("pay-terms")).to_contain_text(
+        "Нажимая «Оплатить», вы принимаете оферту, условия возврата и политику обработки персональных данных.")
     page.get_by_test_id("pay-submit").click()
-    page.wait_for_timeout(900)
-    expect(page.locator(".err")).to_contain_text("согласие")
-    assert page.get_by_test_id("paid-matrix").count() == 0
+    expect(page.get_by_test_id("paid-matrix")).to_be_visible(timeout=30_000)
 
 
 def test_short_password_is_refused(page, mail):

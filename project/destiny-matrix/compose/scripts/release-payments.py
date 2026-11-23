@@ -13,7 +13,7 @@ os.environ.setdefault("E2E_URL", "https://test.arcana-sense.ru")
 
 import flows  # noqa: E402
 from conftest import ADMIN, BASE, _credentials  # noqa: E402
-from playwright.sync_api import sync_playwright  # noqa: E402
+from playwright.sync_api import expect, sync_playwright  # noqa: E402
 
 OUT = Path(sys.argv[1] if len(sys.argv) > 1 else Path(__file__).resolve().parents[2] / "reports" / f"release-{datetime.date.today()}")
 SHOT = OUT / "pay-shots"
@@ -66,7 +66,7 @@ def order_on_landing(page, email, set_key, kind=None, second_year=None, signed_i
     if not signed_in:
         page.get_by_test_id("iorder-email").fill(email)
         page.get_by_test_id("iorder-password").fill(PWD)
-    page.get_by_test_id("iorder-consent").check()
+    expect(page.get_by_test_id("iorder-terms")).to_be_visible()
     total = page.get_by_test_id("iorder-submit").inner_text().replace("\n", " ")
     page.get_by_test_id("iorder-submit").click()
     return total
@@ -77,7 +77,7 @@ def submit_form(page, email):
     page.wait_for_timeout(1200)
     page.get_by_test_id("iorder-email").fill(email)
     page.get_by_test_id("iorder-password").fill(PWD)
-    page.get_by_test_id("iorder-consent").check()
+    expect(page.get_by_test_id("iorder-terms")).to_be_visible()
     total = page.get_by_test_id("iorder-submit").inner_text().replace("\n", " ")
     page.get_by_test_id("iorder-submit").click()
     return total

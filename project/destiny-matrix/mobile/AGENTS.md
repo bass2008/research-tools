@@ -36,6 +36,7 @@ Docs: https://docs.expo.dev/eas/index.md
 
 ## Rules
 
+- Every new APK build goes to `/home/sergey/Samba/apk/arcana-sense.apk` right away, replacing the file there; no separate request is needed (owner, 22.11.2026; `README.md`, «Поставить на телефон»).
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
@@ -49,3 +50,63 @@ The app has two schemes: light (default, the site palette) and gold. Colours are
 - Wrap every colour literal in `c('#…')` (also inside `boxShadow` strings); a new gold shade needs its light pair in `lightMap.ts`.
 - Module-level `StyleSheet.create` with colours goes inside `themed(() => …)`; colour objects use `tokens({...})`. A colour computed once at import stays in the old scheme after a switch.
 - Switching remounts the navigator (`key={scheme}` in `src/app/_layout.tsx`); there is no restart.
+
+## Arcana pictures everywhere
+
+Every item of every contents list carries a fan of arcana cards (owner's rule 22.11.2026, `docs/mobile-requirements.md`
+«Картинки арканов — везде»): the section's own cards, otherwise the arcana it discusses, otherwise the reading's or
+article's main cards. Introductions and service items (summary, FAQ, sources) included. A list of chapters without cards
+is not done.
+
+## The «+» of a new reading
+
+Only on the tabs and the cabinet (owner's rule 22.11.2026, `docs/mobile-requirements.md`): `Page` shows it when `tab`,
+`LuxPage` always. Reading screens, articles, forms, settings and web pages have none.
+
+## Opening a tab
+
+Go to a tab only through `openTab` (`src/native/tabs.ts`, `router.dismissTo`); `useNavigate` does it for tab links.
+A `router.push`, `navigate` or `replace` to `/`, `/matrix`, `/compatibility`, `/encyclopedia` or `/individual` from a
+screen above the tabs builds a second copy of all five tabs: drawn anew, its first swipes stall, and it stays in memory.
+A plain tab press on a screen right above the tabs (the cabinet) uses `returnToTab`: by address all five tabs re-render.
+A frequently opened screen pushed right from the tabs takes `options={overTabs}` in `src/app/_layout.tsx` (Android
+transparent modal: the tabs stay attached, the return is ~20 ms instead of 30–60; a screen pushed from it is a card, and
+the covered one turns into a card too, or the way back would bring back it and the tabs at once).
+
+## Smoothness and response — measured, never assumed
+
+Read `../docs/mobile-tech.md` «Плавность и отклик» before touching the tabs, the cabinet, charts and dials
+(`MatrixMap`, `TodayDial`, `PairDial`, `GoldScheme`), arcana images, navigation or data loading (`useRemote`,
+`useReadingProgress`). Budgets and the regression rule are in `../docs/mobile-requirements.md` «Отклик и плавность»
+(owner, 22.11.2026): such a change ships only with a before/after table measured on the real phone over Wi-Fi
+debugging. The emulator does not count — it was smooth while the phone dropped 93–97 % of swipe frames.
+
+- Android GPU budget (`Max resource usage` in `dumpsys gfxinfo`) = screen pixels × 48 bytes: 216 MB at 1440×3120, but
+  100 MB at 720×1560 (a floor, measured). Past it every frame re-uploads textures (80–150 ms frames). Every `<Svg>` is
+  an ARGB bitmap of its view size, redrawn in software on the UI thread on any prop change. Keep
+  `offscreenPageLimit: 1`, charts drawn at ≤ 720 px, card art no larger than the card on screen (`halfDeck` ≤ 370 px,
+  `mediumDeck` ≤ 585 px, full above); check with `scripts/perf.py textures` (janky frames and slow bitmap uploads on warm swipes, GPU
+  memory against the phone's `Max resource usage`).
+- `resizeMode="repeat"` renders the pattern into a bitmap as large as the whole repeated area, one per view: the star
+  pattern of dark cards took its file's size, 1080 dp — a 4050 px, 65 MB texture. A bundled image without an explicit
+  size takes its file's size: size image layers yourself (`width/height: '100%'` inside an unpadded box), and look for
+  `Texture upload(…) WxH` in a Perfetto trace.
+- No re-render without a change. Heavy components do not subscribe to focus: `useReducedMotion`, not `useMotion`
+  (which re-renders on every focus change), entrance decided once at mount. Set state only when the value differs;
+  a request starts without a state change of its own; a background `recheck` does not mark other screens stale.
+  The root layout reads no route params.
+- `patches/react-native-svg+15.16.0.patch` (patch-package) keeps chart bitmaps across detach; re-check it applies on
+  every react-native-svg upgrade.
+- `patches/expo-router+58.0.30.patch`: a recreated activity (display size, language) mounts the new root before the old
+  one unmounts, and the old root's unmount left the global `router` throwing «unavailable before the first render»
+  for good — every top-bar tap crashed the app. The patch unbinds only the router this root bound
+  (`src/native/__tests__/router-bridge.test.tsx`); re-check it on every expo-router upgrade.
+- Measure with `scripts/perf.py` (`measure tabs|cabinet|screens|all`, `textures`, `latency`, `profile start|stop`); it
+  prints the norms and the median of three passes. `--compare perf/s24-ultra.json` checks against the reference
+  phone's baseline (`perf/emulator-pixel.json` is the emulator's, not comparable with the phone); `--save` rewrites a
+  baseline — only with a change that deliberately alters transitions. In a local build `perf.py measure … --renders` (or `perf.py renders
+  on`) lists what re-rendered and why: `src/perf/PerformanceLogger.ts` and `modules/arcana-perf`, absent from store
+  builds. A new heavy component gets one line, `useWhyRender('Name', { ...props })`.
+- Guards: `src/perf/__tests__/no-idle-renders.test.tsx` (plain jest, no phone) fails when charts or dials re-render
+  on a cabinet visit, a same-data refresh or a tab press; add a new heavy component to it. Before handing over a
+  build that touches these areas: `scripts/perf.py measure all --strict` (exit 1 on a norm or a needless re-render).

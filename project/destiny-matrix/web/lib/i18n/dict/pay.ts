@@ -191,16 +191,11 @@ export const payForm = {
     ru: "С этой почтой и паролем вход работает с любого устройства. На эту почту придёт письмо о покупке.",
     en: "This email and password sign you in from any device. A receipt will be sent to this address.",
   } satisfies Phrase,
-  consentHead: {
-    ru: "Согласен(на) на обработку персональных данных на условиях",
-    en: "I agree to the processing of personal data under the",
-  } satisfies Phrase,
-  consentPolicy: { ru: "политики", en: "privacy policy" } satisfies Phrase,
   termsByPaying: { ru: "Нажимая «Оплатить», вы принимаете", en: "By paying, you accept the" } satisfies Phrase,
-  consentAccept: { ru: ", принимаю", en: ", I accept the" } satisfies Phrase,
   consentTerms: { ru: "оферту", en: "offer" } satisfies Phrase,
   consentAnd: { ru: "и", en: "and the" } satisfies Phrase,
   consentRefund: { ru: "условия возврата", en: "refund policy" } satisfies Phrase,
+  policyAcc: { ru: "политику обработки персональных данных", en: "privacy policy" } satisfies Phrase,
   preparing: { ru: "Готовим форму…", en: "Preparing the form…" } satisfies Phrase,
   processing: { ru: "Проводим платёж…", en: "Processing the payment…" } satisfies Phrase,
   payButton: {
@@ -217,10 +212,6 @@ export const payForm = {
     refunded: {
       ru: "Этот платёж возвращён: доступ по нему закрыт.",
       en: "This payment was refunded: the access it opened is closed.",
-    } satisfies Phrase,
-    consent: {
-      ru: "Нужно согласие на обработку персональных данных.",
-      en: "Consent to the processing of personal data is required.",
     } satisfies Phrase,
     otherAccount: {
       ru: (email: string) => `Вы вошли как ${email}: покупка будет в этом аккаунте. Чтобы `

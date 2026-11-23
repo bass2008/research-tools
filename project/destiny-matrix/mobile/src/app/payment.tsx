@@ -54,7 +54,7 @@ export default function Payment() {
   const again = <Action secondary title={t('Проверить ещё раз', 'Check again')} onPress={() => { setWaiting(true); setError(''); setRound(n => n + 1); }} />;
   const toAccount = <AppLink href="/account" label={t('Перейти в кабинет', 'Go to account')} />;
 
-  if (missing) return <Page><PurchaseNotice title={t('Оплата не завершена', 'Payment not completed')}
+  if (missing) return <Page newReading={false}><PurchaseNotice title={t('Оплата не завершена', 'Payment not completed')}
     description={t('Деньги не списаны. Вернитесь к выбору, когда будете готовы.', 'You have not been charged. Return to the options whenever you are ready.')}>
     <Action title={t('Вернуться', 'Go back')} onPress={() => router.back()} />
   </PurchaseNotice></Page>;
@@ -70,7 +70,7 @@ export default function Payment() {
       pair: [t('Разбор пары открыт', 'Your couple reading is unlocked'), t('Все сферы совместимости и разбор чакр пары доступны для чтения.', 'Every area of compatibility and your couple chakra reading are ready to explore.')],
       personal: [t('Разбор открыт', 'Your reading is unlocked'), t('Все разделы вашей личной матрицы доступны для чтения.', 'Every section of your personal reading is ready to explore.')],
     }[kind];
-    return <Page><Entrance><PurchaseComplete
+    return <Page newReading={false}><Entrance><PurchaseComplete
       cards={kind === 'subscription' ? [17, 21, 1] : kind === 'pair' ? [2, 6, 14] : kind === 'individual' ? [7, 4, 21] : [1, 9, 17]}
       eyebrow={t('Оплата прошла', 'Payment complete')} title={copy[0]} description={copy[1]}
       facts={[t('Чек отправлен на почту', 'The receipt is in your email'),
@@ -80,18 +80,18 @@ export default function Payment() {
       onRead={() => router.replace(href as Href)} /></Entrance></Page>;
   }
 
-  if (result && ['failed', 'abandoned'].includes(result.state)) return <Page><PurchaseNotice error title={t('Оплата не прошла', 'Payment failed')}
+  if (result && ['failed', 'abandoned'].includes(result.state)) return <Page newReading={false}><PurchaseNotice error title={t('Оплата не прошла', 'Payment failed')}
     description={t('Деньги не списаны. Можно попробовать ещё раз или выбрать другой способ оплаты.', 'You have not been charged. Try again or choose another payment method.')}>
     <Action title={t('Попробовать снова', 'Try again')} onPress={() => router.back()} />{toAccount}
   </PurchaseNotice></Page>;
 
-  if (result?.state === 'refunded') return <Page><PurchaseNotice title={t('Платёж возвращён', 'Payment refunded')}
+  if (result?.state === 'refunded') return <Page newReading={false}><PurchaseNotice title={t('Платёж возвращён', 'Payment refunded')}
     description={t('Деньги вернутся на карту в срок, который назначает банк.', 'The money returns to your card within the bank’s period.')}>{toAccount}</PurchaseNotice></Page>;
 
-  if (error && !waiting) return <Page><PurchaseNotice error title={t('Не удалось проверить оплату', 'Could not check the payment')}
+  if (error && !waiting) return <Page newReading={false}><PurchaseNotice error title={t('Не удалось проверить оплату', 'Could not check the payment')}
     description={t('Если деньги списаны, доступ откроется сам — повторно платить не нужно.', 'If you were charged, access opens by itself — there is no need to pay again.')} detail={error}>{again}{toAccount}</PurchaseNotice></Page>;
 
-  return <Page><PurchaseNotice waiting={waiting} title={waiting ? t('Проверяем оплату', 'Checking the payment') : t('Банк ещё не подтвердил оплату', 'The bank has not confirmed the payment yet')}
+  return <Page newReading={false}><PurchaseNotice waiting={waiting} title={waiting ? t('Проверяем оплату', 'Checking the payment') : t('Банк ещё не подтвердил оплату', 'The bank has not confirmed the payment yet')}
     description={t('Доступ откроется, как только банк пришлёт подтверждение. Повторно платить не нужно.', 'Access opens as soon as the bank confirms. There is no need to pay again.')}>
     {!waiting && again}{!waiting && toAccount}
   </PurchaseNotice></Page>;

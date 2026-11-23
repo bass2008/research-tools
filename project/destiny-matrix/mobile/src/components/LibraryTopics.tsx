@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { D } from '@/lib/i18n';
 import { arcanumTitle } from '../daily/arcanumTitles';
 import { useApp } from '../state/AppState';
@@ -15,6 +15,7 @@ import { lux } from './lux/palette';
 import { c, themed } from '../theme/scheme';
 import { CARD } from './cardSize';
 import { SwipeLock } from '../native/SwipeLock';
+import { useWhyRender } from '../perf/PerformanceLogger';
 
 function Section({ title }: { title: string }) {
   return <View style={{ gap: 6 }}>
@@ -30,7 +31,11 @@ const topicCards: Partial<Record<Kind, number>> = {
 };
 
 // The site's encyclopedia index: arcana, sections, then «Статьи». Only the arcana rail is dark.
-export function LibraryTopics({ links, articles = [], articlesTitle }: { links: LibraryLink[]; articles?: LibraryLink[]; articlesTitle?: string }) {
+// The page holds only what is on screen: 22 cards with three shadows each, nine tiles and two dozen article rows were
+// all drawn again whenever a screen was pushed over «Знания» (the slide ended on a 100–120 ms frame). The rail mounts
+// the cards near the view; the sections and articles come once the page is scrolled (`below`), a spacer stands for them.
+export function LibraryTopics({ links, articles = [], articlesTitle, below = true }: { links: LibraryLink[]; articles?: LibraryLink[]; articlesTitle?: string; below?: boolean }) {
+  useWhyRender('LibraryTopics', { links, articles, articlesTitle, below });
   const { locale, t } = useApp();
   const { design } = useDesign();
   const navigate = useNavigate();
@@ -84,21 +89,21 @@ export function LibraryTopics({ links, articles = [], articlesTitle }: { links: 
       <View style={{ gap: 12 }}>
         <Section title={t('Арканы', 'Arcana')} />
         <View style={s.rail}>
-          <SwipeLock mode="row"><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.railContent}>
-            {arcana.map(card => <Pressable key={card.n} testID={`library-arcanum-${card.n}`}
+          <SwipeLock mode="row"><FlatList testID="library-arcana" horizontal data={arcana} keyExtractor={card => String(card.n)}
+            showsHorizontalScrollIndicator={false} contentContainerStyle={s.railContent} initialNumToRender={4} maxToRenderPerBatch={3} windowSize={3}
+            renderItem={({ item: card }) => <Pressable testID={`library-arcanum-${card.n}`}
               accessibilityRole="link" accessibilityLabel={`${card.n} · ${card.label}`}
               onPress={() => go(card.href)} style={({ pressed }) => [{ width: (CARD.m + 16) * Math.max(1, fontScale), gap: 6, alignItems: 'center' }, pressed && { transform: [{ scale: 0.95 }] }]}>
               <View style={s.cardGlow}><ArcanumImage n={card.n} width={CARD.m} decorative /></View>
               <Text style={s.cardNumber}>{card.n}</Text>
               <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8} style={s.cardTitle}>{card.label}</Text>
-            </Pressable>)}
-          </ScrollView></SwipeLock>
+            </Pressable>} /></SwipeLock>
         </View>
       </View>
       <View style={{ gap: 12 }}>
         <Section title={t('Разделы', 'Topics')} />
         <View testID="library-topics" onLayout={event => setWidth(event.nativeEvent.layout.width)} style={s.grid}>
-          {topics.map(topic => {
+          {(below ? topics : topics.slice(0, columns)).map(topic => {
             const inner = <>
               <View style={{ alignSelf: 'center', transform: [{ rotate: '-6deg' }], boxShadow: c('0 8px 14px -8px #4a3a1a70') }}>
                 <ArcanumImage n={topic.n} width={CARD.m} decorative />
@@ -114,7 +119,8 @@ export function LibraryTopics({ links, articles = [], articlesTitle }: { links: 
           })}
         </View>
       </View>
-      {articles.length > 0 && <View testID="library-articles" style={{ gap: 12 }}>
+      {!below && <View testID="library-later" style={{ height: (Math.ceil(topics.length / columns) - 1) * 262 + (articles.length ? 60 + articles.length * 52 : 0) }} />}
+      {below && articles.length > 0 && <View testID="library-articles" style={{ gap: 12 }}>
         <Section title={articlesTitle ?? t('Статьи', 'Articles')} />
         <LuxCard style={{ gap: 0, paddingVertical: 4 }}>
           {articles.map((item, index) => <Pressable key={item.href} testID={`library-article-${index}`} accessibilityRole="link"

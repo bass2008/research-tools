@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { router } from 'expo-router';
 import { useApp } from '../../state/AppState';
 import { ArcanumImage } from '../ArcanumImage';
 import { fonts } from '../ui';
@@ -12,6 +11,7 @@ import { LockNote, TextLink } from './parts';
 import { useCards } from './corpus';
 import { c, themed } from '../../theme/scheme';
 import { todayUi } from '@/lib/today/ui';
+import { openTab } from '../../native/tabs';
 
 export function PointCard({ i, date, lit, points, paid, onChapter, onMatrix }: {
   i: number; date: Date; lit: string[]; points: Record<string, number>; paid: boolean;
@@ -47,7 +47,7 @@ export function PointCard({ i, date, lit, points, paid, onChapter, onMatrix }: {
       {m.section.locked && <LockNote>{cards.lockNote}</LockNote>}
       {m.centre && <>
         <Text style={s.hint}>{m.centre.text}</Text>
-        <TextLink testID="point-card-reading" title={m.centre.link.label} onPress={() => router.navigate('/matrix')} />
+        <TextLink testID="point-card-reading" title={m.centre.link.label} onPress={() => openTab('/matrix')} />
       </>}
       <TextLink testID="point-card-matrix" title={todayUi(locale).showOnMatrix} onPress={() => onMatrix(fk)} />
       {m.back && <TextLink testID="point-card-back" title={m.back} onPress={() => setPick(null)} />}

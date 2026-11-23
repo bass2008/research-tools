@@ -26,6 +26,11 @@ export const PRIVACY: LegalDocs = {
             + "пишете нам."],
           [{ b: "Пароль" }, " в виде необратимой хеш-суммы — если вы создали аккаунт. Пароль в "
             + "открытом виде не хранится."],
+          [{ b: "Идентификатор VK ID, почта, имя, фото, дата рождения и пол из VK ID" }, " — если вы входите "
+            + "через VK ID: по идентификатору сервис узнаёт ваш аккаунт, имя и фото показывает в кабинете. "
+            + "Дату рождения и пол сервис сразу после входа предлагает сохранить как вашу дату и создать по ним "
+            + "матрицу. Обе отметки стоят заранее; если снять обе, дата из VK в расчёты не попадает. Пароль от VK "
+            + "сервис не получает."],
           [{ b: "Дата рождения и пол" }, " — в двух случаях, и оба по вашему действию: если вы "
             + "нажали «сохранить матрицу» в кабинете и если оплатили разбор — платёж "
             + "привязывается к конкретной дате, иначе открывать было бы нечего. Свободный расчёт "
@@ -67,11 +72,12 @@ export const PRIVACY: LegalDocs = {
       },
       { h2: "4. Правовые основания" },
       {
-        p: ["Обработка ведётся на основании вашего согласия, которое вы даёте, отмечая "
-          + "соответствующее поле при регистрации, оплате или подписке на письма, а также на "
-          + "основании договора, заключаемого акцептом ",
+        p: ["Данные, без которых нельзя открыть аккаунт, войти, выполнить заказ и выдать чек, "
+          + "обрабатываются для заключения и исполнения договора, заключаемого акцептом ",
           { link: "/terms", text: "публичной оферты" },
-          ", и требований закона (54-ФЗ, Налоговый кодекс)."],
+          " (пункт 5 части 1 статьи 6 152-ФЗ), и по требованиям закона (54-ФЗ, Налоговый кодекс). "
+          + "Отдельное согласие для этого не требуется. Согласие нужно только на рассылку писем о новых "
+          + "разделах: его дают отдельно, в форме подписки."],
       },
       { h2: "5. Условия и сроки" },
       {
@@ -82,7 +88,7 @@ export const PRIVACY: LegalDocs = {
             + "входа; документы по расчётам — пять лет, как требует бухгалтерское "
             + "законодательство."],
           ["Данные, обработка которых прекращена, уничтожаются в срок до 30 дней с момента "
-            + "достижения цели или отзыва согласия."],
+            + "достижения цели, удаления аккаунта или отзыва согласия на рассылку."],
         ],
       },
       { h2: "6. Кому передаются данные" },
@@ -91,7 +97,8 @@ export const PRIVACY: LegalDocs = {
           { legal: "hosting" }, " — размещение сайта и базы; ", { legal: "bank" },
           " — приём платежа и фискальный чек; ", { legal: "mailer" },
           " — доставка писем о доступе и восстановлении пароля; ООО «Яндекс» (Яндекс Метрика) — "
-          + "обезличенная статистика посещений. Третьим лицам для собственных целей данные не "
+          + "обезличенная статистика посещений; ООО «ВК» (VK ID) — вход через VK ID и Mail: кнопка на "
+          + "страницах входа и регистрации загружается с серверов VK. Третьим лицам для собственных целей данные не "
           + "передаются и не продаются."],
       },
       { h2: "7. Ваши права" },
@@ -99,14 +106,14 @@ export const PRIVACY: LegalDocs = {
         ul: [
           ["получить сведения об обработке своих данных и их копию;"],
           ["требовать уточнения, блокирования или уничтожения данных;"],
-          ["отозвать согласие в любой момент;"],
+          ["отозвать согласие на рассылку в любой момент;"],
           ["обжаловать действия оператора в Роскомнадзор или суд."],
         ],
       },
       {
         p: ["Для этого напишите на ", { legal: "email" }, " с адреса, указанного при регистрации. "
-          + "Ответ направляется в течение 10 рабочих дней. Отзыв согласия прекращает доступ к "
-          + "платным разделам, привязанным к аккаунту."],
+          + "Ответ направляется в течение 10 рабочих дней. Уничтожение данных аккаунта прекращает "
+          + "доступ к платным разделам, привязанным к нему."],
       },
       { h2: "8. Файлы cookie и аналитика" },
       {
@@ -166,6 +173,11 @@ export const PRIVACY: LegalDocs = {
             + "subscribe to emails about new sections of the reading or write to us."],
           [{ b: "Password" }, " as an irreversible hash — if you created an account. The password "
             + "itself is not stored."],
+          [{ b: "VK ID identifier, email, name, photo, birth date and sex from VK ID" }, " — if you sign in with "
+            + "VK ID: the identifier lets the service recognise your account, the name and photo are shown in the "
+            + "account. Right after sign-in the service offers to save the birth date and sex as your date and to "
+            + "create a chart from them. Both boxes are ticked in advance; if you untick both, the VK date does not "
+            + "reach the calculations. The service never receives your VK password."],
           [{ b: "Date of birth and sex" }, " — in two cases, both on your action: if you pressed "
             + "“Save the matrix to your account” and if you paid for a reading — the payment is tied "
             + "to a specific date, otherwise there would be nothing to open. A free calculation runs "
@@ -208,10 +220,12 @@ export const PRIVACY: LegalDocs = {
       },
       { h2: "4. Legal grounds" },
       {
-        p: ["Data is processed on the basis of your consent, which you give by ticking the box when "
-          + "you register, pay or subscribe to emails, and on the basis of the contract concluded by "
+        p: ["The data without which an account cannot be opened, a sign-in made, an order carried out "
+          + "and a receipt issued is processed to conclude and perform the contract concluded by "
           + "accepting the ", { link: "/terms", text: "public offer" },
-          ", and of the requirements of the law (54-FZ, the Tax Code)."],
+          " (item 5 of part 1 of Article 6 of 152-FZ), and under the requirements of the law (54-FZ, "
+          + "the Tax Code). No separate consent is needed for this. Consent is needed only for emails "
+          + "about new sections: it is given separately, in the subscription form."],
       },
       { h2: "5. Conditions and periods" },
       {
@@ -221,7 +235,7 @@ export const PRIVACY: LegalDocs = {
           ["The email and account data are kept while the account exists and for three years after "
             + "the last sign-in; payment documents — for five years, as the accounting law requires."],
           ["Data whose processing has stopped is destroyed within 30 days after the purpose is "
-            + "reached or the consent is withdrawn."],
+            + "reached, the account is deleted or the consent to emails is withdrawn."],
         ],
       },
       { h2: "6. Who receives the data" },
@@ -230,7 +244,8 @@ export const PRIVACY: LegalDocs = {
           { legal: "hosting" }, " — hosting of the website and the database; ", { legal: "bank" },
           " — receiving the payment and the fiscal receipt; ", { legal: "mailer" },
           " — delivering emails about access and password recovery; Yandex LLC (Yandex Metrica) — "
-          + "statistics of visits that do not identify you. The data is not passed or sold to third "
+          + "statistics of visits that do not identify you; VK LLC (VK ID) — sign-in with VK ID and Mail: "
+          + "the button on the sign-in and sign-up pages loads from VK servers. The data is not passed or sold to third "
           + "parties for their own purposes."],
       },
       { h2: "7. Your rights" },
@@ -238,14 +253,14 @@ export const PRIVACY: LegalDocs = {
         ul: [
           ["to receive information about the processing of your data and a copy of it;"],
           ["to demand that the data be corrected, blocked or destroyed;"],
-          ["to withdraw your consent at any time;"],
+          ["to withdraw your consent to emails at any time;"],
           ["to appeal against the operator's actions to Roskomnadzor or a court."],
         ],
       },
       {
         p: ["To do so, write to ", { legal: "email" }, " from the address given at registration. The "
-          + "answer is sent within 10 business days. Withdrawing the consent ends access to the paid "
-          + "sections tied to the account."],
+          + "answer is sent within 10 business days. Destroying the account data ends access to the "
+          + "paid sections tied to it."],
       },
       { h2: "8. Cookies and analytics" },
       {
