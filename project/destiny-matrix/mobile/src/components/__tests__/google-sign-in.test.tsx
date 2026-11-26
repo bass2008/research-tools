@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, jest } from '@jest/globals';
 import { useRef, useState } from 'react';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { GoogleSignIn } from '../GoogleSignIn';
 import { ApiError, type Guard } from '../../native/http';
 import type { Session } from '../../native/contracts';
@@ -51,9 +51,7 @@ const linkRequired = () => new ApiError(409, 'Confirm existing password', { code
 const deferred = <T,>() => { let resolve!: (value: T) => void; const promise = new Promise<T>(r => { resolve = r; }); return { promise, resolve }; };
 const start = () => fireEvent.press(screen.getByTestId('google-sign-in'));
 function nativePress() {
-  const props = mockButton.mock.calls.at(-1)?.[0] as import('react-native-nitro-google-signin').GoogleSignInButtonProps;
-  expect(typeof props.onPress).toBe('function');
-  return () => Promise.resolve(props.onPress!());
+  return () => Promise.resolve(fireEvent.press(screen.getByTestId('google-sign-in')));
 }
 beforeEach(() => {
   jest.clearAllMocks(); mockLocale = 'ru';
@@ -66,8 +64,7 @@ afterEach(async () => { await cleanup(); jest.useRealTimers(); });
 it('makes no startup request and authenticates only the checked Arcana response after explicit Google selection', async () => {
   await render(<Harness />);
   expect(mockApi).not.toHaveBeenCalled(); expect(mockConfigure).not.toHaveBeenCalled(); expect(mockPresent).not.toHaveBeenCalled();
-  expect(mockButton).toHaveBeenLastCalledWith(expect.objectContaining({ signInBehavior: 'none', size: 'standard',
-    style: { width: '100%', maxWidth: 230, height: 48, alignSelf: 'center' } }));
+  expect(screen.getByText('Войти через Google')).toBeTruthy();
   await start();
   expect(mockApi).toHaveBeenNthCalledWith(1, '/mobile/auth/google/challenge', expect.objectContaining({ method: 'POST', anonymous: true, body: {} }));
   expect(mockConfigure).toHaveBeenCalledWith(expect.objectContaining({ webClientId: mockChallenge.client_id, nonce: mockChallenge.nonce, offlineAccess: false }));
@@ -191,4 +188,14 @@ it('shows a safe error if Arcana session storage fails after Google verification
   await render(<Harness />); await start();
   expect(screen.getByRole('alert').props.children).toContain('Повторите или войдите по почте');
   expect(screen.queryByText(/private secure/)).toBeNull(); expect(screen.queryByTestId('google-link-password')).toBeNull();
+});
+
+it('hands a third-party address over to its letter instead of signing in', async () => {
+  const letter = jest.fn();
+  mockApi.mockImplementation(async path => path.endsWith('/challenge') ? mockChallenge
+    : { ok: true, verification_sent: true, email: 'ivan@mail.ru', wait: 'w'.repeat(43) });
+  await render(<GoogleSignIn disabled={false} run={async operation => { await operation(); }} onAuthenticated={mockAuthenticated} onLetterSent={letter} />);
+  await start();
+  await waitFor(() => expect(letter).toHaveBeenCalledWith('ivan@mail.ru', 'w'.repeat(43)));
+  expect(mockAuthenticated).not.toHaveBeenCalled();
 });

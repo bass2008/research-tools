@@ -15,21 +15,23 @@ import time
 from collections import OrderedDict, deque
 from dataclasses import dataclass
 
+import jwt
 from fastapi import Request
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, TypeAdapter
 from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from . import audit, sites
+from . import audit, geo, sites
 from .config import settings
 from .db import begin_write
 from .http_errors import LocalizedHTTPException, error
 from .i18n import current_locale
 from .models import GoogleAuthChallenge, GoogleIdentity, User, as_utc, utcnow
-from .security import create_token, hash_password, verify_password
+from .security import create_token, hash_password
 
 CHALLENGE_SECONDS = 300
+LINK_TTL = dt.timedelta(hours=24)
 MAX_ATTEMPTS = 8
 MAX_CHALLENGES = 2000
 _rate_lock = threading.Lock()
@@ -37,29 +39,33 @@ _rates: OrderedDict[str, deque] = OrderedDict()
 _email = TypeAdapter(EmailStr)
 
 
+class LinkIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    credential: str = Field(min_length=20, max_length=8192, strict=True)
+    challenge: str = Field(pattern=r"^[A-Za-z0-9_-]{43}$", strict=True)
+
+
 class CredentialIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     credential: str = Field(min_length=20, max_length=8192, strict=True)
     challenge: str = Field(pattern=r"^[A-Za-z0-9_-]{43}$", strict=True)
-    current_password: str | None = Field(default=None, min_length=1, max_length=200, strict=True)
+    # the form's query for the letter's way back (the site checks it, web/lib/afterSignIn.ts) and its wait key
+    back: str = Field("", max_length=300)
+    wait: str | None = Field(default=None, min_length=20, max_length=100)
 
 
-class LinkRequired(LocalizedHTTPException):
-    code = "google_link_required"
-
-    def __init__(self):
-        super().__init__(409, detail=lambda: "Confirm the existing account password to link Google."
-                         if current_locale() == "en" else
-                         "Подтвердите пароль существующего аккаунта, чтобы связать Google.")
+class ConfirmIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    token: str = Field(min_length=20, max_length=4096)
 
 
-class EmailVerificationRequired(LocalizedHTTPException):
-    code = "google_email_verification_required"
+class RegionUnavailable(LocalizedHTTPException):
+    code = "google_region_unavailable"
 
     def __init__(self):
-        super().__init__(403, detail=lambda: "Register with email and verify the address before connecting Google."
+        super().__init__(403, detail=lambda: "Google sign-in is not available in Russia. Use email or VK ID."
                          if current_locale() == "en" else
-                         "Зарегистрируйтесь по почте и подтвердите адрес, затем подключите Google.")
+                         "Вход через Google в России недоступен. Войдите по почте или через VK ID.")
 
 
 def digest(value: str) -> str:
@@ -85,21 +91,28 @@ def throttle(request: Request, action: str, *, cap: int = 30, seconds: int = 300
         stamps.append(now)
 
 
-def configuration() -> dict:
+# with a request the answer is for its country: in Russia the button is not shown (406-FZ)
+def configuration(request: Request | None = None) -> dict:
     audience = settings.google_sign_in_client_id.strip()
     enabled = bool(re.fullmatch(r"[A-Za-z0-9_-]+\.apps\.googleusercontent\.com", audience))
+    if request is not None and geo.russian(geo.country(request)):
+        enabled = False
     return {"enabled": enabled, "client_id": audience if enabled else None}
 
 
-def _client_id() -> str:
+def _client_id(request: Request) -> str:
+    russian = geo.russian(geo.country(request))
     config = configuration()
     if not config["enabled"]:
         raise error(503, "Вход через Google пока недоступен.", "Google Sign-In is not available yet.")
+    if russian:
+        raise RegionUnavailable()
     return config["client_id"]
 
 
-def challenge(db: Session, request: Request) -> dict:
-    audience, origin = _client_id(), sites.current().origin
+# link_user: the challenge of «Способы входа» is bound to the open session and serves only /google/link
+def challenge(db: Session, request: Request, link_user: User | None = None) -> dict:
+    audience, origin = _client_id(request), sites.current().origin
     throttle(request, "challenge")
     now, ip = utcnow(), _ip_hash(request)
     begin_write(db)
@@ -112,7 +125,8 @@ def challenge(db: Session, request: Request) -> dict:
         raise error(429, "Слишком много запросов. Попробуйте позже.", "Too many requests. Please try later.")
     key, nonce = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
     db.add(GoogleAuthChallenge(id=digest(key), nonce_hash=digest(nonce), client_id=audience,
-        site_origin=origin, ip_hash=ip, expires_at=now + dt.timedelta(seconds=CHALLENGE_SECONDS)))
+        site_origin=origin, ip_hash=ip, expires_at=now + dt.timedelta(seconds=CHALLENGE_SECONDS),
+        user_id=link_user.id if link_user else None, auth_version=link_user.auth_version if link_user else None))
     db.commit()
     return {"challenge": key, "nonce": nonce, "client_id": audience}
 
@@ -154,7 +168,7 @@ def verify(credential: str, audience: str, nonce_hash: str) -> Identity:
                 kwargs["timeout"] = 10
                 return transport(*args, **kwargs)
 
-            claims = id_token.verify_oauth2_token(credential, bounded_request, audience)
+            claims = id_token.verify_token(credential, bounded_request, audience, certs_url=settings.google_certs_url)
     except TransportError:
         raise error(503, "Google не отвечает. Попробуйте позже.", "Google is unavailable. Please try later.") from None
     except Exception:
@@ -190,7 +204,7 @@ def _allowed(user: User | None, address: str) -> None:
 
 
 def sign_in(db: Session, request: Request, payload: CredentialIn) -> dict:
-    audience, origin = _client_id(), sites.current().origin
+    audience, origin = _client_id(request), sites.current().origin
     throttle(request, "login")
     begin_write(db)
     row = _challenge(db, payload.challenge, audience, origin)
@@ -198,7 +212,7 @@ def sign_in(db: Session, request: Request, payload: CredentialIn) -> dict:
         raise _invalid()
     row.attempts += 1
     nonce_hash = row.nonce_hash
-    db.commit()  # Each attempt is bounded, including invalid signatures and password retries.
+    db.commit()  # Each attempt is bounded, including invalid signatures.
     identity = verify(payload.credential, audience, nonce_hash)
     begin_write(db)  # Do not hold the account write lock during Google's certificate request.
     row = _challenge(db, payload.challenge, audience, origin)
@@ -208,29 +222,17 @@ def sign_in(db: Session, request: Request, payload: CredentialIn) -> dict:
     by_email = db.scalar(select(User).where(User.email == identity.email).with_for_update())
     user = db.scalar(select(User).where(User.id == linked.user_id).with_for_update()) if linked else by_email
     _allowed(user, identity.email)
-    if (linked and (not user or by_email and by_email.id != user.id)
+    # the link (Google `sub`) decides: another account holding the same address changes nothing (audit 24.11 R2)
+    if (linked and not user
             or row.user_id is not None and (not user or row.user_id != user.id or row.auth_version != user.auth_version)):
         raise _invalid()
     new_user = user is None
-    if not linked and not identity.authoritative and (not user or not user.email_verified_at):
-        # A Google account can retain a historically verified third-party address
-        # after that mailbox changes owners. Never attach that identity before Arcana
-        # has independently verified current mailbox ownership.
-        raise EmailVerificationRequired()
-    if not linked and user:
-        other = db.scalar(select(GoogleIdentity).where(GoogleIdentity.user_id == user.id))
-        if other:
-            raise error(409, "Аккаунт уже связан с другим входом Google.", "This account is already linked to another Google identity.")
-        # An attacker can pre-register someone else's email with their own password.
-        # Google's ownership proof must not silently preserve that unverified login.
-        if not (identity.authoritative and user.email_verified_at):
-            row.subject_hash, row.user_id, row.auth_version = digest(identity.subject), user.id, user.auth_version
-            if not payload.current_password:
-                db.commit()
-                raise LinkRequired()
-            if not user.has_password or not verify_password(payload.current_password, user.password_hash):
-                db.commit()
-                raise error(401, "Текущий пароль неверен.", "The current password is incorrect.")
+    if not linked and user and db.scalar(select(GoogleIdentity).where(GoogleIdentity.user_id == user.id)):
+        raise error(409, "Аккаунт уже связан с другим входом Google.", "This account is already linked to another Google identity.")
+    if not linked and not (identity.authoritative and (new_user or user.email_verified_at)):
+        # Google vouches only for its own mailboxes: a Google account keeps a third-party address it verified
+        # years ago, after the mailbox went to someone else. Such an address signs in from a letter sent to it.
+        return _send_letter(db, request, row, identity, user, payload)
     try:
         if new_user:
             user = User(email=identity.email, password_hash=hash_password(secrets.token_urlsafe(48)),
@@ -238,7 +240,9 @@ def sign_in(db: Session, request: Request, payload: CredentialIn) -> dict:
             db.add(user)
             db.flush()
         if not linked:
-            db.add(GoogleIdentity(subject=identity.subject, user_id=user.id))
+            db.add(GoogleIdentity(subject=identity.subject, user_id=user.id, email=identity.email))
+        else:
+            linked.email = identity.email
         if identity.authoritative and user.email == identity.email and not user.email_verified_at:
             user.email_verified_at = utcnow()
         # A pending deletion returns only its recovery capability, exactly like password login.
@@ -256,4 +260,171 @@ def sign_in(db: Session, request: Request, payload: CredentialIn) -> dict:
         raise error(409, "Не удалось связать аккаунт. Начните вход заново.",
                     "The account could not be linked. Please start sign-in again.") from None
     audit.record("register" if new_user else "login", "success", email=user.email, ip=audit.client_ip(request))
+    return response
+
+
+def _taken() -> LocalizedHTTPException:
+    return LocalizedHTTPException(409, code="google_taken", detail=lambda: "This Google account is already linked to another account."
+                                  if current_locale() == "en" else "Этот аккаунт Google уже привязан к другому аккаунту.")
+
+
+def _other_link() -> LocalizedHTTPException:
+    return LocalizedHTTPException(409, code="google_other_link", detail=lambda: "This account is already linked to another Google account."
+                                  if current_locale() == "en" else "Этот аккаунт уже привязан к другому аккаунту Google.")
+
+
+def link(db: Session, request: Request, payload: LinkIn, user: User) -> dict:
+    audience, origin = _client_id(request), sites.current().origin
+    throttle(request, "link")
+    begin_write(db)
+    row = _challenge(db, payload.challenge, audience, origin)
+    if row.user_id != user.id or row.auth_version != user.auth_version or row.attempts >= MAX_ATTEMPTS:
+        raise _invalid()
+    row.attempts += 1
+    nonce_hash = row.nonce_hash
+    db.commit()
+    identity = verify(payload.credential, audience, nonce_hash)
+    begin_write(db)
+    row = _challenge(db, payload.challenge, audience, origin)
+    owner = db.scalar(select(User).where(User.id == user.id).with_for_update())
+    _allowed(owner, identity.email)
+    if not owner or owner.deletion_requested_at or owner.auth_version != row.auth_version:
+        raise _invalid()
+    linked = db.scalar(select(GoogleIdentity).where(GoogleIdentity.subject == identity.subject).with_for_update())
+    if linked and linked.user_id != owner.id:
+        raise _taken()
+    if not linked and db.scalar(select(GoogleIdentity).where(GoogleIdentity.user_id == owner.id)):
+        raise _other_link()
+    if linked:
+        linked.email = identity.email
+    else:
+        db.add(GoogleIdentity(subject=identity.subject, user_id=owner.id, email=identity.email))
+    row.subject_hash, row.consumed_at = digest(identity.subject), utcnow()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise _taken() from None
+    audit.record("google_link", "success", email=owner.email, ip=audit.client_ip(request))
+    return {"ok": True, "google": profile(db, owner)}
+
+
+def unlink(db: Session, request: Request, user: User) -> dict:
+    begin_write(db)
+    removed = db.execute(delete(GoogleIdentity).where(GoogleIdentity.user_id == user.id)).rowcount
+    db.commit()
+    if removed:
+        audit.record("google_unlink", "success", email=user.email, ip=audit.client_ip(request))
+    return {"ok": True}
+
+
+def profile(db: Session, user: User) -> dict | None:
+    row = db.scalar(select(GoogleIdentity).where(GoogleIdentity.user_id == user.id))
+    return {"email": row.email, "linked_at": as_utc(row.created_at).isoformat()} if row else None
+
+
+def _encode(claims: dict) -> str:
+    return jwt.encode({**claims, "exp": int((utcnow() + LINK_TTL).timestamp())}, settings.jwt_secret,
+                      algorithm=settings.jwt_algorithm)
+
+
+def _decode(token: str) -> dict | None:
+    try:
+        claims = jwt.decode(token, settings.jwt_secret, algorithms=[settings.jwt_algorithm])
+    except jwt.PyJWTError:
+        return None
+    return claims if claims.get("typ") == "google_link" and isinstance(claims.get("google"), str) else None
+
+
+def _send_letter(db: Session, request: Request, row: GoogleAuthChallenge, identity: Identity,
+                 user: User | None, payload: CredentialIn) -> dict:
+    from urllib.parse import quote
+    from . import letter_wait, mail
+    from .account_operations import service_mail
+    row.consumed_at, row.subject_hash = utcnow(), digest(identity.subject)
+    db.commit()
+    wait = letter_wait.start(db, "google", payload.wait)
+    owner = {"sub": str(user.id), "ver": user.auth_version} if user else {"email": identity.email}
+    token = _encode({"typ": "google_link", "google": identity.subject, "gemail": identity.email,
+                     "wait": digest(wait), **owner})
+    link = f"{mail.link_origin(sites.current().origin)}/{current_locale()}/account/confirm#token={token}&kind=google_link"
+    if payload.back:
+        link += "&back=" + quote(payload.back, safe="")
+    service_mail(identity.email, "google_link" if user else "google_signup", link=link)
+    audit.record("google_link" if user else "register", "pending", email=identity.email, ip=audit.client_ip(request))
+    return {"ok": True, "verification_sent": True, "email": identity.email, "wait": wait}
+
+
+def _session(db: Session, user: User) -> dict:
+    if user.deletion_requested_at:
+        from .account_deletion import session_response
+        return session_response(db, user)
+    return {"token": create_token(user.id, user.password_hash, auth_version=user.auth_version), "user": user.public()}
+
+
+def confirm_link(db: Session, request: Request, payload: ConfirmIn) -> dict:
+    from . import letter_wait
+    claims = _decode(payload.token)
+    expired = error(400, "Ссылка устарела или неверна. Войдите через Google ещё раз.",
+                    "The link has expired or is invalid. Sign in with Google again.")
+    if claims is None:
+        raise expired
+    subject, address = claims["google"], claims.get("gemail")
+    begin_write(db)
+    if "sub" in claims:
+        user = db.scalar(select(User).where(User.id == int(claims["sub"])).with_for_update())
+        if user and user.auth_version != claims.get("ver"):
+            user = None
+    else:
+        user = db.scalar(select(User).where(User.email == claims.get("email")).with_for_update())
+        if user is None:
+            # a letter to a new address: the account appears only now, unless this Google was linked meanwhile
+            if db.scalar(select(GoogleIdentity).where(GoogleIdentity.subject == subject)):
+                db.rollback()
+                raise _taken()
+            try:
+                user = User(email=claims["email"], password_hash=hash_password(secrets.token_urlsafe(48)),
+                            has_password=False, email_verified_at=utcnow())
+                db.add(user)
+                db.flush()
+                db.add(GoogleIdentity(subject=subject, user_id=user.id, email=address))
+                response = _session(db, user)
+                letter_wait.mark(db, claims.get("wait"), user, "google")
+                db.commit()
+            except IntegrityError:
+                db.rollback()
+                raise expired from None
+            audit.record("register", "success", email=user.email, ip=audit.client_ip(request))
+            return response
+    if not user or user.deleted_at:
+        db.rollback()
+        raise expired
+    if settings.is_admin(user.email):
+        db.rollback()
+        raise error(403, "Для этого аккаунта используйте вход по паролю.", "Use password sign-in for this account.")
+    linked = db.scalar(select(GoogleIdentity).where(GoogleIdentity.subject == subject).with_for_update())
+    other = db.scalar(select(GoogleIdentity).where(GoogleIdentity.user_id == user.id, GoogleIdentity.subject != subject))
+    if linked and linked.user_id != user.id:
+        db.rollback()
+        raise _taken()
+    if other:
+        db.rollback()
+        raise _other_link()
+    if not linked:
+        db.add(GoogleIdentity(subject=subject, user_id=user.id, email=address))
+    if not user.email_verified_at:
+        # someone may have registered this address before its owner with a password of their own:
+        # the letter proves the mailbox, so that password and its sessions end here
+        user.email_verified_at = utcnow()
+        if user.has_password:
+            user.password_hash, user.has_password = hash_password(secrets.token_urlsafe(48)), False
+            user.auth_version += 1
+    try:
+        response = _session(db, user)
+        letter_wait.mark(db, claims.get("wait"), user, "google")
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise _other_link() from None
+    audit.record("google_link", "success", email=user.email, ip=audit.client_ip(request))
     return response

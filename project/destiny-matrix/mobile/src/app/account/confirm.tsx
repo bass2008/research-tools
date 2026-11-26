@@ -6,6 +6,8 @@ import { isSession, vkApplyOf, vkBirthOf } from '../../native/contracts';
 import { useVkDate } from '../../native/useVkDate';
 import { Action, Body, Card, Page } from '../../components/ui';
 import { AppLink } from '../../components/AppLink';
+import { track } from '../../native/analytics';
+import { takeSignupReturn } from '../../native/signupReturn';
 export default function Confirm() {
   const { token, kind } = useLocalSearchParams<{ token?: string; kind?: string }>();
   return <ConfirmLink key={JSON.stringify([kind, token])} token={token} kind={kind} />;
@@ -30,6 +32,14 @@ function ConfirmLink({ token, kind }: { token?: string; kind?: string }) {
         const offer = !reply.deletion && vkBirthOf(reply);
         if (offer) router.replace({ pathname: '/vk-data', params: { ...offer, next: '/account' } } as never);
         else router.dismissTo(reply.deletion ? '/settings' : '/account');
+      }} /> : token && (kind === 'signup' || kind === 'google_link') ?
+      <Action title={kind === 'signup' ? t('Завершить регистрацию', 'Finish signing up') : t('Войти через Google', 'Sign in with Google')} onPress={async () => {
+        // the letter proves the mailbox: the account opens (api/app/routers/auth.py register_confirm, google_sign_in.py confirm_link)
+        const reply = await api('/mobile/auth/confirm', isSession, { method: 'POST', anonymous: true, body: { token, kind } });
+        await authenticate(reply);
+        track(kind === 'signup' ? 'sign_up' : 'sign_in', { method: kind === 'signup' ? 'email' : 'google_letter' });
+        const next = await takeSignupReturn();
+        router.dismissTo((reply.deletion ? '/settings' : next) as never);
       }} /> : !token || !['verify_email', 'change_email'].includes(kind ?? '') ?
       <Body>{t('Ссылка неполная. Откройте её из письма.', 'The link is incomplete. Open it from your email.')}</Body> :
       <Action title={t('Подтвердить адрес', 'Confirm address')} onPress={async () => {

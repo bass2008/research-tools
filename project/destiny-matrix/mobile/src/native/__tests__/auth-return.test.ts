@@ -12,6 +12,7 @@ it.each([
   '/purchase?product=single&id=42', '/purchase?product=pair&id=81',
   '/purchase?birth=2000-02-29', '/purchase?product=month&birth=1992-08-12&sex=f',
   '/purchase?product=pair&a=1987-06-14&b=1999-05-27',
+  '/buy', '/buy?for=all', '/individual',
 ])('preserves the known, typed native destination %s', target => {
   expect(safeAuthReturn(target)).toBe(target);
 });
@@ -33,7 +34,7 @@ it.each([
   '/compatibility?a=1987-06-14', '/compatibility?a=1987-06-14&b=1999-02-30',
   '/purchase?product=pair&birth=1992-08-12', '/purchase?product=single&a=1987-06-14&b=1999-05-27',
   '/purchase?product=pair&id=42&a=1987-06-14&b=1999-05-27', '/purchase?product=unknown',
-  `/purchase?${'a'.repeat(512)}`,
+  `/purchase?${'a'.repeat(512)}`, '/buy?for=some', '/buy?next=/account', '/individual?personal=1',
 ])('falls back safely for an untrusted or ambiguous return target: %p', value => {
   expect(safeAuthReturn(value)).toBe('/account');
 });

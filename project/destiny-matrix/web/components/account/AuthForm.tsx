@@ -48,6 +48,7 @@ export default function AuthForm({ locale: requestedLocale, ...localeProps }: ({
   const [busy, setBusy] = useState(false);
   // registration: the account waits for the link sent to this address; or the address is already taken
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const [sentByGoogle, setSentByGoogle] = useState(false);
   const [taken, setTaken] = useState(false);
   const hydrated = useHydrated();
 
@@ -110,13 +111,21 @@ export default function AuthForm({ locale: requestedLocale, ...localeProps }: ({
     <div className="form narrow" data-testid="signup-sent">
       <h1>{D.auth.signupSentTitle[L]}</h1>
       <p>{D.auth.signupSentLead[L]} <b>{sentTo}</b>.</p>
-      <p className="hint" style={{ textAlign: "left" }}>{D.auth.signupSentNote[L]}</p>
+      <p className="hint" style={{ textAlign: "left" }}>{(sentByGoogle ? D.auth.googleSentNote : D.auth.signupSentNote)[L]}</p>
     </div>
   );
 
   return (
     <div className="form narrow">
       <h1 className="auth-title">{isRegister ? D.auth.registerTitle[L] : D.auth.loginTitle[L]}</h1>
+
+      <GoogleSignIn key={`${L}-${mode}`} locale={L} mode={mode}
+        disabled={busy || !hydrated} onBusy={setBusy} onAuthenticated={signedIn}
+        onLetterSent={(address) => {
+          // the letter's tab saves the couple, as after a registration letter (ConfirmOperation restores it)
+          if (new URLSearchParams(window.location.search).get("return") === "pair") holdPair();
+          setSentByGoogle(true); setSentTo(address);
+        }} />
 
       <VkIdSignIn locale={L} disabled={busy || !hydrated}
         destination={(deletion) => afterSignIn(window.location.search, L, deletion)} />
@@ -182,9 +191,6 @@ export default function AuthForm({ locale: requestedLocale, ...localeProps }: ({
         <Link data-testid="auth-forgot" href={`/forgot?email=${encodeURIComponent(normalizeEmail(email))}`}>{D.auth.resetPassword[L]}</Link>
       </p>}
       </form>
-
-      <GoogleSignIn key={`${L}-${mode}`} locale={L} mode={mode}
-        disabled={busy || !hydrated} onBusy={setBusy} onAuthenticated={signedIn} />
 
       <p className="hint auth-links">
         {isRegister ? (

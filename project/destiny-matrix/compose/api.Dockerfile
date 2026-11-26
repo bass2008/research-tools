@@ -22,6 +22,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
 # Порядок слоёв — от редко меняющегося к часто: движок трогают реже, чем сервис.
 COPY engine ./engine
 COPY spec ./spec
+# IP → country base, refreshed by compose/scripts/update-geoip.py (docs/user-country-ip.md)
+COPY api/geoip ./api/geoip
 COPY api/app ./api/app
 
 WORKDIR /srv/api

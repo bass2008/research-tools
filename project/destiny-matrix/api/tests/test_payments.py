@@ -333,3 +333,21 @@ def test_showcase_knows_whether_money_is_real(client, monkeypatch):
     monkeypatch.setattr(payments.PROVIDERS["mock"], "enabled", lambda: False)
     assert client.get("/api/tariffs").json()["test_payments"] is False, \
         "с живым терминалом деньги настоящие, предупреждать о тестовом приёме нельзя"
+
+
+def test_a_bought_date_stays_open_when_the_subscription_ends(client, db):
+    """Подписка кончилась: даты, открытые только ею, закрываются, а купленная отдельно — остаётся."""
+    import datetime as dt
+    bought = client.post("/api/payments/mock", json={"tariff": "single", "email": "ends@example.ru",
+                                                   "birth": "1977-12-05", "sex": "m"}).json()
+    headers = {"Authorization": f"Bearer {bought['token']}"}
+    sub = client.post("/api/payments/mock", json={"tariff": "month", "email": "ends@example.ru"}, headers=headers)
+    assert sub.status_code == 200, sub.text
+    other = client.post("/api/matrices", json={"birth": "1999-09-09", "sex": "f"}, headers=headers).json()
+    assert other["unlocked"] is True
+    right = db.get(Entitlement, sub.json()["entitlement"]["id"])
+    right.expires_at = dt.datetime.now(dt.UTC).replace(tzinfo=None) - dt.timedelta(days=1)
+    db.commit()
+    readings = {r["id"]: r for r in client.get("/api/readings", headers=headers).json()["items"]}
+    assert readings[bought["matrix_id"]]["unlocked"] is True
+    assert readings[other["id"]]["unlocked"] is False

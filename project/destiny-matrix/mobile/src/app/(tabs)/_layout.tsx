@@ -9,6 +9,7 @@ import { TabBarSlot } from '../../components/tabBarSlot';
 import { SwipeLock } from '../../native/SwipeLock';
 import { TopBar } from '../../components/TopBar';
 import { AppTabBar, type TabName } from '../../components/AppTabBar';
+import { NewReadingFab, NewReadingSlot, createNewReadingHost } from '../../components/NewReadingFab';
 
 // Only the neighbours stay attached. With all five tabs attached their pictures (charts drawn as screen-wide bitmaps,
 // card art) took ~200 MB of GPU textures on a 1440p phone: past the cache, every frame of a swipe uploaded them again
@@ -41,7 +42,8 @@ export default function TabLayout() {
   const { t } = useApp();
   const { design } = useDesign();
   const [warming, setWarming] = useState(!warmed);
-  return <TabBarSlot.Provider value={<TopBar />}><SwipeLock mode="gate" style={{ flex: 1 }}><TopTabs tabBarPosition="bottom"
+  const [newReading] = useState(createNewReadingHost);
+  return <TabBarSlot.Provider value={<TopBar />}><NewReadingSlot.Provider value={newReading}><View style={{ flex: 1 }}><SwipeLock mode="gate" style={{ flex: 1 }}><TopTabs tabBarPosition="bottom"
     screenLayout={({ children }) => <SwipeLock mode="page" style={{ flex: 1 }}>{children}</SwipeLock>}
     screenOptions={{ swipeEnabled: true, lazy: true, lazyPreloadDistance: 4, animationEnabled: !warming }}
     tabBar={({ state, navigateToTab, emitter, position }) => <>{warming && <Warmup keys={state.routes.map(r => r.key)}
@@ -64,5 +66,5 @@ export default function TabLayout() {
   {warming && <View style={[StyleSheet.absoluteFill, { justifyContent: 'center', alignItems: 'center', gap: 24, backgroundColor: design.background }]}>
     <BrandLogo /><ActivityIndicator color={design.accent} />
   </View>}
-  </SwipeLock></TabBarSlot.Provider>;
+  </SwipeLock>{!warming && <NewReadingFab host={newReading} inTabs />}</View></NewReadingSlot.Provider></TabBarSlot.Provider>;
 }

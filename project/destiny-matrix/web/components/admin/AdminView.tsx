@@ -15,6 +15,7 @@ import { useSession } from "@/components/account/useSession";
 import ActionsMenu from "@/components/admin/ActionsMenu";
 import AdminPulse from "@/components/admin/AdminPulse";
 import AdminSecurityAudit from "@/components/admin/AdminSecurityAudit";
+import AdminMobile from "@/components/admin/AdminMobile";
 import AdminNotifications from "./AdminNotifications";
 import AdminIndividualReadings from "./AdminIndividualReadings";
 import AdminSettings from "@/components/admin/AdminSettings";
@@ -600,6 +601,7 @@ function accessLine(u: AdminUser): string {
         </> },
         { key: "individual", title: t("Индивидуальные разборы"), body: <AdminIndividualReadings /> },
         { key: "notifications", title: t("Уведомления"), body: <AdminNotifications /> },
+        { key: "mobile", title: t("Мобильное"), body: <AdminMobile /> },
       ]} />
     </>
   );

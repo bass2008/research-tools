@@ -19,7 +19,7 @@ export function Prefetch() {
     void (async () => {
       const [readings, individual] = await Promise.all([
         quiet(warm(app, '/readings', isReadingList, { private: true })),
-        quiet(warm(app, '/individual-readings?page=1&page_size=20', isIndividualPage, { private: true })),
+        quiet(warm(app, '/individual-readings?page=1&page_size=100', isIndividualPage, { private: true })),
         quiet(warm(app, '/auth/me', isUser, { private: true })),
       ]);
       const jobs: (() => Promise<unknown>)[] = [];

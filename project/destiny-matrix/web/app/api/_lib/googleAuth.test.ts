@@ -7,6 +7,8 @@ import { GET as webConfig } from "../auth/google/config/route";
 import { POST as nativeLogin } from "../mobile/auth/google/route";
 import { POST as nativeChallenge } from "../mobile/auth/google/challenge/route";
 import { GET as nativeConfig } from "../mobile/auth/google/config/route";
+import { POST as nativeLinkChallenge } from "../mobile/auth/google/link/challenge/route";
+import { POST as nativeLink, DELETE as nativeUnlink } from "../mobile/auth/google/link/route";
 
 beforeEach(() => cookieGet.mockReturnValue(undefined));
 afterEach(() => { vi.unstubAllGlobals(); cookieGet.mockReset(); });
@@ -51,24 +53,24 @@ it.each([nativeLogin, nativeChallenge, nativeConfig])("native mode rejects brows
   expect((await handler(req(payload, true))).status).toBe(403);
   expect(fetcher).not.toHaveBeenCalled();
 });
-it("returns native token without a cookie and forwards only credential, challenge and password", async () => {
+it("returns native token without a cookie and forwards only credential and challenge", async () => {
   const fetcher = vi.fn(async () => Response.json({ token: "native-token", user: { id: 5, has_password: true } }));
   vi.stubGlobal("fetch", fetcher);
   const response = await nativeLogin(req({ ...payload, current_password: "existing-password", email: "victim@example.test", user: { id: 1 } }, true));
   expect(await response.json()).toEqual({ token: "native-token", user: { id: 5, has_password: true } });
   expect(response.headers.get("set-cookie")).toBeNull();
   const init = fetcher.mock.calls[0] as unknown as [string, RequestInit];
-  expect(JSON.parse(String(init[1].body))).toEqual({ ...payload, current_password: "existing-password" });
+  expect(JSON.parse(String(init[1].body))).toEqual(payload);
   expect(new Headers(init[1].headers).get("Authorization")).toBeNull();
 });
-it.each([webLogin, nativeLogin])("preserves the explicit linking code without capturing a session", async handler => {
-  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ detail: "Confirm existing password", code: "google_link_required" }, { status: 409 })));
+it.each([webLogin, nativeLogin])("preserves an explicit refusal code without capturing a session", async handler => {
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ detail: "Taken", code: "google_taken" }, { status: 409 })));
   const response = await handler(req(payload, handler === nativeLogin));
   expect(response.status).toBe(409);
-  expect(await response.json()).toEqual({ detail: "Confirm existing password", code: "google_link_required" });
+  expect(await response.json()).toEqual({ detail: "Taken", code: "google_taken" });
   expect(response.headers.get("set-cookie")).toBeNull();
 });
-it.each([{}, [], { ...payload, credential: "" }, { ...payload, challenge: 4 }, { ...payload, current_password: {} }])("rejects malformed credential payload before upstream: %j", async body => {
+it.each([{}, [], { ...payload, credential: "" }, { ...payload, challenge: 4 }])("rejects malformed credential payload before upstream: %j", async body => {
   const fetcher = vi.fn(); vi.stubGlobal("fetch", fetcher);
   expect((await webLogin(req(body))).status).toBeGreaterThanOrEqual(400);
   expect(fetcher).not.toHaveBeenCalled();
@@ -89,4 +91,30 @@ it.each([webConfig, nativeConfig])("passes disabled configuration without invent
 it("returns a controlled upstream error when Google configuration is unavailable", async () => {
   vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("Offline"); }));
   expect((await webConfig(req({}, true))).status).toBe(502);
+});
+
+it("a third-party address: the site keeps the letter's wait key in a cookie and sends back the way back", async () => {
+  cookieGet.mockImplementation((name: string) => name === "arcana_wait" ? { value: "held-wait-key-from-an-earlier-letter" } : undefined);
+  const fetcher = vi.fn(async () => Response.json({ ok: true, verification_sent: true, email: "ivan@mail.ru", wait: "wait-key-of-this-letter-000" }));
+  vi.stubGlobal("fetch", fetcher);
+  const response = await webLogin(req({ ...payload, back: "?return=pair" }));
+  const body = await response.json();
+  expect(body).toMatchObject({ verification_sent: true, email: "ivan@mail.ru", authenticated: false });
+  expect(body).not.toHaveProperty("wait");
+  expect(response.headers.get("set-cookie")).toContain("arcana_wait=wait-key-of-this-letter-000");
+  const init = fetcher.mock.calls[0] as unknown as [string, RequestInit];
+  expect(JSON.parse(String(init[1].body))).toEqual({ ...payload, back: "?return=pair", wait: "held-wait-key-from-an-earlier-letter" });
+});
+
+it("the app links Google with its own session header only: never from a browser, the credential checked first", async () => {
+  const fetcher = vi.fn(async () => Response.json({ ok: true })); vi.stubGlobal("fetch", fetcher);
+  for (const handler of [nativeLinkChallenge, nativeLink, nativeUnlink]) expect((await handler(req(payload))).status).toBe(403);
+  expect((await nativeLink(req({ credential: "", challenge: "x" }, true))).status).toBe(422);
+  expect(fetcher).not.toHaveBeenCalled();
+  const app = (body: unknown) => { const r = req(body, true); r.headers.set("X-Arcana-Session", "native-token"); return r; };
+  expect((await nativeLink(app(payload))).status).toBe(200);
+  const init = fetcher.mock.calls[0] as unknown as [string, RequestInit];
+  expect(init[0]).toContain("/auth/google/link");
+  expect(JSON.parse(String(init[1].body))).toEqual(payload);
+  expect(new Headers(init[1].headers).get("Authorization")).toBe("Bearer native-token");
 });

@@ -25,9 +25,10 @@ export default function Metrika() {
 
   // Срабатывает и для старой сессии, и после входа/регистрации без перезагрузки.
   // onReady гарантирует, что очередь ym уже создана, даже если внешний tag.js ещё грузится.
+  // without a counter the visit is still recorded, without a ClientID
   useEffect(() => {
-    if (!id || !ready || session.status !== "user" || splitPublicPath(path).path.startsWith("/print")) return;
-    return linkMetrikaClient(id);
+    if ((id && !ready) || session.status !== "user" || splitPublicPath(path).path.startsWith("/print")) return;
+    return linkMetrikaClient(id || null);
   }, [id, ready, session.status, session.email, path]);
 
   useEffect(() => {

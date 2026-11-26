@@ -4,7 +4,7 @@ import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, StyleSh
 import { HeaderHeightContext } from 'expo-router/react-navigation';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useApp } from '../state/AppState';
-import { NewReadingFab } from './NewReadingFab';
+import { NewReadingWish } from './NewReadingFab';
 import { useNavigate } from './AppLink';
 import { DesignSurface, useDesign, usePalette, type DesignScene } from '../state/Design';
 import * as Haptics from 'expo-haptics';
@@ -63,14 +63,13 @@ export function Page({ title, children, tab = false, scrollRef, onScroll, onCont
     {tab && topBar}
     {header}
     <ScrollMotion.Provider value={reveal ? scroll : null}>
-    {/* the «+» sits over the scroll area: above a reader's toolbar and the tab bar, whatever the page puts under it */}
     <View style={{ flex: 1 }}>
-    <ScrollView testID="page-scroll" ref={top} contentContainerStyle={[styles.page, { gap: design.spacing }, newReading && { paddingBottom: 96 }]} keyboardShouldPersistTaps="handled"
+    <ScrollView testID="page-scroll" ref={top} contentContainerStyle={[styles.page, { gap: design.spacing }, newReading && { paddingBottom: 150 }]} keyboardShouldPersistTaps="handled"
       onScroll={reveal ? event => { scroll.value = event.nativeEvent.contentOffset.y; onScroll?.(event); } : onScroll}
       scrollEventThrottle={reveal || onScroll ? 16 : undefined} onContentSizeChange={onContentSizeChange}>
       {title && <Text accessibilityRole="header" style={[styles.title, { color: design.ink }]}>{title}</Text>}{children}
     </ScrollView>
-    {newReading && <NewReadingFab inside />}
+    <NewReadingWish want={newReading} />
     </View>
     </ScrollMotion.Provider>
     {footer}

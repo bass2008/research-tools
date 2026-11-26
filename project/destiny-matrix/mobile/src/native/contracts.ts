@@ -28,7 +28,7 @@ export const isSession = (v: unknown): v is Session => record(v) && typeof v.tok
     typeof v.deletion.requested_at === 'string' && Number.isFinite(Date.parse(v.deletion.requested_at)) &&
     typeof v.deletion.delete_at === 'string' && Number.isFinite(Date.parse(v.deletion.delete_at)) &&
     ['complete', 'pending'].includes(String(v.deletion.renewal_cancellation)));
-export const isUser = (v: unknown): v is { user: Session['user']; access: Record<string, unknown>; pending_email_change?: unknown; vk?: unknown } =>
+export const isUser = (v: unknown): v is { user: Session['user']; access: Record<string, unknown>; pending_email_change?: unknown; vk?: unknown; google?: unknown; google_profile?: unknown } =>
   record(v) && record(v.user) && Number.isInteger(v.user.id) && typeof v.user.email === 'string' &&
   (v.user.has_password === undefined || typeof v.user.has_password === 'boolean') && record(v.access);
 const access = ['open', 'forever', 'granted', 'subscription', 'locked'];

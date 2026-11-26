@@ -26,8 +26,8 @@ infra/
   arcana-registry-login    вход машины в CRaaS: токен лежит в /root/.craas
   nginx/                   источник правды для nginx
     arcana-selectel.conf       prod .ru/.com и лендинг: статика, таймаут печати, путь ACME
-    arcana-test-selectel.conf  тестовый домен: пароль, noindex, открытые вебхук банка и health
-    arcana-test-en-selectel.conf  test .com: порт 3300 того же web; Т-Банк не разрешён, callback идёт на .ru
+    arcana-test-selectel.conf  тестовый домен: пароль, noindex, открытые вебхук банка, возврат из банка в приложение и health
+    arcana-test-en-selectel.conf  test .com: порт 3300 того же web; callback банка идёт на .ru, открыт только возврат в приложение
     conf.d/                настройки уровня http: сжатие, лимиты, формат лога, карты фильтров
     snippets/              правила отсечения сканеров, подключаются в оба server-блока
   check.sh                 приёмка живого сайта (DNS, TLS, страницы, BFF, кука, ассеты)

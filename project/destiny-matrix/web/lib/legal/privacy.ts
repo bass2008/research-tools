@@ -31,6 +31,9 @@ export const PRIVACY: LegalDocs = {
             + "Дату рождения и пол сервис сразу после входа предлагает сохранить как вашу дату и создать по ним "
             + "матрицу. Обе отметки стоят заранее; если снять обе, дата из VK в расчёты не попадает. Пароль от VK "
             + "сервис не получает."],
+          [{ b: "Идентификатор Google и почта из Google" }, " — если вы входите через Google или привязали его "
+            + "в кабинете (вход доступен за пределами России): по идентификатору сервис узнаёт ваш аккаунт, почту "
+            + "показывает в разделе «Способы входа». Пароль от Google сервис не получает. Отвязать Google можно там же."],
           [{ b: "Дата рождения и пол" }, " — в двух случаях, и оба по вашему действию: если вы "
             + "нажали «сохранить матрицу» в кабинете и если оплатили разбор — платёж "
             + "привязывается к конкретной дате, иначе открывать было бы нечего. Свободный расчёт "
@@ -49,6 +52,12 @@ export const PRIVACY: LegalDocs = {
           [{ b: "Технические данные" }, " — IP-адрес, тип устройства и браузера, страницы "
             + "просмотра, источник перехода. Собираются обезличенно средствами Яндекс Метрики и "
             + "журналами сервера."],
+          [{ b: "Страна визита" }, " — страна, определённая по IP-адресу базой ",
+            { out: "https://db-ip.com", text: "IP Geolocation by DB-IP" }, " (лицензия CC BY 4.0). У вошедших "
+            + "в аккаунт хранится страна последнего визита и список визитов: страна, идентификатор "
+            + "браузера Яндекс Метрики, если она доступна, сайт и время. Сам IP-адрес в аккаунте не "
+            + "хранится. По стране сервер также решает, доступен ли вход через иностранные сервисы. "
+            + "Удаляется вместе с аккаунтом."],
         ],
       },
       {
@@ -97,9 +106,10 @@ export const PRIVACY: LegalDocs = {
           { legal: "hosting" }, " — размещение сайта и базы; ", { legal: "bank" },
           " — приём платежа и фискальный чек; ", { legal: "mailer" },
           " — доставка писем о доступе и восстановлении пароля; ООО «Яндекс» (Яндекс Метрика) — "
-          + "обезличенная статистика посещений; ООО «ВК» (VK ID) — вход через VK ID и Mail: кнопка на "
-          + "страницах входа и регистрации загружается с серверов VK. Третьим лицам для собственных целей данные не "
-          + "передаются и не продаются."],
+          + "обезличенная статистика посещений; ООО «ВК» (VK ID) — вход через VK ID и Mail: по нажатию "
+          + "кнопки вход продолжается на сайте VK; Google LLC — вход через Google за пределами "
+          + "России: кнопка загружается с серверов Google, сервис получает от Google идентификатор и почту и не "
+          + "передаёт Google ваших данных. Третьим лицам для собственных целей данные не передаются и не продаются."],
       },
       { h2: "7. Ваши права" },
       {
@@ -178,6 +188,10 @@ export const PRIVACY: LegalDocs = {
             + "account. Right after sign-in the service offers to save the birth date and sex as your date and to "
             + "create a chart from them. Both boxes are ticked in advance; if you untick both, the VK date does not "
             + "reach the calculations. The service never receives your VK password."],
+          [{ b: "Google identifier and email from Google" }, " — if you sign in with Google or link it in your "
+            + "account (available outside Russia): the identifier lets the service recognise your account, the email "
+            + "is shown under “Sign-in methods”. The service never receives your Google password. Google can be "
+            + "unlinked there as well."],
           [{ b: "Date of birth and sex" }, " — in two cases, both on your action: if you pressed "
             + "“Save the matrix to your account” and if you paid for a reading — the payment is tied "
             + "to a specific date, otherwise there would be nothing to open. A free calculation runs "
@@ -198,6 +212,12 @@ export const PRIVACY: LegalDocs = {
           [{ b: "Technical data" }, " — IP address, type of device and browser, pages viewed, "
             + "referral source. They are collected without identifying you, by Yandex Metrica and "
             + "the server logs."],
+          [{ b: "Visit country" }, " — the country determined from the IP address with ",
+            { out: "https://db-ip.com", text: "IP Geolocation by DB-IP" }, " (CC BY 4.0 license). For signed-in "
+            + "users the account keeps the country of the last visit and a list of visits: country, the "
+            + "Yandex Metrica browser identifier when Metrica is available, site and time. The IP address "
+            + "itself is not stored in the account. The server also uses the country to decide whether "
+            + "sign-in with foreign services is available. It is deleted together with the account."],
         ],
       },
       {
@@ -245,8 +265,10 @@ export const PRIVACY: LegalDocs = {
           " — receiving the payment and the fiscal receipt; ", { legal: "mailer" },
           " — delivering emails about access and password recovery; Yandex LLC (Yandex Metrica) — "
           + "statistics of visits that do not identify you; VK LLC (VK ID) — sign-in with VK ID and Mail: "
-          + "the button on the sign-in and sign-up pages loads from VK servers. The data is not passed or sold to third "
-          + "parties for their own purposes."],
+          + "after the button is pressed, the sign-in continues on the VK website; Google LLC — sign-in with Google "
+          + "outside Russia: the button loads from Google servers, the service receives your identifier and email "
+          + "from Google and passes none of your data to Google. The data is not passed or sold to third parties "
+          + "for their own purposes."],
       },
       { h2: "7. Your rights" },
       {

@@ -6,13 +6,13 @@ from .. import sites
 
 from fastapi import APIRouter, Depends, Request, status
 from fastapi.responses import JSONResponse
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..i18n import say, current_locale
 from .. import access, audit, account_operations as operations
-from .. import google_sign_in, letter_wait, vk_id
+from .. import geo, google_sign_in, letter_wait, vk_id
 from ..google_sign_in import digest
 from ..http_errors import LocalizedHTTPException, error
 from ..config import settings
@@ -39,7 +39,7 @@ def signed_in(db: Session, user: User) -> dict:
 @router.get("/google/config")
 def google_config(request: Request) -> dict:
     google_sign_in.throttle(request, "config", cap=120, seconds=60)
-    return google_sign_in.configuration()
+    return google_sign_in.configuration(request)
 
 
 @router.post("/google/challenge")
@@ -47,13 +47,39 @@ def google_challenge(request: Request, db: Session = Depends(get_db)) -> dict:
     return google_sign_in.challenge(db, request)
 
 
+@router.post("/google/link/challenge")
+def google_link_challenge(request: Request, user: User = Depends(current_user),
+                          ghost: bool = Depends(ghost_session), db: Session = Depends(get_db)) -> dict:
+    if ghost:
+        raise error(403, "Вход под пользователем не привязывает Google.", "An admin session cannot link Google.")
+    return google_sign_in.challenge(db, request, link_user=user)
+
+
+@router.post("/google/link")
+def google_link(payload: google_sign_in.LinkIn, request: Request, user: User = Depends(current_user),
+                ghost: bool = Depends(ghost_session), db: Session = Depends(get_db)) -> dict:
+    if ghost:
+        raise error(403, "Вход под пользователем не привязывает Google.", "An admin session cannot link Google.")
+    return google_sign_in.link(db, request, payload, user)
+
+
+@router.delete("/google/link")
+def google_unlink(request: Request, account: int | None = None, user: User = Depends(current_user),
+                  db: Session = Depends(get_db)) -> dict:
+    # the page names the account it shows: another tab may have signed in as someone else (audit 24.11 T4)
+    if account is not None and account != user.id:
+        raise LocalizedHTTPException(409, code="account_changed", detail=lambda: say("auth.account_changed"))
+    return google_sign_in.unlink(db, request, user)
+
+
 @router.post("/google")
 def google_login(payload: google_sign_in.CredentialIn, request: Request, db: Session = Depends(get_db)):
-    try:
-        return google_sign_in.sign_in(db, request, payload)
-    except (google_sign_in.LinkRequired, google_sign_in.EmailVerificationRequired) as exc:
-        return JSONResponse({"detail": exc.detail, "messages": exc.messages,
-                             "code": exc.code}, status_code=exc.status_code)
+    return google_sign_in.sign_in(db, request, payload)
+
+
+@router.post("/google/link/confirm")
+def google_link_confirm(payload: google_sign_in.ConfirmIn, request: Request, db: Session = Depends(get_db)) -> dict:
+    return google_sign_in.confirm_link(db, request, payload)
 
 
 @router.get("/vk/config")
@@ -240,6 +266,7 @@ def me(user: User = Depends(current_user), db: Session = Depends(get_db)) -> dic
         "vk": vk_id.profile(db, user),
         # an account without a password names the sign-in it really has (VK ID, Google or none left)
         "google": db.scalar(select(GoogleIdentity.subject).where(GoogleIdentity.user_id == user.id)) is not None,
+        "google_profile": google_sign_in.profile(db, user),
     }
 
 
@@ -285,20 +312,23 @@ def reset_apply(payload: ResetApply, db: Session = Depends(get_db)) -> dict:
 
 
 @router.post("/metrika-client")
-def metrika_client(payload: MetrikaClientIn, user: User = Depends(current_user),
+def metrika_client(payload: MetrikaClientIn, request: Request, user: User = Depends(current_user),
                    ghost: bool = Depends(ghost_session), db: Session = Depends(get_db)) -> dict:
-    """Связь браузера с текущим аккаунтом. Вход админа под пользователем не учитывается."""
+    """Визит: браузер (ClientID Метрики или пусто, если Метрика не ответила) и страна запроса.
+    Вход админа под пользователем не учитывается."""
+    country = geo.country(request)
     if ghost:
         return {"ok": True}
     from sqlalchemy.dialects.sqlite import insert
     stamp = utcnow()
     row = insert(MetrikaClient).values(
-        user_id=user.id, counter_id=payload.counter_id, client_id=payload.client_id,
+        user_id=user.id, counter_id=payload.counter_id, client_id=payload.client_id, country=country,
         site_origin=sites.current().origin, first_seen_at=stamp, last_seen_at=stamp,
     )
     db.execute(row.on_conflict_do_update(
-        index_elements=["user_id", "counter_id", "client_id"],
-        set_={"last_seen_at": func.max(MetrikaClient.last_seen_at, row.excluded.last_seen_at)},
+        index_elements=["user_id", "counter_id", text("ifnull(client_id, '')"), text("ifnull(country, '')")],
+        set_={"last_seen_at": func.max(MetrikaClient.last_seen_at, row.excluded.last_seen_at),
+              "site_origin": row.excluded.site_origin},
     ))
     db.commit()
     return {"ok": True}

@@ -54,6 +54,7 @@ PHRASES: dict[str, dict[str, str]] = {
     "site.invalid": {"ru": "Не удалось определить сайт запроса", "en": "The request site could not be determined"},
     "pay.region_unavailable": {"ru": "На данный момент нет доступной оплаты для вашего региона", "en": "There are currently no payment methods available for your region"},
     "admin.not_found": {"ru": 'Не найдено', "en": 'Not found'},
+    "admin.update_uncommitted": {"ru": 'Обновление собрано из незакоммиченного кода, всем его не выкладывают. Закоммитьте правки и выложите заново.', "en": 'This update was built from uncommitted code and cannot go to everyone. Commit the changes and publish again.'},
     "admin.no_user": {"ru": 'Пользователь не найден', "en": 'User not found'},
     "admin.cancel_unavailable": {"ru": 'Этот платёж отменить нельзя: способ оплаты недоступен', "en": 'This payment cannot be canceled: the payment method is unavailable'},
     "admin.no_job": {"ru": 'Задача печати не найдена', "en": 'Print job not found'},
@@ -83,6 +84,10 @@ PHRASES: dict[str, dict[str, str]] = {
     "auth.link_invalid": {
         "ru": "Ссылка недействительна или просрочена",
         "en": "The link is invalid or has expired",
+    },
+    "auth.account_changed": {
+        "ru": "В другой вкладке вы вошли в другой аккаунт. Страница обновлена — проверьте и повторите.",
+        "en": "You signed in to another account in another tab. The page has been refreshed: check and try again.",
     },
     "auth.link_used": {
         "ru": "Ссылка уже использована — запросите новую",

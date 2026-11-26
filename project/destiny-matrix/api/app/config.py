@@ -55,6 +55,11 @@ class Settings(BaseSettings):
 
     # Public Web OAuth audience. Empty means Google Sign-In is unavailable.
     google_sign_in_client_id: str = Field(default="", max_length=255)
+    # Keys that sign Google ID tokens; only the e2e stand points it at its stand-in (e2e/google_mock.py).
+    google_certs_url: str = Field(default="https://www.googleapis.com/oauth2/v1/certs", pattern=r"^https?://\S+$")
+    # Country for private and loopback addresses (docs/user-country-ip.md): local checks only,
+    # production always sees the visitor's public address.
+    geo_local_country: str = Field(default="", pattern=r"^([A-Z]{2})?$")
 
     # VK ID application id; empty means the VK ID button is hidden. The service token is set only
     # for a confidential application (code exchange from whitelisted server IPs).
@@ -139,6 +144,15 @@ class Settings(BaseSettings):
     s3_access_key: str = ""
     s3_secret_key: str = ""
     report_link_ttl_seconds: int = Field(default=3600, ge=60, le=86_400)
+    # JS updates of the mobile app without a store (docs/mobile-requirements.md «Версии и обновления»):
+    # files in s3_updates_bucket on prod, app_updates_dir on stands; the manifest is signed with this PEM key
+    app_updates_store: str = "local"
+    app_updates_dir: str = str(API_DIR / "var" / "updates")
+    s3_updates_bucket: str = ""
+    app_updates_key_file: str = ""
+    # an update is called broken to the admins once this many devices and this share of those on it fell back
+    app_update_alert_devices: int = Field(default=3, ge=1, le=10_000)
+    app_update_alert_share: float = Field(default=0.01, gt=0, le=1)
     # сколько ждать печать, уже запущенную другим запросом, прежде чем печатать самим
     print_wait_seconds: int = Field(default=120, ge=1, le=600)
     # печатать разбор сразу после оплаты, не дожидаясь нажатия «Сохранить как PDF»

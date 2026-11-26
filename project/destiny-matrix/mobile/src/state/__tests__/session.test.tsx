@@ -50,3 +50,15 @@ it('a long-lived single-reading grant cannot extend an expired subscription to o
   ] }, 'personal').unlimited).toBe(false);
   expect(productAccess({ rights: [{ products: ['*'], per_reading: false, expires_at: null }] }, 'pair')).toEqual({ unlimited: true, until: null });
 });
+it('a fresh install has no language chosen until one is picked; a stored one counts', async () => {
+  await setup();
+  expect(state.localeChosen).toBe(false);
+  await act(async () => { state.setLocale('en'); });
+  expect(state.localeChosen).toBe(true);
+  expect(state.locale).toBe('en');
+  expect(SecureStore.setItemAsync).toHaveBeenCalledWith('arcana.locale', 'en');
+  jest.mocked(SecureStore.getItemAsync).mockImplementation(async key => key === 'arcana.locale' ? 'ru' : null);
+  await setup();
+  expect(state.localeChosen).toBe(true);
+  jest.mocked(SecureStore.getItemAsync).mockResolvedValue(null);
+});

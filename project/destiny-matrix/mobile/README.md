@@ -49,7 +49,7 @@ adb -s <серийный-номер-телефона> install -r /home/sergey/Sa
 ответе; переключение выходит из аккаунта. Кнопка **Ping** рядом только проверяет связь и показывает время ответа, не
 переключая. Тесту нужен его пароль в сборке (`EXPO_PUBLIC_TEST_BASIC` — base64 `user:password`
 из `~/.config/arcana/test-auth.env`), без него кнопка скажет об этом и не переключит. Локальный HTTP работает только в
-сборке с `ARCANA_MOBILE_LOCAL=1`. Там же — тестовая страна магазина и проверки ошибок (только локальная сборка). Своего адреса
+сборке с `ARCANA_MOBILE_LOCAL=1`. Там же — тестовая страна магазина и проверки ошибок (только локальная сборка). **Удалить кэш и данные** выходит из аккаунта и вызывает `ActivityManager.clearApplicationUserData()` (`modules/arcana-device`): то же, что «Очистить данные» в настройках Android — файлы, защищённое хранилище, WebView, скачанные обновления, будильники и уведомления удаляются, разрешения отзываются, приложение закрывается. Следующий запуск — как после установки, с выбором языка. Устройство получает новый `EAS-Client-ID`: метку в админке («Помеченные устройства») придётся поставить заново. Своего адреса
 сервера нет: только три стенда кнопками.
 
 Покупки локальные, без списаний: в настройках выберите тестовую страну **US**,
@@ -134,7 +134,7 @@ python3 scripts/perf.py measure all --strict && python3 scripts/perf.py textures
 ```bash
 npm run typecheck
 npm run lint
-npm test
+npm test                 # jest, затем тесты плагинов сборки (npm run test:plugins, node --test)
 source ~/Android/env.sh
 maestro test --device emulator-5554 \
   -e DEV_CLIENT=0 -e LANG=ru -e EMAIL=buyer-unique@example.com \

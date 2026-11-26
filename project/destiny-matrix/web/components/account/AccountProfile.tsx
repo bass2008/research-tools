@@ -9,7 +9,7 @@ import { useMessage } from "@/lib/i18n/useMessage";
 import { operationText, profileNotices } from "@/lib/i18n/dict/accountOperations";
 import { useSession } from "./useSession";
 import PasswordSetup, { passwordlessVia } from "./PasswordSetup";
-import VkProfileLink from "./VkProfileLink";
+import SignInMethods from "./SignInMethods";
 import PasswordInput from "@/components/ui/PasswordInput";
 import LanguageLink from "@/components/ui/LanguageLink";
 import { useBirth } from "@/lib/useBirth";
@@ -223,7 +223,7 @@ export default function AccountProfile() {
           </form>
         )}
       </div>
-      <VkProfileLink locale={L} me={me} hasPassword={hasPassword} onChange={reload} />
+      <SignInMethods locale={L} me={me} onChange={reload} />
       {me?.google_play_subscriptions?.some(row => row.access) && <div className="cabinet-profile-panel">
         <h2>Google Play</h2>
         {me.google_play_subscriptions.filter(row => row.access).map(row => <p key={row.order_id}>

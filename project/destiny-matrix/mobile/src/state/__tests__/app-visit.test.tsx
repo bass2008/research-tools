@@ -1,0 +1,23 @@
+import { beforeEach, expect, it, jest } from '@jest/globals';
+import { render } from '@testing-library/react-native';
+import { AppVisit } from '../AppVisit';
+
+const mockApi = jest.fn<(path: string, guard: unknown, options?: unknown) => Promise<unknown>>();
+let mockSession: Record<string, unknown> | null = null;
+jest.mock('../AppState', () => ({ useApp: () => ({ session: mockSession, api: mockApi, ready: true }) }));
+jest.mock('expo-constants', () => ({ __esModule: true, default: { expoConfig: { version: '0.2.0', android: { versionCode: 3 }, extra: {} } } }));
+jest.mock('../../native/config', () => ({ config: { local: false } }));
+
+beforeEach(() => { jest.clearAllMocks(); mockApi.mockResolvedValue({ ok: true }); });
+
+it('records a signed-in launch with the app version and where the build came from', async () => {
+  mockSession = { token: 't', user: { id: 1, email: 'a@b.ru' } };
+  await render(<AppVisit />);
+  expect(mockApi).toHaveBeenCalledWith('/mobile/visit', expect.any(Function), { method: 'POST', body: { app_version: '0.2.0 (3)', source: 'google' } });
+});
+
+it('sends nothing for a guest', async () => {
+  mockSession = null;
+  await render(<AppVisit />);
+  expect(mockApi).not.toHaveBeenCalled();
+});

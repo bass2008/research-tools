@@ -453,6 +453,44 @@ def letter_wait(cur: sqlite3.Cursor) -> dict:
     return {"letter_waits": "created"}
 
 
+def last_seen_country(cur: sqlite3.Cursor) -> dict:
+    if "last_seen_country" in {r[1] for r in cur.execute("PRAGMA table_info(users)")}:
+        return {}
+    cur.execute("ALTER TABLE users ADD COLUMN last_seen_country VARCHAR(7)")
+    return {"users.last_seen_country": "added"}
+
+
+def visit_country(cur: sqlite3.Cursor) -> dict:
+    # a base older than the table gets it from create_all, already in this shape
+    if "metrika_clients" not in _tables(cur):
+        return {}
+    columns = {r[1] for r in cur.execute("PRAGMA table_info(metrika_clients)")}
+    if "id" in columns:
+        return {}
+    before = _count(cur, "metrika_clients")
+    country = "nullif(country, '')" if "country" in columns else "NULL"
+    cur.execute(_table_ddl("metrika_clients", "new_metrika_clients"))
+    cur.execute("INSERT INTO new_metrika_clients (user_id, counter_id, client_id, country, site_origin, "
+                f"first_seen_at, last_seen_at) SELECT user_id, counter_id, nullif(client_id, ''), {country}, "
+                "site_origin, first_seen_at, last_seen_at FROM metrika_clients")
+    cur.execute("DROP TABLE metrika_clients")
+    cur.execute("ALTER TABLE new_metrika_clients RENAME TO metrika_clients")
+    for ddl in _index_ddl("metrika_clients"):
+        cur.execute(ddl)
+    after = _count(cur, "metrika_clients")
+    if after != before:
+        raise RuntimeError(f"metrika_clients: {before} строк до, {after} после")
+    return {"metrika_clients": f"{after} строк, страна в ключе"}
+
+
+def google_email(cur: sqlite3.Cursor) -> dict:
+    if ("google_identities" not in _tables(cur)
+            or "email" in {r[1] for r in cur.execute("PRAGMA table_info(google_identities)")}):
+        return {}
+    cur.execute("ALTER TABLE google_identities ADD COLUMN email VARCHAR(320)")
+    return {"google_identities.email": "added"}
+
+
 MIGRATIONS: list[tuple[str, Callable[[sqlite3.Cursor], dict]]] = [
     ("001_products", migrate_products),
     ("002_subscription_price", subscription_price),
@@ -477,6 +515,9 @@ MIGRATIONS: list[tuple[str, Callable[[sqlite3.Cursor], dict]]] = [
     ("023_vk_profile", vk_profile),
     ("024_vk_birth", vk_birth),
     ("025_letter_wait", letter_wait),
+    ("026_last_seen_country", last_seen_country),
+    ("027_visit_country", visit_country),
+    ("028_google_email", google_email),
 ]
 
 

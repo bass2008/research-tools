@@ -40,6 +40,8 @@ services:
       # VK ID application ids are public: VK prints them in every authorize link (docs/vk-id-sign-in.md)
       VK_ID_CLIENT_ID: 54915116
       VK_ID_ANDROID_CLIENT_ID: 54915115
+      # public Web client ID (docs/google-sign-in.md); the server hides Google in Russia
+      GOOGLE_SIGN_IN_CLIENT_ID: 226381902384-vhtroq8476t50etptibgs6q53fr0q7r2.apps.googleusercontent.com
       MATRICES_HARD_CAP: 2000
       BROWSER_URL: http://browser:3001
       # адрес именно тестового web: имя «web» браузер печати резолвил бы в своей сети — то есть

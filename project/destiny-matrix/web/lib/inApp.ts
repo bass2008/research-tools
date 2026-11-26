@@ -6,3 +6,14 @@ export const APP_SCHEME = "arcanasense";
 export const IN_APP_SCRIPT = `if(navigator.userAgent.indexOf("${APP_UA}")>=0)document.documentElement.classList.add("in-app")`;
 
 export const isAppRequest = (req: Request) => (req.headers.get("user-agent") ?? "").includes(APP_UA);
+
+// Inside the app the bank opens in a browser tab that waits for the return (mobile/src/components/WebPage.tsx onMessage):
+// the site hands over the payment link instead of leaving for it, whatever the bank's domain. An app without the
+// bridge (no window.ReactNativeWebView) gets the plain navigation.
+export const PAYMENT_MESSAGE = "arcana-payment";
+
+export function goToPayment(url: string) {
+  const bridge = (window as { ReactNativeWebView?: { postMessage(message: string): void } }).ReactNativeWebView;
+  if (bridge && navigator.userAgent.includes(APP_UA)) bridge.postMessage(JSON.stringify({ type: PAYMENT_MESSAGE, url }));
+  else window.location.href = url;
+}

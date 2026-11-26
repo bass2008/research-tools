@@ -1,23 +1,27 @@
 import { useEffect, useRef, useState } from 'react';
-import { Text, View } from 'react-native';
-import { GoogleSignInButton } from 'react-native-nitro-google-signin';
+import { Pressable, Text, View } from 'react-native';
+import { GoogleLogo } from './GoogleLogo';
 import { useApp } from '../state/AppState';
 import { usePalette } from '../state/Design';
 import { ApiError, record } from '../native/http';
 import { isSession, type Session } from '../native/contracts';
 import { isGoogleChallenge, NativeGoogleError, requestGoogleCredential } from '../native/googleSignIn';
-import { Action, Body, Field, styles } from './ui';
+import { Action, Body, Field, fonts, styles } from './ui';
 import { AppLink } from './AppLink';
 
 interface Proof { credential: string; challenge: string; expiresAt: number }
+interface Letter { verification_sent: true; email: string; wait?: string }
+// a third-party address answers with a letter: its link signs in (api/app/google_sign_in.py)
+const isAnswer = (v: unknown): v is Session | Letter => isSession(v) || (record(v) && v.verification_sent === true && typeof v.email === 'string');
 export interface GoogleSignInProps {
   disabled: boolean;
   run: (operation: () => Promise<void>) => Promise<void>;
   onAuthenticated: (session: Session) => Promise<void>;
   forgotHref?: string;
+  onLetterSent?: (email: string, wait: string | null) => void;
 }
 
-export function GoogleSignIn({ disabled, run, onAuthenticated, forgotHref }: GoogleSignInProps) {
+export function GoogleSignIn({ disabled, run, onAuthenticated, forgotHref, onLetterSent }: GoogleSignInProps) {
   const { api, t } = useApp(); const palette = usePalette();
   const [error, setError] = useState(''), [password, setPassword] = useState('');
   const [linkUntil, setLinkUntil] = useState<number | null>(null);
@@ -48,11 +52,12 @@ export function GoogleSignIn({ disabled, run, onAuthenticated, forgotHref }: Goo
   const exchange = async (current: Proof, attempt: number, currentPassword?: string) => {
     if (current.expiresAt <= Date.now()) { clear(); setError(expiredText); return; }
     try {
-      const session = await api('/mobile/auth/google', isSession, { method: 'POST', anonymous: true, signal: abort.current?.signal,
+      const session = await api('/mobile/auth/google', isAnswer, { method: 'POST', anonymous: true, signal: abort.current?.signal,
         body: { credential: current.credential, challenge: current.challenge,
           ...(currentPassword === undefined ? {} : { current_password: currentPassword }) } });
       if (!live(attempt)) return;
       clear();
+      if ('verification_sent' in session) { onLetterSent?.(session.email, typeof session.wait === 'string' ? session.wait : null); return; }
       try { await onAuthenticated(session); }
       catch (cause) { if (mounted.current) setError(message(cause)); }
     } catch (cause) {
@@ -92,10 +97,15 @@ export function GoogleSignIn({ disabled, run, onAuthenticated, forgotHref }: Goo
     });
   };
   return <View style={{ gap: 12 }}>
-    <GoogleSignInButton testID="google-sign-in" size="standard" colorScheme="light" signInBehavior="none"
-      accessibilityRole="button" accessibilityLabel={t('Войти через Google', 'Sign in with Google')}
-      accessibilityState={{ disabled }} disabled={disabled} onPress={start}
-      style={{ width: '100%', maxWidth: 230, height: 48, alignSelf: 'center' }} />
+    {/* the same shape as the VK ID button beside it; the picker itself is Google's (Credential Manager) */}
+    <Pressable testID="google-sign-in" accessibilityRole="button" accessibilityLabel={t('Войти через Google', 'Sign in with Google')}
+      accessibilityState={{ disabled }} disabled={disabled} onPress={() => { void start(); }}
+      style={({ pressed }) => ({ height: 48, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(0,0,0,0.12)',
+        backgroundColor: pressed ? '#ebecef' : '#ffffff', opacity: disabled ? 0.6 : 1,
+        flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 })}>
+      <GoogleLogo />
+      <Text style={{ fontFamily: fonts.bold, fontSize: 16, color: '#000000' }}>{t('Войти через Google', 'Sign in with Google')}</Text>
+    </Pressable>
     {linkUntil !== null && <View testID="google-link-confirmation" style={{ gap: 12 }}>
       <Body>{t('Аккаунт с этой почтой уже существует. Подтвердите его пароль, чтобы подключить Google.', 'An account with this email already exists. Confirm its password to connect Google.')}</Body>
       <Field label={t('Пароль существующего аккаунта', 'Existing account password')} testID="google-link-password"

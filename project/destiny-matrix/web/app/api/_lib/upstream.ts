@@ -87,6 +87,8 @@ export function dropSession(res: NextResponse): NextResponse {
   return res;
 }
 
+export const COUNTRY_HEADER = "X-Arcana-Country";
+
 interface ForwardOptions {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   /** подставить Authorization из куки; без куки — 401 без обращения к апстриму */
@@ -152,26 +154,33 @@ export async function forward(path: string, opts: ForwardOptions = {}): Promise<
     return jsonError(D.bffErrors.upstreamDown, L, 502);
   }
 
+  // the API names the country only where it decided by it (docs/user-country-ip.md)
+  const country = res.headers.get(COUNTRY_HEADER);
+  const pass = (out: NextResponse) => {
+    if (country) out.headers.set(COUNTRY_HEADER, country);
+    return out;
+  };
+
   // апстрим может ответить не-JSON (HTML 404 прокси, 502 балансировщика) — наверх всё равно
   // уходит JSON, иначе клиент не отличит отказ сервера от своей ошибки
-  if (res.status === 204) return new NextResponse(null, { status: 204, headers: { "Cache-Control": "no-store, private" } });
+  if (res.status === 204) return pass(new NextResponse(null, { status: 204, headers: { "Cache-Control": "no-store, private" } }));
   const text = await res.text();
   let data: unknown = null;
   if (text) {
     try {
       data = JSON.parse(text);
     } catch {
-      return jsonError((locale) => res.ok ? D.apiErrors.unexpected[locale] : D.apiErrors.status[locale](res.status),
-        L, res.ok ? 502 : res.status);
+      return pass(jsonError((locale) => res.ok ? D.apiErrors.unexpected[locale] : D.apiErrors.status[locale](res.status),
+        L, res.ok ? 502 : res.status));
     }
   }
 
-  if (!opts.capture || !res.ok || !isRecord(data)) return json(data, res.status);
+  if (!opts.capture || !res.ok || !isRecord(data)) return pass(json(data, res.status));
 
   const { token, ...rest } = data as Record<string, unknown> & { token?: unknown };
   const out = json({ ...rest, authenticated: typeof token === "string" && token.length > 0 }, res.status);
   if (typeof token === "string" && token) setSession(out, token);
-  return out;
+  return pass(out);
 }
 
 export async function readJson(req: Request): Promise<Record<string, unknown>> {

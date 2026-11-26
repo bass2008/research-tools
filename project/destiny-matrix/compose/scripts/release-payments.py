@@ -99,7 +99,10 @@ def can_login(b, email) -> bool:
         c.close()
 
 
-ONLY = {int(x) for x in os.environ.get("COMBOS", "").split(",") if x}
+# every payment is a request to the bank and a row in its cabinet: by default only the bank's own part
+# (docs/release-process.md, «Оплаты на тестовом контуре»); COMBOS=all runs every combination
+COMBOS = os.environ.get("COMBOS", "8,13")
+ONLY = set() if COMBOS == "all" else {int(x) for x in COMBOS.split(",") if x}
 step = [0]
 
 

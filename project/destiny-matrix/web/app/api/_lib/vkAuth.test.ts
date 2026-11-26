@@ -14,6 +14,7 @@ import { POST as nativeWaitRoute } from "../mobile/auth/wait/route";
 import { POST as linkRoute } from "../auth/vk/link/confirm/route";
 import { DELETE as unlinkRoute } from "../auth/vk/link/route";
 import { POST as nativeEmail } from "../mobile/auth/vk/email/route";
+import { POST as nativeAttach, DELETE as nativeDetach } from "../mobile/auth/vk/link/route";
 import { GET as pendingRoute } from "../auth/vk/pending/route";
 import { VK_FLOW_COOKIE, VK_TICKET_COOKIE } from "./vkAuth";
 import { WAIT_COOKIE as VK_WAIT_COOKIE } from "./letterWait";
@@ -121,7 +122,7 @@ function nativeReq(body: unknown = {}, headers: Record<string, string> = {}) {
     Host: "arcana-sense.com", "Content-Type": "application/json", ...headers }, body: JSON.stringify(body) });
 }
 
-it.each([nativeLogin, nativeChallenge, nativeConfig])("native VK routes refuse browsers and browser sessions", async (handler) => {
+it.each([nativeLogin, nativeChallenge, nativeConfig, nativeAttach, nativeDetach])("native VK routes refuse browsers and browser sessions", async (handler) => {
   const fetcher = vi.fn(); vi.stubGlobal("fetch", fetcher);
   expect((await handler(nativeReq({}, { Origin: "https://arcana-sense.com" }))).status).toBe(403);
   expect((await handler(nativeReq({}, { "Sec-Fetch-Site": "same-origin" }))).status).toBe(403);
@@ -143,6 +144,24 @@ it("native challenge asks for the Android application and login returns the toke
   expect(JSON.parse(String((fetcher.mock.calls[1] as unknown as [string, RequestInit])[1].body)))
     .toEqual({ challenge: "k", state: "s", code: "c", device_id: "d" });
   expect((await nativeLogin(nativeReq({ challenge: "k", state: "s", code: "", device_id: "d" }))).status).toBe(422);
+});
+
+it("the app links and unlinks VK ID for its own session", async () => {
+  const fetcher = vi.fn(async (url: string) => String(url).endsWith("/auth/vk/link/challenge")
+    ? Response.json({ challenge: "k", url: AUTHORIZE, params: PARAMS }) : Response.json({ ok: true }));
+  vi.stubGlobal("fetch", fetcher);
+  expect((await nativeAttach(nativeReq())).status).toBe(401);
+  expect(fetcher).not.toHaveBeenCalled();
+  const session = { "X-Arcana-Session": "app-token" };
+  expect(await (await nativeAttach(nativeReq({}, session))).json()).toEqual({ challenge: "k", url: AUTHORIZE, params: PARAMS });
+  const [url, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
+  expect(url).toMatch(/\/auth\/vk\/link\/challenge$/);
+  expect(JSON.parse(String(init.body))).toEqual({ platform: "android" });
+  expect((init.headers as Record<string, string>).Authorization).toBe("Bearer app-token");
+  expect(await (await nativeDetach(nativeReq({}, session))).json()).toEqual({ ok: true });
+  const [detachUrl, detach] = fetcher.mock.calls[1] as unknown as [string, RequestInit];
+  expect(detachUrl).toMatch(/\/auth\/vk\/link$/);
+  expect(detach.method).toBe("DELETE");
 });
 
 it("native config reads the Android switch", async () => {

@@ -21,6 +21,9 @@ class Mock:
         # мок оплачивает сразу, незавершённых платежей у него не бывает
         return False
 
+    def unsubmitted(self, status: str) -> bool:
+        return False
+
     def state(self, external_id: str) -> Update:
         return Update(external_id=external_id, order_id=None, outcome=Outcome.PAID,
                       status="CONFIRMED")

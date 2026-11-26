@@ -58,10 +58,22 @@ Every item of every contents list carries a fan of arcana cards (owner's rule 22
 article's main cards. Introductions and service items (summary, FAQ, sources) included. A list of chapters without cards
 is not done.
 
+## Versions and JS updates
+
+`X.Y.Z+N (code)` (`../docs/mobile-requirements.md` «Версии и обновления»). `X.Y.Z` is the native part and the runtime of
+JS updates: a change to `app.config.ts`, `plugins/`, a native dependency or the Expo version needs a new
+`ARCANA_MOBILE_VERSION` and a store build — an update built against new native code would crash on an old install.
+JS-only fixes go out with `scripts/ota-publish.sh` (test channel first), from committed code only: the next store
+build comes from git (`--allow-dirty` is for the test channel, and such an update cannot be promoted). The update manifest is signed: never route it
+through the site's JSON `forward`, only `web/app/api/_lib/rawUpstream.ts`.
+
 ## The «+» of a new reading
 
-Only on the tabs and the cabinet (owner's rule 22.11.2026, `docs/mobile-requirements.md`): `Page` shows it when `tab`,
-`LuxPage` always. Reading screens, articles, forms, settings and web pages have none.
+Only on the tabs and the cabinet (owner's rule 22.11.2026, `docs/mobile-requirements.md`): `Page` asks for it when `tab`,
+`LuxPage` always. Reading screens, articles, forms, settings and web pages have none. It is one button over the whole
+tab pager (`(tabs)/_layout.tsx`) and one over the cabinet, not a copy per page: a swipe must not carry it (owner's rule
+23.11.2026). A page only says whether it wants it (`NewReadingWish`, by focus); the person can drag it, the place is kept
+on the device (`arcana.fab`), by default 72 dp above the tab bar.
 
 ## Opening a tab
 
@@ -110,3 +122,10 @@ debugging. The emulator does not count — it was smooth while the phone dropped
 - Guards: `src/perf/__tests__/no-idle-renders.test.tsx` (plain jest, no phone) fails when charts or dials re-render
   on a cabinet visit, a same-data refresh or a tab press; add a new heavy component to it. Before handing over a
   build that touches these areas: `scripts/perf.py measure all --strict` (exit 1 on a norm or a needless re-render).
+
+## App Links
+
+`app.config.ts` claims only the site pages the app opens with its own screens (`APP_PAGES`, `APP_SECTIONS`); the
+rest of the site stays in the browser. Add a path there only together with its native target in
+`src/native/navigation.ts` `internalTarget` — `navigation.test.ts` checks that every claimed path maps to an app
+screen. A change to the list is native: new build.

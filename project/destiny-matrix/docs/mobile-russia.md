@@ -29,7 +29,7 @@ App Store — [mobile-apple.md](mobile-apple.md).
 
 | Закон | Требование | Сейчас | Что делаем |
 |---|---|---|---|
-| 149-ФЗ, ст. 10 (406-ФЗ) | пользователь в России входит только российскими способами | почта и пароль; кнопка Google в приложении видна всегда | Google выключается сервером по IP России; в RuStore кнопки нет |
+| 149-ФЗ, ст. 10 (406-ФЗ) | пользователь в России входит только российскими способами | почта, пароль, VK ID; Google сервер выключает по IP России | в RuStore кнопки нет — сделать |
 | 152-ФЗ, ст. 22 | уведомить Роскомнадзор до начала обработки | номер в реквизитах пуст | владелец проверяет реестр, при необходимости подаёт |
 | 152-ФЗ, ст. 9 (156-ФЗ) | согласие — отдельно от оферты и других документов | галочек нет: основание — договор, под кнопками строка условий | выполнено; согласие нужно только на рассылку |
 | 152-ФЗ, ст. 12 | уведомить Роскомнадзор до трансграничной передачи | R2, Telegram, KV Cloudflare; в политике «не производится» | перенести копии и отчёты в РФ, политику поправить |
@@ -59,17 +59,15 @@ App Store — [mobile-apple.md](mobile-apple.md).
   (примечание к ст. 2.4) ([workspace.ru](https://workspace.ru/blog/avtorizaciya-polzovateley-na-sayte-novye-shtrafy-po-199-fz-i-chto-proverit-biznesu/)).
 - **Как определить «в России».** Закон критерия не даёт; практичный признак — IP-адрес запроса.
 
-Реализация:
+Реализация (23.11.2026, подробно — [user-country-ip.md](user-country-ip.md)):
 
-1. `GET /api/auth/google/config` отвечает `enabled: false`, если IP запроса в России. Та же
-   проверка — в `/mobile/auth/google/challenge` и `/mobile/auth/google`, чтобы вход нельзя было
-   пройти в обход ответа конфигурации. Сайт уже скрывает кнопку по `enabled`.
-2. Приложение запрашивает конфигурацию и не показывает кнопку при `enabled: false`. Сейчас
-   `GoogleSignIn` рисуется всегда, а отказ приходит только после нажатия (503).
-3. Сборка RuStore кнопку не содержит совсем (`ARCANA_MOBILE_STORE=rustore`).
-4. Базы «IP → страна» в проекте нет. Рекомендация — DB-IP Lite (бесплатная, ежемесячное
-   обновление, лицензия CC BY 4.0 требует ссылку на источник). Неизвестная страна считается
-   Россией — выигрывает запрет.
+1. Сервер определяет страну по IP запроса базой DB-IP Country Lite (`api/geoip/`, обновление раз
+   в квартал). Неизвестная страна Россией не считается — решение владельца 23.11.2026.
+2. `GET /auth/google/config` отвечает `enabled: false` для России; `POST /auth/google/challenge` и
+   `POST /auth/google` — 403 `google_region_unavailable`, чтобы вход нельзя было пройти в обход
+   ответа конфигурации. Страна — в заголовке `X-Arcana-Country`.
+3. Сайт и приложение показывают блок Google только при `enabled: true`.
+4. Сборка RuStore кнопку не содержит совсем (`ARCANA_MOBILE_STORE=rustore`, `useGoogleAvailable.ts`): сервер даже не спрашивается.
 
 ## Персональные данные: 152-ФЗ
 
@@ -216,9 +214,10 @@ Cloud Telegram был недоступен, с Selectel не проверяло�
 
 | Что | Где | Состояние |
 |---|---|---|
-| `ARCANA_MOBILE_STORE=rustore` — без Google-входа и Google Play Billing | `mobile/app.config.ts` | сделать, [mobile-requirements.md](mobile-requirements.md), «Варианты сборки» |
-| выключение Google по IP России | `api/app/google_sign_in.py` (`config`, `challenge`, вход) + база DB-IP Lite | сделать |
-| приложение прячет кнопку Google по конфигурации | `mobile/src/components/GoogleSignIn.tsx` | сделать |
+| `ARCANA_MOBILE_STORE=rustore` — без Google-входа и Google Play Billing | `mobile/app.config.ts`, `src/state/Billing.tsx`, `src/native/useGoogleAvailable.ts` | выполнено 25.11.2026, [mobile-requirements.md](mobile-requirements.md), «Варианты сборки» |
+| выключение Google по IP России | `api/app/geo.py`, `api/app/google_sign_in.py` (`config`, `challenge`, вход) + база DB-IP Lite | выполнено 23.11.2026, [user-country-ip.md](user-country-ip.md) |
+| приложение прячет блок Google по конфигурации | `mobile/src/native/useGoogleAvailable.ts`, `AuthForm.tsx` | выполнено 23.11.2026 |
+| политика: страна визита по IP, ссылка на DB-IP | `web/lib/legal/privacy.ts` | выполнено 23.11.2026 |
 | без галочек: основание — договор, строка условий под кнопками | `AcceptNote`, `PayTerms`, политика и оферта; приложение — `AcceptNote.tsx` | выполнено 22.11.2026 |
 | политика: данные приложения, Hawk, Google, трансграничная передача | `web/lib/legal/privacy.ts` и английский перевод | сделать после решения о хранилище |
 | копии базы и PDF — в российское хранилище | `compose/scripts/r2-*.py`, хранилище отчётов | решение владельца |

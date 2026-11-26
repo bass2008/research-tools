@@ -2,19 +2,20 @@ from __future__ import annotations
 
 import base64
 import json
+import re
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Header, Query, Request, Response
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from .. import account_deletion, account_operations, play_billing
+from .. import account_deletion, account_operations, app_updates, geo, play_billing
 from ..db import begin_write, get_db
 from ..deps import current_user, ghost_session, optional_user, writable_user
 from ..http_errors import error
-from ..models import PlayNotification, PlayOrder, PlayPurchase, User
+from ..models import AppClient, AppStoreVersion, PlayNotification, PlayOrder, PlayPurchase, User, utcnow
 from ..payments import google_play as google
 from ..config import settings
 
@@ -158,3 +159,84 @@ def deletion_status(user: User = Depends(account_deletion.restoring_user), db: S
 @router.post("/account/restore")
 def restore_account(user: User = Depends(account_deletion.restoring_user), db: Session = Depends(get_db)) -> dict:
     return account_deletion.restore(db, user)
+
+
+class AppVisitIn(BaseModel):
+    app_version: str = Field(min_length=1, max_length=32, pattern=r"^[0-9A-Za-z.+_-]+(?: \([0-9]{1,10}\))?$")
+    appmetrica_id: str | None = Field(default=None, pattern=r"^[0-9A-Za-z-]{1,64}$")
+    firebase_id: str | None = Field(default=None, pattern=r"^[0-9A-Za-z_-]{1,128}$")
+    source: Literal["rustore", "google", "local"]
+
+
+@router.post("/visit")
+def app_visit(payload: AppVisitIn, request: Request, user: User = Depends(current_user),
+              ghost: bool = Depends(ghost_session), db: Session = Depends(get_db)) -> dict:
+    # the app's twin of /auth/metrika-client; an admin signed in as the person is not counted
+    country = geo.country(request)
+    if ghost:
+        return {"ok": True}
+    from sqlalchemy.dialects.sqlite import insert
+    stamp = utcnow()
+    row = insert(AppClient).values(
+        user_id=user.id, app_version=payload.app_version, appmetrica_id=payload.appmetrica_id,
+        firebase_id=payload.firebase_id, country=country, source=payload.source, first_seen_at=stamp, last_seen_at=stamp,
+    )
+    db.execute(row.on_conflict_do_update(
+        index_elements=["user_id", "app_version", text("ifnull(appmetrica_id, '')"), text("ifnull(firebase_id, '')"),
+                        text("ifnull(country, '')")],
+        set_={"last_seen_at": func.max(AppClient.last_seen_at, row.excluded.last_seen_at), "source": row.excluded.source},
+    ))
+    db.commit()
+    return {"ok": True}
+
+
+@router.get("/version")
+def app_version(store: Literal["rustore", "google"] = Query(...), db: Session = Depends(get_db)) -> dict:
+    row = db.get(AppStoreVersion, store)
+    return {"min": row.min_version if row else "0.0.0", "latest": row.latest_version if row else "0.0.0",
+            "url": row.url if row else ""}
+
+
+def _structured_list(value: str | None) -> list[str]:
+    # Expo-Recent-Failed-Update-IDs is a structured-field list of strings: "id1", "id2"
+    return re.findall(r'"([0-9a-fA-F-]{36})"', value or "")
+
+
+@router.get("/updates/manifest")
+def update_manifest(request: Request, db: Session = Depends(get_db),
+                    runtime: str = Header("", alias="expo-runtime-version"),
+                    channel: str = Header("production", alias="expo-channel-name"),
+                    platform: str = Header("", alias="expo-platform"),
+                    current: str | None = Header(None, alias="expo-current-update-id"),
+                    embedded: str | None = Header(None, alias="expo-embedded-update-id"),
+                    client: str | None = Header(None, alias="eas-client-id"),
+                    failed: str | None = Header(None, alias="expo-recent-failed-update-ids"),
+                    fatal: str | None = Header(None, alias="expo-fatal-error"),
+                    extra: str | None = Header(None, alias="expo-extra-params")) -> Response:
+    headers = {"expo-protocol-version": "1", "expo-sfv-version": "0", "cache-control": "private, max-age=0"}
+    if platform != "android" or not app_updates.VERSION.match(runtime) or channel not in app_updates.CHANNELS:
+        return Response(status_code=400, headers=headers)
+    broken = _structured_list(failed)
+    marked = app_updates.record_check(db, client, runtime, channel, current, embedded, broken, fatal or "",
+                                      app_updates.extra_params(extra))
+    update = app_updates.latest(db, runtime, channel, [i.lower() for i in broken], marked)
+    if update is not None:
+        if current and current.lower() == update.id:
+            return Response(status_code=204, headers=headers)
+        body, kind = app_updates.multipart("manifest", app_updates.manifest(update))
+        return Response(content=body, media_type=kind, headers=headers)
+    rolled = app_updates.latest_rollback(db, runtime, channel, marked)
+    if rolled is not None and current and current != embedded:
+        body, kind = app_updates.multipart("directive", app_updates.rollback_directive(rolled))
+        return Response(content=body, media_type=kind, headers=headers)
+    return Response(status_code=204, headers=headers)
+
+
+@router.get("/updates/files/{key}")
+def update_file(key: str) -> Response:
+    # stands only: on prod the manifest points straight at the bucket
+    data = app_updates.read_file(key)
+    if data is None:
+        return Response(status_code=404)
+    return Response(content=data, media_type="application/octet-stream",
+                    headers={"cache-control": "public, max-age=31536000, immutable"})

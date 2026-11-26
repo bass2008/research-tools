@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { File } from 'expo-file-system';
+import { Share } from 'react-native';
 import * as Sharing from 'expo-sharing';
 import { ReadingActions } from '../ReadingActions';
 import { clearPrivateCache, privateDir, readCache, writeCache } from '../../native/cache';
@@ -196,4 +197,36 @@ it.each([true, false])('does not open or export after logout while waiting for p
   await finished();
   expect(Sharing.shareAsync).not.toHaveBeenCalled();
   expect(fs.events.some(event => event.startsWith('preview:'))).toBe(false);
+});
+
+it('a print failure with no saved PDF says so under the button and opens nothing', async () => {
+  mockApi.mockRejectedValue(new ApiError(502, 'Не удалось напечатать PDF'));
+  await pressPdf();
+  expect(await screen.findByText('Не удалось напечатать PDF')).toBeTruthy();
+  await finished();
+  expect(downloads).not.toHaveBeenCalled();
+});
+
+it('«Поделиться» sends a link to the reading made by the server, in the reading’s language', async () => {
+  const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' } as never);
+  mockApi.mockResolvedValueOnce({ token: 'share-token' } as never);
+  await render(<ReadingActions id={42} unlocked until={null} />);
+  await fireEvent.press(screen.getByTestId('reading-share'));
+  await waitFor(() => expect(share).toHaveBeenCalledWith({ message: 'https://arcana-sense.com/en/s/share-token' }));
+  expect(mockApi).toHaveBeenCalledWith('/readings/42/share', isRecord, { method: 'POST', body: {} });
+});
+
+it('a server without a share token says so and shares nothing', async () => {
+  const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' } as never);
+  mockApi.mockResolvedValueOnce({} as never);
+  await render(<ReadingActions id={42} unlocked until={null} />);
+  await fireEvent.press(screen.getByTestId('reading-share'));
+  expect(await screen.findByText('Unable to create the link')).toBeTruthy();
+  expect(share).not.toHaveBeenCalled();
+});
+
+it('a locked reading has neither PDF nor sharing', async () => {
+  await render(<ReadingActions id={42} unlocked={false} until={null} />);
+  expect(screen.queryByTestId('reading-pdf')).toBeNull();
+  expect(screen.queryByTestId('reading-share')).toBeNull();
 });

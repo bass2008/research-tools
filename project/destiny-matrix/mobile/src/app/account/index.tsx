@@ -7,6 +7,7 @@ import { useRemote } from '../../state/useRemote';
 import { isIndividualPage, isNotifications, isReading, isReadingList, isUser } from '../../native/contracts';
 import { IndividualCard, ReadingCard } from '../../components/CabinetCard';
 import { AppTabBar, tabHref } from '../../components/AppTabBar';
+import { NewReadingFab, NewReadingSlot, createNewReadingHost } from '../../components/NewReadingFab';
 import { individualAt } from '@/lib/individualReading';
 import { isRecord } from '../../native/http';
 import { AppLink, useNavigate } from '../../components/AppLink';
@@ -29,6 +30,8 @@ import { TabBarSlot } from '../../components/tabBarSlot';
 import { TopBar } from '../../components/TopBar';
 import { openTab, returnToTab } from '../../native/tabs';
 
+const NOTICE_PAGE = 50;
+
 
 const FILTERS = ['all', 'personal', 'pair', 'individual'] as const;
 type ReadingFilter = typeof FILTERS[number];
@@ -46,7 +49,7 @@ export default function Account() {
   const me = useRemote(session && !session.deletion ? '/auth/me' : null, isUser, { private: true });
   const readings = useRemote(session && !session.deletion ? '/readings' : null, isReadingList, { private: true });
   // individual readings are a separate list on the site too (the cabinet's «Индивидуальные» filter)
-  const individual = useRemote(session && !session.deletion ? '/individual-readings?page=1&page_size=20' : null, isIndividualPage, { private: true });
+  const individual = useRemote(session && !session.deletion ? '/individual-readings?page=1&page_size=100' : null, isIndividualPage, { private: true });
   // the site cabinet's filters; a link with ?filter= (the notification «Мои разборы») opens one of them
   const asked: ReadingFilter = FILTERS.includes(filter as ReadingFilter) ? filter as ReadingFilter : 'all';
   const [shown, setShown] = useState<ReadingFilter>(asked);
@@ -58,12 +61,17 @@ export default function Account() {
   // a subscription is the same whether it was bought or granted: only the date matters
   const plan = me.data?.access && me.data.access.all_free !== true
     ? [productAccess(me.data.access, 'personal'), productAccess(me.data.access, 'pair')].find(item => item.unlimited) : undefined;
-  const notices = useRemote(session && !session.deletion && tab === 'notifications' ? '/notifications?page_size=50' : null, isNotifications, { private: true });
+  // every notification, a page of 50 at a time, newest first
+  const [noticePage, setNoticePage] = useState(1);
+  const notices = useRemote(session && !session.deletion && tab === 'notifications' ? `/notifications?page=${noticePage}&page_size=${NOTICE_PAGE}` : null, isNotifications, { private: true });
+  const noticeTotal = typeof (notices.data as { total?: unknown } | undefined)?.total === 'number' ? (notices.data as { total: number }).total : 0;
+  const noticePages = Math.max(1, Math.ceil(noticeTotal / NOTICE_PAGE));
   const unread = useUnread();
   const { design } = useDesign();
   // in the cabinet itself the bar must not stack a second cabinet over it; one element, or every render here redraws it
   const topBar = useMemo(() => <TopBar inAccount />, []);
-  return <TabBarSlot.Provider value={topBar}><View style={{ flex: 1 }}><Page tab bottomInset={false}>
+  const [newReading] = useState(createNewReadingHost);
+  return <TabBarSlot.Provider value={topBar}><NewReadingSlot.Provider value={newReading}><View style={{ flex: 1 }}><Page tab bottomInset={false}>
     <TabHeading luxury title={t('Кабинет', 'Account')} settings />
     <AfterArrival style={{ gap: design.spacing }}>{!session ? <NightSurface>
       <Text accessibilityRole="header" style={{ fontFamily: fonts.display, fontVariant: ['lining-nums'], fontSize: 32, lineHeight: 38, color: lux.cream }}>{t('Ваши разборы — рядом', 'Your readings, together')}</Text>
@@ -128,14 +136,20 @@ export default function Account() {
           {!!n.action.href && <AppLink href={n.action.href} label={n.action.label} />}
           {!n.read_at && <Action secondary title={t('Прочитано', 'Mark as read')} onPress={async () => { await api(`/notifications/${n.delivery_id}/read`, isRecord, { method: 'POST', body: {} }); notices.reload(); refreshUnread(); }} />}
         </Card>)}
-        {notices.data?.items.length === 0 && <Card><View style={{ alignSelf: 'flex-start', padding: 12, borderRadius: 30, backgroundColor: colors.card2 }}><Icon name="book" color={colors.gold} size={28} /></View>
+        {noticePages > 1 && <View testID="notices-pages" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+          <Action secondary testID="notices-newer" disabled={noticePage <= 1} title={t('← Новее', '← Newer')} onPress={() => setNoticePage(p => Math.max(1, p - 1))} />
+          <Body muted>{t(`${noticePage} из ${noticePages}`, `${noticePage} of ${noticePages}`)}</Body>
+          <Action secondary testID="notices-older" disabled={noticePage >= noticePages} title={t('Старее →', 'Older →')} onPress={() => setNoticePage(p => Math.min(noticePages, p + 1))} />
+        </View>}
+        {notices.data?.items.length === 0 && noticePage === 1 && <Card><View style={{ alignSelf: 'flex-start', padding: 12, borderRadius: 30, backgroundColor: colors.card2 }}><Icon name="book" color={colors.gold} size={28} /></View>
           <Heading>{t('Новых уведомлений нет', 'No notifications yet')}</Heading><Body muted>{t('Сообщения о ваших разборах и аккаунте будут здесь.', 'Updates about your readings and account will appear here.')}</Body>
         </Card>}
       </>}
     </>}</AfterArrival>
   </Page>
     <AppTabBar active={null} onSelect={name => { if (!returnToTab(navigation, name)) openTab(tabHref(name) as Href); }} />
-  </View></TabBarSlot.Provider>;
+    <NewReadingFab host={newReading} />
+  </View></NewReadingSlot.Provider></TabBarSlot.Provider>;
 }
 
 const a = themed(() => StyleSheet.create({

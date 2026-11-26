@@ -108,6 +108,8 @@ class User(Base):
     # Пульс приходит каждые 45 секунд, но это поле обновляется пакетно раз в час: иначе одна
     # открытая вкладка превращала бы SQLite WAL в непрерывный журнал служебных записей.
     last_seen_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
+    # country of that visit by IP: ISO code or "unknown" (docs/user-country-ip.md)
+    last_seen_country: Mapped[str | None] = mapped_column(String(7))
     email_verified_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
     # created by «Купить»: the account opens after a paid purchase or a confirmed email (access.checkout_pending)
     checkout_pending_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
@@ -138,6 +140,8 @@ class GoogleIdentity(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"),
                                          nullable=False, unique=True)
     created_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    # the Google address of the last sign-in, shown in «Способы входа»; never used to find the account
+    email: Mapped[str | None] = mapped_column(String(320))
 
 
 class GoogleAuthChallenge(Base):
@@ -175,7 +179,7 @@ class LetterWait(Base):
     # the form that sent a sign-in letter waits here; opening the letter's link fills user_id and the form signs in
     __tablename__ = "letter_waits"
     id: Mapped[str] = mapped_column(String(64), primary_key=True)  # SHA-256 of the key the form keeps
-    kind: Mapped[str] = mapped_column(String(16), nullable=False)  # vk | signup
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)  # vk | signup | google
     created_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
     user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
 
@@ -200,17 +204,48 @@ class VkAuthChallenge(Base):
 
 class MetrikaClient(Base):
     __tablename__ = "metrika_clients"
+    # one row per visit key; NULL equals NULL here, a plain unique key would let them repeat
+    __table_args__ = (Index("ux_metrika_clients_visit", "user_id", "counter_id", text("ifnull(client_id, '')"),
+                            text("ifnull(country, '')"), unique=True),)
 
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
-    counter_id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    client_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    counter_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    # NULL — Metrika did not answer (blocked or absent); counter_id is then the site's counter or 0
+    client_id: Mapped[str | None] = mapped_column(String(64))
+    # country of the request by IP (docs/user-country-ip.md); NULL — recorded before migration 027
+    country: Mapped[str | None] = mapped_column(String(7))
     site_origin: Mapped[str] = mapped_column(String(255), nullable=False)
     first_seen_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     last_seen_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
     def item(self) -> dict:
-        return {"client_id": self.client_id, "counter_id": self.counter_id,
+        return {"client_id": self.client_id, "counter_id": self.counter_id, "country": self.country,
                 "site_origin": self.site_origin, "first_seen_at": iso(self.first_seen_at),
+                "last_seen_at": iso(self.last_seen_at)}
+
+
+# metrika_clients of the mobile app: one row per app version, AppMetrica and Firebase device ids and country by IP
+class AppClient(Base):
+    __tablename__ = "app_clients"
+    __table_args__ = (Index("ux_app_clients_visit", "user_id", "app_version", text("ifnull(appmetrica_id, '')"),
+                            text("ifnull(firebase_id, '')"), text("ifnull(country, '')"), unique=True),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    app_version: Mapped[str] = mapped_column(String(32), nullable=False)
+    # NULL — the build has no such SDK (a RuStore build has no Firebase) or it has not answered
+    appmetrica_id: Mapped[str | None] = mapped_column(String(64))
+    firebase_id: Mapped[str | None] = mapped_column(String(128))
+    country: Mapped[str | None] = mapped_column(String(7))
+    # where the build came from: rustore, google or local (a developer build)
+    source: Mapped[str] = mapped_column(String(16), nullable=False)
+    first_seen_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    last_seen_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+    def item(self) -> dict:
+        return {"app_version": self.app_version, "appmetrica_id": self.appmetrica_id, "firebase_id": self.firebase_id,
+                "country": self.country, "source": self.source, "first_seen_at": iso(self.first_seen_at),
                 "last_seen_at": iso(self.last_seen_at)}
 
 
@@ -224,6 +259,82 @@ def default_title(birth: dt.date) -> str:
     months = say("matrix.months").split()
     return say("matrix.default_title", day=birth.day, month=months[birth.month - 1],
                year=birth.year)
+
+
+class AppStoreVersion(Base):
+    __tablename__ = "app_store_versions"
+
+    # rustore | google: below min the app shows «Обновите приложение», below latest a banner
+    store: Mapped[str] = mapped_column(String(16), primary_key=True)
+    min_version: Mapped[str] = mapped_column(String(32), nullable=False, default="0.0.0")
+    latest_version: Mapped[str] = mapped_column(String(32), nullable=False, default="0.0.0")
+    url: Mapped[str] = mapped_column(String(300), nullable=False, default="")
+    updated_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class AppUpdate(Base):
+    __tablename__ = "app_updates"
+
+    # the id the app sees; a rollback republishes an earlier update under a new id (`restores`),
+    # since the app only ever takes an update newer than its own
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    runtime_version: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
+    # test sees test and production updates, production only its own
+    channel: Mapped[str] = mapped_column(String(16), nullable=False)
+    number: Mapped[int] = mapped_column(Integer, nullable=False)
+    files: Mapped[str] = mapped_column(Text, nullable=False)
+    critical: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    note: Mapped[str] = mapped_column(String(200), nullable=False, default="")
+    restores: Mapped[str | None] = mapped_column(String(36))
+    created_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    rolled_back_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
+    alerted_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class AppUpdateClient(Base):
+    __tablename__ = "app_update_clients"
+
+    # EAS-Client-ID: one install, signed in or not; update_id NULL — runs the JS built into the APK
+    client_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    runtime_version: Mapped[str] = mapped_column(String(32), nullable=False)
+    channel: Mapped[str] = mapped_column(String(16), nullable=False)
+    update_id: Mapped[str | None] = mapped_column(String(36), index=True)
+    last_seen_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    # what the app itself says in Expo-Extra-Params: the signed-in account and the phone model, to recognise a device
+    account_id: Mapped[int | None] = mapped_column(Integer, index=True)
+    model: Mapped[str] = mapped_column(String(64), nullable=False, default="")
+    # a marked device gets the test channel's updates on any build (docs/mobile-requirements.md «Версии и обновления»)
+    marked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    label: Mapped[str] = mapped_column(String(100), nullable=False, default="")
+
+
+class AppUpdateFailure(Base):
+    __tablename__ = "app_update_failures"
+    __table_args__ = (Index("ux_app_update_failures", "update_id", "client_id", unique=True),)
+
+    # an update that failed to launch on a device: expo-updates fell back and says so on its next check
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    update_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    client_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    error: Mapped[str] = mapped_column(String(1024), nullable=False, default="")
+    created_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class AppUpdateEvent(Base):
+    __tablename__ = "app_update_events"
+
+    # the admin's «Журнал обновлений», written from the update checks: applied — the device runs a new update,
+    # failed — it reported one as failed to launch, embedded — back on the JS built into the APK
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    client_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    account_id: Mapped[int | None] = mapped_column(Integer, index=True)
+    model: Mapped[str] = mapped_column(String(64), nullable=False, default="")
+    runtime_version: Mapped[str] = mapped_column(String(32), nullable=False)
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)
+    update_id: Mapped[str | None] = mapped_column(String(36))
+    previous_id: Mapped[str | None] = mapped_column(String(36))
+    error: Mapped[str] = mapped_column(String(1024), nullable=False, default="")
+    created_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
 
 
 class Reading(Base):

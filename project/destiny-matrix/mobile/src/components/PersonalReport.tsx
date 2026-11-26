@@ -23,7 +23,7 @@ import { useWhyRender } from '../perf/PerformanceLogger';
 export function PersonalReport({ params, tab = false, other = false }: { params: ReportParams; tab?: boolean; other?: boolean }) {
   useWhyRender('PersonalReport', { params, tab, other });
   const { session, t } = useApp();
-  const { calculation, sections, remote, saved, rights, readerKey, engine } = usePersonalReport(params);
+  const { calculation, sections, remote, saved, rights, readerKey, engine, id } = usePersonalReport(params);
   const { readKeys } = useReadingProgress(readerKey);
   const openChapter = (key: string) => router.push(chapterHref(params, key) as Href);
   const initialHref = params.chapter ? chapterHref(params, params.chapter) : null;
@@ -50,7 +50,7 @@ export function PersonalReport({ params, tab = false, other = false }: { params:
       dates={calculation.birth ? [engine.birthLabel(calculation.birth)] : []} points={pointsOf(calculation)}
       subtitle={saved.data?.row.unlocked || rights.unlimited ? t('Полный разбор', 'Full reading') : t('Знакомство с собой', 'Getting to know yourself')} />}
     {/* as on the site: saving, the PDF and sharing sit right under the chart */}
-    {!params.id && calculation && !params.slug && <SaveMatrix birth={calculation.birth} sex={calculation.sex} />}
+    {!id && calculation && !params.slug && <SaveMatrix birth={calculation.birth} sex={calculation.sex} />}
     {saved.data && <ReadingActions id={saved.data.row.id} unlocked={!!saved.data.row.unlocked} until={saved.data.row.access_until} />}
     {params.id && !session ? <AppLink testID="report-auth"
       href={authHref('login', `/report?${new URLSearchParams({ id: params.id })}`)}

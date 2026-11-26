@@ -21,6 +21,8 @@ from .security import create_mail_login_token
 
 log = logging.getLogger("arcana.notifications")
 ADMIN_TYPE = "admin_payment_succeeded"
+# admin-only notes: no sign-in link in the letter, never delivered to a non-admin
+ADMIN_TYPES = {ADMIN_TYPE, "admin_app_update_failing"}
 
 
 def emit(db: Session, kind: str, key: str, data: dict, recipients: list[int]) -> list[int]:
@@ -147,6 +149,16 @@ def render(notification: Notification, locale: str, *, email: bool = False,
             f"Платёж {d.get('payment_id')} · Заказ {d.get('purchase_id')}")
         body += f"\n{d.get('site_origin', '')}\n{d.get('paid_at', '')}"
         href, action = "/admin#payments", "View payment" if en else "Посмотреть оплату"
+    elif kind == "admin_app_update_failing":
+        title = "App update does not launch" if en else "Обновление приложения не запускается"
+        name = f"{d.get('runtime_version')}+{d.get('number')} ({d.get('channel')})"
+        body = (f"{name}: failed to launch on {d.get('failed')} devices, {d.get('adopted')} run it. The app fell back "
+                "to the previous code by itself." if en else
+                f"{name}: не запустилось на {d.get('failed')} устройствах, работает у {d.get('adopted')}. Приложение "
+                "само вернулось к прежнему коду.")
+        if d.get("error"):
+            body += f"\n{d['error']}"
+        href, action = "/admin?tab=mobile", "Roll back" if en else "Откатить"
     else:
         raise ValueError("Unknown business notification type")
     return {"title": title, "text": body, "action": {"label": action, "href": href}}
@@ -161,13 +173,13 @@ def deliver_emails(db: Session, ids: list[int]) -> int:
             if not delivery or delivery.email_status is not None:
                 continue
             note, user = delivery.notification, delivery.user
-            if note.type == ADMIN_TYPE and not settings.is_admin(user.email):
+            if note.type in ADMIN_TYPES and not settings.is_admin(user.email):
                 continue
             data = json.loads(note.data)
             locale = data.get("locale", "ru")
             recipient = user.email
             unverified = not user.email_verified_at
-            login = None if note.type == ADMIN_TYPE else create_mail_login_token(
+            login = None if note.type in ADMIN_TYPES else create_mail_login_token(
                 user.id, user.password_hash, user.auth_version)
             paid = data.get("source") == "purchase"
             if paid:

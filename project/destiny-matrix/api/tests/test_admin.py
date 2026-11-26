@@ -80,7 +80,7 @@ def test_admin_details_show_what_the_users_table_has_no_room_for(client, auth, d
     assert details["money"]["paid"] == 1 and details["money"]["unpaid"] == 0 and details["money"]["refunded"] == 0
     assert details["money"]["first_paid_at"] == details["money"]["last_paid_at"] is not None
     assert details["money"]["discounted"] == {"personal": 1, "pair": 0}
-    assert details["visits"] == {"clients": 0, "sites": []}
+    assert details["visits"] == {"clients": 0, "sites": [], "countries": [], "app_versions": []}
     assert client.get("/api/admin/users/999999/details", headers=admin).status_code == 404
 
     # three paid individual readings: the price after three takes no discount, the bought date no longer counts

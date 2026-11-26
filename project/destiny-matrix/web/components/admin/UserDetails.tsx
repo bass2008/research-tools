@@ -71,6 +71,8 @@ export default function UserDetails({ user, onClose }: { user: AdminUser; onClos
     [t("Визиты"), [
       [t("ClientID Метрики"), d.visits.clients],
       [t("Сайты"), d.visits.sites.length ? d.visits.sites.join(", ") : "—"],
+      [t("Страны"), d.visits.countries.length ? d.visits.countries.join(", ") : "—"],
+      [t("Версии приложения"), d.visits.app_versions?.length ? d.visits.app_versions.join(", ") : "—"],
     ]],
   ];
 

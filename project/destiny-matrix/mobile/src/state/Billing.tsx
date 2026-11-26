@@ -79,7 +79,8 @@ export function BillingProvider({ children }: { children: ReactNode }) {
         if (latest.current.session) await restore();
         return;
       }
-      if (state.provider !== 'google_play') return;
+      // the RuStore build sells through T-Bank only (docs/mobile-rustore.md)
+      if (state.provider !== 'google_play' || config.store === 'rustore') return;
       module = await import('expo-iap');
       await module.initConnection();
       if (!live) { await module.endConnection(); return; }

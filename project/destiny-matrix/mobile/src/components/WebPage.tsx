@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, BackHandler, Linking, StyleSheet, View } from 'react-native';
-import { WebView, type WebViewNavigation } from 'react-native-webview';
+import { WebView, type WebViewMessageEvent, type WebViewNavigation } from 'react-native-webview';
+import { PAYMENT_MESSAGE } from '@/lib/inApp';
 import * as WebBrowser from 'expo-web-browser';
 import { router, useFocusEffect, type Href } from 'expo-router';
 import { useApp } from '../state/AppState';
@@ -8,18 +9,21 @@ import { basicFor } from '../native/stands';
 import { useNavigate } from './AppLink';
 import { LEGAL } from '../native/navigation';
 import { colors } from './ui';
+import { track } from '../native/analytics';
+import { config } from '../native/config';
 
 // Contract with the site (web/lib/inApp.ts): the marker hides the site's bars, the scheme brings the
 // buyer back from the bank.
 const APP_UA = 'ArcanaSenseApp/1';
 const RETURN = 'arcanasense://pay';
-const BANK = /(^|\.)(tinkoff\.ru|tbank\.ru|nspk\.ru)$/;
 
 // The pages the app shows as the site draws them; every other link of the site opens its own screen.
 export function inWindow(path: string) {
   return LEGAL.includes(path) || /^\/individual(\/|$)/.test(path) || /^\/matrix\/individual(-example)?\//.test(path)
     || /^\/pay(\/|$)/.test(path) && !/^\/pay\/(done|fail)/.test(path);
 }
+
+const sitePage = (url: URL) => url.pathname.replace(/^\/(ru|en)(?=\/|$)/, '') || '/';
 
 export function paymentRoute(back: string): string {
   const url = new URL(back);
@@ -48,11 +52,18 @@ export function WebPage({ path }: { path: string }) {
   }, []));
 
   const pay = useCallback(async (url: string) => {
+    track('bank_opened');
     const result = await WebBrowser.openAuthSessionAsync(url, RETURN);
     // the deep link of a successful return is routed by the app itself (+native-intent)
-    if (result.type !== 'success') router.push('/payment?latest=1' as Href);
+    if (result.type !== 'success') { track('bank_closed'); router.push('/payment?latest=1' as Href); }
     web.current?.reload();
   }, []);
+
+  const leave = useCallback((url: URL, page: string) => {
+    if (/^\/pay\/(done|fail)$/.test(page)) router.push(paymentRoute(`arcanasense://pay/${page.slice(5)}${url.search}`) as Href);
+    // the app's router knows the site by its public address, whatever server this build talks to
+    else void navigate(`https://arcana-sense.com${url.pathname}${url.search}${url.hash}`).catch(() => WebBrowser.openBrowserAsync(url.href));
+  }, [navigate]);
 
   const decide = useCallback((req: WebViewNavigation & { isTopFrame?: boolean }) => {
     let url: URL;
@@ -60,21 +71,42 @@ export function WebPage({ path }: { path: string }) {
     if (req.isTopFrame === false || ['about:', 'data:', 'blob:'].includes(url.protocol)) return true;
     if (url.origin === origin) {
       if (url.pathname === '/api/mobile/web-session') return true;
-      const page = url.pathname.replace(/^\/(ru|en)(?=\/|$)/, '') || '/';
-      if (/^\/pay\/(done|fail)$/.test(page)) {
-        router.push(paymentRoute(`arcanasense://pay/${page.slice(5)}${url.search}`) as Href);
-        return false;
-      }
+      const page = sitePage(url);
       if (inWindow(page) && !url.pathname.startsWith('/api/')) return true;
-      // the app's router knows the site by its public address, whatever server this build talks to
-      void navigate(`https://arcana-sense.com${url.pathname}${url.search}${url.hash}`).catch(() => WebBrowser.openBrowserAsync(url.href));
+      leave(url, page);
       return false;
     }
-    if (url.protocol === 'https:' && BANK.test(url.hostname)) { void pay(url.href); return false; }
     if (['mailto:', 'tel:'].includes(url.protocol)) void Linking.openURL(url.href);
     else if (['http:', 'https:'].includes(url.protocol)) void WebBrowser.openBrowserAsync(url.href);
     return false;
-  }, [origin, navigate, pay]);
+  }, [origin, leave]);
+
+  // the site hands over its payment link (web/lib/inApp.ts goToPayment): the bank opens as a payment whatever its domain
+  const message = useCallback((event: WebViewMessageEvent) => {
+    let data: unknown;
+    try { data = JSON.parse(event.nativeEvent.data); } catch { return; }
+    if (!data || typeof data !== 'object' || (data as { type?: unknown }).type !== PAYMENT_MESSAGE) return;
+    let sender: URL, bank: URL;
+    try { sender = new URL(event.nativeEvent.url); bank = new URL(String((data as { url?: unknown }).url)); } catch { return; }
+    // a bank is https; a local build also takes the stand's fake bank on the home network (compose/scripts/fake-tbank.py)
+    if (sender.origin !== origin || !(bank.protocol === 'https:' || config.local && bank.protocol === 'http:')) return;
+    void pay(bank.href);
+  }, [origin, pay]);
+
+  // A link of the site that moves without a load (Next.js history.pushState) never reaches `decide` on Android: the
+  // site's own reading page opened inside «Купить». The window steps back and the app opens its screen instead.
+  const left = useRef('');
+  const moved = useCallback((state: WebViewNavigation) => {
+    back.current = state.canGoBack;
+    let url: URL;
+    try { url = new URL(state.url); } catch { return; }
+    const page = sitePage(url);
+    if (url.origin !== origin || url.pathname.startsWith('/api/') || inWindow(page)) { left.current = ''; return; }
+    if (left.current === state.url) return;
+    left.current = state.url;
+    if (state.canGoBack) web.current?.goBack();
+    leave(url, page);
+  }, [origin, leave]);
 
   const entry = `${base}/api/mobile/web-session?next=${encodeURIComponent(`/${locale}${path}`)}`;
   return <View style={s.fill}>
@@ -84,7 +116,8 @@ export function WebPage({ path }: { path: string }) {
       thirdPartyCookiesEnabled sharedCookiesEnabled domStorageEnabled javaScriptEnabled
       basicAuthCredential={credential ? { username: credential[0], password: credential.slice(1).join(':') } : undefined}
       onShouldStartLoadWithRequest={decide}
-      onNavigationStateChange={(state: WebViewNavigation) => { back.current = state.canGoBack; }}
+      onNavigationStateChange={moved}
+      onMessage={message}
       onLoadEnd={() => setLoaded(true)} />
     {!loaded && <View style={s.cover}><ActivityIndicator color={colors.teal} size="large" /></View>}
   </View>;

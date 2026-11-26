@@ -24,6 +24,8 @@ import type { PaymentProvider } from "@/lib/tariffs";
 import { browserDay, moscowDay } from "@/lib/today";
 import { pairTrio, personalTrio, yearTrio, type Trio } from "@/lib/arcanaTrio";
 import PasswordInput from "@/components/ui/PasswordInput";
+import AppSignIn, { useInApp } from "@/components/pay/AppSignIn";
+import { goToPayment } from "@/lib/inApp";
 
 const MIN_PASSWORD = 3;
 
@@ -46,6 +48,7 @@ export default function OrderForm({ cart, baseYear, total, amount, was, provider
   const TL = D.individualLanding;
   const { api } = localizedApi(L);
   const session = useSession();
+  const inApp = useInApp(), appGuest = inApp && session.status === "guest";
   const { dateLabel } = localizedI18n(L);
   const slots = useMemo(() => slotsOf(cart), [cart]);
   const [choices, setChoices] = useState<Choices>(() => defaultChoices(cart));
@@ -195,7 +198,7 @@ export default function OrderForm({ cart, baseYear, total, amount, was, provider
       const res = await api.individualOrder({ email: mail, persons, readings, question, expected_total: amount }, providers[0]?.id);
       forgetIndividualTerms();
       if (res.payment_url) {
-        window.location.href = res.payment_url;
+        goToPayment(res.payment_url);
         return;
       }
       const today = moscowDay();
@@ -263,7 +266,8 @@ export default function OrderForm({ cart, baseYear, total, amount, was, provider
         <textarea id="lp-question" value={question} maxLength={5000} placeholder={TL.questionPlaceholder[L]} onChange={(e) => setQuestion(e.target.value)} disabled={busy} />
         <small>{T.questionHint[L]}</small>
       </div>
-      {!signedIn && <>
+      {appGuest && <AppSignIn locale={L} back="/individual" testId="iorder-app-signin" />}
+      {!signedIn && !appGuest && <>
         <label className="lp-fl"><span>{T.emailLabel[L]}</span>
           <input type="email" autoComplete="email" placeholder={TL.emailPlaceholder[L]} value={email} onChange={(e) => setEmail(e.target.value)} disabled={busy} data-testid="iorder-email" />
           <small>{T.emailHint[L]}</small>
@@ -280,7 +284,7 @@ export default function OrderForm({ cart, baseYear, total, amount, was, provider
         {!payable && <p className="lp-form-err lp-on" data-testid="iorder-region">{D.pay.regionUnavailable[L]}</p>}
         {error && <p className="lp-form-err lp-on" role="alert" data-testid="iorder-error">{error}
           {lostPassword && <> <Link href="/forgot" target="_blank" rel="noopener" data-testid="iorder-forgot">{D.payForm.restorePassword[L]}</Link></>}</p>}
-        {payable && <button className="lp-btn lp-gold" type="submit" disabled={busy || !readings.length} data-testid="iorder-submit">
+        {payable && !appGuest && <button className="lp-btn lp-gold" type="submit" disabled={busy || !readings.length} data-testid="iorder-submit">
           {busy ? T.sending[L] : <span className="btn-price">{T.payFor[L](total)}<Strike now={amount} was={was} /></span>}
         </button>}
         <PayTerms locale={L} className="lp-fine" testId="iorder-terms" />

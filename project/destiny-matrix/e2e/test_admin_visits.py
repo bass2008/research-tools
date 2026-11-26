@@ -23,7 +23,8 @@ def test_admin_visits_popup(page, mail, width):
     page.get_by_test_id("action-visits").click()
     dialog = page.get_by_test_id("user-visits-dialog")
     expect(dialog).to_be_visible()
-    expect(dialog.locator("tbody tr")).to_have_count(2)
+    # a visit without Metrika is a row too: count only the rows with a ClientID
+    expect(dialog.locator("tbody tr code")).to_have_count(2)
     for client_id in ids:
         expect(dialog.locator("code", has_text=client_id)).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
@@ -31,6 +32,6 @@ def test_admin_visits_popup(page, mail, width):
     expect(dialog).to_have_count(0)
     page.get_by_test_id("admin-user-row").filter(has_text=mail).get_by_test_id("user-actions").click()
     page.get_by_test_id("action-visits").click()
-    expect(dialog.locator("tbody tr")).to_have_count(2)
+    expect(dialog.locator("tbody tr code")).to_have_count(2)
     dialog.get_by_role("button", name="Закрыть", exact=True).click()
     expect(dialog).to_have_count(0)

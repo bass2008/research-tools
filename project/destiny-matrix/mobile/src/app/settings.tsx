@@ -11,11 +11,14 @@ import { useRemote } from '../state/useRemote';
 import { isSession, isUser } from '../native/contracts';
 import { isRecord } from '../native/http';
 import { config } from '../native/config';
+import { versionLabel } from '../native/updates';
 import { STANDS, basicFor, ping, toggleDevPanel, useDevPanel, type Stand } from '../native/stands';
 import { perfAvailable, profilerAvailable, setRenderLog, startProfiling, stopProfiling, useRenderLog } from '../perf/PerformanceLogger';
 import { sendErrorProbe, sendNativeCrashProbe } from '../native/errors';
+import { canClearAppData, clearAppData } from '../native/device';
 import { AppLink } from '../components/AppLink';
 import { ReminderSetting } from '../components/ReminderSetting';
+import { googleProfileOf, VkProfileLink, vkProfileOf } from '../components/VkProfileLink';
 import { Action, Body, Field, Page, RemoteStatus, Segments, styles } from '../components/ui';
 import { useScheme } from '../theme/scheme';
 import { changeScheme } from '../theme/schemeSwitch';
@@ -26,7 +29,7 @@ import { CARD } from '../components/cardSize';
 const deleteOn = (iso: string, lang: 'ru' | 'en') => { const date = new Date(iso); return `${todayPhrases(lang).dayMonth(date)} ${date.getFullYear()}`; };
 
 export default function Settings() {
-  const { me: myDate } = useMe();
+  const { me: myDate, forgetOnSignOut } = useMe();
   const app = useApp(); const { session, t, api, locale, setLocale } = app;
   const billing = useBilling();
   const scheme = useScheme();
@@ -69,7 +72,7 @@ export default function Settings() {
   };
   const me = useRemote(session && !session.deletion ? '/auth/me' : null, isUser, { private: true });
   const hasPassword = (me.data?.user.has_password ?? session?.user.has_password) !== false;
-  const viaVk = isRecord(me.data?.vk);
+  const viaVk = isRecord(me.data?.vk), viaGoogle = me.data?.google === true;
   const deletion = useRemote(session?.deletion ? '/mobile/account/deletion' : null, isRecord, { cache: false });
   const cancellation = (isRecord(deletion.data?.deletion) ? deletion.data.deletion.renewal_cancellation : null) ?? session?.deletion?.renewal_cancellation;
   return <Page newReading={false} reveal key={session?.deletion ? 'deletion' : 'settings'} scrollRef={scrollRef}
@@ -129,7 +132,8 @@ export default function Settings() {
         {!hasPassword && <>
           <Body>{viaVk
             ? t('Вы вошли через VK ID и ещё не задали пароль Arcana Sense. Для смены почты или удаления аккаунта сначала задайте пароль по ссылке в письме. Вход через VK ID сохранится.', 'You signed in with VK ID and have not set an Arcana Sense password. To change your email or delete your account, first set a password using the email link. VK ID sign-in will remain available.')
-            : t('Вы вошли через Google и ещё не задали пароль Arcana Sense. Для смены почты или удаления аккаунта сначала задайте пароль по ссылке в письме. Вход через Google сохранится.', 'You signed in with Google and have not set an Arcana Sense password. To change your email or delete your account, first set a password using the email link. Google sign-in will remain available.')}</Body>
+            : viaGoogle ? t('Вы вошли через Google и ещё не задали пароль Arcana Sense. Для смены почты или удаления аккаунта сначала задайте пароль по ссылке в письме. Вход через Google сохранится.', 'You signed in with Google and have not set an Arcana Sense password. To change your email or delete your account, first set a password using the email link. Google sign-in will remain available.')
+            : t('У аккаунта пока нет пароля. Создайте пароль по ссылке из письма, чтобы входить, изменить почту или запросить удаление аккаунта.', 'This account has no password yet. Set a password by email to sign in, change your email address or request account deletion.')}</Body>
           <Action secondary testID="set-account-password" title={t('Задать пароль по почте', 'Set a password by email')} onPress={async () => {
             await api('/auth/reset/request', isRecord, { method: 'POST', anonymous: true, body: { email: me.data?.user.email ?? session.user.email } });
             setNotice(t('Письмо со ссылкой для создания пароля отправлено. Проверьте также папку «Спам».', 'A link to set your password has been sent. Check your spam folder too.'));
@@ -151,6 +155,7 @@ export default function Settings() {
           }} />
         </>}
       </LuxCard></Reveal>
+      {me.data && <VkProfileLink vk={vkProfileOf(me.data.vk)} google={googleProfileOf(me.data.google_profile)} hasPassword={hasPassword} onChange={me.reload} />}
       <Reveal><LuxCard><GoldText style={s.heading}>{t('Покупки', 'Purchases')}</GoldText><Action secondary title={t('Восстановить покупки', 'Restore purchases')} onPress={async () => { await billing.restore(); setNotice(t('Покупки проверены.', 'Purchases checked.')); }} />
         {billing.status?.subscriptions.map(s => <Body key={s.order_id}>{s.expires_at ? `${t('До', 'Until')} ${new Date(s.expires_at).toLocaleDateString(locale === 'ru' ? 'ru-RU' : 'en-GB')}` : ''} · {s.auto_renewing ? t('С автопродлением', 'Renews automatically') : t('Без автопродления', 'Renewal disabled')}</Body>)}
         {billing.status?.provider === 'google_play' && !!billing.status.subscriptions.length && <Action secondary title={t('Управлять подпиской в Google Play', 'Manage subscription in Google Play')} onPress={async () => {
@@ -171,10 +176,10 @@ export default function Settings() {
         }} />
       </LuxCard></Reveal>
     </> : <Reveal><LuxCard><GoldText style={s.heading}>{t('Аккаунт', 'Account')}</GoldText><AppLink href="/login" label={t('Войти', 'Sign in')} /></LuxCard></Reveal>}
-    {session && <Action secondary testID="logout" title={t('Выйти', 'Sign out')} onPress={async () => { await app.logout(); router.replace('/account'); }} />}
-    <Reveal><LuxCard><AppLink href="/support" label={t('Поддержка', 'Support')} /><AppLink href="/contacts" label={t('Контакты', 'Contact')} /><AppLink href="/privacy" label={t('Конфиденциальность', 'Privacy')} /><AppLink href="/terms" label={t('Условия', 'Terms')} /></LuxCard></Reveal>
+    {session && <Action secondary testID="logout" title={t('Выйти', 'Sign out')} onPress={async () => { await app.logout(); await forgetOnSignOut(); router.replace('/account'); }} />}
+    <Reveal><LuxCard><AppLink href="/support" label={t('Поддержка', 'Support')} /><AppLink href="/contacts" label={t('Контакты', 'Contact')} /><AppLink href="/privacy" label={t('Конфиденциальность', 'Privacy')} /><AppLink href="/terms" label={t('Условия', 'Terms')} /><AppLink testID="settings-refund" href="/refund" label={D.nav.refund[locale]} /></LuxCard></Reveal>
     {/* five taps on the version open the developer panel under it, five more hide it */}
-    <Pressable testID="app-version" onPress={tapVersion} style={{ minHeight: 44, justifyContent: 'center' }}><Body muted>{config.release}</Body></Pressable>
+    <Pressable testID="app-version" onPress={tapVersion} style={{ minHeight: 44, justifyContent: 'center' }}><Body muted>{`${t('Версия', 'Version')} ${versionLabel()}`}</Body></Pressable>
     {dev && <View testID="dev-panel" collapsable={false}><LuxCard><GoldText style={s.heading}>{t('Разработка', 'Development')}</GoldText>
       <View testID="dev-base"><Body>{`${t('Сервер', 'Server')}: ${app.base}`}</Body></View>
       <Body muted>{t('Переключение стенда выходит из аккаунта.', 'Switching the stand signs you out.')}</Body>
@@ -206,6 +211,14 @@ export default function Settings() {
         Alert.alert(t('Проверка сбоя Android', 'Android crash test'), t('Приложение закроется. Откройте его снова для отправки отчёта о тестовом сбое.', 'The app will close. Reopen it to send the test crash report.'), [
           { text: t('Отмена', 'Cancel'), style: 'cancel' },
           { text: t('Вызвать тестовый сбой', 'Test native crash'), style: 'destructive', onPress: sendNativeCrashProbe },
+        ]);
+      }} />}
+      {canClearAppData() && <Action secondary testID="clear-app-data" title={t('Удалить кэш и данные', 'Clear cache and data')} onPress={() => {
+        Alert.alert(t('Удалить кэш и данные?', 'Clear cache and data?'), t('Приложение выйдет из аккаунта, сотрёт все данные и кэши и закроется. При следующем запуске оно будет как после установки.', 'The app signs out, erases all its data and caches and closes. Next time it starts as if just installed.'), [
+          { text: t('Отмена', 'Cancel'), style: 'cancel' },
+          { text: t('Удалить и закрыть', 'Clear and close'), style: 'destructive', onPress: () => {
+            void app.logout().catch(() => {}).then(clearAppData).catch(e => Alert.alert(t('Не удалось очистить', 'Unable to clear'), e instanceof Error ? e.message : String(e)));
+          } },
         ]);
       }} />}
     </LuxCard></View>}

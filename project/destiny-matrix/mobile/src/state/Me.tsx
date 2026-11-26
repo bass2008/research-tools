@@ -15,9 +15,13 @@ const Context = createContext<{
   ready: boolean;
   saveMe: (value: MyDate) => Promise<void>;
   forgetMe: () => Promise<void>;
+  forgetOnSignOut: () => Promise<void>;
   pair: ChosenPair | null;
   savePair: (value: ChosenPair | null) => Promise<void>;
-}>({ me: null, ready: true, saveMe: async () => {}, forgetMe: async () => {}, pair: null, savePair: async () => {} });
+}>({ me: null, ready: true, saveMe: async () => {}, forgetMe: async () => {}, forgetOnSignOut: async () => {}, pair: null, savePair: async () => {} });
+
+// who chose «Моя дата» on this device: another person signing in does not inherit it (web/lib/storage.ts claimOwner)
+const OWNER = 'arcana.me-owner';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const validMe = (value: unknown): value is MyDate => {
@@ -83,6 +87,12 @@ export function MeProvider({ children }: { children: ReactNode }) {
     share({ me: value });
   }, [keepMe, share]);
   const forgetMe = useCallback(async () => { await keepMe(null); share({ me: null }); }, [keepMe, share]);
+  // as the site's «Выйти» (signOutSession → clearBirth): the date leaves the device, the account keeps its own;
+  // a session that merely expired keeps it, as on the site
+  const forgetOnSignOut = useCallback(async () => {
+    await SecureStore.deleteItemAsync(OWNER).catch(() => {});
+    await keepMe(null);
+  }, [keepMe]);
   const savePair = useCallback(async (value: ChosenPair | null) => {
     if (samePair(value, current.current.pair)) return;
     await keepPair(value);
@@ -100,6 +110,11 @@ export function MeProvider({ children }: { children: ReactNode }) {
     // opening the app writes nothing to the account: it takes the account's choice (chosen by hand, otherwise the
     // first saved matrix and couple) and keeps its own only while the account has none
     const sync = async () => {
+      // another person than the one who chose the date here: their cabinet must not offer to save it
+      const owner = await SecureStore.getItemAsync(OWNER).catch(() => null);
+      if (!live) return;
+      if (owner && owner !== String(userId)) await keepMe(null);
+      await SecureStore.setItemAsync(OWNER, String(userId)).catch(() => {});
       const account = fromAccount(await current.current.api('/people', isAccount));
       // a change still on its way would be undone by the answer it has not reached yet
       if (!live || sharing.current) return;
@@ -112,7 +127,7 @@ export function MeProvider({ children }: { children: ReactNode }) {
     return () => { live = false; subscription.remove(); };
   }, [ready, appReady, userId, keepMe, keepPair]);
 
-  return <Context.Provider value={{ me, ready, saveMe, forgetMe, pair, savePair }}>{children}</Context.Provider>;
+  return <Context.Provider value={{ me, ready, saveMe, forgetMe, forgetOnSignOut, pair, savePair }}>{children}</Context.Provider>;
 }
 
 export const useMe = () => useContext(Context);

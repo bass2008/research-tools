@@ -10,6 +10,7 @@ import { Icon, type IconName } from './BrandArt';
 import { colors, fonts } from './ui';
 import { lux } from './lux/palette';
 import { c } from '../theme/scheme';
+import { TAB_BAR_HEIGHT } from './tabBarHeight';
 
 export const TABS = ['index', 'matrix', 'compatibility', 'encyclopedia', 'individual'] as const;
 export type TabName = typeof TABS[number];
@@ -37,7 +38,7 @@ export function AppTabBar({ active, onSelect, position }: {
   const lit = passing ?? active;
   const titles: Record<TabName, string> = { index: t('Сегодня', 'Today'), matrix: t('Матрица', 'Matrix'), compatibility: t('Пара', 'Pair'),
     encyclopedia: t('Знания', 'Library'), individual: t('Для вас', 'For you') };
-  return <View testID="app-tab-bar" style={[s.bar, { backgroundColor: design.chrome, height: 66 + bottom, paddingBottom: Math.max(7, bottom) }]}>
+  return <View testID="app-tab-bar" style={[s.bar, { backgroundColor: design.chrome, height: TAB_BAR_HEIGHT + bottom, paddingBottom: Math.max(7, bottom) }]}>
     {follow}
     <LinearGradient colors={[c('#fffdf6'), c('#f1e5cc')]} style={StyleSheet.absoluteFill}>
       <LinearGradient colors={[c('#ac812920'), c('#b18c42'), c('#f3e1ac'), c('#b18c42'), c('#ac812920')]}

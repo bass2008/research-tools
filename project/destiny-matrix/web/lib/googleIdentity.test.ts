@@ -12,16 +12,16 @@ it.each(["ru", "en"] as const)("renders the official localized button with the e
   // Rendering or cancelling a popup is not authentication. Only a received credential calls back.
   expect(callback).not.toHaveBeenCalled();
 });
-it("keeps link-required machine code and sends a password retry as a JSON POST, never a URL", async () => {
-  const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(Response.json({ detail: "Confirm password", code: "google_link_required" }, { status: 409 }))
-    .mockResolvedValueOnce(Response.json({ authenticated: true, user: { id: 5, has_password: true } }));
+it("sends the credential with the way back as a JSON POST and hands over a letter answer", async () => {
+  const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(Response.json({ ok: true, verification_sent: true, email: "ivan@mail.ru" }))
+    .mockResolvedValueOnce(Response.json({ authenticated: true, user: { id: 5, has_password: false } }));
   vi.stubGlobal("fetch", fetcher);
   const api = forLocale("en").api;
-  await expect(api.googleLogin("id-token-secret", "one-use-challenge")).rejects.toMatchObject({ status: 409, code: "google_link_required" });
-  await expect(api.googleLogin("id-token-secret", "one-use-challenge", "current-password")).resolves.toMatchObject({ authenticated: true });
-  expect(fetcher).toHaveBeenCalledTimes(2);
-  expect(fetcher.mock.calls[1][0]).toBe("/api/auth/google");
-  expect(JSON.parse(String(fetcher.mock.calls[1][1]?.body))).toEqual({ credential: "id-token-secret", challenge: "one-use-challenge", current_password: "current-password" });
+  await expect(api.googleLogin("id-token-secret", "one-use-challenge", "?return=pair")).resolves.toMatchObject({ verification_sent: true, email: "ivan@mail.ru" });
+  await expect(api.googleLinkConfirm("letter-token")).resolves.toMatchObject({ authenticated: true });
+  expect(fetcher.mock.calls[0][0]).toBe("/api/auth/google");
+  expect(JSON.parse(String(fetcher.mock.calls[0][1]?.body))).toEqual({ credential: "id-token-secret", challenge: "one-use-challenge", back: "?return=pair" });
+  expect(fetcher.mock.calls[1][0]).toBe("/api/auth/google/link/confirm");
 });
 it("does not automatically replay a one-use login after a network failure", async () => {
   const fetcher = vi.fn(async () => { throw new Error("Offline"); }); vi.stubGlobal("fetch", fetcher);

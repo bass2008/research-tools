@@ -8,6 +8,7 @@ vi.mock("next/headers", () => ({
 }));
 
 import { forward, trustedClientIp } from "./upstream";
+import { POST as pulse } from "../pulse/route";
 
 function stubUpstream() {
   const spy = vi.fn(
@@ -130,6 +131,33 @@ describe("необязательная сессия BFF", () => {
     expect(answer.status).toBe(200);
     const [, init] = spy.mock.calls[0];
     expect(new Headers(init?.headers).get("authorization")).toBeNull();
+  });
+});
+
+describe("страна посетителя (docs/user-country-ip.md)", () => {
+  it("passes the API country header to the browser, also on a refusal", async () => {
+    for (const status of [200, 403]) {
+      vi.stubGlobal("fetch", vi.fn(async () => Response.json({ enabled: false }, { status, headers: { "X-Arcana-Country": "RU" } })));
+      const answer = await forward("/auth/google/config", { source: new Request("https://arcana-sense.ru/api/auth/google/config") });
+      expect(answer.headers.get("x-arcana-country")).toBe("RU");
+    }
+  });
+
+  it("adds no country where the API did not name one", async () => {
+    stubUpstream();
+    expect((await forward("/tariffs")).headers.get("x-arcana-country")).toBeNull();
+  });
+
+  it("the pulse carries the visitor's address, not the BFF's, and returns the country", async () => {
+    const spy = vi.fn(async (_url: string | URL | Request, _init?: RequestInit) =>
+      Response.json({ ok: true }, { headers: { "X-Arcana-Country": "KZ" } }));
+    vi.stubGlobal("fetch", spy);
+    const answer = await pulse(new Request("https://arcana-sense.ru/api/pulse", {
+      method: "POST", headers: { "Content-Type": "application/json", "X-Real-IP": "2.132.0.1" },
+      body: JSON.stringify({ visitor: "visitor-1", path: "/" }),
+    }));
+    expect(new Headers(spy.mock.calls[0][1]?.headers).get("x-real-ip")).toBe("2.132.0.1");
+    expect(answer.headers.get("x-arcana-country")).toBe("KZ");
   });
 });
 

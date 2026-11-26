@@ -15,6 +15,7 @@ from pathlib import Path
 import arcana_groups as ag
 
 API = "https://api-metrika.yandex.net/management/v1/counter"
+STAT = "https://api-metrika.yandex.net/stat/v1/data"
 ENV = Path.home() / ".config/arcana/metrika.env"
 ROOT = Path(__file__).resolve().parents[4]
 FIELDS = "ym:s:visitID,ym:s:date,ym:s:startURL,ym:s:lastSearchPhrase,ym:s:lastTrafficSource,ym:s:lastSearchEngineRoot"
@@ -62,7 +63,26 @@ def fetch(counter, token, d1, d2):
     return tsv
 
 
-def build(tsv, host, site_pages, locale, only=None):
+# Logs API serves finished days only; the report API has today, but never a query together with its page
+def fetch_today(counter, token):
+    def stat(dimensions):
+        url = STAT + "?" + urllib.parse.urlencode(dict(
+            ids=counter, date1="today", date2="today", metrics="ym:s:visits", dimensions=dimensions,
+            filters="ym:s:lastTrafficSource=='organic'", accuracy="full", limit=10000))
+        req = urllib.request.Request(url, headers={"Authorization": f"OAuth {token}"})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return json.loads(r.read())["data"]
+        except urllib.error.HTTPError as e:
+            sys.exit(f"Metrika {e.code}: {e.read().decode()[:500]}")
+    pages = stat("ym:s:startURLPath,ym:s:lastSearchEngineRoot")
+    phrases = stat("ym:s:lastSearchPhrase")
+    return {"date": str(date.today()), "until": time.strftime("%H:%M"),
+            "pages": [[r["dimensions"][0]["name"], r["dimensions"][1].get("id") or "?", int(r["metrics"][0])] for r in pages],
+            "phrases": [[r["dimensions"][0]["name"], int(r["metrics"][0])] for r in phrases if r["dimensions"][0]["name"]]}
+
+
+def build(tsv, host, site_pages, locale, only=None, today=None):
     page_day = defaultdict(Counter)
     query_day = defaultdict(lambda: defaultdict(Counter))
     day_total, day_known, engines = Counter(), Counter(), Counter()
@@ -82,12 +102,23 @@ def build(tsv, host, site_pages, locale, only=None):
         day_total[d] += 1
         day_known[d] += bool(ph)
         engines[r["ym:s:lastSearchEngineRoot"] or "?"] += 1
+    t = today and today["date"]
+    if today:
+        all_days.add(t)
+        for path, engine, n in today["pages"]:
+            page = ag.canon(urllib.parse.unquote(path), locale)
+            if only and ag.group(page) != only:
+                continue
+            page_day[page][t] += n
+            day_total[t] += n
+            engines[engine] += n
+        day_known[t] = 0 if only else sum(n for _, n in today["phrases"])
     if not day_total:
         sys.exit("нет визитов из поиска за период")
 
     lo, hi = date.fromisoformat(min(all_days)), date.fromisoformat(max(all_days))
     days = [str(lo + timedelta(days=i)) for i in range((hi - lo).days + 1)]
-    long = len(days) > 7
+    long = len(days) > 8
     if only:
         site_pages = [p for p in site_pages if ag.group(p) == only]
     peak = max(max(c.values()) for c in page_day.values())
@@ -123,6 +154,8 @@ def build(tsv, host, site_pages, locale, only=None):
             items = "".join(f'<li>{e(p)}{f" <b>×{n}</b>" if n > 1 else ""}</li>' for p, n in q)
             if none:
                 items += f'<li class="none">без запроса{f" ×{none}" if none > 1 else ""}</li>'
+            if d == t and cnt[d]:
+                items = '<li class="none">запросы — завтра</li>'
             cols.append(f'<div class="day{"" if cnt[d] else " empty"}"><div class="dh">{dd} <span>{wd}</span>'
                         f'<em>{cnt[d] or ""}</em></div>{f"<ul>{items}</ul>" if items else ""}</div>')
         notes.append(f'<li id="n{i}"><div class="np"><a href="#tbl" title="к таблице">↑</a> [{i}] {e(page)} <span>— {sum(cnt.values())} визитов, '
@@ -161,17 +194,26 @@ def build(tsv, host, site_pages, locale, only=None):
     week, known = sum(day_total.values()), sum(day_known.values())
     first, last = date.fromisoformat(days[0]), date.fromisoformat(days[-1])
     period = f"{first.day} {MONTHS[first.month - 1]} — {last.day} {MONTHS[last.month - 1]} {last.year}"
-    head = "".join(f"<th class=num>{dlabel(d)[0]}<br><span>{dlabel(d)[1]}</span></th>" for d in days)
+    until = today["until"] if today else ""
+    head = "".join(f"<th class=num>{dlabel(d)[0]}<br><span>{dlabel(d)[1]}{', до ' + until if d == t else ''}</span></th>"
+                   for d in days)
 
     def foot_row(label, vals, total, cls=""):
         return (f'<tr class="{cls}"><td></td><td class="pg">{label}</td>{"".join(f"<td class=num>{v}</td>" for v in vals)}'
                 f'<td class="num tot">{total}</td></tr>')
 
     foot = (foot_row("Всего визитов", [day_total[d] for d in days], week)
-            + foot_row("с известным запросом", [day_known[d] for d in days], known, "mute")
+            + foot_row("с известным запросом", ["—" if only and d == t else day_known[d] for d in days], known, "mute")
             + foot_row("страниц входа", [sum(1 for c in page_day.values() if c[d]) for d in days],
                        len(page_day), "mute"))
     eng = ", ".join(f"{k} {v}" for k, v in engines.most_common())
+    now = ""
+    if today and not only:
+        items = "".join(f'<li>{e(p)}{f" <b>×{n}</b>" if n > 1 else ""}</li>'
+                        for p, n in sorted(today["phrases"], key=lambda x: (-x[1], x[0])))
+        now = (f'<h2>Сегодня до {today["until"]}: запросы по всему сайту</h2>'
+               f'<p class="meta">За незавершённый день Метрика не отдаёт запрос вместе со страницей; по страницам они появятся завтра.</p>'
+               f'<ul class="now">{items}</ul>')
 
     return f"""<!doctype html><html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -202,6 +244,7 @@ tr.mute td{{color:var(--mute)}} tfoot td{{font-weight:600;border-top:2px solid v
 .dh em{{margin-left:auto;font-style:normal;font-weight:600;color:var(--fg)}}
 .day ul{{margin:0;padding:0;list-style:none}} .day li{{margin:0 0 4px}} .day b{{color:var(--acc);font-weight:600}}
 .day li.none{{color:var(--mute)}}
+.now{{columns:280px;margin:0;padding:0;list-style:none;font-size:13px}} .now li{{margin:0 0 4px;break-inside:avoid}} .now b{{color:var(--acc);font-weight:600}}
 :target{{background:color-mix(in srgb,var(--acc) 8%,transparent)}}
 .view{{display:flex;gap:6px;margin:4px 0 0}} .view button{{font:inherit;font-size:14px;padding:5px 12px;border:1px solid var(--line);border-radius:6px;background:none;color:var(--fg);cursor:pointer}}
 .view button[aria-pressed="true"]{{background:var(--acc);border-color:var(--acc);color:var(--bg)}}
@@ -213,7 +256,7 @@ tr.idle td{{font-size:13px;color:var(--mute)}} .ih{{margin-bottom:4px}}
 <h1>Поисковые запросы по страницам входа{f" — {e(only)}" if only else ""}</h1>
 <p class="meta">{host} · органический поиск · {period} · {week} визитов ({eng}), запрос известен у {known}.
 Клетка — визиты за день. Запросы каждой страницы по дням — в сносках под таблицей{" (только дни с визитами)" if long else ""}.
-Старые адреса страниц (до переездов 30.10 и 10.11) склеены с новыми.
+{f"Сегодня ({dlabel(t)[0]}) — неполный день, до {until}: визиты по страницам есть, запросы по страницам появятся завтра. " if t else ""}Старые адреса страниц (до переездов 30.10 и 10.11) склеены с новыми.
 «По группам» показывает и страницы карты сайта, на которые за период никто не пришёл.</p>
 <div class="view"><button data-v="count" aria-pressed="true">По количеству</button><button data-v="groups" aria-pressed="false">По группам</button></div>
 <div class="tw" id="tbl"><table>
@@ -222,6 +265,7 @@ tr.idle td{{font-size:13px;color:var(--mute)}} .ih{{margin-bottom:4px}}
 <tbody data-v="groups" hidden>{"".join(grows)}</tbody>
 <tfoot>{foot}</tfoot>
 </table></div>
+{now}
 <h2>Запросы по дням</h2>
 <ol class="notes">{"".join(notes)}</ol>
 <script>
@@ -244,21 +288,31 @@ def main():
     ap.add_argument("--site", choices=SITES, default="ru")
     ap.add_argument("--tsv", help="готовая выгрузка Logs API вместо запроса к Метрике")
     ap.add_argument("--out")
+    ap.add_argument("--no-today", action="store_true", help="без сегодняшнего неполного дня")
     a = ap.parse_args()
     a.date1 = a.date1 or str(date.fromisoformat(a.date2) - timedelta(days=a.days - 1))
     only = ag.find(a.group) if a.group else None
 
     key, host = SITES[a.site]
+    today = None
     if a.tsv:
         tsv = Path(a.tsv).read_text(encoding="utf-8")
+        saved = Path(a.tsv).with_suffix(".today.json")
+        if saved.exists() and not a.no_today:
+            today = json.loads(saved.read_text(encoding="utf-8"))
     else:
         cfg = env()
         tsv = fetch(cfg[key], cfg["METRIKA_TOKEN"], a.date1, a.date2)
-    out = Path(a.out) if a.out else ROOT / "reports/metrika" / f"search-queries-{a.site}{'-' + ag.SLUGS[only] if only else ''}-{a.date1}_{a.date2}.html"
+        if a.date2 == str(yesterday) and not a.no_today:
+            today = fetch_today(cfg[key], cfg["METRIKA_TOKEN"])
+    last = today["date"] if today else a.date2
+    out = Path(a.out) if a.out else ROOT / "reports/metrika" / f"search-queries-{a.site}{'-' + ag.SLUGS[only] if only else ''}-{a.date1}_{last}.html"
     out.parent.mkdir(parents=True, exist_ok=True)
     if not a.tsv:
         out.with_suffix(".tsv").write_text(tsv, encoding="utf-8")
-    doc, week, known, pages = build(tsv, host, ag.sitemap(host), a.site, only)
+        if today:
+            out.with_suffix(".today.json").write_text(json.dumps(today, ensure_ascii=False), encoding="utf-8")
+    doc, week, known, pages = build(tsv, host, ag.sitemap(host), a.site, only, today)
     out.write_text(doc, encoding="utf-8")
     print(f"{out}\nвизитов {week}, с запросом {known}, страниц входа {pages}")
 

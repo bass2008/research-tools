@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { trackPayment } from '../native/analytics';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useApp } from '../state/AppState';
 import { isRecord } from '../native/http';
@@ -7,7 +8,10 @@ import { AppLink } from '../components/AppLink';
 import { Entrance } from '../components/Entrance';
 import { PurchaseComplete, PurchaseNotice } from '../components/PurchaseFeedback';
 
-type Sync = { state: string; paid: boolean; reading_id: number | null; product: string | null; subscription: boolean; individual: boolean; until: string | null };
+type Sync = { state: string; paid: boolean; reading_id: number | null; product: string | null; subscription: boolean; individual: boolean; until: string | null;
+  amount?: number; currency?: string; tariff?: string;
+  // an unpaid order: the buyer has paid nothing yet (closed the bank's form), or the bank is processing (api /payments/sync)
+  waiting?: 'buyer' | 'bank' | null };
 const isSync = (v: unknown): v is Sync => isRecord(v) && typeof v.state === 'string' && typeof v.paid === 'boolean';
 const POLLS = 20;
 
@@ -43,13 +47,20 @@ export default function Payment() {
         if (!alive) return;
         setResult(value);
         if (value.state === 'paid') { invalidateAccess(); setWaiting(false); }
-        else if (value.state === 'new' && n < POLLS) timer = setTimeout(() => { void check(n + 1); }, 3000);
+        else if (value.state === 'new' && value.waiting !== 'buyer' && n < POLLS) timer = setTimeout(() => { void check(n + 1); }, 3000);
         else setWaiting(false);
       } catch (e) { if (alive) { setError(e instanceof Error ? e.message : String(e)); setWaiting(false); } }
     };
     void check(0);
     return () => { alive = false; if (timer) clearTimeout(timer); };
   }, [api, orderId, session, round, invalidateAccess]);
+
+  useEffect(() => {
+    if (!orderId || !result || waiting) return;
+    const kind = result.individual ? 'individual' : result.subscription ? 'subscription' : result.product === 'pair' ? 'pair' : 'personal';
+    void trackPayment(orderId, result.state, kind, typeof result.amount === 'number'
+      ? { kopecks: result.amount, currency: result.currency ?? 'RUB', product: result.tariff ?? kind } : undefined).catch(() => {});
+  }, [orderId, result, waiting]);
 
   const again = <Action secondary title={t('Проверить ещё раз', 'Check again')} onPress={() => { setWaiting(true); setError(''); setRound(n => n + 1); }} />;
   const toAccount = <AppLink href="/account" label={t('Перейти в кабинет', 'Go to account')} />;
@@ -83,6 +94,13 @@ export default function Payment() {
   if (result && ['failed', 'abandoned'].includes(result.state)) return <Page newReading={false}><PurchaseNotice error title={t('Оплата не прошла', 'Payment failed')}
     description={t('Деньги не списаны. Можно попробовать ещё раз или выбрать другой способ оплаты.', 'You have not been charged. Try again or choose another payment method.')}>
     <Action title={t('Попробовать снова', 'Try again')} onPress={() => router.back()} />{toAccount}
+  </PurchaseNotice></Page>;
+
+  // the bank's form was closed with nothing paid: «no need to pay again» would leave the buyer waiting for nothing
+  if (result?.state === 'new' && result.waiting === 'buyer' && !waiting) return <Page newReading={false}><PurchaseNotice
+    title={t('Оплата не завершена', 'Payment not completed')}
+    description={t('Банк не получил оплату, деньги не списаны. Если вы только что заплатили, проверьте ещё раз через минуту.', 'The bank has received no payment and you have not been charged. If you have just paid, check again in a minute.')}>
+    <Action testID="payment-back" title={t('Вернуться к оплате', 'Back to payment')} onPress={() => router.back()} />{again}{toAccount}
   </PurchaseNotice></Page>;
 
   if (result?.state === 'refunded') return <Page newReading={false}><PurchaseNotice title={t('Платёж возвращён', 'Payment refunded')}

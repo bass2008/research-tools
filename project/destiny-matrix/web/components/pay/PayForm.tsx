@@ -27,12 +27,14 @@ import { PayTerms } from "./PayTerms";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import PayReceipt from "./PayReceipt";
+import AppSignIn, { useInApp } from "./AppSignIn";
 import PayUnchecked from "./PayUnchecked";
 import { Subscribed } from "./Subscribed";
 import { DP } from "@/lib/i18n/dict/pair";
 import { usePairTarget } from "./usePairTarget";
 import { usePayTarget } from "./usePayTarget";
 import PasswordInput from "@/components/ui/PasswordInput";
+import { goToPayment } from "@/lib/inApp";
 
 export const forLocale = localized((L: Locale) => {
   const { api } = localizedApi(L);
@@ -99,6 +101,7 @@ export default function PayForm({ locale: requestedLocale, ...localeProps }: ({
   // иначе переход уводит со страницы, состояние теряется и человек видит форму вместо «Доступ открыт»
   const here = usePathname();
   const session = useSession();
+  const inApp = useInApp();
   const mode = useOfferMode(product);
   const tariff = byId(tariffs, chosen) ?? tariffs[0];
   // вошедшему почту не спрашиваем: платёж идёт в его аккаунт
@@ -349,7 +352,7 @@ export default function PayForm({ locale: requestedLocale, ...localeProps }: ({
       }
       const res = await api.payStart(tariff.id, mail, aim, provider);
       if (res.payment_url) {
-        window.location.href = res.payment_url;
+        goToPayment(res.payment_url);
         return;
       }
       trackPurchase(res.payment_id, { tariff: tariff.id });
@@ -524,7 +527,9 @@ export default function PayForm({ locale: requestedLocale, ...localeProps }: ({
         </div>
       ) : null}
 
-      {session.status === "loading" ? null : signedIn ? (
+      {session.status === "loading" ? null : !signedIn && inApp ? (
+        <AppSignIn locale={L} back={forAll ? "/buy?for=all" : "/buy"} testId="pay-app-signin" />
+      ) : signedIn ? (
         <p className="hint" style={{ marginTop: 16, textAlign: "left" }} data-testid="pay-account">
           {D.payForm.signedInAs[L](session.email ?? "")}
         </p>
@@ -590,7 +595,7 @@ export default function PayForm({ locale: requestedLocale, ...localeProps }: ({
       {session.status === "loading" ? null : <PayTerms locale={L} testId="pay-terms" />}
 
       {/* Уже открытое второй раз не продаём: кнопка гасится, а не отказывает после списания. */}
-      <button
+      {!(inApp && session.status === "guest") && <button
         className="btn wide"
         data-testid="pay-submit"
         style={{ marginTop: 14 }}
@@ -604,7 +609,7 @@ export default function PayForm({ locale: requestedLocale, ...localeProps }: ({
               priceLabel(tariff),
               forAll || loginFirst || chosenLabel === null ? "" : ` · ${chosenLabel}`,
             )}
-      </button>
+      </button>}
 
       {error ? <div className="err" role="alert" aria-live="assertive">{error}</div> : null}
       {signedInto ? (

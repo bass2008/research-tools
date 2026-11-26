@@ -489,6 +489,12 @@ def sync(payload: PaymentRef, user: User = Depends(checkout_user),
             "product": reading.product if reading else None,
             "payment_id": payment.external_id,
             "tariff": purchase.offer_id,
+            # the app's analytics counts the income (mobile/src/native/analytics.ts trackPayment)
+            "amount": purchase.amount, "currency": purchase.currency,
+            # an unpaid order: is the buyer still to pay, or is the bank processing what was paid
+            # (the app's «not completed, back to payment» against «checking, no need to pay again»)
+            "waiting": None if payment.state() != "new" else "buyer" if (provider := payments.get(payment.provider))
+            and provider.unsubmitted(payment.status) else "bank",
             # подписка без разбора: чек говорит про подписку, а не «разбор сохранён в кабинете»
             "subscription": not purchase.body().get("per_reading", True) and purchase.body().get("kind") != offers.INDIVIDUAL_ID,
             "individual": purchase.body().get("kind") == offers.INDIVIDUAL_ID,

@@ -39,6 +39,13 @@ export interface SignupSent {
 
 export interface GoogleAuthConfig { enabled: boolean; client_id: string | null }
 export interface GoogleAuthChallenge { challenge: string; nonce: string; client_id: string }
+function googleProfile(value: unknown): GoogleProfile | null {
+  if (!value || typeof value !== "object") return null;
+  const row = value as Record<string, unknown>;
+  return typeof row.linked_at === "string"
+    ? { email: typeof row.email === "string" ? row.email : null, linked_at: row.linked_at } : null;
+}
+
 function vkProfile(raw: unknown): MeResponse["vk"] {
   if (!raw || typeof raw !== "object") return null;
   const v = raw as Record<string, unknown>;
@@ -57,10 +64,14 @@ export interface VkStart {
 }
 
 /** Что открыто — решают действующие права, поле тарифа у пользователя не хранится. */
+export interface GoogleProfile { email: string | null; linked_at: string }
+
 export interface MeResponse {
   vk?: { name: string | null; avatar: string | null; linked_at: string | null; url: string | null;
     birth: string | null; sex: "m" | "f" | null } | null;
   google?: boolean;
+  /** привязанный аккаунт Google: почта последнего входа (null — привязан до того, как почту начали хранить) */
+  google_profile?: GoogleProfile | null;
   google_play_subscriptions?: Array<{ order_id: string; expires_at: string | null; auto_renewing: boolean; access: boolean }>;
   pending_email_change?: PendingEmailChange | null;
   user: User;
@@ -151,11 +162,58 @@ export type AdminUserSort = "id" | "email" | "matrices" | "payments" | "spent" |
 
 /** Строка списка пользователей в админке. */
 export interface AdminVisit {
-  client_id: string;
+  /** null — Метрика не ответила: визит без ClientID */
+  client_id: string | null;
   counter_id: number;
+  /** страна по IP; null — визит записан до того, как страну начали записывать */
+  country: string | null;
   site_origin: string;
   first_seen_at: string;
   last_seen_at: string;
+}
+
+export interface AdminAppVisit {
+  app_version: string;
+  /** null — в сборке нет этого SDK (в RuStore нет Firebase) или он не ответил */
+  appmetrica_id: string | null;
+  firebase_id: string | null;
+  country: string | null;
+  /** откуда сборка: rustore, google или local (сборка разработчика) */
+  source: string;
+  first_seen_at: string;
+  last_seen_at: string;
+}
+
+export interface AdminAppVisitRow extends AdminAppVisit { user: { id: number; email: string } }
+
+export interface AdminStoreVersion { store: "rustore" | "google"; min_version: string; latest_version: string; url: string; updated_at: string | null }
+
+export interface AdminAppDevice {
+  client_id: string;
+  /** аккаунт, под которым приложение вошло, — со слов самого приложения */
+  account: { id: number; email: string | null } | null;
+  model: string; runtime_version: string; channel: "test" | "production";
+  /** +N обновления, на котором работает; null — на JS из самой сборки */
+  update: number | null;
+  marked: boolean; label: string; last_seen_at: string;
+}
+
+export interface AdminAppUpdateEvent {
+  id: number;
+  /** applied — перешло на обновление, failed — не запустилось, embedded — вернулось на JS из сборки */
+  kind: "applied" | "failed" | "embedded";
+  created_at: string; client_id: string; model: string; label: string; runtime_version: string;
+  account: { id: number; email: string | null } | null;
+  update: number | null; previous: number | null; error: string;
+}
+
+export interface AdminAppUpdate {
+  id: string; runtime_version: string; channel: "test" | "production"; number: number; critical: boolean; note: string;
+  /** +N, которое вернул этот откат */
+  restores: number | null;
+  created_at: string; rolled_back_at: string | null; alerted_at: string | null;
+  /** устройств на этом обновлении и устройств, где оно не запустилось */
+  adopted: number; failed: number;
 }
 
 export interface IndividualQuote { count: number; full: number; discount: number; total: number; separately: number; owned_count?: number }
@@ -172,7 +230,7 @@ export interface AdminUserDetails {
     paid: number; first_paid_at: string | null; last_paid_at: string | null; unpaid: number; refunded: number;
     individual_paid: number; individual_statuses: Record<string, number>; discounted: { personal: number; pair: number };
   };
-  visits: { clients: number; sites: string[] };
+  visits: { clients: number; sites: string[]; countries: string[]; app_versions: string[] };
 }
 
 export interface AdminUser {
@@ -180,6 +238,8 @@ export interface AdminUser {
   email: string;
   created_at: string;
   last_seen_at: string | null;
+  /** страна последнего визита по IP: код ISO или "unknown"; null — визитов с пульсом ещё не было */
+  last_seen_country?: string | null;
   is_admin: boolean;
   matrices: number;
   payments: number;
@@ -465,6 +525,11 @@ export const forLocale = localized((L: Locale) => {
 
     googleConfig: () => request<GoogleAuthConfig>("/auth/google/config", { cache: "no-store" }),
     googleChallenge: () => request<GoogleAuthChallenge>("/auth/google/challenge", { method: "POST", body: "{}" }),
+    googleLinkChallenge: () => request<GoogleAuthChallenge>("/auth/google/link/challenge", { method: "POST", body: "{}" }),
+    googleLink: (credential: string, challenge: string) =>
+      request<{ ok: boolean; google: GoogleProfile | null }>("/auth/google/link", { method: "POST", body: JSON.stringify({ credential, challenge }) }),
+    // the account the page shows: another tab may have signed in as someone else meanwhile
+    googleUnlink: (account: number) => request<{ ok: boolean }>(`/auth/google/link?account=${account}`, { method: "DELETE" }),
     vkConfig: () => request<{ enabled: boolean }>("/auth/vk/config", { cache: "no-store" }),
     vkStart: (back: string, deletion: string, from: string) =>
       request<VkStart>("/auth/vk/start", { method: "POST", body: JSON.stringify({ back, deletion, from }) }),
@@ -483,8 +548,11 @@ export const forLocale = localized((L: Locale) => {
     deleteAccount: (current_password: string) =>
       request<{ deletion: AccountDeletion }>("/mobile/account/delete", { method: "POST", body: JSON.stringify({ current_password }) }),
     restoreAccount: () => request<AuthResponse>("/mobile/account/restore", { method: "POST", body: "{}" }),
-    googleLogin: (credential: string, challenge: string, current_password?: string) =>
-      request<AuthResponse>("/auth/google", { method: "POST", body: JSON.stringify({ credential, challenge, current_password }) }),
+    // a third-party address answers with a letter (SignupSent): its link signs in, as VK ID's does
+    googleLogin: (credential: string, challenge: string, back = "") =>
+      request<AuthResponse | SignupSent>("/auth/google", { method: "POST", body: JSON.stringify({ credential, challenge, ...(back ? { back } : {}) }) }),
+    googleLinkConfirm: (token: string) =>
+      request<AuthResponse>("/auth/google/link/confirm", { method: "POST", body: JSON.stringify({ token }) }),
 
     logout: () => request<{ ok: true }>("/auth/logout", { method: "POST" }),
 
@@ -514,6 +582,7 @@ export const forLocale = localized((L: Locale) => {
         google_play_subscriptions: Array.isArray(raw.google_play_subscriptions) ? raw.google_play_subscriptions : [],
         vk: vkProfile(raw.vk),
         google: raw.google === true,
+        google_profile: googleProfile(raw.google_profile),
         scopes: scopeList(rights.scopes),
         can_store: raw.can_store === true,
         unlimited: raw.unlimited === true,
@@ -589,7 +658,21 @@ export const forLocale = localized((L: Locale) => {
         );
       },
       payments: () => request<{ items: AdminPayment[] }>("/admin/payments"),
-      visits: (id: number) => request<{ items: AdminVisit[] }>(`/admin/users/${id}/visits`),
+      visits: (id: number) => request<{ items: AdminVisit[]; apps: AdminAppVisit[] }>(`/admin/users/${id}/visits`),
+      appVisits: (page = 1, pageSize = 50) => request<{ items: AdminAppVisitRow[]; total: number; page: number; page_size: number }>(
+        `/admin/app-visits?page=${page}&page_size=${pageSize}`),
+      storeVersions: () => request<{ items: AdminStoreVersion[] }>("/admin/app-versions"),
+      setStoreVersion: (store: string, body: { min_version: string; latest_version: string; url: string }) =>
+        request<{ ok: boolean }>(`/admin/app-versions/${store}`, { method: "PUT", body: JSON.stringify(body) }),
+      appUpdates: () => request<{ items: AdminAppUpdate[] }>("/admin/app-updates"),
+      appUpdateEvents: (kind: string, page = 1, pageSize = 50) => request<{ items: AdminAppUpdateEvent[]; total: number }>(
+        `/admin/app-update-events?page=${page}&page_size=${pageSize}${kind ? `&kind=${kind}` : ""}`),
+      appDevices: (marked: boolean | null, page = 1, pageSize = 50) => request<{ items: AdminAppDevice[]; total: number }>(
+        `/admin/app-devices?page=${page}&page_size=${pageSize}${marked === null ? "" : `&marked=${marked}`}`),
+      markAppDevice: (id: string, marked: boolean, label: string) =>
+        request<{ ok: boolean }>(`/admin/app-devices/${encodeURIComponent(id)}`, { method: "POST", body: JSON.stringify({ marked, label }) }),
+      appUpdateAction: (id: string, action: "promote" | "rollback") =>
+        request<{ ok: boolean; restored: number | null }>(`/admin/app-updates/${id}/${action}`, { method: "POST", body: "{}" }),
       details: (id: number) => request<AdminUserDetails>(`/admin/users/${id}/details`),
       user: (id: number) => request<AdminUserCard>(`/admin/users/${id}`),
       reports: (page = 1, pageSize = 10) => {

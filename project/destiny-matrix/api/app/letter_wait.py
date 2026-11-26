@@ -64,7 +64,7 @@ def take(db: Session, request: Request, payload: WaitIn) -> dict:
     db.commit()
     if not user or user.deleted_at or settings.is_admin(user.email):
         raise error(401, "Ссылка устарела или неверна.", "The link has expired or is invalid.")
-    audit.record("vk_login" if kind == "vk" else "login", "success", email=user.email, ip=audit.client_ip(request))
+    audit.record({"vk": "vk_login", "google": "google_login"}.get(kind, "login"), "success", email=user.email, ip=audit.client_ip(request))
     if user.deletion_requested_at:
         from .account_deletion import session_response
         return session_response(db, user)

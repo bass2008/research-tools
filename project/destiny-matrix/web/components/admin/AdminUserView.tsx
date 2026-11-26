@@ -64,6 +64,8 @@ export default function AdminUserView({ id }: { id: number }) {
           <dd>{when(u.created_at)}</dd>
           <dt>{t("Последнее появление")}</dt>
           <dd>{when(u.last_seen_at)}</dd>
+          <dt>{t("Страна последнего визита")}</dt>
+          <dd data-testid="admin-user-country">{u.last_seen_country ?? "—"}</dd>
           <dt>{t("Доступ")}</dt>
           <dd data-testid="admin-user-access">
             {u.holdings?.length

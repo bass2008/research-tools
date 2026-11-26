@@ -1,4 +1,5 @@
-import { useLocalSearchParams } from 'expo-router';
+import { useEffect, useRef } from 'react';
+import { useIsFocused, useLocalSearchParams, useNavigation } from 'expo-router';
 import { PersonalReport } from '../../components/PersonalReport';
 import { useMyReading } from '../../state/useMyReading';
 import { useApp } from '../../state/AppState';
@@ -9,11 +10,22 @@ import { AccountDates } from '../../components/today/AccountDates';
 import { matrixShown, useShownOnTab } from '../../state/shownOnTab';
 
 export default function MyMatrix() {
-  const { t } = useApp();
+  const { t, session } = useApp();
   const { me, params } = useMyReading();
   const { point, chapter, selection, id, birth, sex } = useLocalSearchParams<{ point?: string; chapter?: string; selection?: string; id?: string; birth?: string; sex?: string }>();
   // another date or a saved reading opened from the account, a link or a payment; otherwise my own matrix
   const other = id ? { id } : birth ? { birth, sex } : null;
+  // a reading opened under one account stays on the tab after a switch to another (a letter's link): that account
+  // has no such reading. Dropped unless the switch itself opened this tab (the letter of a bought reading)
+  const navigation = useNavigation();
+  const focused = useIsFocused();
+  const user = session?.user.id;
+  const signedAs = useRef(user);
+  useEffect(() => {
+    if (signedAs.current === user) return;
+    signedAs.current = user;
+    if (id && !focused) navigation.setParams({ id: undefined } as never);
+  }, [user, id, focused, navigation]);
   // the saved reading on screen: by its number, or my own matrix when it is a saved one; the cabinet opens it by going
   // back here (my own view keeps its «Изменить»)
   const onScreen = other ? (id && !point && !chapter ? id : null) : params.id ?? null;

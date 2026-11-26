@@ -6,7 +6,7 @@ import json
 import logging
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app import payments
 from app.payments.tbank import Tbank
@@ -306,6 +306,8 @@ def test_sync_asks_the_bank(client, db, bank):
                          headers=headers).json()
     assert answer["status"] == "CONFIRMED" and answer["paid"] is True
     assert ("GetState", {"PaymentId": body["payment_id"]}) in bank
+    # the app's analytics counts this income (mobile/src/native/analytics.ts)
+    assert answer["currency"] == "RUB" and answer["amount"] > 0 and answer["tariff"]
 
 
 def test_receipt_answers_without_session(client, db, bank):
@@ -834,3 +836,53 @@ def test_payment_state_is_decided_on_the_server(client, db, bank, monkeypatch):
     answer = client.post("/api/payments/sync", json={"order_id": body["order_id"]},
                          headers=headers).json()
     assert answer["state"] == "refunded" and answer["paid"] is True
+
+
+@pytest.mark.parametrize("status,state,waiting", [
+    ("NEW", "new", "buyer"), ("FORM_SHOWED", "new", "buyer"),
+    ("AUTHORIZING", "new", "bank"), ("3DS_CHECKING", "new", "bank"), ("3DS_CHECKED", "new", "bank"),
+    ("AUTHORIZED", "paid", None), ("CONFIRMED", "paid", None),
+    ("REJECTED", "failed", None), ("DEADLINE_EXPIRED", "failed", None)])
+def test_sync_tells_a_form_nobody_paid_from_a_payment_the_bank_is_processing(client, db, bank, monkeypatch, status, state, waiting):
+    # the app tells «not completed, back to payment» from «checking, no need to pay again» by this (mobile payment.tsx)
+    original = payments.PROVIDERS["tbank"].call
+    monkeypatch.setattr(payments.PROVIDERS["tbank"], "call", lambda method, payload: {
+        "Success": True, "Status": status, "PaymentId": payload["PaymentId"]} if method == "GetState" else original(method, payload))
+    body = start(client, f"sync-{status.lower()}@example.ru")
+    answer = client.post("/api/payments/sync", json={"order_id": body["order_id"]},
+                         headers={"Authorization": f"Bearer {body['token']}"}).json()
+    assert (answer["state"], answer["waiting"], answer["paid"]) == (state, waiting, state == "paid")
+
+
+@pytest.mark.parametrize("tariff,extra,amount,subscription", [
+    ("single", {"birth": "1990-01-01"}, 39000, False), ("month", {}, 59000, True)])
+def test_sync_names_the_paid_sum_and_what_it_bought(client, db, bank, tariff, extra, amount, subscription):
+    # the app counts this as income and picks its «paid» screen by it (mobile/src/app/payment.tsx)
+    started = client.post("/api/payments/start", json={"tariff": tariff, "email": f"sum-{tariff}@example.ru", **extra}).json()
+    answer = client.post("/api/payments/sync", json={"order_id": started["order_id"]},
+                         headers={"Authorization": f"Bearer {started['token']}"}).json()
+    assert answer["paid"] is True and answer["state"] == "paid" and answer["waiting"] is None
+    assert (answer["amount"], answer["currency"], answer["tariff"], answer["subscription"], answer["individual"]) == (
+        amount, "RUB", tariff, subscription, False)
+    assert (answer["until"] is not None) == subscription
+
+
+def test_sync_of_someone_elses_order_says_nothing(client, db, bank, auth):
+    started = start(client, "owner-sync@example.ru")
+    stranger = auth("stranger-sync@example.ru")
+    answer = client.post("/api/payments/sync", json={"order_id": started["order_id"]}, headers=stranger)
+    assert answer.status_code == 404
+    assert "amount" not in answer.json()
+
+
+def test_a_second_press_of_pay_returns_the_open_bank_form_instead_of_a_second_bill(client, db, bank, monkeypatch):
+    # a double tap of «Оплатить» in the app made one bill (checked on the emulator, 25.11.2026); the bank still shows the form
+    original = payments.PROVIDERS["tbank"].call
+    monkeypatch.setattr(payments.PROVIDERS["tbank"], "call", lambda method, payload: {
+        "Success": True, "Status": "FORM_SHOWED", "PaymentId": payload["PaymentId"]} if method == "GetState" else original(method, payload))
+    first = start(client, "double@example.ru")
+    second = client.post("/api/payments/start", json={"tariff": "single", "email": "double@example.ru", "birth": "1990-01-01"},
+                         headers={"Authorization": f"Bearer {first['token']}"}).json()
+    assert second["order_id"] == first["order_id"] and second["payment_url"] == first["payment_url"]
+    assert db.scalar(select(func.count()).select_from(Payment)) == 1
+    assert sum(1 for method, _ in bank if method == "Init") == 1

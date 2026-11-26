@@ -55,7 +55,7 @@ export default function PayReceipt({ locale: requestedLocale, ...localeProps }: 
         {D.payResult.receiptAccountTail[L]}
       </p>
 
-      <p className="hint">
+      <p className="hint receipt-other-device">
         {D.payResult.receiptSignIn[L]}{" "}
         <Link href="/login">{D.payResult.receiptSignInPage[L]}</Link>
         {D.payResult.receiptCredentials[L](stage.email)}

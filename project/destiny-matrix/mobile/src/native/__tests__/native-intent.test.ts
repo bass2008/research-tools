@@ -16,6 +16,8 @@ it.each([
   ['arcanasense://', '/'],
   ['/', '/'],
   ['https://arcana-sense.com/en/account/delete', '/settings?lang=en'],
+  ['https://arcana-sense.ru/ru/account?login=a.b-c', `/mail-login?token=a.b-c&next=${encodeURIComponent('/account')}&lang=ru`],
+  ['https://arcana-sense.ru/ru/account/confirm#token=signup-token&kind=signup', '/account/confirm?token=signup-token&kind=signup&lang=ru'],
 ])('opens the native destination for %s', (path, expected) => {
   expect(redirectSystemPath({ path, initial: true })).toBe(expected);
   expect(redirectSystemPath({ path, initial: false })).toBe(expected);

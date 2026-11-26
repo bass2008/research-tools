@@ -16,6 +16,8 @@ from .base import PaymentUrls, Outcome, PaymentError, Started, Update
 PAID = ("AUTHORIZED", "CONFIRMED")
 # ссылка на оплату ещё жива: человек либо не открывал форму, либо открыл и не доплатил
 OPEN = ("NEW", "FORM_SHOWED", "AUTHORIZING", "3DS_CHECKING", "3DS_CHECKED")
+# the bank's form is open or was closed: the buyer has submitted nothing yet
+UNSUBMITTED = ("NEW", "FORM_SHOWED")
 GIVEN_BACK = ("REFUNDED", "PARTIAL_REFUNDED", "REVERSED")
 LOST = ("REJECTED", "DEADLINE_EXPIRED", "ATTEMPTS_EXPIRED", "AUTH_FAIL")
 
@@ -105,6 +107,9 @@ class Tbank:
 
     def reusable(self, status: str) -> bool:
         return status in OPEN
+
+    def unsubmitted(self, status: str) -> bool:
+        return status in UNSUBMITTED
 
     def state(self, external_id: str) -> Update:
         answer = self.call("GetState", {"PaymentId": external_id})

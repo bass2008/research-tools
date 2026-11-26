@@ -52,6 +52,12 @@ if etag:
 else:
     bad += (st != 200) + ("no-store" not in cache)
     print(f"ETag нет: {st}, Cache-Control: {cache}")
+# docs/user-country-ip.md: a public address always has a country, "unknown" here means the server lost the base
+for origin in ("https://arcana-sense.ru", "https://arcana-sense.com"):
+    headers = {k.lower(): v for k, v in get(origin + "/api/auth/google/config")[1].items()}
+    country = headers.get("x-arcana-country") or ""
+    bad += not re.fullmatch(r"[A-Z]{2}", country)
+    print(f"{origin}: страна по IP {country or 'нет заголовка'}")
 missing = get("https://arcana-sense.ru/encyclopedia/arcanum/99", {"If-None-Match": "*"})[0]
 bad += missing != 404
 print(f"нет страницы: {missing}")

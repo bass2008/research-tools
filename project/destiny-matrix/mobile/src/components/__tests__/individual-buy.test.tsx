@@ -25,7 +25,7 @@ const TARIFFS: Record<string, unknown> = {
   '/individual-orders/terms': { prices: { first: 1990, second: 2990, third: 3590, next: 1190, after_three: 1190 }, bought: 0, max_days: 3 },
 };
 let mockParams: Record<string, string> = {};
-jest.mock('expo-router', () => ({ router: { push: (...a: unknown[]) => mockPush(...a), navigate: (...a: unknown[]) => mockNavigate(...a), dismissTo: (...a: unknown[]) => mockNavigate(...a) }, useLocalSearchParams: () => mockParams, useFocusEffect: () => {}, usePathname: () => mockPathname }));
+jest.mock('expo-router', () => ({ router: { push: (...a: unknown[]) => mockPush(...a), navigate: (...a: unknown[]) => mockNavigate(...a), dismissTo: (...a: unknown[]) => mockNavigate(...a) }, useLocalSearchParams: () => mockParams, useFocusEffect: () => {}, usePathname: () => mockPathname, useNavigation: () => ({ setParams: jest.fn() }) }));
 jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn(async () => ({})) }));
 jest.mock('../../state/AppState', () => ({ useApp: () => ({ locale: 'ru', base: BASE, session: mockSession, t: (ru: string) => ru }) }));
 jest.mock('../../state/Me', () => ({ useMe: () => ({ me: { birth: '1993-03-31', sex: 'f' } }) }));
@@ -36,7 +36,7 @@ jest.mock('../AppLink', () => ({ useNavigate: () => async (href: string) => { mo
 jest.mock('../../state/useProductAccess', () => ({ useProductAccess: () => mockAccess }));
 
 
-beforeEach(() => { mockSession = null; delete TARIFFS['/individual-readings?page=1&page_size=20']; mockParams = {}; mockCanPurchase = false; mockChannel = undefined; mockPathname = '/'; delete (TARIFFS['/individual-orders/terms'] as Record<string, unknown>).table; mockAccess = { unlimited: false, until: null }; mockOpen.mockClear(); delete (TARIFFS['/tariffs'] as Record<string, unknown>).payment_providers; mockPush.mockClear(); mockNavigate.mockClear(); (WebBrowser.openBrowserAsync as jest.Mock).mockClear(); });
+beforeEach(() => { mockSession = null; delete TARIFFS['/individual-readings?page=1&page_size=100']; mockParams = {}; mockCanPurchase = false; mockChannel = undefined; mockPathname = '/'; delete (TARIFFS['/individual-orders/terms'] as Record<string, unknown>).table; mockAccess = { unlimited: false, until: null }; mockOpen.mockClear(); delete (TARIFFS['/tariffs'] as Record<string, unknown>).payment_providers; mockPush.mockClear(); mockNavigate.mockClear(); (WebBrowser.openBrowserAsync as jest.Mock).mockClear(); });
 
 it('opens «Для вас» as the site’s own /individual in the app window, with the set a link carries', async () => {
   const view = await render(<Individual />);
@@ -125,8 +125,18 @@ it('sends «Купить» of the «Для вас» tab to everything, the gold 
   expect(mockPush).toHaveBeenLastCalledWith('/buy');
 });
 
+it('a guest signs in to the app before the site’s /pay opens, and comes back to «Купить»', async () => {
+  mockChannel = 'tbank';
+  mockParams = { for: 'all' };
+  await render(<Buy />);
+  expect(screen.queryByTestId('web-window')).toBeNull();
+  await fireEvent.press(screen.getByTestId('buy-sign-in'));
+  expect(mockPush).toHaveBeenLastCalledWith(`/login?returnTo=${encodeURIComponent('/buy?for=all')}`);
+});
+
 it('opens the site’s /pay?for=all for T-Bank when asked for everything, plain /pay otherwise', async () => {
   mockChannel = 'tbank';
+  mockSession = { user: { id: 1, email: 'buyer@example.ru' }, token: 'session' };
   mockParams = { for: 'all' };
   const view = await render(<Buy />);
   expect(screen.getByTestId('web-window')).toHaveTextContent(`${BASE}/api/mobile/web-session?next=${encodeURIComponent('/ru/pay?for=all')}`);
@@ -154,23 +164,32 @@ const READY = { id: 7, kind: 'personal', product: 'personal', status: 'done', ti
 
 it('shows «Для вас» as the ordered readings with the cabinet’s «+» for someone who ordered', async () => {
   mockSession = { user: { id: 1, email: 'buyer@example.ru' }, token: 'session' };
-  TARIFFS['/individual-readings?page=1&page_size=20'] = { items: [READY], total: 1 };
+  TARIFFS['/individual-readings?page=1&page_size=100'] = { items: [READY], total: 1 };
   await render(<Individual />);
   expect(screen.getByTestId('individual-mine-7')).toBeTruthy();
   expect(screen.queryByTestId('web-window')).toBeNull();
-  // the page's «+» is the cabinet's: three products, the individual one goes to the landing
+  // the page's «+» is the cabinet's: three products, the individual one opens the landing on the «Для вас» tab
   await fireEvent.press(screen.getByTestId('new-reading'));
   await fireEvent.press(screen.getByTestId('new-reading-individual'));
-  expect(mockPush).toHaveBeenCalledWith(`/web?path=${encodeURIComponent('/individual')}`);
+  expect(mockNavigate).toHaveBeenCalledWith('/individual?landing=1');
+});
+
+it('«+ → Индивидуальный разбор» opens the landing on the tab for someone who has ordered', async () => {
+  mockSession = { user: { id: 1, email: 'buyer@example.ru' }, token: 'session' };
+  TARIFFS['/individual-readings?page=1&page_size=100'] = { items: [READY], total: 1 };
+  mockParams = { landing: '1' };
+  await render(<Individual />);
+  expect(screen.queryByTestId('individual-mine-7')).toBeNull();
+  expect(screen.getByTestId('web-window')).toHaveTextContent(`${BASE}/api/mobile/web-session?next=${encodeURIComponent('/ru/individual')}`);
 });
 
 it('keeps the landing for someone who has not ordered yet and for a link with a set', async () => {
   mockSession = { user: { id: 1, email: 'buyer@example.ru' }, token: 'session' };
-  TARIFFS['/individual-readings?page=1&page_size=20'] = { items: [], total: 0 };
+  TARIFFS['/individual-readings?page=1&page_size=100'] = { items: [], total: 0 };
   const view = await render(<Individual />);
   expect(screen.getByTestId('web-window')).toHaveTextContent(`${BASE}/api/mobile/web-session?next=${encodeURIComponent('/ru/individual')}`);
   await view.unmount();
-  TARIFFS['/individual-readings?page=1&page_size=20'] = { items: [READY], total: 1 };
+  TARIFFS['/individual-readings?page=1&page_size=100'] = { items: [READY], total: 1 };
   mockParams = { personal: '1', year: '1', y: '2027' };
   await render(<Individual />);
   expect(screen.getByTestId('web-window')).toHaveTextContent(`${BASE}/api/mobile/web-session?next=${encodeURIComponent('/ru/individual?personal=1&year=1&y=2027')}`);

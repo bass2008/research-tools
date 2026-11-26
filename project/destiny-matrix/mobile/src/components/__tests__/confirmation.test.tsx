@@ -15,9 +15,11 @@ jest.mock('../../state/AppState', () => ({ useApp: () => ({ t: (_ru: string, en:
   session: mockSession, authenticate: mockAuthenticate }) }));
 jest.mock('../../state/Me', () => ({ useMe: () => ({ saveMe: mockSaveMe }) }));
 jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn() }));
+let mockSignupReturn = '/account';
+jest.mock('../../native/signupReturn', () => ({ takeSignupReturn: async () => mockSignupReturn }));
 
 beforeEach(() => {
-  jest.clearAllMocks(); mockApi.mockReset(); mockLogout.mockResolvedValue(); mockSaveMe.mockResolvedValue(); mockSession = null;
+  jest.clearAllMocks(); mockApi.mockReset(); mockLogout.mockResolvedValue(); mockSaveMe.mockResolvedValue(); mockSession = null; mockSignupReturn = '/account';
   mockParams = { kind: 'change_email', token: 'old-address-token' };
 });
 
@@ -86,4 +88,49 @@ it('the VK letter without a form choice still offers the date on its own screen'
   await fireEvent.press(screen.getByRole('button', { name: 'Sign in with VK ID' }));
   await waitFor(() => expect(mockReplace).toHaveBeenCalledWith({ pathname: '/vk-data', params: { birth: '1993-03-31', sex: 'm', next: '/account' } }));
   expect(mockSaveMe).not.toHaveBeenCalled();
+});
+
+it.each([['signup', 'Finish signing up'], ['google_link', 'Sign in with Google']])('a %s letter opened in the app signs in to the account', async (kind, button) => {
+  mockParams = { kind, token: 'letter-token' };
+  mockApi.mockResolvedValue({ token: 'letter-session', user: { id: 9, email: 'new@yandex.ru' } });
+  await render(<Confirm />);
+  await fireEvent.press(screen.getByRole('button', { name: button }));
+  await waitFor(() => expect(mockDismissTo).toHaveBeenCalledWith('/account'));
+  expect(mockApi).toHaveBeenCalledWith('/mobile/auth/confirm', expect.any(Function), { method: 'POST', anonymous: true, body: { token: 'letter-token', kind } });
+  expect(mockAuthenticate).toHaveBeenCalledWith({ token: 'letter-session', user: { id: 9, email: 'new@yandex.ru' } });
+});
+
+it.each(['signup', 'google_link'])('a %s letter opened in the app returns to where the registration began: a guest from «Купить» goes back there', async kind => {
+  mockSignupReturn = '/buy';
+  mockParams = { kind, token: 'letter-token' };
+  mockApi.mockResolvedValue({ token: 'letter-session', user: { id: 9, email: 'new@yandex.ru' } });
+  await render(<Confirm />);
+  await fireEvent.press(screen.getByRole('button', { name: kind === 'signup' ? 'Finish signing up' : 'Sign in with Google' }));
+  await waitFor(() => expect(mockDismissTo).toHaveBeenCalledWith('/buy'));
+});
+
+it('an account pending deletion goes to settings whatever the registration began with', async () => {
+  mockSignupReturn = '/buy';
+  mockParams = { kind: 'signup', token: 'letter-token' };
+  mockApi.mockResolvedValue({ token: 'letter-session', user: { id: 9, email: 'new@yandex.ru' },
+    deletion: { requested_at: '2026-11-20T00:00:00Z', delete_at: '2026-12-20T00:00:00Z', renewal_cancellation: 'complete' } });
+  await render(<Confirm />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Finish signing up' }));
+  await waitFor(() => expect(mockDismissTo).toHaveBeenCalledWith('/settings'));
+});
+
+it('a refused registration letter shows the server’s reason and signs nobody in', async () => {
+  mockParams = { kind: 'signup', token: 'letter-token' };
+  mockApi.mockRejectedValue(new Error('Ссылка устарела или неверна. Зарегистрируйтесь ещё раз.'));
+  await render(<Confirm />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Finish signing up' }));
+  expect(await screen.findByText('Ссылка устарела или неверна. Зарегистрируйтесь ещё раз.')).toBeTruthy();
+  expect(mockAuthenticate).not.toHaveBeenCalled();
+  expect(mockDismissTo).not.toHaveBeenCalled();
+});
+
+it.each([['an unknown kind', { kind: 'delete', token: 'letter-token' }], ['no token', { kind: 'signup' }]])('%s: «the link is incomplete»', async (_name, params) => {
+  mockParams = params;
+  await render(<Confirm />);
+  expect(screen.getByText('The link is incomplete. Open it from your email.')).toBeTruthy();
 });

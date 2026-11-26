@@ -81,6 +81,12 @@ def service_mail(to: str, kind: str, *, link: str = "", new_email: str = "", loc
         "vk_signup": ("Подтвердите почту", "Confirm your email",
                       "Чтобы закончить вход через VK ID и открыть аккаунт Arcana Sense с этой почтой, откройте ссылку.",
                       "To finish signing in with VK ID and open the Arcana Sense account with this email, open the link."),
+        "google_signup": ("Подтвердите почту", "Confirm your email",
+                          "Чтобы закончить вход через Google и открыть аккаунт Arcana Sense с этой почтой, откройте ссылку.",
+                          "To finish signing in with Google and open the Arcana Sense account with this email, open the link."),
+        "google_link": ("Вход через Google", "Sign in with Google",
+                        "Чтобы войти через Google в аккаунт Arcana Sense с этой почтой, откройте ссылку: Google будет привязан к аккаунту.",
+                        "To sign in with Google to the Arcana Sense account with this email, open the link: Google is linked to the account."),
         "vk_link": ("Вход через VK ID", "Sign in with VK ID",
                     "Чтобы войти через VK ID в аккаунт Arcana Sense с этой почтой, откройте ссылку: VK ID будет привязан к аккаунту.",
                     "To sign in with VK ID to the Arcana Sense account with this email, open the link: VK ID is linked to the account."),
@@ -88,7 +94,7 @@ def service_mail(to: str, kind: str, *, link: str = "", new_email: str = "", loc
     ru_subject, en_subject, ru_body, en_body = texts[kind]
     body = (en_body if en else ru_body) + (f" {new_email}" if new_email else "")
     if link:
-        body += "\n\n" + link + "\n\n" + (("Link valid for 24 hours." if kind in ("verify", "signup", "vk_link", "vk_signup") else "Link valid for 30 minutes.") if en else ("Ссылка действует 24 часа." if kind in ("verify", "signup", "vk_link", "vk_signup") else "Ссылка действует 30 минут."))
+        body += "\n\n" + link + "\n\n" + (("Link valid for 24 hours." if kind in ("verify", "signup", "vk_link", "vk_signup", "google_link", "google_signup") else "Link valid for 30 minutes.") if en else ("Ссылка действует 24 часа." if kind in ("verify", "signup", "vk_link", "vk_signup", "google_link", "google_signup") else "Ссылка действует 30 минут."))
     body += "\n\n" + ("If this was not you, contact " if en else "Если это были не вы, напишите: ") + settings.mail_reply_to
     try:
         return mail.send(to, en_subject if en else ru_subject, body)

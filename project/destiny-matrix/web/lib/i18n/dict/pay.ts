@@ -80,6 +80,11 @@ export const pay = {
 };
 
 export const payForm = {
+  appSignIn: {
+    ru: "Один аккаунт для сайта и приложения. Войдите, чтобы купить: разбор сохранится в кабинете.",
+    en: "One account for the website and app. Sign in to buy: the reading is kept in your account.",
+  } satisfies Phrase,
+  appSignInAction: { ru: "Войти", en: "Sign in" } satisfies Phrase,
   anyDates: { ru: "любое число дат", en: "any number of dates" } satisfies Phrase,
   oneDate: { ru: "одна дата", en: "one date" } satisfies Phrase,
   onePair: { ru: "одна пара", en: "one couple" } satisfies Phrase,

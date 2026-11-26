@@ -29,6 +29,12 @@ for env in ~/.config/arcana/smtp.env ~/.config/arcana/reports.env; do
   if [ -f "$env" ]; then set -a; . "$env"; set +a; fi
 done
 
+# JS updates of the app (docs/mobile-requirements.md «Версии и обновления»): files in api/var/updates, the manifest
+# signed with the key whose certificate is mobile/certs/certificate.pem
+if [ -f ~/.config/arcana/updates-keys/private-key.pem ]; then
+  export APP_UPDATES_KEY_FILE="${APP_UPDATES_KEY_FILE:-$HOME/.config/arcana/updates-keys/private-key.pem}"
+fi
+
 # Локальная разработка никогда не отправляет настоящие письма, включая smtp.env.
 export MAIL_TO_LOG=1
 export MAIL_SITE_ORIGIN="http://localhost:$WEB_PORT"
@@ -52,8 +58,9 @@ print(json.dumps([
                    "notificationUrl": f"{ru}/api/payments/notify/{provider}"}]},
     com(f"http://127.0.0.1:{port}", [f"127.0.0.1:{port}", f"com.localhost:{port}", f"host.docker.internal:{port}"]),
     *[com(f"http://{host}", [host]) for host in mobile_hosts],
-    # http://localhost without a port: VK ID sign-in works locally only here (scripts/local-port80.py forwards it)
-    {"origin": "http://localhost", "hosts": ["localhost"], "defaultLocale": "ru", "locales": ["ru", "en"],
+    # http://localhost without a port: VK ID sign-in works locally only here (scripts/local-port80.py forwards it).
+    # Not a second Russian profile: a Russian PDF looks for exactly one (web/lib/siteProfile.ts printLinkSite)
+    {"origin": "http://localhost", "hosts": ["localhost"], "defaultLocale": "en", "locales": ["en", "ru"],
      "payments": [{"id": provider, "provider": provider, "notificationUrl": f"{ru}/api/payments/notify/{provider}"}]},
 ]))
 CONFIG

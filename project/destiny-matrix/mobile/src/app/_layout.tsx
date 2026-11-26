@@ -1,12 +1,16 @@
-import { Stack, useGlobalSearchParams, type ErrorBoundaryProps } from 'expo-router';
+import { Stack, useGlobalSearchParams, usePathname, type ErrorBoundaryProps } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ActivityIndicator, Animated, StyleSheet, Text, View } from 'react-native';
 import { AppProvider, useApp } from '../state/AppState';
+import { AppVisit } from '../state/AppVisit';
+import { UpdatesWatcher } from '../state/UpdatesWatcher';
+import { VersionGate } from '../state/VersionGate';
 import { BillingProvider } from '../state/Billing';
 import { Action, Body, Card, Heading, colors, fonts } from '../components/ui';
 import { BrandLogo } from '../components/BrandArt';
+import { LanguageChoice } from '../components/LanguageChoice';
 import { reportError } from '../native/errors';
 import { useDesign } from '../state/Design';
 import { MeProvider, useMe } from '../state/Me';
@@ -19,6 +23,7 @@ import { useScheme } from '../theme/scheme';
 import { applyScheme, onSchemeChange } from '../theme/schemeSwitch';
 import { listenForPerfCommands } from '../perf/PerformanceLogger';
 import { overTabs } from '../native/tabs';
+import { screenName, startAnalytics, track } from '../native/analytics';
 
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   useEffect(() => reportError(error), [error]);
@@ -54,8 +59,19 @@ function LangParam() {
   return null;
 }
 
+// the tab pager mounts its screens one after another at launch and the path flickers through them: a screen counts
+// once it stays
+function ScreenEvents() {
+  const path = usePathname();
+  useEffect(() => {
+    const timer = setTimeout(() => track('screen', { path: screenName(path) }), 800);
+    return () => clearTimeout(timer);
+  }, [path]);
+  return null;
+}
+
 function Navigation() {
-  const { ready, storageError, t, locale } = useApp();
+  const { ready, storageError, t, locale, localeChosen } = useApp();
   const { design } = useDesign();
   const { ready: meReady } = useMe();
   // A new scheme remounts every screen: their style sheets are rebuilt from the other palette.
@@ -68,7 +84,7 @@ function Navigation() {
     report: t('Матрица', 'Matrix'), 'reading/[id]': t('Разбор', 'Reading'), 'individual-reading/[id]': t('Индивидуальный разбор', 'Individual reading'), 'pair-chapter': t('Разбор пары', 'Couple reading'),
     login: t('Вход', 'Sign in'), register: t('Регистрация', 'Create account'),
     forgot: t('Восстановление пароля', 'Reset password'), reset: t('Новый пароль', 'New password'),
-    'account/confirm': t('Подтверждение', 'Confirmation'), purchase: t('Полный разбор', 'Full reading'),
+    'account/confirm': t('Подтверждение', 'Confirmation'), 'mail-login': t('Вход', 'Sign in'), purchase: t('Полный разбор', 'Full reading'),
     buy: t('Купить', 'Buy'), payment: t('Оплата', 'Payment'),
     'encyclopedia/today': t('Тема дня', 'Today’s theme'),
     'encyclopedia/demo': t('Пример разбора', 'Sample reading'),
@@ -96,7 +112,7 @@ function Navigation() {
     };
     return names[category[0]] ?? t('Статья', 'Article');
   };
-  return <><StatusBar style="dark" /><LangParam />
+  return <><StatusBar style="dark" /><LangParam /><ScreenEvents />
     <Stack key={scheme} screenOptions={({ route }) => ({ title: ['article', 'encyclopedia/[...path]'].includes(route.name)
       ? articleTitle((route.params as { path?: string | string[] } | undefined)?.path, (route.params as { group?: string } | undefined)?.group)
       : titles[route.name] ?? '', headerTintColor: design.chromeInk,
@@ -112,13 +128,15 @@ function Navigation() {
       <Stack.Screen name="encyclopedia/[...path]" options={overTabs} />
       <Stack.Screen name="article" options={overTabs} />
     </Stack>
+    {/* over the navigator, not instead of it: a first launch from a link keeps its screen, and its ?lang= is the choice */}
+    {!localeChosen && <View style={StyleSheet.absoluteFill}><LanguageChoice /></View>}
     <SchemeVeil />
   </>;
 
 }
 export default function Layout() {
-  useEffect(() => listenForPerfCommands(), []);
-  return <SafeAreaProvider><AppProvider><PeopleSync /><Prefetch /><MeProvider><DailyProvider><ReminderProvider>
-    <BillingProvider><Navigation /></BillingProvider>
+  useEffect(() => { startAnalytics(); return listenForPerfCommands(); }, []);
+  return <SafeAreaProvider><AppProvider><PeopleSync /><AppVisit /><Prefetch /><MeProvider><DailyProvider><ReminderProvider>
+    <BillingProvider><Navigation /><VersionGate /><UpdatesWatcher /></BillingProvider>
   </ReminderProvider></DailyProvider></MeProvider></AppProvider></SafeAreaProvider>;
 }

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { Alert, Dimensions } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import Purchase from '../../app/purchase';
@@ -9,6 +9,7 @@ import { getDevPanel, toggleDevPanel } from '../../native/stands';
 const mockPurchase = jest.fn<(...args: unknown[]) => Promise<void>>();
 const mockRestore = jest.fn<() => Promise<void>>();
 const mockNativeCrash = jest.fn();
+const mockLogout = jest.fn<() => Promise<void>>(async () => {}), mockClearData = jest.fn();
 const mockAccountApi = jest.fn<(...args: unknown[]) => Promise<unknown>>();
 const mockReload = jest.fn(), mockInvalidate = jest.fn(), mockPush = jest.fn(), mockReplace = jest.fn(), mockDismissTo = jest.fn();
 let mockLocale: 'ru' | 'en' = 'ru';
@@ -24,7 +25,13 @@ let mockRights: Record<string, unknown>;
 let mockBilling: Record<string, unknown>;
 jest.mock('expo-router', () => ({ router: { dismissTo: (...args: unknown[]) => mockDismissTo(...args), push: (...args: unknown[]) => mockPush(...args), replace: (...args: unknown[]) => mockReplace(...args) }, useLocalSearchParams: () => mockParams, useFocusEffect: () => {} }));
 jest.mock('../../state/AppState', () => ({ useApp: () => ({ session: mockSession, locale: mockLocale, t: (ru: string, en: string) => mockLocale === 'ru' ? ru : en,
-  invalidateAccess: mockInvalidate, base: 'http://localhost', setBase: mockSetBase, setLocale: jest.fn(), api: mockAccountApi }) }));
+  invalidateAccess: mockInvalidate, base: 'http://localhost', setBase: mockSetBase, setLocale: jest.fn(), api: mockAccountApi, logout: () => mockLogout() }) }));
+jest.mock('../../native/device', () => ({ canClearAppData: () => true, clearAppData: () => mockClearData() }));
+const mockForget = jest.fn(async () => {});
+jest.mock('../../state/Me', () => {
+  const actual = jest.requireActual<typeof import('../../state/Me')>('../../state/Me');
+  return { ...actual, useMe: () => ({ ...actual.useMe(), forgetOnSignOut: () => mockForget() }) };
+});
 jest.mock('../../state/Billing', () => ({ useBilling: () => mockBilling }));
 jest.mock('../../state/useReadingProgress', () => ({ useReadingProgress: () => ({ readKeys: [] }) }));
 jest.mock('../../state/useProductAccess', () => ({ useProductAccess: () => mockRights }));
@@ -35,6 +42,8 @@ jest.mock('../../native/config', () => ({ get config() { return mockConfig; } })
 jest.mock('../../native/stands', () => ({ ...jest.requireActual<object>('../../native/stands'), ping: (base: string) => mockPing(base) }));
 jest.mock('../../native/errors', () => ({ sendErrorProbe: jest.fn(), sendNativeCrashProbe: () => mockNativeCrash() }));
 jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn() }));
+// the settings' «Социальные сети» link Google too; its native module does not load under jest
+jest.mock('../../native/googleSignIn', () => ({ isGoogleChallenge: () => true, NativeGoogleError: class extends Error {}, requestGoogleCredential: jest.fn() }));
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -69,11 +78,12 @@ it.each(['ru', 'en'] as const)('lets a Google-only account establish a password 
 });
 
 it.each([
-  [{ name: 'Сергей' }, 'Вы вошли через VK ID', 'Вход через VK ID сохранится'],
-  [null, 'Вы вошли через Google', 'Вход через Google сохранится'],
-])('names the sign-in a passwordless account really uses (vk=%j)', async (vk, uses, keeps) => {
+  [{ name: 'Сергей' }, false, 'Вы вошли через VK ID', 'Вход через VK ID сохранится'],
+  [null, true, 'Вы вошли через Google', 'Вход через Google сохранится'],
+  [null, false, 'У аккаунта пока нет пароля', 'чтобы входить, изменить почту'],
+])('names the sign-in a passwordless account really uses (vk=%j, google=%j)', async (vk, google, uses, keeps) => {
   mockSession = { token: 'session', user: { id: 1, email: 'owner@gmail.com', has_password: false } };
-  mockMe = { user: mockSession.user, access: {}, vk };
+  mockMe = { user: mockSession.user, access: {}, vk, google };
   try {
     await render(<Settings />);
     expect(screen.getByText(new RegExp(uses))).toBeTruthy();
@@ -423,6 +433,18 @@ describe('shared account deletion', () => {
 
 describe('the developer panel', () => {
   const open = async () => { for (let i = 0; i < 5; i++) await fireEvent.press(screen.getByTestId('app-version')); };
+  it('clears the cache and data only after a confirmation: signs out, then Android wipes the app and closes it', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    await render(<Settings />);
+    await open();
+    await fireEvent.press(screen.getByTestId('clear-app-data'));
+    expect(mockClearData).not.toHaveBeenCalled();
+    expect(alert.mock.calls[0][1]).toContain('как после установки');
+    await act(async () => { alert.mock.calls[0][2]?.find(button => button.style === 'destructive')?.onPress?.(); });
+    await waitFor(() => expect(mockClearData).toHaveBeenCalledTimes(1));
+    expect(mockLogout.mock.invocationCallOrder[0]).toBeLessThan(mockClearData.mock.invocationCallOrder[0]);
+    alert.mockRestore();
+  });
   it('appears after five taps on the version and hides after five more', async () => {
     await render(<Settings />);
     for (let i = 0; i < 4; i++) await fireEvent.press(screen.getByTestId('app-version'));
@@ -508,4 +530,63 @@ describe('T-Bank: the site’s own checkout inside the app', () => {
     await render(<Purchase />);
     expect(screen.getByTestId('purchase-sign-in')).toBeTruthy();
   });
+
+  it('saves an unsaved date of one person, then opens its form', async () => {
+    mockParams = { product: 'single', birth: '1990-05-05', sex: 'm' };
+    mockAccountApi.mockResolvedValueOnce({ id: 78, product: 'personal', inputs: {}, title: null, created_at: '2026-11-15T00:00:00Z' });
+    await render(<Purchase />);
+    expect(mockAccountApi).toHaveBeenCalledWith('/readings', expect.any(Function), expect.objectContaining({ method: 'POST',
+      body: { product: 'personal', inputs: { birth: '1990-05-05', sex: 'm' }, title: '' } }));
+    expect(await screen.findByTestId('web-window')).toHaveTextContent(page('/pay/single?m=78'));
+  });
+
+  it('a link of the site’s own checkout opens as it is; anything else is not a checkout', async () => {
+    mockParams = { site: '/pay/pair?r=5' };
+    const view = await render(<Purchase />);
+    expect(screen.getByTestId('web-window')).toHaveTextContent(page('/pay/pair?r=5'));
+    await view.unmount();
+    mockParams = { site: '/account' };
+    await render(<Purchase />);
+    expect(screen.getByTestId('web-window')).toHaveTextContent(page('/pay'));
+  });
+
+  it('a guest goes to sign in and comes back to the same checkout', async () => {
+    mockSession = null;
+    mockParams = { product: 'single', id: '42' };
+    await render(<Purchase />);
+    await fireEvent.press(screen.getByTestId('purchase-sign-in'));
+    expect(mockPush).toHaveBeenCalledWith(expect.stringContaining(encodeURIComponent('/purchase?product=single&id=42')));
+  });
+
+  it('an account pending deletion cannot buy', async () => {
+    mockSession = { ...mockSession, deletion: { requested_at: '2026-11-20T00:00:00Z', delete_at: '2026-12-20T00:00:00Z', renewal_cancellation: 'complete' } };
+    await render(<Purchase />);
+    expect(screen.getByText(/покупки закрыты/)).toBeTruthy();
+    expect(screen.queryByTestId('web-window')).toBeNull();
+  });
+
+  it('a date that cannot be saved shows the reason and a retry, not an empty window', async () => {
+    mockParams = { product: 'single', birth: '1990-05-05', sex: 'f' };
+    mockAccountApi.mockRejectedValueOnce(new Error('Нет связи'));
+    await render(<Purchase />);
+    expect(await screen.findByText(/Нет связи/)).toBeTruthy();
+    expect(screen.queryByTestId('web-window')).toBeNull();
+  });
+});
+
+it('lists the refund policy with the other legal pages, as the site footer does', async () => {
+  mockLocale = 'ru';
+  await render(<Settings />);
+  expect(screen.getByTestId('settings-refund')).toHaveTextContent('Условия возврата');
+  await fireEvent.press(screen.getByTestId('settings-refund'));
+  expect(mockPush).toHaveBeenLastCalledWith(`/web?path=${encodeURIComponent('/refund')}`);
+});
+
+it('«Выйти» signs out and then forgets «Моя дата» on this device, as the site does', async () => {
+  mockSession = { token: 'session', user: { id: 1, email: 'owner@gmail.com' } } as never;
+  await render(<Settings />);
+  await fireEvent.press(screen.getByTestId('logout'));
+  await waitFor(() => expect(mockForget).toHaveBeenCalled());
+  expect(mockLogout.mock.invocationCallOrder[0]).toBeLessThan(mockForget.mock.invocationCallOrder[0]);
+  expect(mockReplace).toHaveBeenCalledWith('/account');
 });

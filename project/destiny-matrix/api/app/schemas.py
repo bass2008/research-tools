@@ -3,7 +3,7 @@ from __future__ import annotations
 import datetime as dt
 from typing import Literal
 
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 
 Sex = Literal["m", "f"]
 # идентификаторы тарифов лежат в базе, поэтому здесь свободная строка:
@@ -199,8 +199,15 @@ class PulseIn(BaseModel):
 
 
 class MetrikaClientIn(BaseModel):
-    counter_id: int = Field(gt=0, le=9007199254740991)
-    client_id: str = Field(pattern=r"^[0-9]{1,64}$")
+    # client_id null: Metrika did not answer, the visit is recorded without it
+    counter_id: int = Field(ge=0, le=9007199254740991)
+    client_id: str | None = Field(pattern=r"^[0-9]{1,64}$")
+
+    @model_validator(mode="after")
+    def client_needs_counter(self):
+        if self.client_id is not None and self.counter_id == 0:
+            raise ValueError("ClientID без счётчика")
+        return self
 
 
 class PasswordChange(BaseModel):

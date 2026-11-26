@@ -47,10 +47,7 @@ def answer_as_vk(page: Page, who: dict) -> None:
 
 
 def press_vk(page: Page) -> None:
-    # without the real VK the frame with a VK session never loads; after its 5-second wait the SDK
-    # draws its own «Войти с VK ID»
-    page.locator("[data-testid=vk-signin-sdk] [data-test-id=oneTap][data-state=not_loaded]").wait_for(timeout=15_000)
-    page.get_by_test_id("vk-signin-sdk").get_by_text("Войти с VK ID").click()
+    page.get_by_test_id("vk-signin-vk").click()
 
 
 def on_vk_data(page: Page) -> None:
@@ -118,8 +115,8 @@ def test_leaving_the_email_step_brings_back_the_vk_buttons_and_the_password_form
     on_vk_data(page)
     page.get_by_test_id("vk-email-cancel").click()
     page.wait_for_url(f"{BASE}/ru/login**", timeout=20_000)
-    page.locator("[data-testid=vk-signin-sdk] [data-test-id=oneTap]").wait_for(timeout=15_000)
-    page.locator("[data-testid=vk-signin-mail] .VkIdSdk_oauth_item").wait_for(timeout=15_000)
+    page.get_by_test_id("vk-signin-vk").wait_for(timeout=15_000)
+    page.get_by_test_id("vk-signin-mail").wait_for(timeout=15_000)
     assert page.get_by_test_id("auth-password").count() == 1
     assert page.locator("h1").inner_text() == "Вход"
     press_vk(page)

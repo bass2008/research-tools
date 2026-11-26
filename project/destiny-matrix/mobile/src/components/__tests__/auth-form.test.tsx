@@ -21,7 +21,10 @@ jest.mock('../../state/AppState', () => ({ useApp: () => ({
   locale: 'ru', t: (ru: string) => ru, api: mockApi, authenticate: mockAuthenticate, setLocale: jest.fn(),
 }) }));
 jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn() }));
+const mockRemember = jest.fn();
+jest.mock('../../native/signupReturn', () => ({ rememberSignupReturn: (path: string) => mockRemember(path) }));
 jest.mock('../VkIdSignIn', () => ({ VkIdSignIn: () => null }));
+jest.mock('../../native/useGoogleAvailable', () => ({ useGoogleAvailable: (active: boolean) => active }));
 jest.mock('../GoogleSignIn', () => {
   const React = jest.requireActual<typeof import('react')>('react');
   const { Pressable } = jest.requireActual<typeof import('react-native')>('react-native');
@@ -162,4 +165,47 @@ it('the «Подтвердите почту» screen signs in by itself once the
   } finally {
     jest.useRealTimers();
   }
+});
+
+it('a registration from a checkout remembers it: the letter opened in the app returns there, not to the cabinet', async () => {
+  mockApi.mockResolvedValueOnce({ ok: true, verification_sent: true, email: 'new@gmail.com' });
+  await render(<AuthForm mode="register" />);
+  await fireEvent.changeText(screen.getByTestId('auth-email'), 'new@gmail.com');
+  await fireEvent.changeText(screen.getByTestId('auth-password'), 'new-password');
+  await fireEvent.press(screen.getByTestId('auth-submit'));
+  await waitFor(() => expect(mockRemember).toHaveBeenCalledWith(target));
+});
+
+it('a sign-in that needs no letter remembers nothing', async () => {
+  await render(<AuthForm mode="login" />);
+  await fireEvent.changeText(screen.getByTestId('auth-email'), 'member@gmail.com');
+  await fireEvent.changeText(screen.getByTestId('auth-password'), 'password');
+  await fireEvent.press(screen.getByTestId('auth-submit'));
+  await waitFor(() => expect(mockDismissTo).toHaveBeenCalledWith(target));
+  expect(mockRemember).not.toHaveBeenCalled();
+});
+
+it('a password reset link signs in with the new password and goes where the person was going', async () => {
+  mockParams = { token: 'reset-token-from-letter', returnTo: target };
+  await render(<AuthForm mode="reset" />);
+  expect(screen.queryByTestId('auth-email')).toBeNull();
+  await fireEvent.changeText(screen.getByTestId('auth-password'), 'brand-new-password');
+  await fireEvent.press(screen.getByTestId('auth-submit'));
+  await waitFor(() => expect(mockDismissTo).toHaveBeenCalledWith(target));
+  expect(mockApi).toHaveBeenCalledWith('/mobile/auth/reset/apply', expect.any(Function),
+    { method: 'POST', anonymous: true, body: { token: 'reset-token-from-letter', password: 'brand-new-password' } });
+  expect(mockAuthenticate).toHaveBeenCalledWith(signedIn);
+});
+
+it.each([['a short password', 'Пароль слишком короткий'], ['a broken address', 'Проверьте адрес почты'], ['a taken address', 'Эта почта уже зарегистрирована']])(
+  'registration with %s shows the server’s reason and stays on the form', async (_name, reason) => {
+  mockApi.mockRejectedValueOnce(new Error(reason));
+  await render(<AuthForm mode="register" />);
+  await fireEvent.changeText(screen.getByTestId('auth-email'), 'new@gmail.com');
+  await fireEvent.changeText(screen.getByTestId('auth-password'), '12');
+  await fireEvent.press(screen.getByTestId('auth-submit'));
+  expect(await screen.findByText(reason)).toBeTruthy();
+  expect(mockAuthenticate).not.toHaveBeenCalled();
+  expect(mockDismissTo).not.toHaveBeenCalled();
+  expect(screen.getByTestId('auth-submit')).toBeTruthy();
 });

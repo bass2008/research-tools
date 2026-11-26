@@ -35,6 +35,11 @@ services:
       # VK ID through the stand-in below (e2e/test_vk_id.py); the browser never reaches the real VK
       VK_ID_CLIENT_ID: "54915116"
       VK_ID_API_BASE: http://vk:8099
+      # Google through the stand-in below (e2e/test_google_sign_in.py): tests replace the GIS script
+      GOOGLE_SIGN_IN_CLIENT_ID: e2e-client.apps.googleusercontent.com
+      GOOGLE_CERTS_URL: http://google:8098/oauth2/v1/certs
+      # the stand answers as from Russia, Google hidden; Google tests come from a foreign X-Real-IP
+      GEO_LOCAL_COUNTRY: RU
     volumes:
       - api-var:/srv/api/var
     ports:
@@ -70,6 +75,12 @@ services:
     command: ["python", "/vk_mock.py", "8099"]
     volumes:
       - ../e2e/vk_mock.py:/vk_mock.py:ro
+
+  google:
+    image: python:3.12-slim
+    command: ["python", "/google_mock.py", "8098"]
+    volumes:
+      - ../e2e/google_mock.py:/google_mock.py:ro
 
   browser:
     build:

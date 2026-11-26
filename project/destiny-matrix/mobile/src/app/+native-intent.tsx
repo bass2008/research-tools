@@ -1,4 +1,5 @@
 import { internalTarget } from '../native/navigation';
+import { screenName, track } from '../native/analytics';
 export function redirectSystemPath({ path }: { path: string; initial: boolean }) {
   // VK ID returns its code to vk<application id>://; the waiting browser session reads it (native/vkSignIn.ts),
   // and an empty path keeps expo-router where it is
@@ -15,6 +16,9 @@ export function redirectSystemPath({ path }: { path: string; initial: boolean })
     const route = incoming ? [incoming.host, incoming.pathname.replace(/^\/+/, '')].filter(Boolean).join('/') : '';
     const normalized = incoming ? `https://arcana-sense.com/${route}${incoming.search}${incoming.hash}` : path;
     const target = internalTarget(normalized);
+    // letters and App Links come as https, the widget and reminders as arcanasense:
+    if (path !== '/' && !/^arcanasense:\/*$/i.test(path))
+      track('link_opened', { kind: incoming ? 'app' : 'web', screen: target.external ? 'external' : screenName(target.path.split('?')[0]) });
     if (target.external) return `/external?url=${encodeURIComponent(target.path)}`;
     return target.path + (target.locale ? `${target.path.includes('?') ? '&' : '?'}lang=${target.locale}` : '');
   } catch { return '/+not-found'; }

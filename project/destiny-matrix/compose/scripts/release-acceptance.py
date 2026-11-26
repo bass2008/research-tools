@@ -385,13 +385,14 @@ with sync_playwright() as pw:
         a.close()
         return f"админка открывается, новый пользователь в списке, «Сведения» открываются; журнал безопасности: источник у {len(sources)} строк"
     def vk_sign_in():
-        # real VK refuses headless browsers: the full sign-in is checked by hand on test.arcana-sense.com
+        # real VK refuses headless browsers and needs the owner's account: the release relies on the e2e stand-in
+        # (docs/vk-id-sign-in.md); here only the buttons and the link to VK with its way back
         out = []
         for base, lang in ((RU, "ru"), (COM, "en")):
             c = ctx(390); p = c.new_page()
             for form in ("login", "register"):
                 p.goto(f"{base}/{lang}/{form}", wait_until="domcontentloaded")
-                expect(p.get_by_test_id("vk-signin-sdk")).to_be_visible(timeout=30_000)
+                expect(p.get_by_test_id("vk-signin-vk")).to_be_visible(timeout=30_000)
                 expect(p.get_by_test_id("vk-signin-mail")).to_be_visible()
                 expect(p.get_by_test_id("auth-accept")).to_be_visible()
             start = p.evaluate("""() => fetch('/api/auth/vk/start', {method: 'POST', headers: {'content-type': 'application/json'},
@@ -406,6 +407,27 @@ with sync_playwright() as pw:
             c.close()
         return "; ".join(out)
     check("вход через VK ID: кнопки, start, /vk-data закрыт", vk_sign_in)
+
+    def visitor_country():
+        # docs/user-country-ip.md: the country is named where it decides, and nginx owns X-Real-IP
+        out = []
+        for base in (RU, COM):
+            c = ctx(390); p = c.new_page()
+            plain = p.request.get(f"{base}/api/auth/google/config")
+            forged = p.request.get(f"{base}/api/auth/google/config", headers={"X-Real-IP": "8.8.8.8"})
+            pulse = p.request.post(f"{base}/api/pulse", data={"visitor": "acceptance-country", "path": "/"})
+            country = plain.headers.get("x-arcana-country")
+            # a public address always has a country: "unknown" means the base is missing on the server
+            assert plain.ok and re.fullmatch(r"[A-Z]{2}", country or ""), (plain.status, plain.headers)
+            assert forged.headers.get("x-arcana-country") == country, "страну подменили заголовком X-Real-IP"
+            assert pulse.ok and pulse.headers.get("x-arcana-country") == country, pulse.headers
+            assert "x-arcana-country" not in p.request.get(f"{base}/api/tariffs").headers
+            if country == "RU":
+                assert plain.json()["enabled"] is False, plain.json()
+            out.append(f"{base.split('//')[1]}: {country}, Google enabled={plain.json()['enabled']}")
+            c.close()
+        return "; ".join(out)
+    check("страна по IP: заголовок на config и pulse, X-Real-IP не подделать", visitor_country)
 
     check("админка", admin)
 

@@ -1,6 +1,8 @@
 import * as Sentry from '@sentry/react-native';
 import type { ErrorEvent } from '@sentry/react-native';
 import { config } from './config';
+import { crashProbe } from './device';
+import { releaseName } from './updates';
 
 export function scrub(text: string) {
   return text.replace(/https?:\/\/[^\s)]+/g, url => url.replace(/[?#].*$/, '').replace(/\/[\w.-]{24,}(?=\/|$)/g, '/[id]'))
@@ -13,11 +15,12 @@ export function cleanEvent(event: ErrorEvent): ErrorEvent {
   return {
     type: event.type,
     event_id: event.event_id, timestamp: event.timestamp, level: event.level, platform: event.platform,
-    release: config.release, environment: config.local ? 'mobile-local' : 'mobile',
+    release: releaseName(), environment: config.local ? 'mobile-local' : 'mobile',
     tags: { app: 'arcana-mobile' },
     exception: { values: event.exception?.values?.map(value => ({ type: ['Error', 'TypeError', 'RangeError', 'ReferenceError', 'SyntaxError', 'URIError', 'AggregateError'].includes(value.type ?? '') ? value.type : 'Error',
       // Arbitrary exception messages may contain names or reading text that regexes cannot identify.
-      value: value.value === 'ArcanaMobileDeliveryProbe' ? value.value : 'Unexpected application error',
+      // our own fixed texts (the delivery probe, update failures) carry no personal data
+      value: value.value === 'ArcanaMobileDeliveryProbe' || /^ArcanaUpdate[A-Za-z]+$/.test(value.value ?? '') ? value.value : 'Unexpected application error',
       mechanism: value.mechanism && { type: value.mechanism.type, handled: value.mechanism.handled },
       stacktrace: value.stacktrace && { frames: value.stacktrace.frames?.map(frame => ({
         filename: frame.filename && scrub(frame.filename), function: frame.function && scrub(frame.function),
@@ -33,7 +36,7 @@ export function cleanEvent(event: ErrorEvent): ErrorEvent {
 export function startErrorReports() {
   if (!config.errorsDsn) return;
   Sentry.init({
-    dsn: config.errorsDsn, release: config.release, environment: config.local ? 'mobile-local' : 'mobile',
+    dsn: config.errorsDsn, release: releaseName(), environment: config.local ? 'mobile-local' : 'mobile',
     sendDefaultPii: false, enableNative: true, enableNativeCrashHandling: true,
     autoInitializeNativeSdk: false,
     enableAutoSessionTracking: false, enableAutoPerformanceTracing: false, enableAutoBreadcrumbTracking: false,
@@ -55,5 +58,5 @@ export async function sendErrorProbe() {
   if (!await Sentry.flush()) throw new Error('Error report was not delivered');
 }
 export function sendNativeCrashProbe() {
-  if (config.local && config.errorsDsn) Sentry.nativeCrash();
+  if (config.local && config.errorsDsn) crashProbe();
 }

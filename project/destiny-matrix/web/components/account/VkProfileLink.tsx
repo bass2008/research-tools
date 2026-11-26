@@ -10,13 +10,13 @@ import { ERRORS, VkLogo } from "./VkIdSignIn";
 interface Props {
   locale: Locale;
   me: MeResponse | null;
-  hasPassword: boolean;
+  enabled: boolean;
   onChange: () => Promise<unknown>;
 }
 
-export default function VkProfileLink({ locale: L, me, hasPassword, onChange }: Props) {
+// one row of «Способы входа» (SignInMethods.tsx)
+export default function VkProfileLink({ locale: L, me, enabled, onChange }: Props) {
   const { api } = forLocale(L);
-  const [enabled, setEnabled] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useMessage(L);
 
@@ -30,9 +30,6 @@ export default function VkProfileLink({ locale: L, me, hasPassword, onChange }: 
       url.searchParams.delete("vkid");
       window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
     }
-    let stopped = false;
-    api.vkConfig().then((config) => { if (!stopped) setEnabled(config.enabled === true); }, () => {});
-    return () => { stopped = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -67,8 +64,7 @@ export default function VkProfileLink({ locale: L, me, hasPassword, onChange }: 
   };
 
   return (
-    <div className="cabinet-profile-panel" data-testid="profile-vk">
-      <h2>{D.auth.vkSocialTitle[L]}</h2>
+    <div className="sign-in-method" data-testid="profile-vk">
       <div className="profile-row">
         <div className="vk-profile">
           {vk?.avatar
@@ -88,7 +84,6 @@ export default function VkProfileLink({ locale: L, me, hasPassword, onChange }: 
           ? <button className="btn ghost sm" disabled={busy} onClick={() => void unlink()} data-testid="profile-vk-unlink">{D.auth.vkUnlinkAction[L]}</button>
           : enabled && <button className="btn ghost sm" disabled={busy} onClick={() => void link()} data-testid="profile-vk-link">{D.auth.vkLinkAction[L]}</button>}
       </div>
-      {vk && !hasPassword && <p className="small profile-note">{D.auth.vkUnlinkNoPassword[L]}</p>}
       {error && <p className="err" role="alert">{error}</p>}
     </div>
   );

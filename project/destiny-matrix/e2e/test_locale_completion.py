@@ -96,16 +96,16 @@ def test_legal_translation_is_the_same_document(page, path, title):
     page.context.add_cookies([{"name": "arcana_locale", "value": "en", "url": BASE}])
     page.goto(BASE + "/" + path)
     original_headings = page.locator("h2").all_text_contents()
-    expect(page.locator("main")).to_contain_text("22 November 2026")
+    expect(page.locator("main")).to_contain_text("23 November 2026")
     assert not re.search("[А-Яа-я]", page.locator("main").inner_text())
     switch(page, "ru")
     expect(page.locator("h1")).to_have_text(title)
-    expect(page.locator("main")).to_contain_text("22 ноября 2026")
+    expect(page.locator("main")).to_contain_text("23 ноября 2026")
     assert len(page.locator("h2").all_text_contents()) == len(original_headings)
     text = page.locator("main").inner_text()
     assert "ИНН" in text and "Бородаенко" in text
     switch(page, "en")
-    expect(page.locator("main")).to_contain_text("22 November 2026")
+    expect(page.locator("main")).to_contain_text("23 November 2026")
     assert page.locator("h2").all_text_contents() == original_headings
 
 
@@ -148,8 +148,8 @@ def test_legal_public_html_uses_domain_language(path, host, locale):
         main = unescape(re.sub(r"<[^>]+>", " ", main))
         if locale == "en":
             assert not re.search("[А-Яа-я]", main), main
-            assert "22 November 2026" in main
+            assert "23 November 2026" in main
         else:
-            assert "22 ноября 2026" in main
+            assert "23 ноября 2026" in main
             assert "ИП Бородаенко" in main
         assert f'href="https://{host}/{locale}{path}"' in html

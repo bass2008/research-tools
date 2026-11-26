@@ -4,21 +4,22 @@ from __future__ import annotations
 import logging
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Request, status
+from fastapi import APIRouter, Depends, Query, Request, status
+from pydantic import BaseModel, Field
 from sqlalchemy import func, select, or_
 from sqlalchemy.orm import Session
 
-from .. import access, audit, grants, monitor, notifications, offers, printing, products, readings
+from .. import access, app_updates, audit, grants, monitor, notifications, offers, printing, products, readings
 from .. import reports as report_store
 from .. import payments as gateway
 from ..routers.payments import apply as apply_payment
 from ..config import settings
 from ..db import begin_write, get_db
 from ..deps import current_user
-from ..i18n import using_locale, say
+from ..i18n import current_locale, using_locale, say
 from ..http_errors import LocalizedHTTPException
 from ..models import (Payment, PaymentSweep, Purchase, Reading, ReportJob, SecurityAudit,
-                      User, MetrikaClient, iso)
+                      User, MetrikaClient, AppClient, AppStoreVersion, AppUpdate, iso, utcnow)
 from ..schemas import BirthIn, ReadingIn
 from ..security import create_token
 
@@ -55,6 +56,7 @@ def _row(db: Session, user: User) -> dict:
         "email": user.email,
         "created_at": iso(user.created_at),
         "last_seen_at": iso(user.last_seen_at),
+        "last_seen_country": user.last_seen_country,
         "is_admin": settings.is_admin(user.email),
         "matrices": access.saved_count(db, user),
         "payments": int(paid[0]),
@@ -411,6 +413,7 @@ def user_details(user_id: int, _: User = Depends(admin_user), db: Session = Depe
         AccountOperation.user_id == user.id, AccountOperation.completed_at.is_(None),
         AccountOperation.canceled_at.is_(None), AccountOperation.expires_at > utcnow())).all()
     clients = db.scalars(select(MetrikaClient).where(MetrikaClient.user_id == user.id)).all()
+    apps = db.scalars(select(AppClient).where(AppClient.user_id == user.id)).all()
     return {
         "account": {
             "email_verified_at": iso(user.email_verified_at), "has_password": user.has_password,
@@ -435,7 +438,10 @@ def user_details(user_id: int, _: User = Depends(admin_user), db: Session = Depe
             "individual_statuses": dict(sorted(statuses.items())),
             "discounted": {kind: len(keys) for kind, keys in pricing.discounted_of(db, user).items()},
         },
-        "visits": {"clients": len(clients), "sites": sorted({c.site_origin for c in clients})},
+        "visits": {"clients": len({(c.counter_id, c.client_id) for c in clients if c.client_id}),
+                   "sites": sorted({c.site_origin for c in clients}),
+                   "countries": sorted({c.country for c in clients if c.country} | {a.country for a in apps if a.country}),
+                   "app_versions": sorted({a.app_version for a in apps})},
     }
 
 
@@ -445,4 +451,96 @@ def user_visits(user_id: int, _: User = Depends(admin_user), db: Session = Depen
         raise LocalizedHTTPException(404, detail=lambda: say("admin.not_found"))
     rows = db.scalars(select(MetrikaClient).where(MetrikaClient.user_id == user_id)
                       .order_by(MetrikaClient.last_seen_at.desc(), MetrikaClient.client_id)).all()
-    return {"items": [row.item() for row in rows]}
+    apps = db.scalars(select(AppClient).where(AppClient.user_id == user_id)
+                      .order_by(AppClient.last_seen_at.desc(), AppClient.app_version)).all()
+    return {"items": [row.item() for row in rows], "apps": [row.item() for row in apps]}
+
+
+@router.get("/app-visits")
+def app_visits(page: int = Query(1, ge=1), page_size: int = Query(50, ge=1, le=200),
+               _: User = Depends(admin_user), db: Session = Depends(get_db)) -> dict:
+    # the «Мобильное» tab: the same rows as a person's visits, of every account, newest first
+    total = int(db.scalar(select(func.count()).select_from(AppClient)) or 0)
+    rows = db.execute(select(AppClient, User.email).join(User, User.id == AppClient.user_id)
+                      .order_by(AppClient.last_seen_at.desc(), AppClient.id.desc())
+                      .offset((page - 1) * page_size).limit(page_size)).all()
+    return {"items": [{**row.item(), "user": {"id": row.user_id, "email": email}} for row, email in rows],
+            "total": total, "page": page, "page_size": page_size}
+
+
+class AppStoreVersionIn(BaseModel):
+    min_version: str = Field(pattern=r"^[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}$")
+    latest_version: str = Field(pattern=r"^[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}$")
+    url: str = Field(default="", max_length=300, pattern=r"^(https://\S+)?$")
+
+
+@router.get("/app-versions")
+def app_store_versions(_: User = Depends(admin_user), db: Session = Depends(get_db)) -> dict:
+    rows = {row.store: row for row in db.scalars(select(AppStoreVersion)).all()}
+    return {"items": [{"store": store, "min_version": rows[store].min_version if store in rows else "0.0.0",
+                       "latest_version": rows[store].latest_version if store in rows else "0.0.0",
+                       "url": rows[store].url if store in rows else "",
+                       "updated_at": iso(rows[store].updated_at) if store in rows else None}
+                      for store in ("rustore", "google")]}
+
+
+@router.put("/app-versions/{store}")
+def set_app_store_version(store: Literal["rustore", "google"], payload: AppStoreVersionIn,
+                          _: User = Depends(admin_user), db: Session = Depends(get_db)) -> dict:
+    if app_updates.version_tuple(payload.min_version) > app_updates.version_tuple(payload.latest_version):
+        raise LocalizedHTTPException(422, detail=lambda: "Минимальная версия выше последней" if current_locale() == "ru"
+                                     else "The minimum version is above the latest one")
+    row = db.get(AppStoreVersion, store) or AppStoreVersion(store=store)
+    row.min_version, row.latest_version, row.url, row.updated_at = (payload.min_version, payload.latest_version,
+                                                                    payload.url, utcnow())
+    db.add(row)
+    db.commit()
+    return {"ok": True}
+
+
+@router.get("/app-updates")
+def app_update_list(_: User = Depends(admin_user), db: Session = Depends(get_db)) -> dict:
+    rows = db.scalars(select(AppUpdate).order_by(AppUpdate.created_at.desc()).limit(100)).all()
+    return {"items": [app_updates.item(db, row) for row in rows]}
+
+
+class AppDeviceMarkIn(BaseModel):
+    marked: bool
+    label: str = Field(default="", max_length=100)
+
+
+@router.get("/app-devices")
+def app_devices(marked: bool | None = None, page: int = Query(1, ge=1), page_size: int = Query(50, ge=1, le=200),
+                _: User = Depends(admin_user), db: Session = Depends(get_db)) -> dict:
+    return app_updates.devices(db, marked, page, page_size)
+
+
+@router.get("/app-update-events")
+def app_update_events(kind: Literal["applied", "failed", "embedded"] | None = None, page: int = Query(1, ge=1),
+                      page_size: int = Query(50, ge=1, le=200), _: User = Depends(admin_user),
+                      db: Session = Depends(get_db)) -> dict:
+    return app_updates.events(db, kind, page, page_size)
+
+
+@router.post("/app-devices/{client_id}")
+def mark_app_device(client_id: str, payload: AppDeviceMarkIn, _: User = Depends(admin_user),
+                    db: Session = Depends(get_db)) -> dict:
+    if not app_updates.mark(db, client_id, payload.marked, payload.label.strip()):
+        raise LocalizedHTTPException(404, detail=lambda: say("admin.not_found"))
+    return {"ok": True}
+
+
+@router.post("/app-updates/{update_id}/{action}")
+def app_update_action(update_id: str, action: Literal["promote", "rollback"], _: User = Depends(admin_user),
+                      db: Session = Depends(get_db)) -> dict:
+    update = db.get(AppUpdate, update_id)
+    if update is None:
+        raise LocalizedHTTPException(404, detail=lambda: say("admin.not_found"))
+    if action == "promote":
+        try:
+            app_updates.promote(db, update)
+        except ValueError:
+            raise LocalizedHTTPException(409, detail=lambda: say("admin.update_uncommitted"))
+        return {"ok": True, "restored": None}
+    restored = app_updates.roll_back(db, update)
+    return {"ok": True, "restored": restored.number if restored else None}

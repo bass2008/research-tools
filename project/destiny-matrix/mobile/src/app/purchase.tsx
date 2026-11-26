@@ -19,12 +19,14 @@ import { authHref } from '../native/authReturn';
 import { chapterHref } from '../native/personalReading';
 import { PurchaseContents } from '../components/PurchaseContents';
 import { WebPage } from '../components/WebPage';
+import { track } from '../native/analytics';
 
 type CheckoutParams = { id?: string; product?: string; birth?: string; sex?: string; a?: string; b?: string; chapter?: string };
 
 export default function Purchase() {
   const { id, product = 'single', birth, sex, a, b, chapter, site } = useLocalSearchParams<CheckoutParams & { site?: string }>();
   const billing = useBilling();
+  useEffect(() => { track('checkout_opened', { product }); }, [product]);
   if (billing.channel === 'tbank') return <SiteCheckout key={JSON.stringify([site, product, id, birth, sex, a, b])} site={site} id={id} product={product} birth={birth} sex={sex} a={a} b={b} />;
   return <Checkout key={JSON.stringify([product, id, birth, sex, a, b, chapter])} id={id} product={product} birth={birth} sex={sex} a={a} b={b} chapter={chapter} />;
 }

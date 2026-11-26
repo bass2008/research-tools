@@ -65,7 +65,7 @@ def test_notification_opens_access_without_the_browser(page, mail, api_notify):
     flows.calculate(page, 24, 4, 1991)
     flows.open_pay(page)
     matrix_id = None
-    with page.expect_navigation(url=lambda u: "pay.tbank.ru" in u or "securepay" in u,
+    with page.expect_navigation(url=lambda u: "linksecurepayment" in u or "pay.tbank.ru" in u or "securepay" in u,
                                timeout=60_000):
         flows.pay_on_bank_form_start(page, mail)
 
@@ -92,7 +92,7 @@ def test_leaving_the_form_still_opens_access_by_sweep(page, mail):
     flows.register(page, mail)
     flows.calculate(page, 6, 6, 1986)
     flows.open_pay(page)
-    with page.expect_navigation(url=lambda u: "pay.tbank.ru" in u or "securepay" in u,
+    with page.expect_navigation(url=lambda u: "linksecurepayment" in u or "pay.tbank.ru" in u or "securepay" in u,
                                timeout=60_000):
         flows.pay_on_bank_form_start(page, mail)
 
@@ -132,7 +132,7 @@ def test_cancel_before_capture_is_a_failure_not_a_refund(page, mail):
     flows.register(page, mail)
     flows.calculate(page, 8, 8, 1988)
     flows.open_pay(page)
-    with page.expect_navigation(url=lambda u: "pay.tbank.ru" in u or "securepay" in u,
+    with page.expect_navigation(url=lambda u: "linksecurepayment" in u or "pay.tbank.ru" in u or "securepay" in u,
                                timeout=60_000):
         flows.pay_on_bank_form_start(page, mail)
 
@@ -170,7 +170,7 @@ def test_two_tabs_do_not_create_two_payments_for_one_date(page, mail):
     assert not second.get_by_test_id("pay-submit").is_disabled(), \
         "вторая вкладка не видит цель — гонку так не проверить"
 
-    with first.expect_navigation(url=lambda u: "pay.tbank.ru" in u or "securepay" in u,
+    with first.expect_navigation(url=lambda u: "linksecurepayment" in u or "pay.tbank.ru" in u or "securepay" in u,
                                  timeout=60_000):
         flows.pay_on_bank_form_start(first, mail)
     first.wait_for_timeout(3000)                    # пауза между платежами, §15 цикла

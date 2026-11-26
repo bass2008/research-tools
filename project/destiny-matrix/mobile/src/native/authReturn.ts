@@ -30,7 +30,8 @@ export function safeAuthReturn(raw: unknown): string {
   const personal = () => birthDate(params.birth) && (params.sex === undefined || params.sex === 'f' || params.sex === 'm');
   const pair = () => birthDate(params.a) && birthDate(params.b);
   let valid = false;
-  if (path === '/account' || path === '/year') valid = keys.length === 0;
+  if (path === '/account' || path === '/year' || path === '/individual') valid = keys.length === 0;
+  else if (path === '/buy') valid = keys.length === 0 || only('for') && params.for === 'all';
   else if (/^\/reading\/[1-9]\d*$/.test(path)) valid = keys.length === 0 && positiveId(path.slice('/reading/'.length));
   else if (path === '/compatibility') valid = keys.length === 0 || only('a', 'b') && pair() || only('a', 'b', 'save') && pair() && params.save === '1';
   else if (path === '/report') {

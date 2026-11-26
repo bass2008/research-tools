@@ -1,8 +1,8 @@
-"""Кто сейчас на сайте и когда в последний раз появлялся авторизованный пользователь.
+"""Кто сейчас на сайте и когда и из какой страны в последний раз появлялся авторизованный пользователь.
 
 Пульсы приходят раз в 45 секунд. Текущий онлайн целиком живёт в памяти, а последнее появление
-зарегистрированных пользователей накапливается по ``user_id`` и одним коммитом сбрасывается в БД
-раз в час. Так частый служебный сигнал не создаёт постоянную запись в WAL.
+зарегистрированных пользователей (время и страна по IP) накапливается по ``user_id`` и одним
+коммитом сбрасывается в БД раз в час. Так частый служебный сигнал не создаёт постоянную запись в WAL.
 """
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ ROBOT = re.compile(r"bot|crawler|spider|headless|phantom|curl|wget|python-reques
 _lock = threading.Lock()
 _seen: dict[tuple[str, str], tuple[float, str, bool, str]] = {}
 _user_lock = threading.Lock()
-_user_seen: dict[int, dt.datetime] = {}
+_user_seen: dict[int, tuple[dt.datetime, str | None]] = {}
 _thread_lock = threading.Lock()
 _thread: threading.Thread | None = None
 log = logging.getLogger("presence")
@@ -48,13 +48,13 @@ def touch(visitor: str, path: str, agent: str = "", now: float | None = None,
         _seen[key] = (stamp, path[:200], robot, visitor)
 
 
-def touch_user(user_id: int, when: dt.datetime | None = None) -> None:
+def touch_user(user_id: int, when: dt.datetime | None = None, country: str | None = None) -> None:
     """Запомнить только самую свежую отметку пользователя в текущем часовом окне."""
     stamp = when or utcnow()
     with _user_lock:
         previous = _user_seen.get(user_id)
-        if previous is None or stamp > previous:
-            _user_seen[user_id] = stamp
+        if previous is None or stamp > previous[0]:
+            _user_seen[user_id] = (stamp, country)
 
 
 def flush(session_factory=None) -> int:
@@ -73,22 +73,23 @@ def flush(session_factory=None) -> int:
     changed = 0
     try:
         with factory() as db:
-            for user_id, stamp in pending.items():
+            for user_id, (stamp, country) in pending.items():
+                values = {"last_seen_at": stamp} if country is None else {"last_seen_at": stamp, "last_seen_country": country}
                 result = db.execute(
                     update(User)
                     .where(User.id == user_id)
                     .where(User.deletion_requested_at.is_(None), User.deleted_at.is_(None))
                     .where(or_(User.last_seen_at.is_(None), User.last_seen_at < stamp))
-                    .values(last_seen_at=stamp)
+                    .values(**values)
                 )
                 changed += int(result.rowcount or 0)
             db.commit()
     except Exception:
         with _user_lock:
-            for user_id, stamp in pending.items():
+            for user_id, seen in pending.items():
                 current = _user_seen.get(user_id)
-                if current is None or stamp > current:
-                    _user_seen[user_id] = stamp
+                if current is None or seen[0] > current[0]:
+                    _user_seen[user_id] = seen
         raise
     return changed
 

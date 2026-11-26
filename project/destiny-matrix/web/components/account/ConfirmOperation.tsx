@@ -30,7 +30,7 @@ export default function ConfirmOperation() {
     const params = new URLSearchParams(window.location.hash.slice(1));
     const token = params.get("token");
     const kind = params.get("kind");
-    if (!token || (kind !== "change_email" && kind !== "verify_email" && kind !== "signup" && kind !== "vk_link")) {
+    if (!token || (kind !== "change_email" && kind !== "verify_email" && kind !== "signup" && kind !== "vk_link" && kind !== "google_link")) {
       setMissing(true);
       return;
     }
@@ -46,6 +46,15 @@ export default function ConfirmOperation() {
           // the account is already open: a failed write goes on to the date form, where it can be repeated
           const applied = chosen ? await applyVkDate(L, chosen, chosen).then(() => true, () => false) : true;
           router.replace((result.vk_birth || !applied) && !result.deletion ? vkDataStep(destination) : destination);
+          return;
+        }
+        if (kind === "google_link") {
+          // the letter proves the mailbox: Google is linked to that account, or it is opened (api/app/google_sign_in.py confirm_link)
+          const result = await forLocale(L).api.googleLinkConfirm(token);
+          window.history.replaceState(null, "", window.location.pathname);
+          await refreshSession(L, false, true);
+          restoreHeldPair();
+          router.replace(afterSignIn(params.get("back") ?? "", L, Boolean(result.deletion)));
           return;
         }
         if (kind === "signup") {

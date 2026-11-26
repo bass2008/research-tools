@@ -240,15 +240,12 @@ select:focus, input:focus { outline: 2px solid rgba(14, 143, 136, 0.45); outline
 .err { margin-top: 10px; font-size: 13px; color: var(--warn); }
 .err.inline { display: block; margin-top: 6px; width: 100%; }
 /* VK ID secondary button: VK allows only #0077FF or white with this outline (brand rules) */
-.vkid-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 48px; padding: 0 14px;
-  background: #fff; border: 1px solid rgba(0, 0, 0, 0.12); border-radius: 12px; color: #000; font: 600 16px var(--sans); cursor: pointer; }
+.vkid-btn { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; height: 40px; padding: 0 12px;
+  background: #fff; border: 1px solid rgba(0, 0, 0, 0.12); border-radius: 4px; color: #1f1f1f; font: 500 14px var(--sans); cursor: pointer; }
 .vkid-btn:hover { background: #f5f5f7; }
 .vkid-btn:active { background: #ebecef; }
 .vkid-btn:disabled { opacity: 0.6; cursor: default; }
-.vkid-btn svg { flex: none; width: 28px; height: 28px; }
-/* the SDK prints «или войти через VK ID с использованием данных из сервиса» over the Mail button; its own
-   #id-scoped style outranks a plain class selector */
-.vkid-sdk .VkIdSdk_oauth_link_text { display: none !important; }
+.vkid-btn svg { flex: none; width: 24px; height: 24px; }
 .vk-email-note { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 16px; padding: 12px 14px; border-radius: 12px;
   background: #eef5ff; border: 1px solid rgba(0, 119, 255, 0.25); font-size: 14.5px; line-height: 1.5; color: var(--text); }
 .vk-email-note svg { flex: none; width: 28px; height: 28px; }
@@ -261,7 +258,8 @@ select:focus, input:focus { outline: 2px solid rgba(14, 143, 136, 0.45); outline
 .vk-profile svg, .vk-avatar { flex: none; width: 36px; height: 36px; }
 .vk-avatar { border-radius: 50%; object-fit: cover; }
 .linkish { background: none; border: 0; padding: 0; color: var(--gold); font: inherit; cursor: pointer; }
-.vkid-stack { display: flex; flex-direction: column; gap: 12px; }
+.vkid-row { display: flex; gap: 10px; }
+.vkid-row > .vkid-btn { flex: 1 1 0; }
 .or-divider { margin: 16px 0 6px; text-align: center; font-size: 12px; color: var(--dim2); text-transform: uppercase; letter-spacing: 0.08em; }
 /* заголовок-заглушка внутри панели: размер подзаголовка, роль первого заголовка страницы */
 .panel-h1 { margin: 0 0 6px; font-size: 20px; line-height: 1.25; }
@@ -1978,6 +1976,7 @@ table.mx td.self { background: var(--card2); }
 .profile-row > div { min-width: 0; }
 .profile-row strong { font-size: 14px; }
 .profile-row p { margin: 4px 0 0; }
+.sign-in-method + .sign-in-method { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
 .profile-text-button { background: none; padding: 0; border: 0; font: inherit; color: var(--gold2); cursor: pointer; text-align: left; }
 .profile-text-button:disabled { opacity: .6; cursor: default; }
 .cabinet-profile-panel > .profile-text-button { font-size: 13px; margin-top: 14px; }
@@ -2694,7 +2693,9 @@ html[data-bnav] .cabinet-session { display: flex; }
 html.in-app .site-header,
 html.in-app .site-footer,
 html.in-app .bottomnav,
-html.in-app .crumbs { display: none !important; }
+html.in-app .crumbs,
+/* the app is already signed in: «sign in from another device» read as being signed out */
+html.in-app .receipt-other-device { display: none !important; }
 html.in-app body { padding-bottom: 0 !important; }
 /* no site bottom bar in the app: what sits above it (the order bar) goes to the window's edge */
 html.in-app { --bnav: 0px; }

@@ -1,0 +1,72 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { ApiError, type AdminAppDevice } from "@/lib/api";
+import { Pagination } from "@/components/account/Notifications";
+import { useAdminLocale, useAdminMessage } from "./useAdminLocale";
+
+const SIZE = 50;
+
+function DeviceRow({ device, tag, onChange }: { device: AdminAppDevice; tag: boolean; onChange: () => void }) {
+  const { t, api, when } = useAdminLocale();
+  const [label, setLabel] = useState(device.label);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useAdminMessage();
+  const save = async (marked: boolean) => {
+    setBusy(true); setError(null);
+    try { await api.admin.markAppDevice(device.client_id, marked, label.trim()); onChange(); }
+    catch (err) { setError(err instanceof ApiError ? err : "Не удалось сохранить."); }
+    finally { setBusy(false); }
+  };
+  return <tr data-testid={`app-device-${device.client_id}`}>
+    <td>{device.model || "—"}{tag && device.marked ? <> · <strong>{t("помечено")}</strong></> : null}<br /><code className="dim">{device.client_id.slice(0, 8)}</code></td>
+    <td>{device.account ? <>#{device.account.id}<br />{device.account.email ?? "—"}</> : t("без входа")}</td>
+    <td><code>{device.runtime_version}{device.update ? `+${device.update}` : ""}</code></td>
+    <td>{device.channel === "test" ? t("сборка разработчика") : t("обычная")}</td>
+    <td>{when(device.last_seen_at)}</td>
+    <td><input value={label} maxLength={100} placeholder={t("подпись")} style={{ width: 190 }}
+      onChange={(e) => setLabel(e.target.value)} data-testid="app-device-label" /></td>
+    <td><div style={{ display: "flex", gap: 8, alignItems: "center", whiteSpace: "nowrap" }}>{device.marked
+      ? <><button type="button" className="btn sm" disabled={busy} onClick={() => void save(true)}>{t("Сохранить")}</button>
+        <button type="button" className="btn ghost sm" disabled={busy} onClick={() => void save(false)} data-testid="app-device-unmark">{t("Снять метку")}</button></>
+      : <button type="button" className="btn sm" disabled={busy} onClick={() => void save(true)} data-testid="app-device-mark">{t("Пометить")}</button>}</div>
+      {error ? <p className="err" role="alert">{error}</p> : null}</td>
+  </tr>;
+}
+
+function DeviceTable({ items, tag = false, onChange }: { items: AdminAppDevice[]; tag?: boolean; onChange: () => void }) {
+  const { t } = useAdminLocale();
+  return <div className="tablewrap"><table className="admtable"><thead><tr><th>{t("Устройство")}</th><th>{t("Аккаунт")}</th>
+    <th>{t("Версия")}</th><th>{t("Сборка")}</th><th>{t("Последний раз")}</th><th>{t("Подпись")}</th><th /></tr></thead>
+    <tbody>{items.map((d) => <DeviceRow key={`${d.client_id}:${d.marked}:${d.label}`} device={d} tag={tag} onChange={onChange} />)}</tbody>
+  </table></div>;
+}
+
+// marked devices get the updates of the test channel on any build: the first wave before everyone
+export default function AdminAppDevices() {
+  const { t, api } = useAdminLocale();
+  const [marked, setMarked] = useState<AdminAppDevice[] | null>(null);
+  const [all, setAll] = useState<{ items: AdminAppDevice[]; total: number } | null>(null);
+  const [page, setPage] = useState(1);
+  const [error, setError] = useAdminMessage();
+  const load = useCallback(() => {
+    void Promise.all([api.admin.appDevices(true, 1, 200), api.admin.appDevices(null, page, SIZE)]).then(([m, a]) => {
+      setMarked(m.items); setAll(a); setError(null);
+    }).catch((err) => setError(err instanceof ApiError ? err : "Не удалось загрузить устройства."));
+  }, [api, page, setError]);
+  useEffect(() => { load(); }, [load]);
+  return <><section className="panel section-gap" data-testid="admin-app-devices">
+    <h3>{t("Помеченные устройства")}</h3>
+    <div className="cap">{t("Получают обновления тестового канала даже на обычной сборке — первая волна до всех. Аккаунт и модель сообщает само приложение.")}</div>
+    {error ? <p className="err" role="alert">{error}</p> : null}
+    {marked === null ? <p role="status">{t("Загрузка…")}</p> : marked.length === 0 ? <p>{t("Помеченных устройств нет.")}</p>
+      : <DeviceTable items={marked} onChange={load} />}
+  </section>
+  <section className="panel section-gap" data-testid="admin-app-devices-all">
+    <h3>{t("Все устройства")}</h3>
+    <div className="cap">{t("Каждая установка приложения, которая проверяла обновления, свежие сверху. Здесь устройство помечают.")}</div>
+    {all === null ? <p role="status">{t("Загрузка…")}</p> : all.items.length === 0 ? <p>{t("Устройства появятся после первой проверки обновлений.")}</p>
+      : <DeviceTable items={all.items} tag onChange={load} />}
+    {all && all.total > SIZE ? <Pagination page={page} size={SIZE} total={all.total} onChange={setPage} /> : null}
+  </section></>;
+}

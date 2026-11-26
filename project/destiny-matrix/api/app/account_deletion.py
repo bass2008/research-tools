@@ -20,7 +20,7 @@ from .db import begin_write, get_db
 from .deps import bearer
 from .http_errors import error
 from .i18n import current_locale
-from .models import (AccountOperation, Entitlement, GoogleAuthChallenge, GoogleIdentity, IndividualReading, MetrikaClient, Notification,
+from .models import (AccountOperation, AppClient, AppUpdateClient, AppUpdateEvent, Entitlement, GoogleAuthChallenge, GoogleIdentity, IndividualReading, MetrikaClient, Notification,
                      NotificationDelivery, Payment, PaymentSweep, PlayOrder, PlayPurchase,
                      Purchase, Reading, ReportJob, SecurityAudit, TodayChoice, TodayPerson, User, VkIdentity, LetterWait, as_utc, iso, utcnow)
 from .security import (create_mail_login_token, create_restore_token, create_token, password_fingerprint,
@@ -164,12 +164,14 @@ def purge(db: Session, user_id: int) -> bool:
             "id", "name", "price", "amount_confirmed", "scope", "products", "per_reading", "store_unlimited",
             "period_days", "currency", "channel", "locale", "site_origin", "auto_renewing"}})
     db.flush()
-    for model in (ReportJob, Entitlement, IndividualReading, Reading, AccountOperation, MetrikaClient,
+    for model in (ReportJob, Entitlement, IndividualReading, Reading, AccountOperation, MetrikaClient, AppClient,
                   GoogleAuthChallenge, GoogleIdentity, VkIdentity, LetterWait, TodayPerson, TodayChoice):
         db.execute(delete(model).where(model.user_id == uid))
+    db.execute(update(AppUpdateClient).where(AppUpdateClient.account_id == uid).values(account_id=None))
+    db.execute(update(AppUpdateEvent).where(AppUpdateEvent.account_id == uid).values(account_id=None))
     user.email, user.password_hash = f"deleted-{uid}@invalid", "!deleted"
     user.has_password = False
-    user.last_seen_at = user.email_verified_at = None
+    user.last_seen_at = user.email_verified_at = user.last_seen_country = None
     user.deletion_origin = user.deletion_locale = None
     user.auth_version += 1
     user.deleted_at = utcnow()

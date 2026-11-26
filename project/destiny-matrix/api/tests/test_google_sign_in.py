@@ -1,4 +1,5 @@
 import datetime as dt
+import re
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
@@ -8,7 +9,7 @@ from google.auth import crypt, jwt
 from google.oauth2 import id_token
 from sqlalchemy import func, select
 
-from app import account_deletion, audit, google_sign_in as google, mail
+from app import account_deletion, audit, geo, google_sign_in as google, mail
 from app.config import settings
 from app.models import GoogleAuthChallenge, GoogleIdentity, User, utcnow
 from app.security import create_reset_token
@@ -30,6 +31,8 @@ def keys():
 @pytest.fixture(autouse=True)
 def isolated_google(monkeypatch, keys):
     monkeypatch.setattr(settings, "google_sign_in_client_id", AUDIENCE)
+    # outside Russia: the region rule has its own tests (test_geo.py)
+    monkeypatch.setattr(geo, "lookup", lambda ip: "DE")
     monkeypatch.setattr("app.main.startup", lambda: None)
     monkeypatch.setattr(audit, "record", lambda *args, **kwargs: None)
     monkeypatch.setattr(mail, "send", lambda *args, **kwargs: True)
@@ -154,29 +157,6 @@ def test_verified_authoritative_email_links_existing_account_and_preserves_passw
     assert client.post("/api/auth/login", json={"email": email, "password": "secret123"}).status_code == 200
 
 
-@pytest.mark.parametrize("email,verified", [("owner@gmail.com", False), ("owner@example.com", True)])
-def test_unverified_existing_or_third_party_email_requires_password_and_allows_retry(client, db, keys, email, verified):
-    user, _ = password_user(client, db, email, verified)
-    item = issued(client)
-    data = payload(keys, item, email=email)
-    first = client.post("/api/auth/google", json=data)
-    assert first.status_code == 409 and first.json()["code"] == "google_link_required"
-    assert db.get(GoogleIdentity, "google-subject-1") is None
-    assert client.post("/api/auth/google", json={**data, "current_password": "wrong"}).status_code == 401
-    success = client.post("/api/auth/google", json={**data, "current_password": "secret123"})
-    assert success.status_code == 200 and success.json()["user"]["id"] == user.id
-    assert client.post("/api/auth/google", json={**data, "current_password": "secret123"}).status_code == 401
-
-
-def test_password_retry_cannot_switch_google_subject(client, db, keys):
-    password_user(client, db)
-    item = issued(client)
-    assert client.post("/api/auth/google", json=payload(keys, item)).status_code == 409
-    switched = payload(keys, item, sub="another-subject")
-    assert client.post("/api/auth/google", json={**switched, "current_password": "secret123"}).status_code == 401
-    assert client.post("/api/auth/google", json={**payload(keys, item), "current_password": "secret123"}).status_code == 200
-
-
 def test_reset_establishes_google_password_and_invalidates_old_session(client, db, keys):
     result = client.post("/api/auth/google", json=payload(keys, issued(client))).json()
     user = db.get(User, result["user"]["id"])
@@ -191,52 +171,31 @@ def test_reset_establishes_google_password_and_invalidates_old_session(client, d
                        json={"current_password": "new-secret"}).status_code == 200
 
 
-def test_password_reset_after_link_prompt_requires_fresh_challenge(client, db, keys):
-    user, _ = password_user(client, db)
-    item = issued(client)
-    assert client.post("/api/auth/google", json=payload(keys, item)).status_code == 409
-    reset = create_reset_token(user.id, user.password_hash, user.email, user.auth_version)
-    assert client.post("/api/auth/reset/apply", json={"token": reset, "password": "new-secret"}).status_code == 200
-    assert client.post("/api/auth/google", json={**payload(keys, item), "current_password": "new-secret"}).status_code == 401
-    assert client.post("/api/auth/google", json=payload(keys, issued(client))).status_code == 200
-
-
 def test_google_email_changes_never_move_a_link_to_another_account(client, db, keys):
     first = client.post("/api/auth/google", json=payload(keys, issued(client))).json()
     changed = client.post("/api/auth/google", json=payload(keys, issued(client), email="renamed@gmail.com"))
     assert changed.status_code == 200 and changed.json()["user"]["id"] == first["user"]["id"]
     assert changed.json()["user"]["email"] == "owner@gmail.com"
-    password_user(client, db, "other@gmail.com", verified=True)
-    assert client.post("/api/auth/google", json=payload(keys, issued(client), email="other@gmail.com")).status_code == 401
+    # another account with the Google address neither takes the link nor breaks it (audit 24.11 R2)
+    other, _ = password_user(client, db, "other@gmail.com", verified=True)
+    moved = client.post("/api/auth/google", json=payload(keys, issued(client), email="other@gmail.com"))
+    assert moved.status_code == 200 and moved.json()["user"]["id"] == first["user"]["id"] != other.id
+
+
+def test_an_unpaid_account_on_my_gmail_does_not_break_my_google_sign_in(client, db, keys):
+    first = client.post("/api/auth/google", json=payload(keys, issued(client), email="victim@gmail.com")).json()
+    db.query(User).filter(User.id == first["user"]["id"]).update({User.email: "victim@example.ru"})
+    db.commit()
+    registered = client.post("/api/auth/register", json={"email": "victim@gmail.com", "password": "secret123", "purchase": True})
+    assert registered.status_code == 200, registered.text
+    again = client.post("/api/auth/google", json=payload(keys, issued(client), email="victim@gmail.com"))
+    assert again.status_code == 200 and again.json()["user"]["id"] == first["user"]["id"]
 
 
 def test_gmail_aliases_are_not_collapsed(client, db, keys):
     user, _ = password_user(client, db, "first.last@gmail.com", verified=True)
     result = client.post("/api/auth/google", json=payload(keys, issued(client), email="firstlast@gmail.com"))
     assert result.status_code == 200 and result.json()["user"]["id"] != user.id
-
-
-def test_new_third_party_google_email_cannot_create_a_persistent_login(client, db, keys):
-    result = client.post("/api/auth/google", json=payload(keys, issued(client), email="new@example.com"))
-    assert result.status_code == 403 and result.json()["code"] == "google_email_verification_required"
-    assert db.scalar(select(func.count()).select_from(User)) == 0
-    assert db.scalar(select(func.count()).select_from(GoogleIdentity)) == 0
-
-
-def test_unverified_third_party_password_cannot_pre_hijack_google_link_before_email_reset(client, db, keys):
-    user, _ = password_user(client, db, "new@example.com")
-    item = issued(client)
-    data = {**payload(keys, item, email=user.email), "current_password": "secret123"}
-    response = client.post("/api/auth/google", json=data)
-    assert response.status_code == 403 and response.json()["code"] == "google_email_verification_required"
-    assert db.get(GoogleIdentity, "google-subject-1") is None
-    reset = create_reset_token(user.id, user.password_hash, user.email, user.auth_version)
-    assert client.post("/api/auth/reset/apply", json={"token": reset, "password": "mailbox-owner-password"}).status_code == 200
-    # The old Google account and the pre-registered password still cannot enter.
-    retry = payload(keys, issued(client), email=user.email)
-    assert client.post("/api/auth/google", json=retry).status_code == 409
-    assert client.post("/api/auth/google", json={**retry, "current_password": "secret123"}).status_code == 401
-    assert db.get(GoogleIdentity, "google-subject-1") is None
 
 
 @pytest.mark.parametrize("existing", [False, True])
@@ -290,16 +249,6 @@ def test_challenge_cannot_outlive_expiry_site_or_client_configuration(client, db
     else: monkeypatch.setattr(settings, "google_sign_in_client_id", "rotated.apps.googleusercontent.com")
     db.commit()
     assert client.post("/api/auth/google", json=payload(keys, item)).status_code == 401
-
-
-def test_password_guessing_exhausts_challenge_even_if_password_later_correct(client, db, keys):
-    password_user(client, db)
-    item = issued(client)
-    data = payload(keys, item)
-    for _ in range(google.MAX_ATTEMPTS):
-        assert client.post("/api/auth/google", json={**data, "current_password": "wrong"}).status_code == 401
-    assert client.post("/api/auth/google", json={**data, "current_password": "secret123"}).status_code == 401
-    assert db.scalar(select(func.count()).select_from(GoogleIdentity)) == 0
 
 
 def test_challenge_storage_cap_and_expired_cleanup(client, db, monkeypatch):
@@ -362,3 +311,174 @@ def test_verifier_uses_rotated_google_keys_without_accepting_retired_key(client,
     monkeypatch.setattr(id_token, "_fetch_certs", lambda *args, **kwargs: {"rotated-key": public})
     assert client.post("/api/auth/google", json=data).status_code == 200
     assert client.post("/api/auth/google", json=payload(keys, issued(client))).status_code == 401
+
+
+def linking(client, token):
+    return {"Authorization": f"Bearer {token}"}
+
+
+def link_challenge(client, token):
+    response = client.post("/api/auth/google/link/challenge", json={}, headers=linking(client, token))
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def test_sign_in_methods_link_google_from_the_session_and_unlink_it(client, db, keys):
+    user, token = password_user(client, db, email="cabinet@example.ru")
+    assert client.get("/api/auth/me", headers=linking(client, token)).json()["google_profile"] is None
+    item = link_challenge(client, token)
+    linked = client.post("/api/auth/google/link", headers=linking(client, token),
+                         json=payload(keys, item, sub="cabinet-subject", email="someone.else@gmail.com"))
+    assert linked.status_code == 200, linked.text
+    assert linked.json()["google"]["email"] == "someone.else@gmail.com"
+    me = client.get("/api/auth/me", headers=linking(client, token)).json()
+    assert me["google"] is True and me["google_profile"]["email"] == "someone.else@gmail.com"
+
+    # the linked Google now opens this very account, whatever its own address
+    signed_in = client.post("/api/auth/google", json=payload(keys, issued(client), sub="cabinet-subject",
+                                                              email="someone.else@gmail.com"))
+    assert signed_in.status_code == 200 and signed_in.json()["user"]["id"] == user.id
+
+    assert client.request("DELETE", "/api/auth/google/link", headers=linking(client, token)).json() == {"ok": True}
+    me = client.get("/api/auth/me", headers=linking(client, token)).json()
+    assert me["google"] is False and me["google_profile"] is None
+    assert db.scalar(select(func.count()).select_from(GoogleIdentity)) == 0
+
+
+def test_a_google_account_of_someone_else_and_a_second_google_are_refused(client, db, keys):
+    _, first = password_user(client, db, email="first@example.ru")
+    _, second = password_user(client, db, email="second@example.ru")
+    assert client.post("/api/auth/google/link", headers=linking(client, first),
+                       json=payload(keys, link_challenge(client, first), sub="shared-subject")).status_code == 200
+    taken = client.post("/api/auth/google/link", headers=linking(client, second),
+                        json=payload(keys, link_challenge(client, second), sub="shared-subject"))
+    assert taken.status_code == 409 and taken.json()["code"] == "google_taken"
+    other = client.post("/api/auth/google/link", headers=linking(client, first),
+                        json=payload(keys, link_challenge(client, first), sub="another-subject"))
+    assert other.status_code == 409 and other.json()["code"] == "google_other_link"
+
+
+def test_a_link_needs_its_own_session_challenge(client, db, keys):
+    _, first = password_user(client, db, email="mine@example.ru")
+    _, second = password_user(client, db, email="theirs@example.ru")
+    foreign = client.post("/api/auth/google/link", headers=linking(client, second),
+                          json=payload(keys, link_challenge(client, first), sub="stolen-subject"))
+    assert foreign.status_code == 401
+    sign_in_challenge = client.post("/api/auth/google/link", headers=linking(client, first),
+                                    json=payload(keys, issued(client), sub="stolen-subject"))
+    assert sign_in_challenge.status_code == 401
+    assert client.post("/api/auth/google/link/challenge", json={}).status_code == 401
+    assert db.scalar(select(func.count()).select_from(GoogleIdentity)) == 0
+
+
+def test_no_link_from_russia_or_from_an_admin_inside_the_account(client, db, keys, monkeypatch):
+    user, token = password_user(client, db, email="russia@example.ru")
+    monkeypatch.setattr(google.geo, "lookup", lambda ip: "RU")
+    refused = client.post("/api/auth/google/link/challenge", json={}, headers=linking(client, token))
+    assert refused.status_code == 403 and refused.json()["code"] == "google_region_unavailable"
+    monkeypatch.setattr(google.geo, "lookup", lambda ip: "DE")
+    from app.security import create_token
+    ghost = {"Authorization": f"Bearer {create_token(user.id, user.password_hash, ghost=True)}"}
+    assert client.post("/api/auth/google/link/challenge", json={}, headers=ghost).status_code == 403
+
+
+def test_google_sign_in_keeps_the_google_address_for_sign_in_methods(client, db, keys):
+    first = client.post("/api/auth/google", json=payload(keys, issued(client), sub="address-subject", email="new.person@gmail.com"))
+    assert first.status_code == 200, first.text
+    assert db.scalar(select(GoogleIdentity.email)) == "new.person@gmail.com"
+
+
+def letters(monkeypatch) -> list:
+    sent = []
+    monkeypatch.setattr(mail, "send", lambda to, subject, body: sent.append((to, body)) or True)
+    return sent
+
+
+def token_of(body: str) -> str:
+    return re.search(r"#token=([^&\s]+)&kind=google_link", body).group(1)
+
+
+@pytest.mark.parametrize("email,verified", [("owner@gmail.com", False), ("owner@example.com", True)])
+def test_an_unverified_or_third_party_address_signs_in_from_a_letter(client, db, keys, monkeypatch, email, verified):
+    user, old_token = password_user(client, db, email, verified)
+    sent = letters(monkeypatch)
+    first = client.post("/api/auth/google", json={**payload(keys, issued(client), email=email), "back": "?return=pair"})
+    assert first.status_code == 200 and first.json()["verification_sent"] is True and first.json()["email"] == email
+    assert "token" not in first.json() and db.get(GoogleIdentity, "google-subject-1") is None
+    assert [to for to, _ in sent] == [email] and "back=%3Freturn%3Dpair" in sent[0][1]
+    opened = client.post("/api/auth/google/link/confirm", json={"token": token_of(sent[0][1])})
+    assert opened.status_code == 200 and opened.json()["user"]["id"] == user.id
+    assert db.get(GoogleIdentity, "google-subject-1").user_id == user.id
+    db.refresh(user)
+    assert user.email_verified_at is not None
+    # an address nobody had confirmed may carry a password set by someone else: it ends with the letter
+    assert (client.get("/api/auth/me", headers={"Authorization": f"Bearer {old_token}"}).status_code == 200) is verified
+    assert (client.post("/api/auth/login", json={"email": email, "password": "secret123"}).status_code == 200) is verified
+
+
+def test_a_new_third_party_address_opens_its_account_only_from_the_letter(client, db, keys, monkeypatch):
+    sent = letters(monkeypatch)
+    result = client.post("/api/auth/google", json=payload(keys, issued(client), email="new@example.com"))
+    assert result.status_code == 200 and result.json()["verification_sent"] is True
+    assert db.scalar(select(func.count()).select_from(User)) == 0
+    opened = client.post("/api/auth/google/link/confirm", json={"token": token_of(sent[0][1])})
+    assert opened.status_code == 200, opened.text
+    user = db.get(User, opened.json()["user"]["id"])
+    assert user.email == "new@example.com" and user.email_verified_at and user.has_password is False
+    assert db.get(GoogleIdentity, "google-subject-1").email == "new@example.com"
+    again = client.post("/api/auth/google", json=payload(keys, issued(client), email="new@example.com"))
+    assert again.status_code == 200 and again.json()["user"]["id"] == user.id, "привязанный Google снова просит письмо"
+
+
+def test_the_letter_waits_on_the_form_and_signs_it_in(client, db, keys, monkeypatch):
+    sent = letters(monkeypatch)
+    wait = client.post("/api/auth/google", json=payload(keys, issued(client), email="waiting@example.com")).json()["wait"]
+    assert client.post("/api/auth/wait", json={"wait": wait}).json() == {"waiting": True}
+    assert client.post("/api/auth/google/link/confirm", json={"token": token_of(sent[0][1])}).status_code == 200
+    signed = client.post("/api/auth/wait", json={"wait": wait})
+    assert signed.status_code == 200 and signed.json()["user"]["email"] == "waiting@example.com"
+
+
+def test_a_letter_after_a_password_reset_or_a_forged_one_is_refused(client, db, keys, monkeypatch):
+    user, _ = password_user(client, db, "reset@example.com", verified=True)
+    sent = letters(monkeypatch)
+    client.post("/api/auth/google", json=payload(keys, issued(client), email=user.email))
+    reset = create_reset_token(user.id, user.password_hash, user.email, user.auth_version)
+    assert client.post("/api/auth/reset/apply", json={"token": reset, "password": "new-secret"}).status_code == 200
+    assert client.post("/api/auth/google/link/confirm", json={"token": token_of(sent[0][1])}).status_code == 400
+    head, body, signature = token_of(sent[0][1]).split(".")
+    forged = ".".join([head, body, ("B" if signature[0] != "B" else "C") + signature[1:]])
+    assert client.post("/api/auth/google/link/confirm", json={"token": forged}).status_code == 400
+    assert db.get(GoogleIdentity, "google-subject-1") is None
+
+
+def test_a_challenge_spent_on_a_letter_cannot_be_replayed(client, db, keys, monkeypatch):
+    letters(monkeypatch)
+    password_user(client, db, "replay@example.com", verified=True)
+    data = payload(keys, issued(client), email="replay@example.com")
+    assert client.post("/api/auth/google", json=data).json()["verification_sent"] is True
+    assert client.post("/api/auth/google", json=data).status_code == 401
+
+
+@pytest.mark.parametrize("existing", [False, True])
+def test_a_letter_for_a_google_taken_meanwhile_names_the_google_account(client, db, keys, monkeypatch, existing):
+    if existing:
+        password_user(client, db, email="u@example.ru", verified=True)
+    sent = letters(monkeypatch)
+    client.post("/api/auth/google", json=payload(keys, issued(client), sub="shared-later", email="u@example.ru"))
+    _, other = password_user(client, db, email="v@example.ru")
+    assert client.post("/api/auth/google/link", headers=linking(client, other),
+                       json=payload(keys, link_challenge(client, other), sub="shared-later")).status_code == 200
+    opened = client.post("/api/auth/google/link/confirm", json={"token": token_of(sent[0][1])})
+    assert opened.status_code == 409 and opened.json()["code"] == "google_taken"
+
+
+def test_unlink_from_a_page_of_another_account_is_refused(client, db, keys):
+    first, token = password_user(client, db, email="shown@example.ru")
+    assert client.post("/api/auth/google/link", headers=linking(client, token),
+                       json=payload(keys, link_challenge(client, token), sub="kept-subject")).status_code == 200
+    refused = client.request("DELETE", f"/api/auth/google/link?account={first.id + 1000}", headers=linking(client, token))
+    assert refused.status_code == 409 and refused.json()["code"] == "account_changed"
+    assert db.scalar(select(func.count()).select_from(GoogleIdentity)) == 1
+    assert client.request("DELETE", f"/api/auth/google/link?account={first.id}", headers=linking(client, token)).json() == {"ok": True}
+    assert db.scalar(select(func.count()).select_from(GoogleIdentity)) == 0

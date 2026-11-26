@@ -15,19 +15,21 @@ let mockLocale: Lang = 'ru';
 let mockSession: { user: { id: number; email: string } } | null = null;
 const mockPush = jest.fn(), mockReplace = jest.fn(), mockApi = jest.fn<(...args: unknown[]) => Promise<unknown>>(), mockAuthenticate = jest.fn();
 let mockRemote: Record<string, unknown> = { loading: false, reload: jest.fn() };
+let mockParams: Record<string, string> = {};
+const mockPaths: (string | null)[] = [];
 const TABS = ['index', 'matrix', 'compatibility', 'encyclopedia', 'individual'];
 let mockTabsBelow = 1;
 const mockNavigation = { dispatch: jest.fn(), goBack: jest.fn(), getState: () => ({ index: 1, routes: [{ name: '(tabs)',
   state: { key: 'tabs-1', index: mockTabsBelow, routeNames: TABS, routes: TABS.map(name => ({ name })) } }, { name: 'account/index' }] }) };
-jest.mock('expo-router', () => ({ router: { dismissTo: (...args: unknown[]) => mockReplace(...args), push: (...args: unknown[]) => mockPush(...args), navigate: (...args: unknown[]) => mockPush(...args), replace: (...args: unknown[]) => mockReplace(...args), setParams: jest.fn() }, useLocalSearchParams: () => ({}), usePathname: () => '/account', useNavigation: () => mockNavigation }));
+jest.mock('expo-router', () => ({ router: { dismissTo: (...args: unknown[]) => mockReplace(...args), push: (...args: unknown[]) => mockPush(...args), navigate: (...args: unknown[]) => mockPush(...args), replace: (...args: unknown[]) => mockReplace(...args), setParams: jest.fn() }, useLocalSearchParams: () => mockParams, usePathname: () => '/account', useNavigation: () => mockNavigation, useIsFocused: () => true }));
 jest.mock('../../state/AppState', () => ({ useApp: () => ({ locale: mockLocale, t: (ru: string, en: string) => mockLocale === 'ru' ? ru : en,
   api: mockApi, authenticate: mockAuthenticate, session: mockSession }) }));
-jest.mock('../../state/useRemote', () => ({ useRemote: () => ({ recheck: () => {}, ...mockRemote }) }));
+jest.mock('../../state/useRemote', () => ({ useRemote: (path: string | null) => { mockPaths.push(path); return { recheck: () => {}, ...mockRemote }; } }));
 jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn() }));
 // The native Google surface has its own tests; these cover email and reading screens.
 jest.mock('../GoogleSignIn', () => ({ GoogleSignIn: () => null }));
 
-beforeEach(() => { mockLocale = 'ru'; mockSession = null; mockMe = { birth: '1990-01-01', sex: 'f' }; jest.clearAllMocks(); mockRemote = { loading: false, reload: jest.fn() }; });
+beforeEach(() => { mockParams = {}; mockPaths.length = 0; mockLocale = 'ru'; mockSession = null; mockMe = { birth: '1990-01-01', sex: 'f' }; jest.clearAllMocks(); mockRemote = { loading: false, reload: jest.fn() }; });
 it('keeps a date while changing language and calculates with the shared engine', async () => {
   const view = await render(<Calculator />);
   await fireEvent.changeText(screen.getByTestId('birth-day'), '14');
@@ -160,4 +162,57 @@ it.each(['ru', 'en'] as Lang[])('article reader exposes loading, retry and offli
     blocks: [{ type: 'paragraph', text: 'Saved text' }, { type: 'heading', text: 'Saved heading', level: 2 }] } };
   await view.rerender(<Article path="/encyclopedia/arcanum/5" />);
   expect(screen.getByText('Saved text')).toBeTruthy(); expect(screen.getByText('Saved heading')).toBeTruthy();
+});
+
+
+it('lists every notification a page of 50 at a time, newest first', async () => {
+  const user = { id: 1, email: 'me@example.com' };
+  mockSession = { user };
+  mockParams = { tab: 'notifications' };
+  const note = { delivery_id: 7, title: 'Разбор доступен', text: 'Личный разбор', delivered_at: '2026-11-24T10:00:00Z', read_at: '2026-11-24T10:01:00Z',
+    action: { label: 'Открыть', href: '/matrices/1' } };
+  mockRemote = { loading: false, reload: jest.fn(), data: { user, items: [note], access: {}, unread_count: 0, total: 120, through_id: 7 } };
+  await render(<Account />);
+  expect(screen.getByTestId('notices-pages')).toHaveTextContent(/1 из 3/);
+  expect(mockPaths).toContain('/notifications?page=1&page_size=50');
+  await fireEvent.press(screen.getByTestId('notices-older'));
+  expect(mockPaths).toContain('/notifications?page=2&page_size=50');
+  expect(screen.getByTestId('notices-pages')).toHaveTextContent(/2 из 3/);
+});
+
+describe('notifications in the cabinet, as the site’s bell', () => {
+  const user = { id: 1, email: 'me@example.com' };
+  const note = (fields: Record<string, unknown>) => ({ delivery_id: 7, title: 'Ваш индивидуальный разбор готов', text: 'Приятного чтения!',
+    delivered_at: '2026-11-25T01:20:00Z', read_at: null, action: { label: 'Открыть', href: '/matrix/individual/5d1c2f0e-8b3a-4c6d-9e7f-0a1b2c3d4e5f' }, ...fields });
+  beforeEach(() => { mockSession = { user }; mockParams = { tab: 'notifications' }; mockApi.mockResolvedValue({ ok: true }); });
+
+  it('an unread one is marked read by its own button and the list reloads', async () => {
+    mockRemote = { loading: false, reload: jest.fn(), data: { user, items: [note({})], access: {}, unread_count: 1, total: 1, through_id: 7 } };
+    await render(<Account />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Прочитано' }));
+    await waitFor(() => expect(mockApi).toHaveBeenCalledWith('/notifications/7/read', expect.any(Function), { method: 'POST', body: {} }));
+    expect(mockRemote.reload).toHaveBeenCalled();
+  });
+
+  it('«Прочитать все» marks everything up to the newest shown', async () => {
+    mockRemote = { loading: false, reload: jest.fn(), data: { user, items: [note({}), note({ delivery_id: 6 })], access: {}, unread_count: 2, total: 2, through_id: 7 } };
+    await render(<Account />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Прочитать все' }));
+    await waitFor(() => expect(mockApi).toHaveBeenCalledWith('/notifications/read-all', expect.any(Function), { method: 'POST', body: { through_id: 7 } }));
+  });
+
+  it('a read one has no button, and nothing to mark offers no «Прочитать все»', async () => {
+    mockRemote = { loading: false, reload: jest.fn(), data: { user, items: [note({ read_at: '2026-11-25T01:21:00Z' })], access: {}, unread_count: 0, total: 1, through_id: 7 } };
+    await render(<Account />);
+    expect(screen.getByText('Ваш индивидуальный разбор готов')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Прочитано' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Прочитать все' })).toBeNull();
+  });
+
+  it('its link opens what it announces', async () => {
+    mockRemote = { loading: false, reload: jest.fn(), data: { user, items: [note({})], access: {}, unread_count: 1, total: 1, through_id: 7 } };
+    await render(<Account />);
+    await fireEvent.press(screen.getByText('Открыть'));
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/individual-reading/5d1c2f0e-8b3a-4c6d-9e7f-0a1b2c3d4e5f'));
+  });
 });

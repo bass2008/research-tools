@@ -9,7 +9,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from . import audit, errors, offers, payments, presence, products, sites, store
+from . import audit, errors, geo, offers, payments, presence, products, sites, store
 from .config import settings
 from .db import get_db
 from .deps import ghost_session, optional_user
@@ -86,6 +86,9 @@ def create_app() -> FastAPI:
         finally:
             audit.client.reset(marked)
         response.headers["Content-Language"] = locale
+        country = getattr(request.state, "country", None)
+        if country:
+            response.headers[geo.HEADER] = country
         return response
 
     @app.post(f"{settings.api_prefix}/pulse", tags=["service"])
@@ -93,14 +96,16 @@ def create_app() -> FastAPI:
               user: User | None = Depends(optional_user),
               ghost: bool = Depends(ghost_session)) -> dict:
         """Отметка «я здесь» раз в 45 секунд. Онлайн остаётся в памяти; для вошедшего пользователя
-        последнее появление копится там же и записывается в БД только почасовым пакетом.
+        последнее появление и страна этого визита копятся там же и записываются в БД только
+        почасовым пакетом.
 
         Админ, вошедший под чужим аккаунтом, появлением этого человека не считается: иначе
         «последнее появление» в админке показывало бы визит админа вместо визита покупателя.
         """
+        country = geo.country(request)
         presence.touch(body.visitor, body.path, request.headers.get("user-agent", ""), tab=body.tab)
         if user is not None and not ghost:
-            presence.touch_user(user.id)
+            presence.touch_user(user.id, country=country)
         return {"ok": True}
 
     @app.exception_handler(LocalizedHTTPException)

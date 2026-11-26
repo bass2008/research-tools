@@ -150,11 +150,14 @@ export async function vkLinkConfirm(req: Request): Promise<NextResponse> {
 }
 
 // The Android app holds the flow key itself and gets the session token in the body, never a cookie.
-export async function vkNative(req: Request, action: "config" | "challenge" | "login" | "email" | "link"): Promise<NextResponse> {
+export async function vkNative(req: Request, action: "config" | "challenge" | "login" | "email" | "link" | "attach" | "detach"): Promise<NextResponse> {
   if (req.headers.has("origin") || req.headers.has("sec-fetch-site") || (await cookies()).get(SESSION_COOKIE))
     return json({ detail: "Native request required" }, 403);
   if (action === "config") return forward("/auth/vk/config?platform=android", { source: req });
   if (action === "challenge") return forward("/auth/vk/challenge", { source: req, method: "POST", body: { platform: "android" } });
+  // the app's settings: the code from VK then goes to /mobile/auth/vk and is attached to this account (_link_from_cabinet)
+  if (action === "attach") return forward("/auth/vk/link/challenge", { source: req, method: "POST", body: { platform: "android" }, auth: true });
+  if (action === "detach") return forward("/auth/vk/link", { source: req, method: "DELETE", auth: true });
   if (!/^application\/json(?:\s*;|$)/i.test(req.headers.get("content-type") ?? "")) return json({ detail: "JSON required" }, 415);
   const body = await readJson(req);
   if (action === "email") {

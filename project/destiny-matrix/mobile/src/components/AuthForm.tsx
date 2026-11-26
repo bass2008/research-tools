@@ -7,6 +7,8 @@ import { AfterArrival } from './AfterArrival';
 import { isSession, vkBirthOf, type Session } from '../native/contracts';
 import { authHref, safeAuthReturn } from '../native/authReturn';
 import { isRecord } from '../native/http';
+import { track } from '../native/analytics';
+import { rememberSignupReturn } from '../native/signupReturn';
 
 // registration without a purchase answers with the letter it sent, not with a session
 const isSignup = (v: unknown): v is Session | { verification_sent: true; email: string; wait?: string } =>
@@ -20,10 +22,12 @@ import { GoogleSignIn } from './GoogleSignIn';
 import { VkIdSignIn } from './VkIdSignIn';
 import { AcceptNote } from './AcceptNote';
 import { useLetterWait } from '../native/useLetterWait';
+import { useGoogleAvailable } from '../native/useGoogleAvailable';
 
 export function AuthForm({ mode }: { mode: 'login' | 'register' | 'forgot' | 'reset' }) {
   const { t, api, authenticate, locale } = useApp();
   const { design } = useDesign();
+  const google = useGoogleAvailable(mode === 'login' || mode === 'register');
   const params = useLocalSearchParams<{ token?: string; returnTo?: string }>();
   const returnTo = safeAuthReturn(params.returnTo);
   const [email, setEmail] = useState('');
@@ -37,8 +41,9 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' | 'forgot' | 're
     submitting.current = true; setBusy(true);
     try { await operation(); } finally { submitting.current = false; setBusy(false); }
   };
-  const signedIn = async (session: Session) => {
+  const signedIn = async (session: Session, method = 'email') => {
     await authenticate(session);
+    track(mode === 'register' && method === 'email' ? 'sign_up' : 'sign_in', { method });
     setPassword('');
     const offer = !session.deletion && vkBirthOf(session);
     if (offer) { router.replace({ pathname: '/vk-data', params: { ...offer, next: returnTo } } as never); return; }
@@ -61,7 +66,9 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' | 'forgot' | 're
       <Body>{D.auth.signupSentLead[locale]} <Text style={{ fontFamily: fonts.bold }}>{sentTo}</Text>.</Body>
       <Body muted>{D.auth.signupSentNote[locale]}</Body>
     </View> : done ? <Body>{t('Если адрес зарегистрирован, письмо со ссылкой отправлено. Проверьте также папку «Спам».', 'If the address is registered, a reset link has been sent. Check your spam folder too.')}</Body> : <>
-      {(mode === 'login' || mode === 'register') && <VkIdSignIn disabled={busy} run={run} onAuthenticated={signedIn} next={returnTo} />}
+      {google && <GoogleSignIn disabled={busy} run={run} onAuthenticated={session => signedIn(session, 'google')} forgotHref={authHref('forgot', returnTo)}
+        onLetterSent={(email, wait) => { void rememberSignupReturn(returnTo); setSentTo(email); setWaitKey(wait); }} />}
+      {(mode === 'login' || mode === 'register') && <VkIdSignIn disabled={busy} run={run} onAuthenticated={session => signedIn(session, 'vk')} next={returnTo} />}
       {mode !== 'reset' && <Field label={D.auth.email[locale]} testID="auth-email" value={email} onChangeText={setEmail} editable={!busy} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email" />}
       {mode !== 'forgot' && <Field label={D.auth.password[locale]} testID="auth-password" value={password} onChangeText={setPassword} editable={!busy} secureTextEntry autoCapitalize="none" autoCorrect={false} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />}
       {mode === 'reset' && !params.token ? <Body>{t('Откройте ссылку из письма для восстановления пароля.', 'Open the password reset link from your email.')}</Body> :
@@ -69,16 +76,10 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' | 'forgot' | 're
           if (mode === 'forgot') { await api('/auth/reset/request', isRecord, { method: 'POST', anonymous: true, body: { email } }); setDone(true); return; }
           const reply = await api(mode === 'reset' ? '/mobile/auth/reset/apply' : `/mobile/auth/${mode}`, isSignup,
             { method: 'POST', anonymous: true, body: mode === 'reset' ? { token: params.token, password } : { email, password } });
-          if ('verification_sent' in reply) { setPassword(''); setSentTo(reply.email); setWaitKey(typeof reply.wait === 'string' ? reply.wait : null); return; }
+          if ('verification_sent' in reply) { void rememberSignupReturn(returnTo); setPassword(''); setSentTo(reply.email); setWaitKey(typeof reply.wait === 'string' ? reply.wait : null); return; }
           await signedIn(reply);
         })} />}
       {(mode === 'login' || mode === 'register') && <AcceptNote testID="auth-accept" locale={locale} />}
-    </>}
-    {(mode === 'login' || mode === 'register') && !done && !sentTo && <>
-      <Body muted>{t('Или через Google', 'Or with Google')}</Body>
-      <GoogleSignIn disabled={busy} run={run} onAuthenticated={signedIn} forgotHref={authHref('forgot', returnTo)} />
-      <Body muted>{t('Продолжая с Google, вы принимаете условия сервиса и политику конфиденциальности.', 'By continuing with Google, you accept the terms and privacy policy.')}</Body>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 20 }}><AppLink href="/terms" label={t('Условия', 'Terms')} /><AppLink href="/privacy" label={t('Конфиденциальность', 'Privacy')} /></View>
     </>}
     {mode === 'login' ? <><AppLink href={authHref('register', returnTo)} label={D.auth.createAccount[locale]} /><AppLink href={authHref('forgot', returnTo)} label={t('Забыли пароль?', 'Forgot password?')} /></>
       : <><AppLink href={authHref('login', returnTo)} label={D.auth.signIn[locale]} />{mode === 'register' && <AppLink href={authHref('forgot', returnTo)} label={t('Забыли пароль?', 'Forgot password?')} />}</>}

@@ -177,12 +177,14 @@ def test_purge_cleans_personal_data_and_keeps_financial_ledger(client, auth, db)
     assert response.status_code == 200
     db.refresh(user)
     user.deletion_requested_at = utcnow() - dt.timedelta(days=31)
+    user.last_seen_at, user.last_seen_country = utcnow(), "US"
     db.commit()
     assert account_deletion.purge(db, uid)
     assert not account_deletion.purge(db, uid)
     db.expire_all()
     user = db.get(User, uid)
     assert user.email == f"deleted-{uid}@invalid" and user.deleted_at
+    assert user.last_seen_at is None and user.last_seen_country is None, "страна визита пережила удаление"
     assert db.scalar(select(func.count(Reading.id))) == 0
     assert db.scalar(select(func.count(Entitlement.id))) == 0
     assert db.scalar(select(func.count(AccountOperation.id))) == 0

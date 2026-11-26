@@ -9,7 +9,7 @@ import { isSession, type Session } from '../native/contracts';
 
 type Options = Parameters<typeof request>[3];
 interface State {
-  locale: Lang; setLocale: (locale: Lang) => void;
+  locale: Lang; setLocale: (locale: Lang) => void; localeChosen: boolean;
   session: Session | null; authenticate: (session: Session) => Promise<void>; logout: () => Promise<void>;
   base: string; setBase: (base: string) => Promise<void>; ready: boolean; storageError: string;
   connection: Connection; version: number;
@@ -20,6 +20,8 @@ interface State {
 const Context = createContext<State | null>(null);
 export function AppProvider({ children }: { children: ReactNode }) {
   const [locale, changeLocale] = useState<Lang>('ru');
+  // a fresh install asks for the language first; a link's ?lang= or Settings count as the choice too
+  const [localeChosen, setLocaleChosen] = useState(false);
   const [session, changeSession] = useState<Session | null>(null);
   const [base, changeBase] = useState(config.apiBase);
   const [ready, setReady] = useState(false);
@@ -38,7 +40,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     void Promise.all([SecureStore.getItemAsync('arcana.locale'), SecureStore.getItemAsync('arcana.session'),
       SecureStore.getItemAsync('arcana.base')]).then(([l, s, b]) => {
       if (!live) return;
-      if (l === 'ru' || l === 'en') changeLocale(l);
+      if (l === 'ru' || l === 'en') { changeLocale(l); setLocaleChosen(true); }
       if (b && isStand(b)) changeBase(b);
       if (s) { try { const value: unknown = JSON.parse(s); if (isSession(value)) changeSession(value); } catch {} }
     }).catch(() => { if (live) setStorageError('Не удалось открыть защищённое хранилище / Secure storage unavailable'); })
@@ -60,7 +62,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     sessionRef.current = next; changeSession(next); setVersion(v => v + 1);
   }, [persist]);
   const setLocale = useCallback((next: Lang) => {
-    changeLocale(next);
+    changeLocale(next); setLocaleChosen(true);
     void persist(() => SecureStore.setItemAsync('arcana.locale', next)).catch(() => setStorageError('Language could not be saved'));
   }, [persist]);
   const setBase = useCallback(async (next: string) => {
@@ -87,9 +89,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       throw e;
     }
   }, [connection, logout]);
-  const value = useMemo(() => ({ locale, setLocale, session, authenticate, logout, base, setBase, ready,
+  const value = useMemo(() => ({ locale, setLocale, localeChosen, session, authenticate, logout, base, setBase, ready,
     storageError, connection, api, version, invalidateAccess, t: (ru: string, en: string) => locale === 'ru' ? ru : en,
-  }), [locale, setLocale, session, authenticate, logout, base, setBase, ready, storageError, connection, api, version, invalidateAccess]);
+  }), [locale, setLocale, localeChosen, session, authenticate, logout, base, setBase, ready, storageError, connection, api, version, invalidateAccess]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 export function useApp() { const state = useContext(Context); if (!state) throw new Error('AppProvider missing'); return state; }

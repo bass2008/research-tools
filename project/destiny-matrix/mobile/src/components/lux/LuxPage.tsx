@@ -7,7 +7,7 @@ import { ScrollMotion } from './motion';
 import { c } from '../../theme/scheme';
 import { useTabTop } from '../tabTop';
 import { TabBarSlot } from '../tabBarSlot';
-import { NewReadingFab } from '../NewReadingFab';
+import { NewReadingWish } from '../NewReadingFab';
 
 export function LuxPage({ children, scrollRef, newReading = true }: { children: ReactNode; scrollRef?: Ref<Animated.ScrollView>; newReading?: boolean }) {
   const scroll = useSharedValue(0);
@@ -21,10 +21,10 @@ export function LuxPage({ children, scrollRef, newReading = true }: { children: 
         <ScrollMotion.Provider value={scroll}>
           <View style={s.fill}>
           <Animated.ScrollView ref={top} onScroll={onScroll} scrollEventThrottle={16} keyboardShouldPersistTaps="handled"
-            contentContainerStyle={[s.page, newReading && { paddingBottom: 96 }]}>
+            contentContainerStyle={[s.page, newReading && { paddingBottom: 150 }]}>
             {children}
           </Animated.ScrollView>
-          {newReading && <NewReadingFab inside />}
+          <NewReadingWish want={newReading} />
           </View>
         </ScrollMotion.Provider>
       </KeyboardAvoidingView>
