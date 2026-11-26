@@ -385,8 +385,15 @@ with sync_playwright() as pw:
         row.get_by_test_id("user-actions").click()
         p.get_by_test_id("action-details").click()
         expect(p.get_by_test_id("user-details-dialog")).to_contain_text("Индивидуальных оплачено", timeout=30_000)
+        # an unnamed reading's default title is «Матрица <дата>»: the label must not repeat the date after it
+        p.goto(f"{RU}/admin?tab=payments", wait_until="domcontentloaded")
+        expect(p.get_by_test_id("payment-target").first).to_be_visible(timeout=30_000)
+        targets = p.get_by_test_id("payment-target").all_inner_texts()
+        twice = [t for t in targets if re.fullmatch(r"(.+?), \S+ · Матрица \1", t)]
+        assert not twice, f"дата в подписи платежа дважды: {twice[:3]}"
         a.close()
-        return f"админка открывается, новый пользователь в списке, «Сведения» открываются; журнал безопасности: источник и подпись события у {len(sources)} строк"
+        return (f"админка открывается, новый пользователь в списке, «Сведения» открываются; журнал безопасности: источник и "
+                f"подпись события у {len(sources)} строк; подписи {len(targets)} платежей без повтора даты")
     def vk_sign_in():
         # real VK refuses headless browsers and needs the owner's account: the release relies on the e2e stand-in
         # (docs/vk-id-sign-in.md); here only the buttons and the link to VK with its way back

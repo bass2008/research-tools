@@ -6,8 +6,8 @@ let mockParams: Record<string, string | undefined>;
 let mockUser: number | undefined;
 let mockFocused = false;
 const mockSetParams = jest.fn();
-jest.mock('expo-router', () => ({ useLocalSearchParams: () => mockParams, useIsFocused: () => mockFocused,
-  useNavigation: () => ({ setParams: (...a: unknown[]) => mockSetParams(...a) }) }));
+jest.mock('expo-router', () => ({ useLocalSearchParams: () => mockParams,
+  useNavigation: () => ({ isFocused: () => mockFocused, setParams: (...a: unknown[]) => mockSetParams(...a) }) }));
 jest.mock('../../state/AppState', () => ({ useApp: () => ({ t: (ru: string) => ru, session: mockUser ? { token: 't', user: { id: mockUser } } : null }) }));
 jest.mock('../../state/useMyReading', () => ({ useMyReading: () => ({ me: { birth: '1996-04-01', sex: 'f' }, params: { birth: '1996-04-01', sex: 'f' } }) }));
 jest.mock('../../state/shownOnTab', () => ({ useShownOnTab: () => {}, matrixShown: (id: string) => id }));

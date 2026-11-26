@@ -46,10 +46,14 @@ def command(cmd: str):
     sh("am", "broadcast", "-a", "com.arcanasense.PERF", "-p", APP, "--es", "cmd", cmd)
 
 
-def screen() -> dict:
+def dump() -> str:
     sh("uiautomator", "dump", "/sdcard/ui.xml")
+    return sh("cat", "/sdcard/ui.xml")
+
+
+def screen(xml: str | None = None) -> dict:
     found = {}
-    for node in re.findall(r"<node [^>]*>", sh("cat", "/sdcard/ui.xml")):
+    for node in re.findall(r"<node [^>]*>", xml if xml is not None else dump()):
         rid = re.search(r'resource-id="([^"]*)"', node).group(1)
         b = list(map(int, re.findall(r"-?\d+", re.search(r'bounds="([^"]*)"', node).group(1))))
         if rid and rid not in found:
@@ -136,6 +140,45 @@ def step(name: str, action, norm: float, renders: bool, wait: float = 2.0, idle:
                 IDLE.append(f"{name}: {line[5:]}")
 
 
+def survey() -> dict:
+    # what the screens show decides what a transition draws: «Пара» with the empty form and its two card pictures
+    # takes ~40 ms back from the cabinet, with a saved couple's reading ~25 — another screen, not a regression
+    ui = screen()
+    if "tab-matrix" not in ui:
+        return {}
+    seen = {}
+    for tab, label in (("today", lambda ids: "своя дата" if "today-dial" in ids else "без даты"),
+                       ("matrix", lambda ids: "схема" if "matrix-chart" in ids else "форма даты"),
+                       ("pair", lambda ids: "форма с картами" if "partner-a-day" in ids else "разбор пары")):
+        tap(ui[f"tab-{tab}"]); time.sleep(2)
+        seen[NAMES[tab]] = label(screen())
+    if "top-account" in ui:
+        tap(ui["top-account"]); time.sleep(2.5)
+        ids = screen()
+        cards = [word for key, word in (("matrix-card", "личный"), ("pair-card", "пара")) if key in ids]
+        cards += ["индивидуальный"] if any(key.startswith("individual-mine-") for key in ids) else []
+        seen["кабинет"] = "разборы на экране: " + (", ".join(cards) or "нет")
+        if "top-bell" in ui:
+            tap(ui["top-bell"]); time.sleep(2.5)
+            empty = re.search(r'text="(Новых уведомлений нет|No notifications yet)"', dump())
+            seen["уведомления"] = "пусто" if empty else "есть"
+            sh("input", "keyevent", "4"); time.sleep(1.5)
+        sh("input", "keyevent", "4"); time.sleep(2)
+    return seen
+
+
+def involved(name: str, seen: dict) -> dict:
+    words = name.lower()
+    keys = [key for key in seen if key.lower() in words]
+    if "колокольчик" in words:
+        keys += ["кабинет", "уведомления"]
+    return {key: seen[key] for key in dict.fromkeys(keys) if key in seen}
+
+
+def views_line(seen: dict) -> str:
+    return " · ".join(f"{key} — {value}" for key, value in seen.items()) or "не записан"
+
+
 def median(values: list) -> float:
     ordered = sorted(values)
     return ordered[len(ordered) // 2] if len(ordered) % 2 else (ordered[len(ordered) // 2 - 1] + ordered[len(ordered) // 2]) / 2
@@ -151,9 +194,11 @@ def measure(kind: str, renders: bool, repeat: int) -> tuple:
         time.sleep(1)
         if "PERF renders on" not in adb("logcat", "-d", "-s", "ReactNativeJS:V"):
             sys.exit("Журнал перерисовок не включился: на телефоне сборка не локальная (нужна ARCANA_MOBILE_LOCAL=1)")
+    seen = survey()
     ui = screen()
     if "tab-matrix" not in ui:
         sys.exit("Нет нижней панели на экране: откройте вкладки приложения")
+    print(f"Экраны: {views_line(seen)}")
     w, h = size()
     tabs = {name: ui[f"tab-{name}"] for name in ORDER}
     left = ("input", "swipe", str(int(w * .83)), str(int(h * .55)), str(int(w * .14)), str(int(h * .55)), "200")
@@ -221,9 +266,11 @@ def measure(kind: str, renders: bool, repeat: int) -> tuple:
     for name, (pauses, norm) in RESULTS.items():
         value = median(pauses)
         bad += value > norm
-        results[name] = {"median_ms": round(value), "passes_ms": [round(p) for p in pauses], "norm_ms": norm}
+        results[name] = {"median_ms": round(value), "passes_ms": [round(p) for p in pauses], "norm_ms": norm,
+                         **({"screens": involved(name, seen)} if involved(name, seen) else {})}
         print(f"  {name:38s} {value:4.0f} мс  норма {norm:.0f}  {'✓' if value <= norm else '✗'}  ({', '.join(f'{p:.0f}' for p in pauses)})")
-    print(f"\n{'Хуже нормы: ' + str(bad) if bad else 'Все переходы в норме'}")
+    print(f"\nЭкраны: {views_line(seen)}")
+    print(f"{'Хуже нормы: ' + str(bad) if bad else 'Все переходы в норме'}")
     if renders:
         print(f"Лишних перерисовок при возврате из кабинета: {len(IDLE)}" if IDLE else "Лишних перерисовок нет")
     return bad + len(IDLE), results
@@ -240,6 +287,7 @@ def textures():
     sh("am", "force-stop", APP)
     sh("monkey", "-p", APP, "-c", "android.intent.category.LAUNCHER", "1")
     time.sleep(10)
+    seen = survey()
     ui = screen()
     w, h = size()
     left = ("input", "swipe", str(int(w * .83)), str(int(h * .55)), str(int(w * .14)), str(int(h * .55)), "200")
@@ -263,8 +311,10 @@ def textures():
     print(f"  видеопамять занята  {held:5.0f} МБ из {budget:.0f} ({100 * held / max(1, budget):.0f} %)  "
           f"{'✓' if held <= .75 * budget else '✗'} (норма ≤ 75 %)")
     print(f"  кэш картинок        {float(image.group(1)) if image else 0:5.0f} МБ")
+    print(f"  экраны: {views_line(seen)}")
     return {"janky_pct": round(share, 1), "slow_uploads": int(uploads), "gpu_mb": round(held), "gpu_budget_mb": round(budget),
-            "gpu_pct": round(100 * held / max(1, budget)), "image_cache_mb": round(float(image.group(1)) if image else 0)}
+            "gpu_pct": round(100 * held / max(1, budget)), "image_cache_mb": round(float(image.group(1)) if image else 0),
+            **({"screens": seen} if seen else {})}
 
 
 def latency():
@@ -347,20 +397,31 @@ def compare(path: str, section: str, data: dict) -> int:
     if section == "transitions":
         for name, now in data.items():
             if name in old:
-                rows.append((name, old[name]["median_ms"], now["median_ms"], now.get("norm_ms")))
+                rows.append((name, old[name]["median_ms"], now["median_ms"], now.get("norm_ms"),
+                             old[name].get("screens", {}), now.get("screens", {})))
     elif section == "textures":
         for key in ("janky_pct", "slow_uploads", "gpu_pct"):
             if key in old and key in data:
-                rows.append((key, old[key], data[key], {"janky_pct": 5, "slow_uploads": 20, "gpu_pct": 75}[key]))
+                rows.append((key, old[key], data[key], {"janky_pct": 5, "slow_uploads": 20, "gpu_pct": 75}[key],
+                             old.get("screens", {}), data.get("screens", {})))
     else:
         for name, now in data.items():
             if name in old:
-                rows.append((name, old[name]["to_motion_ms"], now["to_motion_ms"], now.get("norm_ms")))
-    for name, was, now, norm in rows:
-        flag = worse(now, was, norm)
+                rows.append((name, old[name]["to_motion_ms"], now["to_motion_ms"], now.get("norm_ms"), {}, {}))
+    if rows and not any(was_seen for *_, was_seen, _ in rows):
+        print("  в эталоне не записано, что было на экранах: другой экран здесь не отличить от регрессии")
+    other = 0
+    for name, was, now, norm, was_seen, now_seen in rows:
+        # the same transition over another screen is another measurement: only the norm still applies
+        changed = [f"{key}: {was_seen[key]} → {now_seen[key]}" for key in was_seen if key in now_seen and was_seen[key] != now_seen[key]]
+        flag = (norm is not None and now > norm) if changed else worse(now, was, norm)
         bad += flag
-        print(f"  {name:38s} было {was:6.1f}  стало {now:6.1f}  ×{now / max(was, 0.1):.2f}  {'✗ регрессия' if flag else '✓'}")
-    print(f"  {'Регрессий: ' + str(bad) if bad else 'Регрессий нет'}")
+        other += bool(changed)
+        verdict = "✗ регрессия" if flag else "✓"
+        if changed:
+            verdict = ("✗ хуже нормы" if flag else "✓") + f", другой экран ({'; '.join(changed)}) — с эталоном не сравнимо"
+        print(f"  {name:38s} было {was:6.1f}  стало {now:6.1f}  ×{now / max(was, 0.1):.2f}  {verdict}")
+    print(f"  {'Регрессий: ' + str(bad) if bad else 'Регрессий нет'}" + (f"; на других экранах: {other}" if other else ""))
     return bad
 
 
@@ -457,6 +518,10 @@ def show(paths: list):
         cells = [b.get("transitions", {}).get(name) for b in bases]
         norm = next((c["norm_ms"] for c in cells if c), "")
         print(f"  {name:36s} " + " | ".join(f"{(str(c['median_ms']) + ' мс') if c else "—":>40s}" for c in cells) + f"   норма {norm}")
+    seen = [{k: v for t in b.get("transitions", {}).values() for k, v in t.get("screens", {}).items()} | b.get("textures", {}).get("screens", {})
+            for b in bases]
+    for key in dict.fromkeys(k for s in seen for k in s):
+        print(f"  {'экран: ' + key:36s} " + " | ".join(f"{s.get(key, 'не записан'):>40s}" for s in seen))
     for key, label in (("janky_pct", "рваных кадров, %"), ("slow_uploads", "медленных загрузок"), ("gpu_pct", "видеопамять, %"), ("image_cache_mb", "кэш картинок, МБ")):
         print(f"  {label:36s} " + " | ".join(f"{str(b.get('textures', {}).get(key, '—')):>40s}" for b in bases))
     for label in dict.fromkeys(n for b in bases for n in b.get("latency", {})):

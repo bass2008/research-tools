@@ -83,6 +83,11 @@ describe("цель платежа", () => {
   it("в админке печатает дату платежа, а не номер записи", () => {
     expect(paymentTargetLabel({ matrix: { birth: "1993-03-14", sex: "f", title: null }, matrix_id: 7 }))
       .toBe(`${birthLabel("1993-03-14")}, ${sexLabel("f")}`);
+    // the server names an unnamed reading «Матрица <дата>»: only a name the buyer gave goes after the date
+    expect(paymentTargetLabel({ matrix: { birth: "2007-01-22", sex: "f", title: "Матрица 22 января 2007", renamed: false }, matrix_id: 30 }))
+      .toBe(`${birthLabel("2007-01-22")}, ${sexLabel("f")}`);
+    expect(paymentTargetLabel({ matrix: { birth: "2007-01-22", sex: "f", title: "Дочь", renamed: true }, matrix_id: 30 }))
+      .toBe(`${birthLabel("2007-01-22")}, ${sexLabel("f")} · Дочь`);
     expect(paymentTargetLabel({ matrix: null, matrix_id: null })).toBe("—");
     expect(paymentTargetLabel({ matrix: null, matrix_id: null, tariff: { display_name: "Подписка на 3 месяца" } }))
       .toBe("Подписка на 3 месяца");

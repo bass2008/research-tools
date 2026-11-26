@@ -123,8 +123,23 @@ Google Play — ещё один с SHA-1 из Play Console (Play App Signing).
 | Состояние | Что видно |
 |---|---|
 | Google привязан | «Привязан к <почта Google>» и «Отвязать» — в любой стране |
-| не привязан, вне России | «Вход в один клик через Google» и официальная кнопка GIS «Продолжить с Google» |
+| не привязан, вне России | «Вход в один клик через Google» и своя кнопка «Привязать», как у VK ID |
 | не привязан, Россия | строки Google нет |
+
+«Привязать» — не кнопка GIS: у неё подпись только из списка Google («Продолжить с Google» на русском он рисует как «Вход с
+аккаунтом Google»). Своя кнопка открывает окно выбора аккаунта Google (OpenID Connect, `response_type=id_token`,
+`response_mode=form_post`), а Google возвращает токен с тем же `nonce`, что выдала бы кнопка GIS, — сервер проверяет его
+прежним `POST /auth/google/link`. Посредник сайта (`web/app/api/_lib/googleAuth.ts`):
+
+- `POST /api/auth/google/start` `{back}` — берёт у API одноразовый запрос привязки открытой сессии, кладёт его, случайный
+  `state` и путь возврата в HttpOnly-куку `arcana_google` (путь `/api/auth/google`, 10 минут) и отдаёт странице адрес Google;
+- `POST /api/auth/google/callback` — ответ Google приходит POST-запросом с его сайта, а на таком запросе браузер не
+  отдаёт куки `SameSite=Lax`, сессию тоже. Ответ кладётся в куку `arcana_google_answer` (2 минуты), и запрос
+  перенаправляется (303) на тот же адрес обычным переходом;
+- `GET /api/auth/google/callback` — куки уже на месте: `state` сверяется, токен уходит в `POST /auth/google/link` с
+  сессией, страница возвращается туда, откуда нажали «Привязать». Отказ API приходит в адрес как `?google=<код>`
+  (`google_taken`, `google_other_link`, `google_region_unavailable`, иначе `google_failed`); закрытое окно Google —
+  без сообщения.
 
 Сервер (`api/app/google_sign_in.py`):
 
@@ -142,7 +157,9 @@ Google Play — ещё один с SHA-1 из Play Console (Play App Signing).
   (миграция `028_google_email`); аккаунт по ней не ищется — только по `sub`.
 
 Тесты: API — `api/tests/test_google_sign_in.py` (привязка, чужой и второй Google, чужая сессия,
-Россия, админ); e2e — `test_sign_in_methods_unlink_and_link_google_again`.
+Россия, админ); посредник — `web/app/api/_lib/googleLink.test.ts`; e2e — `test_sign_in_methods_unlink_and_link_google_again`,
+`test_sign_in_methods_left_open_still_link_google`, `test_a_google_of_another_account_is_refused_in_the_cabinet` (заглушка
+отвечает на окно выбора аккаунта формой с токеном, как Google).
 
 В приложении блок пока только с VK (`mobile/src/components/VkProfileLink.tsx`), заголовок
 уже «Способы входа»; строка Google — вместе с Android-клиентом.
@@ -163,7 +180,10 @@ Auth и перенос базы пользователей не нужны. Дл
    `https://arcana-sense.ru`, `https://arcana-sense.com`, `https://test.arcana-sense.ru`,
    `https://test.arcana-sense.com`, `http://localhost`, `http://localhost:3000`,
    `http://127.0.0.1:3000`. Добавление origin само по себе ничего не выкладывает.
-4. Для выбранного popup/callback-сценария отдельный redirect URI не нужен. Одновременно
+4. **Authorized redirect URIs** — для «Привязать» в кабинете (добавлены 26.11.2026): `https://arcana-sense.ru/api/auth/google/callback`,
+   `https://arcana-sense.com/api/auth/google/callback`, `https://test.arcana-sense.ru/api/auth/google/callback`,
+   `https://test.arcana-sense.com/api/auth/google/callback`, `http://localhost:3000/api/auth/google/callback`,
+   `http://127.0.0.1:3000/api/auth/google/callback`. Кнопкам входа и регистрации (GIS) адрес возврата не нужен. Одновременно
    необходимо разрешить официальный `https://accounts.google.com/gsi/client` и связанные
    источники Google в действующей политике страницы.
 5. Создать второй OAuth-клиент типа **Android** в том же проекте:

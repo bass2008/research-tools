@@ -693,3 +693,25 @@ def test_a_deleted_account_ends_its_waits(client, db, vk, monkeypatch):
     user.deleted_at = utcnow()
     db.commit()
     assert client.post("/api/auth/wait", json={"wait": key}).status_code == 401
+
+
+def test_an_account_without_money_leaves_nothing_after_the_purge(client, db, vk, monkeypatch):
+    from app import account_deletion
+    from app.db import Base
+
+    class NoFiles:
+        def delete_account(self, *args): pass
+    monkeypatch.setattr(account_deletion, "store", lambda: NoFiles())
+    token = signup(client, "owner@yandex.ru").json()["token"]
+    link_start(client, vk, token)
+    user = db.scalar(select(User).where(User.email == "owner@yandex.ru"))
+    user.deletion_requested_at = utcnow() - dt.timedelta(days=account_deletion.RECOVERY_DAYS + 1)
+    uid = user.id
+    db.commit()
+    assert account_deletion.purge(db, uid)
+    db.expire_all()
+    assert db.get(User, uid) is None
+    left = {f"{table.name}.{column.name}": db.scalar(select(func.count()).select_from(table).where(column == uid))
+            for table in Base.metadata.sorted_tables for column in table.columns
+            if any(key.column.table.name == "users" for key in column.foreign_keys)}
+    assert len(left) > 10 and not any(left.values()), left

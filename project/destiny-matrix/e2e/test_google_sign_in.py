@@ -52,17 +52,30 @@ def signer() -> crypt.Signer:
 def answer_as_google(page: Page, email: str, subject: str | None = None) -> None:
     sign, sub = signer(), subject or str(random.randint(10**20, 10**21))
 
+    def token(audience: str, nonce: str) -> str:
+        now = int(time.time())
+        claims = {"iss": "https://accounts.google.com", "aud": audience, "sub": sub, "email": email,
+                  "email_verified": True, "nonce": nonce, "iat": now, "exp": now + 3600}
+        return jwt.encode(sign, claims).decode()
+
     def credential(route: Route) -> None:
         query = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(route.request.url).query))
-        now = int(time.time())
-        claims = {"iss": "https://accounts.google.com", "aud": query["aud"], "sub": sub, "email": email,
-                  "email_verified": True, "nonce": query["nonce"], "iat": now, "exp": now + 3600}
-        route.fulfill(status=200, body=jwt.encode(sign, claims).decode(),
+        route.fulfill(status=200, body=token(query["aud"], query["nonce"]),
                       headers={"Access-Control-Allow-Origin": "*", "Content-Type": "text/plain"})
+
+    def account_choice(route: Route) -> None:
+        # «Привязать» in the cabinet: Google's window posts the token back to the registered address (response_mode=form_post)
+        query = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(route.request.url).query))
+        assert query["response_type"] == "id_token" and query["response_mode"] == "form_post"
+        fields = {"id_token": token(query["client_id"], query["nonce"]), "state": query["state"]}
+        inputs = "".join(f'<input type="hidden" name="{k}" value="{v}">' for k, v in fields.items())
+        route.fulfill(status=200, content_type="text/html", body=f'<form method="post" action="{query["redirect_uri"]}">'
+                      f'{inputs}</form><script>document.forms[0].submit()</script>')
 
     page.route("https://accounts.google.com/gsi/client",
                lambda route: route.fulfill(status=200, body=GIS, content_type="application/javascript"))
     page.route("https://accounts.google.com/e2e/credential*", credential)
+    page.route("https://accounts.google.com/o/oauth2/v2/auth*", account_choice)
 
 
 def from_(page: Page, ip: str) -> None:
@@ -152,7 +165,10 @@ def test_sign_in_methods_unlink_and_link_google_again(page: Page):
     expect(page.get_by_test_id("profile-google-state")).to_have_text("Вход в один клик через Google", timeout=15_000)
     assert page.request.get(f"{BASE}/api/auth/me").json()["google_profile"] is None
 
-    page.get_by_test_id("profile-google-link").get_by_test_id("gis-button").click(timeout=20_000)
+    # «Привязать», as VK ID's: Google's window returns to the cabinet the link was started from
+    expect(page.get_by_test_id("profile-google-link")).to_have_text("Привязать")
+    page.get_by_test_id("profile-google-link").click()
+    page.wait_for_url(f"{BASE}/ru/account?tab=profile", timeout=20_000)
     expect(page.get_by_test_id("profile-google-state")).to_have_text(f"Привязан к {email}", timeout=15_000)
 
     # in Russia a linked Google is shown and can be unlinked, but not linked again
@@ -262,12 +278,28 @@ def test_sign_in_methods_left_open_still_link_google(page: Page):
     page.once("dialog", lambda dialog: dialog.accept())
     page.goto(f"{BASE}/ru/account?tab=profile", wait_until="domcontentloaded")
     page.get_by_test_id("profile-google-unlink").click(timeout=20_000)
-    page.get_by_test_id("profile-google-link").get_by_test_id("gis-button").wait_for(timeout=15_000)
+    page.get_by_test_id("profile-google-link").wait_for(timeout=15_000)
+    # the challenge is asked for on the press, not when the page opened: a page left open for long still links
     page.clock.install()
-    with page.expect_request(lambda request: request.url.endswith("/api/auth/google/link/challenge"), timeout=20_000):
-        page.clock.run_for("04:00")
-    page.get_by_test_id("profile-google-link").get_by_test_id("gis-button").click()
-    expect(page.get_by_test_id("profile-google-unlink")).to_be_visible(timeout=15_000)
+    page.clock.run_for("10:00")
+    page.get_by_test_id("profile-google-link").click()
+    expect(page.get_by_test_id("profile-google-unlink")).to_be_visible(timeout=20_000)
+
+
+def test_a_google_of_another_account_is_refused_in_the_cabinet(page: Page, mail: str):
+    from_(page, ABROAD)
+    answer_as_google(page, gmail(), str(random.randint(10**20, 10**21)))
+    page.goto(f"{BASE}/ru/register", wait_until="domcontentloaded")
+    page.get_by_test_id("gis-button").click(timeout=20_000)
+    page.wait_for_url(lambda url: "/register" not in url, timeout=20_000)
+    flows.logout(page)
+    flows.confirmed(page, mail)
+    page.goto(f"{BASE}/ru/account?tab=profile", wait_until="domcontentloaded")
+    page.get_by_test_id("profile-google-link").click(timeout=20_000)
+    page.wait_for_url(f"{BASE}/ru/account?tab=profile", timeout=20_000)
+    expect(page.get_by_test_id("profile-google").get_by_role("alert")).to_have_text(
+        "Этот аккаунт Google уже привязан к другому аккаунту.", timeout=15_000)
+    expect(page.get_by_test_id("profile-google-link")).to_be_visible()
 
 
 def test_a_sign_in_page_behind_another_window_still_signs_in(page: Page):

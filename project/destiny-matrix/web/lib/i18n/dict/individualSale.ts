@@ -4,6 +4,12 @@ import type { Phrase, PhraseFn } from "./index";
 const readingsRu = (n: number) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? "разбор" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? "разбора" : "разборов"}`;
 const readingsEn = (n: number) => `${n} ${n === 1 ? "reading" : "readings"}`;
 
+// Deepening is planned but not sold yet: its row in the comparison and its FAQ sentence stay here, hidden.
+// Set to true when deepening launches.
+const DEEPENING = false;
+const deepening = <T,>(...items: T[]): T[] => (DEEPENING ? items : []);
+const deepeningText = (text: string) => (DEEPENING ? text : "");
+
 /** Selling individual readings: the order form, the landing and the line under the offers of /pay. */
 export const individualSale = {
   autoDivider: { ru: "✦ Автоматические разборы · открываются мгновенно ✦", en: "✦ Automatic readings · open instantly ✦" } satisfies Phrase,
@@ -214,7 +220,7 @@ export const individualSale = {
       ["А если я себя не узнаю?", "Юлиана Лисовская отдельно разбирает, почему человек может не узнать себя в матрице. Главная причина, по её словам, — чтение по отдельным точкам, а не целиком; индивидуальный разбор как раз читает матрицу целиком. Бывает и другое: дату в документах записали не тем днём или в описании узнаётся сторона, которую не хочется принимать. В разборе есть глава самопроверки: по ней видно, где энергия у вас в плюсе, а где в минусе. Плюс не всегда хорош, минус не всегда плох."],
       ["У меня подписка — разве не входит?", "Нет. Подписка открывает все автоматические разборы на 3 месяца. Индивидуальный пишется отдельно для каждого и в неё не входит."],
       ["Когда он будет готов?", "Обычно через 1 рабочий день, самое позднее — через 3 рабочих дня. Обе даты видны при заказе. Когда разбор готов, придёт письмо, а сам он появится в кабинете, во вкладке «Индивидуальные»."],
-      ["Что если у меня свой вопрос?", "Напишите его в заказе: на него ответят главы и раздел «Вопросы и ответы». Без вопроса разбор будет таким же полным. Новые вопросы потом можно задать в углублении."],
+      ["Что если у меня свой вопрос?", "Напишите его в заказе: на него ответят главы и раздел «Вопросы и ответы». Без вопроса разбор будет таким же полным." + deepeningText(" Новые вопросы потом можно задать в углублении.")],
       ["Кто увидит мои данные и разбор?", "Только те, кому вы дадите ссылку. Страница разбора закрыта от поиска, а её адрес — длинный случайный код, который не подобрать."],
       ["Будут ли там предсказания?", "Нет. Это символическое чтение для самопознания, а не прогноз и не диагноз: без приговоров, с вопросами к себе и шагами, которые можно сделать."],
     ],
@@ -225,7 +231,7 @@ export const individualSale = {
       ["What if I do not recognise myself?", "Yuliana Lisovskaya discusses separately why a person may not recognise themselves in the matrix. The main reason, she says, is reading it point by point instead of as a whole — and an individual reading reads it as a whole. There are other reasons too: the date in the documents was recorded on the wrong day, or the description shows a side one would rather not accept. The reading has a self-check chapter: it shows where an energy works for you and where against you. A plus is not always good, a minus not always bad."],
       ["I have a subscription — is it not included?", "No. The subscription opens all automatic readings for 3 months. An individual reading is written separately for each person and is not included."],
       ["When will it be ready?", "Usually in 1 working day, at the latest in 3 working days. Both dates are shown when you order. When it is ready, you get an email, and the reading appears in your account, under “Individual”."],
-      ["What if I have my own question?", "Write it in the order: the chapters and the “Questions and answers” section will answer it. Without a question the reading is just as complete. New questions can later go into a deep dive."],
+      ["What if I have my own question?", "Write it in the order: the chapters and the “Questions and answers” section will answer it. Without a question the reading is just as complete." + deepeningText(" New questions can later go into a deep dive.")],
       ["Who will see my data and the reading?", "Only those you give the link to. The reading page is closed to search engines, and its address is a long random code that cannot be guessed."],
       ["Will there be predictions?", "No. It is a symbolic reading for self-knowledge, not a forecast or a diagnosis: no verdicts, with questions to yourself and steps you can take."],
     ],
@@ -247,7 +253,7 @@ export const individualSale = {
       ["Когда", "**мгновенно** после оплаты", "обычно за **1 рабочий день**, максимум 3 рабочих"],
       ["В подарок", "", "**автоматический разбор** тех же дат — открывается мгновенно после оплаты"],
       ["Ваш вопрос", "", "**можно задать** свой вопрос при заказе — ответ войдёт в разбор"],
-      ["Углубить", "", "**можно продолжить**: допишем углубление к готовому разбору — по вашим новым вопросам или ситуации"],
+      ...deepening<[string, string, string]>(["Углубить", "", "**можно продолжить**: допишем углубление к готовому разбору — по вашим новым вопросам или ситуации"]),
       ["Разбор года", "", "**можно заказать** отдельный разбор на любой год: три периода и двенадцать месяцев"],
       ["Подписка", "**входит**", "не входит"],
     ],
@@ -257,7 +263,7 @@ export const individualSale = {
       ["When", "**instantly** after payment", "usually in **1 working day**, at most 3"],
       ["Gift", "", "**the automatic reading** of the same dates — opens instantly after payment"],
       ["Your question", "", "**you can ask** your question when ordering — the answer goes into the reading"],
-      ["Go deeper", "", "**you can continue**: we add a deep dive to the finished reading — on your new questions or situation"],
+      ...deepening<[string, string, string]>(["Go deeper", "", "**you can continue**: we add a deep dive to the finished reading — on your new questions or situation"]),
       ["Year reading", "", "**you can order** a separate reading of any year: three periods and twelve months"],
       ["Subscription", "**included**", "not included"],
     ],

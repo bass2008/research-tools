@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { useIsFocused, useLocalSearchParams, useNavigation } from 'expo-router';
+import { useLocalSearchParams, useNavigation } from 'expo-router';
 import { PersonalReport } from '../../components/PersonalReport';
 import { useMyReading } from '../../state/useMyReading';
 import { useApp } from '../../state/AppState';
@@ -17,15 +17,15 @@ export default function MyMatrix() {
   const other = id ? { id } : birth ? { birth, sex } : null;
   // a reading opened under one account stays on the tab after a switch to another (a letter's link): that account
   // has no such reading. Dropped unless the switch itself opened this tab (the letter of a bought reading)
+  // the focus is read at the switch, not subscribed to: a subscription re-renders the whole report on every tab change
   const navigation = useNavigation();
-  const focused = useIsFocused();
   const user = session?.user.id;
   const signedAs = useRef(user);
   useEffect(() => {
     if (signedAs.current === user) return;
     signedAs.current = user;
-    if (id && !focused) navigation.setParams({ id: undefined } as never);
-  }, [user, id, focused, navigation]);
+    if (id && !navigation.isFocused()) navigation.setParams({ id: undefined } as never);
+  }, [user, id, navigation]);
   // the saved reading on screen: by its number, or my own matrix when it is a saved one; the cabinet opens it by going
   // back here (my own view keeps its «Изменить»)
   const onScreen = other ? (id && !point && !chapter ? id : null) : params.id ?? null;

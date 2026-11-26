@@ -526,6 +526,8 @@ export const forLocale = localized((L: Locale) => {
     googleConfig: () => request<GoogleAuthConfig>("/auth/google/config", { cache: "no-store" }),
     googleChallenge: () => request<GoogleAuthChallenge>("/auth/google/challenge", { method: "POST", body: "{}" }),
     googleLinkChallenge: () => request<GoogleAuthChallenge>("/auth/google/link/challenge", { method: "POST", body: "{}" }),
+    googleLinkStart: (back: string) =>
+      request<{ url: string }>("/auth/google/start", { method: "POST", body: JSON.stringify({ back }) }),
     googleLink: (credential: string, challenge: string) =>
       request<{ ok: boolean; google: GoogleProfile | null }>("/auth/google/link", { method: "POST", body: JSON.stringify({ credential, challenge }) }),
     // the account the page shows: another tab may have signed in as someone else meanwhile

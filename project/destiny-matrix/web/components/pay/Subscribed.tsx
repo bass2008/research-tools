@@ -35,13 +35,13 @@ export function PayChoice({ locale: L, carry, providers = [], everything = false
   const session = useSession();
   if (useOfferMode() !== "subscription") {
     if (!everything) return <Plans locale={L} place="buy" carry={carry} />;
-    return <>
+    return <div className="pay-all">
       <p className="lead">{D.individualSale.lead[L]}</p>
       <p className="isale-divider">{D.individualSale.autoDivider[L]}</p>
       <Plans locale={L} place="buy" carry={carry} />
       <IndividualOffer providers={providers} serverYear={serverYear} />
       <IndividualCompare />
-    </>;
+    </div>;
   }
   const until = session.until ? localizedI18n(L).dateLabel(session.until.slice(0, 10), L) : "";
   return <>

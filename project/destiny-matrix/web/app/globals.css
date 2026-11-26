@@ -704,6 +704,8 @@ select:focus, input:focus { outline: 2px solid rgba(14, 143, 136, 0.45); outline
 }
 .plans.three { max-width: 980px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
 @media (max-width: 620px) { .plans, .plans.three { grid-template-columns: minmax(0, 1fr); } }
+/* for=all: the offers share the edges of the gold section and the comparison below them */
+.pay-all .plans, .pay-all .plans.three { max-width: 1148px; }
 .plan { border: 1px solid var(--line); border-radius: var(--r); background: var(--card); display: flex; flex-direction: column; overflow: hidden; box-shadow: var(--sh); }
 .plan .pcap { padding: 11px; text-align: center; font: 700 11.5px var(--sans); letter-spacing: 0.12em; text-transform: uppercase; background: var(--gold); color: #fff; }
 /* Премиальный тариф выделяется материалом, а не цветом: тёплая бумага вместо белого,

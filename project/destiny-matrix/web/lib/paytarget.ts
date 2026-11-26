@@ -139,7 +139,7 @@ export const forLocale = localized((L: Locale) => {
 
   /** Что открыл платёж — для админки: номер записи о списании ничего не говорит. */
   function paymentTargetLabel(payment: {
-    matrix?: { birth?: string; sex?: Sex; title: string | null; product?: string } | null;
+    matrix?: { birth?: string; sex?: Sex; title: string | null; product?: string; renamed?: boolean } | null;
     matrix_id: number | null;
     tariff?: { name?: string; display_name?: string };
   }): string {
@@ -154,7 +154,8 @@ export const forLocale = localized((L: Locale) => {
       // длинная подпись раздувала строку таблицы вчетверо. Дата первая, подпись — коротким хвостом.
       const base = `${birthLabel(payment.matrix.birth)}, ${sexLabel(payment.matrix.sex)}`;
       const title = payment.matrix.title?.trim();
-      if (!title) return base;
+      // an unnamed reading comes with its default title «Матрица <дата>»: the date is already in front
+      if (!title || !payment.matrix.renamed) return base;
       const short = title.length > 40 ? `${title.slice(0, 39)}…` : title;
       return `${base} · ${short}`;
     }

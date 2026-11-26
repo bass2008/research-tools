@@ -235,11 +235,12 @@ def test_final_deletion_removes_google_identity_and_bound_challenges(client, db,
     class NoFiles:
         def delete_account(self, *args): pass
     monkeypatch.setattr(account_deletion, "store", lambda: NoFiles())
-    assert account_deletion.purge(db, user.id)
+    uid = user.id
+    assert account_deletion.purge(db, uid)
     db.expire_all()
     assert db.get(GoogleIdentity, "google-subject-1") is None
-    assert db.scalar(select(func.count()).select_from(GoogleAuthChallenge).where(GoogleAuthChallenge.user_id == user.id)) == 0
-    assert db.get(User, user.id).deleted_at is not None
+    assert db.scalar(select(func.count()).select_from(GoogleAuthChallenge).where(GoogleAuthChallenge.user_id == uid)) == 0
+    assert db.get(User, uid) is None, "аккаунт без покупок остался строкой"
 
 
 @pytest.mark.parametrize("change", ["expiry", "origin", "audience"])

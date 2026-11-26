@@ -169,15 +169,19 @@ def purge(db: Session, user_id: int) -> bool:
         db.execute(delete(model).where(model.user_id == uid))
     db.execute(update(AppUpdateClient).where(AppUpdateClient.account_id == uid).values(account_id=None))
     db.execute(update(AppUpdateEvent).where(AppUpdateEvent.account_id == uid).values(account_id=None))
-    user.email, user.password_hash = f"deleted-{uid}@invalid", "!deleted"
-    user.has_password = False
-    user.last_seen_at = user.email_verified_at = user.last_seen_country = None
-    user.deletion_origin = user.deletion_locale = None
-    user.auth_version += 1
-    user.deleted_at = utcnow()
+    # the row stays only as the buyer of the money it paid: purchases, payments and Play orders keep their user
+    if purchases or payment_ids or db.scalar(select(PlayOrder.id).where(PlayOrder.user_id == uid).limit(1)):
+        user.email, user.password_hash = f"deleted-{uid}@invalid", "!deleted"
+        user.has_password = False
+        user.last_seen_at = user.email_verified_at = user.last_seen_country = None
+        user.deletion_origin = user.deletion_locale = None
+        user.auth_version += 1
+        user.deleted_at = utcnow()
+    else:
+        db.delete(user)
     db.commit()
-    # the address is gone from the journal with the account: the row names the pseudonym the users table keeps
-    audit.record("account_purge", "success", email=user.email)
+    # the address is gone from the journal with the account: the line names the account by its id
+    audit.record("account_purge", "success", email=f"deleted-{uid}@invalid")
     return True
 
 

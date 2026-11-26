@@ -1,7 +1,14 @@
+import { randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
+import { NextResponse } from "next/server";
+import { publicPath } from "@/lib/publicRouting";
+import { requestLocale } from "@/lib/i18n/request";
+import { serverSettings } from "@/lib/settings/server";
+import { requestSite } from "@/lib/siteProfile.server";
 import { sameOrigin } from "./sameOrigin";
 import { heldWait, keepWait } from "./letterWait";
 import { forward, json, readJson, SESSION_COOKIE } from "./upstream";
+import { internalPath } from "./vkAuth";
 
 type Action = "config" | "challenge" | "login";
 
@@ -71,4 +78,99 @@ export async function googleNativeLink(req: Request, action: "challenge" | "link
     || typeof challenge !== "string" || !challenge.trim() || challenge.length > 2048)
     return json({ detail: "Invalid Google link request" }, 422);
   return forward("/auth/google/link", { source: req, method: "POST", auth: true, body: { credential, challenge } });
+}
+
+// «Привязать» in «Способы входа»: our own button, Google's account choice in its own window (OpenID Connect, id_token).
+// The browser keeps the flow key and where to return; the API checks the token exactly as from the GIS button.
+export const GOOGLE_FLOW_COOKIE = "arcana_google";
+// Google posts the answer from its own site, and a cross-site POST carries no SameSite=Lax cookie, the session included:
+// the answer waits here for the same-site GET it is bounced to
+export const GOOGLE_ANSWER_COOKIE = "arcana_google_answer";
+const FLOW_PATH = "/api/auth/google";
+const CALLBACK = "/api/auth/google/callback";
+
+interface Flow { challenge: string; state: string; back: string }
+interface Answer { id_token?: string; state?: string; error?: string }
+
+function encode(value: object): string {
+  return Buffer.from(JSON.stringify(value)).toString("base64url");
+}
+
+function decode<T>(raw: string | undefined, valid: (value: Record<string, unknown>) => boolean): T | null {
+  if (!raw) return null;
+  try {
+    const value = JSON.parse(Buffer.from(raw, "base64url").toString("utf8")) as Record<string, unknown>;
+    return value && typeof value === "object" && valid(value) ? value as T : null;
+  } catch {
+    return null;
+  }
+}
+
+function cookie(res: NextResponse, name: string, value: string, maxAge: number): void {
+  res.cookies.set({ name, value, httpOnly: true, sameSite: "lax",
+    secure: serverSettings.get("sessionCookieSecure"), path: FLOW_PATH, maxAge });
+}
+
+export async function googleLinkStart(req: Request): Promise<NextResponse> {
+  if (!sameOrigin(req)) return json({ detail: "Forbidden origin" }, 403);
+  const { back } = await readJson(req);
+  if (!internalPath(back)) return json({ detail: "Invalid Google link request" }, 422);
+  const reply = await forward("/auth/google/link/challenge", { source: req, method: "POST", body: {}, auth: true });
+  if (!reply.ok) return reply;
+  const { challenge, nonce, client_id } = await reply.json() as Record<string, unknown>;
+  if (typeof challenge !== "string" || typeof nonce !== "string" || typeof client_id !== "string"
+      || !/^[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$/.test(client_id))
+    return json({ detail: "Invalid Google answer" }, 502);
+  const state = randomBytes(24).toString("base64url");
+  const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+  for (const [key, value] of Object.entries({ client_id, redirect_uri: (await requestSite(req)).origin + CALLBACK,
+    response_type: "id_token", response_mode: "form_post", scope: "openid email", nonce, state,
+    prompt: "select_account", hl: await requestLocale(req) })) url.searchParams.set(key, value);
+  const out = json({ url: url.toString() });
+  cookie(out, GOOGLE_FLOW_COOKIE, encode({ challenge, state, back }), 600);
+  return out;
+}
+
+function withError(path: string, code: string): string {
+  const url = new URL(path, "http://local");
+  url.searchParams.set("google", code);
+  return url.pathname + url.search;
+}
+
+function leave(target: string): NextResponse {
+  return new NextResponse(null, { status: 303, headers: { Location: target,
+    "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex, nofollow" } });
+}
+
+export async function googleCallback(req: Request): Promise<NextResponse> {
+  if (req.method === "POST") {
+    const form = await req.formData().catch(() => null);
+    const field = (name: string, limit: number) => {
+      const value = form?.get(name);
+      return typeof value === "string" && value.length <= limit ? value : undefined;
+    };
+    const out = leave(CALLBACK);
+    cookie(out, GOOGLE_ANSWER_COOKIE, encode({ id_token: field("id_token", 3000), state: field("state", 200),
+      error: field("error", 100) }), 120);
+    return out;
+  }
+  const jar = await cookies();
+  const flow = decode<Flow>(jar.get(GOOGLE_FLOW_COOKIE)?.value, (v) =>
+    typeof v.challenge === "string" && typeof v.state === "string" && internalPath(v.back));
+  const answer = decode<Answer>(jar.get(GOOGLE_ANSWER_COOKIE)?.value, () => true);
+  const go = (target: string) => {
+    const out = leave(target);
+    cookie(out, GOOGLE_FLOW_COOKIE, "", 0);
+    cookie(out, GOOGLE_ANSWER_COOKIE, "", 0);
+    return out;
+  };
+  if (!flow) return go(withError(publicPath("/account", await requestLocale(req), await requestSite(req)), "google_invalid"));
+  if (!answer || answer.state !== flow.state) return go(withError(flow.back, "google_invalid"));
+  // closing Google's window is not an error worth a message
+  if (!answer.id_token) return go(!answer.error || answer.error === "access_denied" ? flow.back : withError(flow.back, "google_failed"));
+  const reply = await forward("/auth/google/link", { source: req, method: "POST", auth: true,
+    body: { credential: answer.id_token, challenge: flow.challenge } });
+  if (reply.ok) return go(flow.back);
+  const data = await reply.json().catch(() => null) as { code?: unknown } | null;
+  return go(withError(flow.back, typeof data?.code === "string" && /^google_[a-z_]{1,40}$/.test(data.code) ? data.code : "google_failed"));
 }

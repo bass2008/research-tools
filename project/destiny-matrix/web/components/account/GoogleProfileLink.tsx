@@ -1,9 +1,7 @@
 "use client";
 
-import Script from "next/script";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ApiError, forLocale, type MeResponse } from "@/lib/api";
-import { useGoogleButton } from "./useGoogleButton";
 import { refreshSession } from "./useSession";
 import { D } from "@/lib/i18n";
 import type { Lang as Locale } from "@/lib/i18n/lang";
@@ -27,7 +25,12 @@ export function GoogleLogo() {
   );
 }
 
-// one row of «Способы входа» (SignInMethods.tsx): Google is linked from the open session with the official GIS button
+const ERRORS: Record<string, keyof typeof D.auth> = {
+  google_taken: "googleErrTaken", google_other_link: "googleErrOtherLink", google_region_unavailable: "googleErrRegion",
+};
+
+// one row of «Способы входа» (SignInMethods.tsx): «Привязать» as VK ID's, Google's account choice opens in its window
+// and returns to /api/auth/google/callback (app/api/_lib/googleAuth.ts)
 export default function GoogleProfileLink({ locale: L, me, enabled, onChange }: Props) {
   const { api } = forLocale(L);
   const google = me?.google_profile ?? null;
@@ -37,21 +40,34 @@ export default function GoogleProfileLink({ locale: L, me, enabled, onChange }: 
   // the account may have changed meanwhile (another tab linked, unlinked or signed in as someone else): show it as it is
   const resync = () => { void refreshSession(L, true, true).then(() => onChange()); };
 
-  const button = useGoogleButton({
-    locale: L, mode: "link", active: enabled && !google,
-    issue: () => api.googleLinkChallenge(),
-    onCredential: (credential, challenge) => {
-      setBusy(true);
-      setError(null);
-      api.googleLink(credential, challenge)
-        .then(() => onChange())
-        .catch((err) => { fail(err); button.reset(); resync(); })
-        .finally(() => setBusy(false));
-    },
-    onFailure: () => fail(null),
-  });
+  useEffect(() => {
+    // a failed link from Google returns here with ?google=<API error code>
+    const url = new URL(window.location.href);
+    const code = url.searchParams.get("google");
+    if (code !== null) {
+      const key = ERRORS[code] ?? "googleErrFailed";
+      setError((locale) => (D.auth[key] as Record<Locale, string>)[locale]);
+      url.searchParams.delete("google");
+      window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  if (!me || (!google && !enabled)) return null;
+  if (!me || (!google && !enabled && !error)) return null;
+
+  const link = async () => {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const { url } = await api.googleLinkStart(window.location.pathname + window.location.search);
+      window.location.assign(url);
+    } catch (err) {
+      fail(err);
+      resync();
+      setBusy(false);
+    }
+  };
 
   const unlink = async () => {
     if (busy || !window.confirm(D.auth.googleUnlinkConfirm[L])) return;
@@ -84,12 +100,7 @@ export default function GoogleProfileLink({ locale: L, me, enabled, onChange }: 
         </div>
         {google
           ? <button className="btn ghost sm" disabled={busy} onClick={() => void unlink()} data-testid="profile-google-unlink">{D.auth.vkUnlinkAction[L]}</button>
-          : <>
-              <Script id="google-identity-services" src="https://accounts.google.com/gsi/client" strategy="afterInteractive"
-                onReady={button.ready} onError={() => fail(null)} />
-              <div ref={button.element} data-testid="profile-google-link" aria-busy={busy}
-                style={busy ? { pointerEvents: "none", opacity: 0.6 } : undefined} />
-            </>}
+          : enabled && <button className="btn ghost sm" disabled={busy} onClick={() => void link()} data-testid="profile-google-link">{D.auth.vkLinkAction[L]}</button>}
       </div>
       {error && <p className="err" role="alert">{error}</p>}
     </div>

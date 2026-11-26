@@ -416,7 +416,7 @@ function accessLine(u: AdminUser): string {
                                   ? t("не прошёл")
                                   : t("не оплачен")}
                         </td>
-                        <td className="small">{paymentTargetLabel(p)}</td>
+                        <td className="small" data-testid="payment-target">{paymentTargetLabel(p)}</td>
                         <td className="small">{p.external_id}</td>
                         <td className="act">
                           {p.state === "paid" ? (

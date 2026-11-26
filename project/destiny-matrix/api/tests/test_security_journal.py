@@ -146,12 +146,13 @@ def test_account_deletion_restore_and_purge(client, db, letters, journal, monkey
     client.post("/api/mobile/account/delete", headers=bearer(token), json={"current_password": "secret123"})
     user = db.scalar(select(User).where(User.email == "gone@example.ru"))
     user.deletion_requested_at = utcnow() - dt.timedelta(days=account_deletion.RECOVERY_DAYS + 1)
+    uid = user.id
     db.commit()
-    assert account_deletion.purge(db, user.id)
+    assert account_deletion.purge(db, uid)
     db.expire_all()
-    # the purge takes the address out of the journal; its own line names the pseudonym left in users
+    # the purge takes the address out of the journal; its own line names the account by its id
     rows = db.scalars(select(SecurityAudit).order_by(SecurityAudit.id)).all()
-    assert (rows[-1].action, rows[-1].outcome, rows[-1].email) == ("account_purge", "success", f"deleted-{user.id}@invalid")
+    assert (rows[-1].action, rows[-1].outcome, rows[-1].email) == ("account_purge", "success", f"deleted-{uid}@invalid")
     assert db.scalar(select(func.count()).select_from(SecurityAudit).where(SecurityAudit.email == "gone@example.ru")) == 0
 
 

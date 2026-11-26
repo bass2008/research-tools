@@ -178,7 +178,7 @@ export default function AdminUserView({ id }: { id: number }) {
                             : p.state === "failed"
                               ? t("не прошёл")
                               : t("не оплачен")}</td>
-                    <td className="small">{paymentTargetLabel(p)}</td>
+                    <td className="small" data-testid="payment-target">{paymentTargetLabel(p)}</td>
                     <td className="small">{p.external_id}</td>
                   </tr>
                 ))
