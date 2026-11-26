@@ -447,7 +447,8 @@ with sync_playwright() as pw:
         done = p.request.post(f"{RU}/api/admin/individual-readings/{rid}/approve", headers=same, data={}).json()
         guid = done["public_id"]
         p.goto(f"{RU}/admin?tab=individual", wait_until="domcontentloaded")
-        expect(p.locator('[role="tab"]')).to_have_count(5)
+        expect(p.locator('[role="tab"]')).to_have_count(6)
+        expect(p.get_by_role("tab", name="Мобильное")).to_be_visible()
         expect(p.locator(f'tr[data-individual-id="{rid}"]').get_by_test_id("individual-download-link")).to_have_text("Скопировать ссылку")
         a.close()
         g = ctx(); gp = g.new_page()
@@ -458,7 +459,7 @@ with sync_playwright() as pw:
         gp.goto(f"{RU}/matrix/individual/{rid}", wait_until="domcontentloaded")
         gp.wait_for_url(re.compile(r"/login"), timeout=30_000)
         g.close()
-        return f"разбор {rid}: адрес открывается без входа с «Скачать PDF», /pdf/ → 302, номер без входа ведёт на вход; в админке 5 вкладок и «Скопировать ссылку»"
+        return f"разбор {rid}: адрес открывается без входа с «Скачать PDF», /pdf/ → 302, номер без входа ведёт на вход; в админке 6 вкладок с «Мобильным» и «Скопировать ссылку»"
     check("индивидуальный разбор по адресу", individual_address)
 
     browser.close()
