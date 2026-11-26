@@ -11,10 +11,10 @@ from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from .. import account_deletion, account_operations, app_updates, geo, play_billing
+from .. import account_deletion, account_operations, app_updates, audit, geo, play_billing
 from ..db import begin_write, get_db
 from ..deps import current_user, ghost_session, optional_user, writable_user
-from ..http_errors import error
+from ..http_errors import LocalizedHTTPException, error
 from ..models import AppClient, AppStoreVersion, PlayNotification, PlayOrder, PlayPurchase, User, utcnow
 from ..payments import google_play as google
 from ..config import settings
@@ -147,8 +147,17 @@ def delete_account(payload: DeleteIn, request: Request, user: User = Depends(cur
     uid, version = user.id, user.auth_version
     account_operations.throttle(request, uid, "account_delete")
     begin_write(db)
-    user = writable_user(db, uid, version, ghost)
-    return account_deletion.request_deletion(db, user, payload.current_password)
+    email, requested = user.email, user.deletion_requested_at
+    try:
+        user = writable_user(db, uid, version, ghost)
+        reply = account_deletion.request_deletion(db, user, payload.current_password)
+    except LocalizedHTTPException:
+        db.rollback()
+        audit.record("account_delete", "failed", email=email)
+        raise
+    if not requested:
+        audit.record("account_delete", "success", email=email)
+    return reply
 
 
 @router.get("/account/deletion")
@@ -158,7 +167,15 @@ def deletion_status(user: User = Depends(account_deletion.restoring_user), db: S
 
 @router.post("/account/restore")
 def restore_account(user: User = Depends(account_deletion.restoring_user), db: Session = Depends(get_db)) -> dict:
-    return account_deletion.restore(db, user)
+    email = user.email
+    try:
+        reply = account_deletion.restore(db, user)
+    except LocalizedHTTPException:
+        db.rollback()
+        audit.record("account_restore", "failed", email=email)
+        raise
+    audit.record("account_restore", "success", email=email)
+    return reply
 
 
 class AppVisitIn(BaseModel):

@@ -379,11 +379,14 @@ with sync_playwright() as pw:
         expect(row).to_be_visible()
         sources = p.get_by_test_id("audit-source").all_inner_texts()
         assert "сайт" in sources, sources[:5]
+        actions = p.get_by_test_id("audit-action").all_inner_texts()
+        raw = [a for a in actions if re.fullmatch(r"[a-z_]+", a)]
+        assert actions and not raw, f"журнал показывает события кодом: {raw}"
         row.get_by_test_id("user-actions").click()
         p.get_by_test_id("action-details").click()
         expect(p.get_by_test_id("user-details-dialog")).to_contain_text("Индивидуальных оплачено", timeout=30_000)
         a.close()
-        return f"админка открывается, новый пользователь в списке, «Сведения» открываются; журнал безопасности: источник у {len(sources)} строк"
+        return f"админка открывается, новый пользователь в списке, «Сведения» открываются; журнал безопасности: источник и подпись события у {len(sources)} строк"
     def vk_sign_in():
         # real VK refuses headless browsers and needs the owner's account: the release relies on the e2e stand-in
         # (docs/vk-id-sign-in.md); here only the buttons and the link to VK with its way back

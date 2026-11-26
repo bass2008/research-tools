@@ -16,6 +16,8 @@ log = logging.getLogger("audit")
 CLIENT_HEADER = "x-arcana-client"
 # Where the attempt came from: the BFF marks the mobile app's requests, everything else is the site.
 client: ContextVar[str] = ContextVar("audit_client", default="site")
+# The request's address, for events written deep inside an operation that never sees the request.
+address: ContextVar[str | None] = ContextVar("audit_address", default=None)
 
 
 def client_of(request: Request) -> str:
@@ -43,7 +45,8 @@ def signup_pending(email: str, hours: int) -> bool:
     try:
         with SessionLocal() as db:
             return db.scalar(select(SecurityAudit.id).where(
-                SecurityAudit.action == "register", SecurityAudit.outcome == "pending", SecurityAudit.email == email,
+                SecurityAudit.action.in_(("register", "google_register")), SecurityAudit.outcome == "pending",
+                SecurityAudit.email == email,
                 SecurityAudit.at >= utcnow() - dt.timedelta(hours=hours)).limit(1)) is not None
     except Exception as exc:                       # noqa: BLE001
         log.warning("аудит не прочитан: %s", exc)
@@ -54,7 +57,7 @@ def record(action: str, outcome: str, email: str | None = None, ip: str | None =
     try:
         with SessionLocal() as db:
             db.add(SecurityAudit(action=action, outcome=outcome,
-                                 email=email[:320] if email else None, ip=ip, source=client.get()))
+                                 email=email[:320] if email else None, ip=ip or address.get(), source=client.get()))
             db.commit()
     except Exception as exc:                       # noqa: BLE001 — журнал не имеет права ломать ответ
         log.warning("аудит не записан: %s", exc)

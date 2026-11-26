@@ -1,5 +1,6 @@
 import datetime as dt
 import re
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
@@ -11,11 +12,12 @@ from sqlalchemy import func, select
 
 from app import account_deletion, audit, geo, google_sign_in as google, mail
 from app.config import settings
-from app.models import GoogleAuthChallenge, GoogleIdentity, User, utcnow
+from app.models import GoogleAuthChallenge, GoogleIdentity, SecurityAudit, User, utcnow
 from app.security import create_reset_token
 from conftest import signup
 
 AUDIENCE = "123-arcana.apps.googleusercontent.com"
+RECORD = audit.record
 
 
 @pytest.fixture(scope="module")
@@ -482,3 +484,67 @@ def test_unlink_from_a_page_of_another_account_is_refused(client, db, keys):
     assert db.scalar(select(func.count()).select_from(GoogleIdentity)) == 1
     assert client.request("DELETE", f"/api/auth/google/link?account={first.id}", headers=linking(client, token)).json() == {"ok": True}
     assert db.scalar(select(func.count()).select_from(GoogleIdentity)) == 0
+
+
+def journal(monkeypatch) -> list:
+    events = []
+    monkeypatch.setattr(audit, "record", lambda action, outcome, email=None, ip=None: events.append((action, outcome, email)))
+    return events
+
+
+def test_google_writes_its_own_security_events(client, db, keys, monkeypatch):
+    events = journal(monkeypatch)
+    token = client.post("/api/auth/google", json=payload(keys, issued(client))).json()["token"]
+    client.post("/api/auth/google", json=payload(keys, issued(client)))
+    client.post("/api/auth/google", json=payload(keys, issued(client), sub="second-google"))
+    client.post("/api/auth/google", json=payload(keys, issued(client), nonce="wrong"))
+    client.request("DELETE", "/api/auth/google/link", headers=linking(client, token))
+    client.post("/api/auth/google/link", headers=linking(client, token), json=payload(keys, link_challenge(client, token)))
+    _, other = password_user(client, db, email="other@example.ru")
+    client.post("/api/auth/google/link", headers=linking(client, other), json=payload(keys, link_challenge(client, other)))
+    assert events == [("google_register", "success", "owner@gmail.com"), ("google_login", "success", "owner@gmail.com"),
+                      ("google_login", "failed", "owner@gmail.com"), ("google_login", "failed", None),
+                      ("google_unlink", "success", "owner@gmail.com"), ("google_link", "success", "owner@gmail.com"),
+                      ("register", "success", "other@example.ru"), ("email_verify", "pending", "other@example.ru"),
+                      ("google_link", "failed", "owner@gmail.com")]
+
+
+def test_google_letter_events(client, db, keys, monkeypatch):
+    sent = letters(monkeypatch)
+    password_user(client, db, "owner@example.com", verified=True)
+    events = journal(monkeypatch)
+    client.post("/api/auth/google", json=payload(keys, issued(client), email="owner@example.com"))
+    client.post("/api/auth/google/link/confirm", json={"token": token_of(sent[-1][1])})
+    client.post("/api/auth/google/link/confirm", json={"token": "z" * 40})
+    client.post("/api/auth/google", json=payload(keys, issued(client), sub="new-subject", email="new@example.com"))
+    client.post("/api/auth/google/link/confirm", json={"token": token_of(sent[-1][1])})
+    assert events == [("google_link", "pending", "owner@example.com"), ("google_link", "success", "owner@example.com"),
+                      ("google_link", "failed", None),
+                      ("google_register", "pending", "new@example.com"), ("google_register", "success", "new@example.com")]
+
+
+def test_switched_off_google_writes_nothing(client, monkeypatch, keys):
+    events = journal(monkeypatch)
+    monkeypatch.setattr(settings, "google_sign_in_client_id", "")
+    assert client.post("/api/auth/google", json={"challenge": "A" * 43, "credential": "x" * 20}).status_code == 503
+    assert events == []
+
+
+def test_password_sign_in_still_points_to_the_google_letter(client, keys, monkeypatch, db_engine):
+    from sqlalchemy.orm import sessionmaker
+    monkeypatch.setattr(audit, "record", RECORD)
+    monkeypatch.setattr(audit, "SessionLocal", sessionmaker(bind=db_engine, autoflush=False, expire_on_commit=False))
+    client.post("/api/auth/google", json=payload(keys, issued(client), email="waits@example.com"))
+    response = client.post("/api/auth/login", json={"email": "waits@example.com", "password": "secret123"})
+    assert response.status_code == 403 and "ссылке из письма" in response.json()["detail"]
+
+
+def test_a_refusal_inside_the_write_reaches_the_journal_at_once(client, db, keys, monkeypatch):
+    # the journal writes from its own connection: SQLite would wait for the refused attempt's write lock and drop the line
+    monkeypatch.setattr(audit, "record", RECORD)
+    client.post("/api/auth/google", json=payload(keys, issued(client)))
+    started = time.monotonic()
+    refused = client.post("/api/auth/google", json=payload(keys, issued(client), sub="second-google"))
+    assert refused.status_code == 409 and time.monotonic() - started < 2
+    row = db.scalars(select(SecurityAudit).order_by(SecurityAudit.id.desc())).first()
+    assert (row.action, row.outcome, row.email) == ("google_login", "failed", "owner@gmail.com")

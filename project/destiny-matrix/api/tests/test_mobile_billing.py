@@ -191,7 +191,7 @@ def test_purge_cleans_personal_data_and_keeps_financial_ledger(client, auth, db)
     assert db.scalar(select(func.count(Purchase.id))) == 1
     assert db.scalar(select(func.count(Payment.id))) == 1
     assert db.scalar(select(func.count(PlayPurchase.id))) == 1
-    assert all(a.email is None and a.ip is None for a in db.scalars(select(SecurityAudit)))
+    assert all(a.email in (None, f"deleted-{uid}@invalid") and a.ip is None for a in db.scalars(select(SecurityAudit)))
     assert "1987-06-14" not in db.get(Purchase, purchase.id).offer_body
     assert not list(store.store().root.rglob("*.pdf"))
     assert client.post("/api/auth/login", json={"email": "user@example.ru", "password": "secret123"}).status_code == 401

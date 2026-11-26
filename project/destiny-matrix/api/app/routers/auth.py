@@ -164,11 +164,15 @@ def register(payload: RegisterIn, request: Request, db: Session = Depends(get_db
     db.refresh(user)
     # the checkout's account: the email is confirmed by choice, the purchase opens it anyway;
     # a mail outage must not stop the payment
+    sent = True
     try:
         operations.request_email(db, user, None)
     except Exception:                              # noqa: BLE001
         db.rollback()
+        sent = False
     audit.record("register", "success", email=user.email, ip=ip)
+    if sent:
+        audit.record("email_verify", "pending", email=user.email, ip=ip)
     return {"token": create_token(user.id, user.password_hash, auth_version=user.auth_version), "user": user.public()}
 
 
@@ -176,10 +180,11 @@ def register(payload: RegisterIn, request: Request, db: Session = Depends(get_db
 def register_confirm(payload: SignupConfirm, request: Request, db: Session = Depends(get_db)) -> dict:
     found = read_signup_token(payload.token)
     if found is None:
+        audit.record("register", "failed")
         raise error(400, "Ссылка устарела или неверна. Зарегистрируйтесь ещё раз.",
                     "The link has expired or is invalid. Please sign up again.")
     email, password_hash, issued, wait_hash = found
-    user = db.scalar(select(User).where(User.email == email))
+    user, created = db.scalar(select(User).where(User.email == email)), False
     if user is None:
         user = User(email=email, password_hash=password_hash, email_verified_at=utcnow())
         db.add(user)
@@ -191,19 +196,25 @@ def register_confirm(payload: SignupConfirm, request: Request, db: Session = Dep
         else:
             db.refresh(user)
             mail.welcome(user.email, create_mail_login_token(user.id, user.password_hash, user.auth_version))
-            audit.record("register", "success", email=user.email, ip=audit.client_ip(request))
+            created = True
     # Any letter sent to this mailbox before the account appeared signs in to it (a second registration,
     # or a purchase in between keeps its own password); a password or email changed since voids it.
     fresh = user is not None and user.auth_version == 0 and as_utc(user.created_at).timestamp() >= issued
     if user is None or user.deleted_at or (user.password_hash != password_hash and not fresh):
+        audit.record("register", "failed", email=email)
         raise LocalizedHTTPException(status.HTTP_400_BAD_REQUEST, detail=lambda: say("auth.email_taken"))
     # VK ID or Google opened the account after this letter was sent: the password typed at sign-up becomes its password
-    if fresh and not user.has_password:
+    completed = fresh and not user.has_password
+    if completed:
         user.password_hash, user.has_password = password_hash, True
     if not user.email_verified_at:
         user.email_verified_at = utcnow()
     letter_wait.mark(db, wait_hash, user, "signup")
     db.commit()
+    if created or completed:
+        audit.record("register", "success", email=user.email, ip=audit.client_ip(request))
+    else:
+        audit.record("mail_login", "success", email=user.email, ip=audit.client_ip(request))
     return signed_in(db, user)
 
 
@@ -225,9 +236,10 @@ def mail_login(payload: MailLogin, request: Request, db: Session = Depends(get_d
 def login(payload: LoginIn, request: Request, db: Session = Depends(get_db)) -> dict:
     user = db.scalar(select(User).where(User.email == payload.email))
     ok = user is not None and not user.deleted_at and user.has_password and verify_password(payload.password, user.password_hash)
-    audit.record("login", "success" if ok else "failed", email=payload.email,
+    unpaid = ok and not payload.purchase and access.checkout_pending(db, user)
+    audit.record("login", "success" if ok and not unpaid else "failed", email=payload.email,
                  ip=audit.client_ip(request))
-    if ok and not payload.purchase and access.checkout_pending(db, user):
+    if unpaid:
         raise error(403, "Аккаунт ещё не активен: подтвердите почту по ссылке из письма или завершите покупку.",
                     "The account is not active yet: confirm the email with the link we sent or complete the purchase.")
     if not ok:
@@ -280,7 +292,7 @@ def reset_request(payload: ResetRequest, request: Request, db: Session = Depends
         token = create_reset_token(user.id, user.password_hash, user.email, user.auth_version)
         mail.reset(user.email, f"{mail.link_origin()}/{current_locale()}/reset?token={token}", settings.reset_ttl_hours)
     # исход журналируется внутренне; наружу ответ по-прежнему одинаков (без утечки перечисления)
-    audit.record("reset", "success" if user is not None else "failed", email=payload.email,
+    audit.record("reset", "pending" if user is not None else "failed", email=payload.email,
                  ip=audit.client_ip(request))
     return {"ok": True, "sent": True}
 
@@ -289,6 +301,7 @@ def reset_request(payload: ResetRequest, request: Request, db: Session = Depends
 def reset_apply(payload: ResetApply, db: Session = Depends(get_db)) -> dict:
     read = read_reset_token(payload.token)
     if read is None:
+        audit.record("reset", "failed")
         raise LocalizedHTTPException(status.HTTP_400_BAD_REQUEST,
                             detail=lambda: say("auth.link_invalid"))
     user_id, fingerprint, email, version = read
@@ -296,6 +309,8 @@ def reset_apply(payload: ResetApply, db: Session = Depends(get_db)) -> dict:
     user = db.get(User, user_id)
     # отпечаток старого пароля в подписи: ссылкой нельзя воспользоваться дважды
     if user is None or user.deleted_at or password_fingerprint(user.password_hash) != fingerprint or user.email != email or user.auth_version != version:
+        db.rollback()
+        audit.record("reset", "failed", email=email)
         raise LocalizedHTTPException(status.HTTP_400_BAD_REQUEST,
                             detail=lambda: say("auth.link_used"))
     user.password_hash = hash_password(payload.password)
@@ -304,6 +319,7 @@ def reset_apply(payload: ResetApply, db: Session = Depends(get_db)) -> dict:
     user.email_verified_at = utcnow()
     operations.cancel_pending(db, user.id)
     db.commit()
+    audit.record("reset", "success", email=user.email)
     operations.service_mail(user.email, "password")
     if user.deletion_requested_at:
         from ..account_deletion import session_response
@@ -340,8 +356,13 @@ def change_password(payload: PasswordChange, request: Request, user: User = Depe
     uid, version = user.id, user.auth_version
     operations.throttle(request, uid, "password_change")
     begin_write(db)
-    user = writable_user(db, uid, version, ghost)
-    operations.change_password(db, user, payload.current_password, payload.new_password)
+    try:
+        user = writable_user(db, uid, version, ghost)
+        operations.change_password(db, user, payload.current_password, payload.new_password)
+    except LocalizedHTTPException:
+        db.rollback()
+        audit.record("password_change", "failed", email=user.email)
+        raise
     audit.record("password_change", "success", email=user.email, ip=audit.client_ip(request))
     return {"token": create_token(uid, user.password_hash, auth_version=user.auth_version), "user": user.public()}
 
@@ -354,7 +375,8 @@ def verification_request(request: Request, user: User = Depends(current_user),
     begin_write(db)
     user = writable_user(db, uid, version, ghost)
     result = operations.request_email(db, user, None)
-    audit.record("email_verify", "success", email=user.email, ip=audit.client_ip(request))
+    if not result.get("already_verified"):
+        audit.record("email_verify", "pending", email=user.email, ip=audit.client_ip(request))
     return result
 
 
@@ -364,10 +386,15 @@ def email_change_request(payload: EmailChange, request: Request, user: User = De
     uid, version = user.id, user.auth_version
     operations.throttle(request, uid, "email_change", sending=True)
     begin_write(db)
-    user = writable_user(db, uid, version, ghost)
-    operations.check_password(user, payload.current_password)
+    try:
+        user = writable_user(db, uid, version, ghost)
+        operations.check_password(user, payload.current_password)
+    except LocalizedHTTPException:
+        db.rollback()
+        audit.record("email_change", "failed", email=user.email)
+        raise
     result = operations.request_email(db, user, payload.new_email)
-    audit.record("email_change", "success", email=user.email, ip=audit.client_ip(request))
+    audit.record("email_change", "pending", email=user.email, ip=audit.client_ip(request))
     return result
 
 
@@ -388,7 +415,16 @@ def email_change_confirm(payload: OperationConfirm, db: Session = Depends(get_db
 
 
 def _confirmed(db: Session, token: str, kind: str) -> dict:
-    result = operations.confirm_email(db, token, kind)
-    user = db.get(User, read_operation_token(token)[1])
+    action, read = "email_verify" if kind == "verify_email" else "email_change", read_operation_token(token)
+    try:
+        result = operations.confirm_email(db, token, kind)
+    except LocalizedHTTPException:
+        db.rollback()
+        owner = db.get(User, read[1]) if read else None
+        audit.record(action, "failed", email=owner.email if owner else None)
+        raise
+    user = db.get(User, read[1])
     db.refresh(user)
+    # a change needs both mailboxes when the old address was confirmed: the first link only waits for the second
+    audit.record(action, "pending" if kind == "change_email" and not result.get("changed") else "success", email=user.email)
     return result | signed_in(db, user)

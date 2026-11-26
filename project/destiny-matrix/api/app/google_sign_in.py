@@ -196,6 +196,17 @@ def verify(credential: str, audience: str, nonce_hash: str) -> Identity:
     return Identity(subject, address, address.endswith("@gmail.com") or bool(domain))
 
 
+# Security journal: own actions, so the admin sees Google apart from password sign-in (as VK ID)
+def _audit(request: Request, action: str, outcome: str, email: str | None) -> None:
+    audit.record(action, outcome, email=email, ip=audit.client_ip(request))
+
+
+def _failed(request: Request, action: str, seen: dict) -> None:
+    # Google switched off is not an attempt
+    if configuration()["enabled"]:
+        _audit(request, action, "failed", seen.get("email"))
+
+
 def _allowed(user: User | None, address: str) -> None:
     if settings.is_admin(address) or user and settings.is_admin(user.email):
         raise error(403, "Для этого аккаунта используйте вход по паролю.", "Use password sign-in for this account.")
@@ -204,6 +215,16 @@ def _allowed(user: User | None, address: str) -> None:
 
 
 def sign_in(db: Session, request: Request, payload: CredentialIn) -> dict:
+    seen: dict = {}
+    try:
+        return _sign_in(db, request, payload, seen)
+    except LocalizedHTTPException:
+        db.rollback()
+        _failed(request, "google_login", seen)
+        raise
+
+
+def _sign_in(db: Session, request: Request, payload: CredentialIn, seen: dict) -> dict:
     audience, origin = _client_id(request), sites.current().origin
     throttle(request, "login")
     begin_write(db)
@@ -214,6 +235,7 @@ def sign_in(db: Session, request: Request, payload: CredentialIn) -> dict:
     nonce_hash = row.nonce_hash
     db.commit()  # Each attempt is bounded, including invalid signatures.
     identity = verify(payload.credential, audience, nonce_hash)
+    seen["email"] = identity.email
     begin_write(db)  # Do not hold the account write lock during Google's certificate request.
     row = _challenge(db, payload.challenge, audience, origin)
     if row.subject_hash and not hmac.compare_digest(row.subject_hash, digest(identity.subject)):
@@ -259,7 +281,7 @@ def sign_in(db: Session, request: Request, payload: CredentialIn) -> dict:
         db.rollback()
         raise error(409, "Не удалось связать аккаунт. Начните вход заново.",
                     "The account could not be linked. Please start sign-in again.") from None
-    audit.record("register" if new_user else "login", "success", email=user.email, ip=audit.client_ip(request))
+    _audit(request, "google_register" if new_user else "google_login", "success", user.email)
     return response
 
 
@@ -274,6 +296,16 @@ def _other_link() -> LocalizedHTTPException:
 
 
 def link(db: Session, request: Request, payload: LinkIn, user: User) -> dict:
+    seen: dict = {}
+    try:
+        return _link(db, request, payload, user, seen)
+    except LocalizedHTTPException:
+        db.rollback()
+        _failed(request, "google_link", seen)
+        raise
+
+
+def _link(db: Session, request: Request, payload: LinkIn, user: User, seen: dict) -> dict:
     audience, origin = _client_id(request), sites.current().origin
     throttle(request, "link")
     begin_write(db)
@@ -284,6 +316,7 @@ def link(db: Session, request: Request, payload: LinkIn, user: User) -> dict:
     nonce_hash = row.nonce_hash
     db.commit()
     identity = verify(payload.credential, audience, nonce_hash)
+    seen["email"] = identity.email
     begin_write(db)
     row = _challenge(db, payload.challenge, audience, origin)
     owner = db.scalar(select(User).where(User.id == user.id).with_for_update())
@@ -305,7 +338,7 @@ def link(db: Session, request: Request, payload: LinkIn, user: User) -> dict:
     except IntegrityError:
         db.rollback()
         raise _taken() from None
-    audit.record("google_link", "success", email=owner.email, ip=audit.client_ip(request))
+    _audit(request, "google_link", "success", owner.email)
     return {"ok": True, "google": profile(db, owner)}
 
 
@@ -314,7 +347,7 @@ def unlink(db: Session, request: Request, user: User) -> dict:
     removed = db.execute(delete(GoogleIdentity).where(GoogleIdentity.user_id == user.id)).rowcount
     db.commit()
     if removed:
-        audit.record("google_unlink", "success", email=user.email, ip=audit.client_ip(request))
+        _audit(request, "google_unlink", "success", user.email)
     return {"ok": True}
 
 
@@ -351,7 +384,7 @@ def _send_letter(db: Session, request: Request, row: GoogleAuthChallenge, identi
     if payload.back:
         link += "&back=" + quote(payload.back, safe="")
     service_mail(identity.email, "google_link" if user else "google_signup", link=link)
-    audit.record("google_link" if user else "register", "pending", email=identity.email, ip=audit.client_ip(request))
+    _audit(request, "google_link" if user else "google_register", "pending", identity.email)
     return {"ok": True, "verification_sent": True, "email": identity.email, "wait": wait}
 
 
@@ -363,6 +396,16 @@ def _session(db: Session, user: User) -> dict:
 
 
 def confirm_link(db: Session, request: Request, payload: ConfirmIn) -> dict:
+    seen: dict = {}
+    try:
+        return _confirm_link(db, request, payload, seen)
+    except LocalizedHTTPException:
+        db.rollback()
+        _audit(request, "google_link", "failed", seen.get("email"))
+        raise
+
+
+def _confirm_link(db: Session, request: Request, payload: ConfirmIn, seen: dict) -> dict:
     from . import letter_wait
     claims = _decode(payload.token)
     expired = error(400, "Ссылка устарела или неверна. Войдите через Google ещё раз.",
@@ -376,6 +419,7 @@ def confirm_link(db: Session, request: Request, payload: ConfirmIn) -> dict:
         if user and user.auth_version != claims.get("ver"):
             user = None
     else:
+        seen["email"] = claims.get("email")
         user = db.scalar(select(User).where(User.email == claims.get("email")).with_for_update())
         if user is None:
             # a letter to a new address: the account appears only now, unless this Google was linked meanwhile
@@ -394,8 +438,9 @@ def confirm_link(db: Session, request: Request, payload: ConfirmIn) -> dict:
             except IntegrityError:
                 db.rollback()
                 raise expired from None
-            audit.record("register", "success", email=user.email, ip=audit.client_ip(request))
+            _audit(request, "google_register", "success", user.email)
             return response
+    seen["email"] = user.email if user else None
     if not user or user.deleted_at:
         db.rollback()
         raise expired
@@ -426,5 +471,5 @@ def confirm_link(db: Session, request: Request, payload: ConfirmIn) -> dict:
     except IntegrityError:
         db.rollback()
         raise _other_link() from None
-    audit.record("google_link", "success", email=user.email, ip=audit.client_ip(request))
+    _audit(request, "google_link", "success", user.email)
     return response

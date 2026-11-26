@@ -14,7 +14,7 @@ from fastapi.security import HTTPAuthorizationCredentials
 from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
-from . import account_operations, mail, play_billing, sites
+from . import account_operations, audit, mail, play_billing, sites
 from .config import settings
 from .db import begin_write, get_db
 from .deps import bearer
@@ -176,6 +176,8 @@ def purge(db: Session, user_id: int) -> bool:
     user.auth_version += 1
     user.deleted_at = utcnow()
     db.commit()
+    # the address is gone from the journal with the account: the row names the pseudonym the users table keeps
+    audit.record("account_purge", "success", email=user.email)
     return True
 
 

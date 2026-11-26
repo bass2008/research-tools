@@ -191,7 +191,6 @@ def confirm_email(db: Session, token: str, expected: str) -> dict:
     db.commit()
     for address in (old, user.email):
         service_mail(address, "changed", new_email=user.email, locale=data["locale"])
-    audit.record("email_change", "success", email=user.email)
     return {"ok": True, "changed": True}
 
 

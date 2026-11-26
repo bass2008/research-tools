@@ -19,7 +19,7 @@ from playwright.sync_api import Page, Route, expect
 
 import flows
 import google_mock
-from conftest import BASE, REMOTE
+from conftest import ADMIN, BASE, REMOTE
 
 pytestmark = pytest.mark.skipif(REMOTE, reason="the remote test contour talks to the real Google")
 
@@ -87,6 +87,23 @@ def test_abroad_a_new_person_signs_up_with_google_and_has_a_confirmed_account(pa
     page.wait_for_url(lambda url: "/register" not in url, timeout=20_000)
     me = page.request.get(f"{BASE}/api/auth/me").json()["user"]
     assert me["email"] == email and me["email_verified_at"]
+
+
+def test_the_security_log_tells_google_from_a_password(page: Page):
+    """The admin sees a Google sign-up as Google, not as a password registration, as with VK ID."""
+    from_(page, ABROAD)
+    email = gmail()
+    answer_as_google(page, email)
+    page.goto(f"{BASE}/ru/register", wait_until="domcontentloaded")
+    google = page.get_by_test_id("gis-button")
+    expect(google).to_be_visible(timeout=20_000)
+    google.click()
+    page.wait_for_url(lambda url: "/register" not in url, timeout=20_000)
+    flows.logout(page)
+    flows.login(page, *ADMIN)
+    page.goto(f"{BASE}/admin", wait_until="domcontentloaded")
+    row = page.get_by_test_id("audit-row").filter(has_text=email).first
+    expect(row).to_contain_text("регистрация через Google", timeout=20_000)
 
 
 def test_in_russia_there_is_no_google_on_the_forms(page: Page):

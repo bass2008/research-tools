@@ -8,9 +8,14 @@ import { useEffect, useState } from "react";
 
 import { ApiError, type AuditCategory, type SecurityAuditRow } from "@/lib/api";
 
-const ACTION: Record<string, string> = { login: "вход", mail_login: "вход по ссылке из письма", register: "регистрация", reset: "сброс",
+export const ACTION: Record<string, string> = { login: "вход", mail_login: "вход по ссылке из письма", register: "регистрация", reset: "сброс пароля",
                                         impersonate: "имперсонированный вход", vk_login: "вход через VK ID",
-                                        vk_register: "регистрация через VK ID", vk_link: "привязка VK ID", vk_unlink: "отвязка VK ID" };
+                                        vk_register: "регистрация через VK ID", vk_link: "привязка VK ID", vk_unlink: "отвязка VK ID",
+                                        google_login: "вход через Google", google_register: "регистрация через Google",
+                                        google_link: "привязка Google", google_unlink: "отвязка Google",
+                                        password_change: "смена пароля", email_verify: "подтверждение почты", email_change: "смена почты",
+                                        account_delete: "запрос удаления аккаунта", account_restore: "восстановление аккаунта",
+                                        account_purge: "удаление аккаунта" };
 const SOURCE: Record<string, string> = { site: "сайт", mobile: "приложение" };
 const OUTCOME: Record<string, string> = { success: "успех", failed: "отказ", throttled: "лимит", pending: "ждёт письма" };
 
@@ -154,7 +159,7 @@ export default function AdminSecurityAudit() {
                   rows.map((r) => (
                     <tr key={r.id} data-testid="audit-row" data-outcome={r.outcome}>
                       <td className="small">{when(r.at)}</td>
-                      <td>{t(ACTION[r.action] ?? r.action)}</td>
+                      <td data-testid="audit-action">{t(ACTION[r.action] ?? r.action)}</td>
                       <td>{t(OUTCOME[r.outcome] ?? r.outcome)}</td>
                       <td>{r.email ?? "—"}</td>
                       <td data-testid="audit-source">{r.source ? t(SOURCE[r.source] ?? r.source) : "—"}</td>

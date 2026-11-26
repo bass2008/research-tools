@@ -11,7 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..i18n import say, say_for, current_locale, using_locale
-from .. import access, individual_orders, mail, offers, payments, printing, products, readings, sites, notifications
+from .. import access, audit, individual_orders, mail, offers, payments, printing, products, readings, sites, notifications
 from ..http_errors import LocalizedHTTPException, error
 from ..config import settings
 from ..db import get_db
@@ -94,10 +94,14 @@ def offer_confirmation(db: Session, user: User) -> None:
     sent in the hope it is opened. A mail outage never touches the payment."""
     from .. import account_operations
     db.commit()
+    # called only for an account this payment created: its registration
+    audit.record("register", "success", email=user.email)
     try:
         account_operations.request_email(db, user, None)
     except Exception:                              # noqa: BLE001
         db.rollback()
+    else:
+        audit.record("email_verify", "pending", email=user.email)
 
 
 def _offer(db: Session, code: str) -> Offer:

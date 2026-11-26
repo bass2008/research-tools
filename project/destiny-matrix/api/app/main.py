@@ -79,12 +79,13 @@ def create_app() -> FastAPI:
                 return JSONResponse({"detail": messages[locale], "messages": messages}, status_code=400)
         if site and (not request.headers.get("accept-language") or locale not in site.locales):
             locale = site.default_locale
-        marked = audit.client.set(audit.client_of(request))
+        marked, located = audit.client.set(audit.client_of(request)), audit.address.set(audit.client_ip(request))
         try:
             with using_locale(locale), sites.using_site(site):
                 response = await call_next(request)
         finally:
             audit.client.reset(marked)
+            audit.address.reset(located)
         response.headers["Content-Language"] = locale
         country = getattr(request.state, "country", None)
         if country:

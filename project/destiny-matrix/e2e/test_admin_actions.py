@@ -67,6 +67,27 @@ def test_impersonation_lands_in_the_security_log(page, mail):
     expect(audit).to_contain_text(mail)
 
 
+def test_a_confirmed_email_lands_in_the_security_log(page, mail, api_log):
+    """The buyer opens the confirmation letter of the purchase: the admin sees the confirmation itself, not only the letter."""
+    flows.buy(page, mail, 10, 10, 1990)
+    line = api_log("kind=verify_email")
+    assert line, "письма подтверждения нет в логе"
+    link = line[line.index("http"):].split()[0]
+    page.goto(BASE + link[link.index("/ru/"):], wait_until="domcontentloaded")
+    for _ in range(40):
+        if page.request.get(f"{BASE}/api/auth/me").json()["user"]["email_verified_at"]:
+            break
+        page.wait_for_timeout(500)
+    else:
+        raise AssertionError("почта не подтвердилась по ссылке из письма")
+    flows.logout(page)
+    flows.login(page, *ADMIN)
+    page.goto(f"{BASE}/admin", wait_until="domcontentloaded")
+    rows = page.locator("[data-testid=audit-row]", has_text=mail)
+    expect(rows.filter(has_text="подтверждение почты").and_(page.locator("[data-outcome=success]"))).to_have_count(1, timeout=20_000)
+    expect(rows.filter(has_text="подтверждение почты").and_(page.locator("[data-outcome=pending]"))).to_have_count(1)
+
+
 def test_admin_grants_a_matrix_and_it_is_open_but_not_bought(page, mail):
     """Выданная матрица открыта, но помечена иначе, чем купленная: подарок — не покупка."""
     flows.buy(page, mail, 9, 9, 1999)
