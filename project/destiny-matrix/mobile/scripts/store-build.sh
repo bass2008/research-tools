@@ -21,8 +21,12 @@ unset ARCANA_MOBILE_LOCAL EXPO_PUBLIC_TEST_BASIC EXPO_PUBLIC_API_BASIC
 export ARCANA_MOBILE_STORE="$STORE" ARCANA_MOBILE_CHANNEL=production EXPO_PUBLIC_API_BASE=https://arcana-sense.com
 export ARCANA_MOBILE_RELEASE="mobile@${ARCANA_MOBILE_VERSION}"
 COMPOSE=$([ "$CHECK" = 1 ] && echo docker-compose.test.yml || echo docker-compose.yml)
-export EXPO_PUBLIC_ERRORS_DSN=$(python3 -c 'import json, sys; from pathlib import Path; print(json.loads(Path(sys.argv[1]).read_text().splitlines()[1].strip())[0]["errorsDsn"])' "../compose/$COMPOSE")
-export EXPO_PUBLIC_APPMETRICA_KEY=$([ "$CHECK" = 1 ] || (set -a; . ~/.config/arcana/appmetrica.env; printf %s "$APPMETRICA_API_KEY"))
+# the prod profiles line is not plain JSON (${METRIKA_ID:-…}): take the DSN by its key
+EXPO_PUBLIC_ERRORS_DSN=$(python3 -c 'import re, sys; print(re.search(r"\"errorsDsn\":\"([^\"]+)\"", open(sys.argv[1]).read()).group(1))' "../compose/$COMPOSE")
+EXPO_PUBLIC_APPMETRICA_KEY=$([ "$CHECK" = 1 ] || (set -a; . ~/.config/arcana/appmetrica.env; printf %s "$APPMETRICA_API_KEY"))
+[ -n "$EXPO_PUBLIC_ERRORS_DSN" ] || { echo "нет DSN ошибок в ../compose/$COMPOSE" >&2; exit 1; }
+[ "$CHECK" = 1 ] || [ -n "$EXPO_PUBLIC_APPMETRICA_KEY" ] || { echo "нет ключа AppMetrica в ~/.config/arcana/appmetrica.env" >&2; exit 1; }
+export EXPO_PUBLIC_ERRORS_DSN EXPO_PUBLIC_APPMETRICA_KEY
 CI=1 npx expo prebuild --platform android --no-install
 (cd android && SENTRY_DISABLE_AUTO_UPLOAD=true CI=1 NODE_ENV=production CMAKE_BUILD_PARALLEL_LEVEL=2 \
   ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a --max-workers=2 --console=plain)
@@ -32,7 +36,8 @@ SUFFIX=$([ "$CHECK" = 1 ] && echo "-check" || true)
 OUT="${ARCANA_STORE_APK:-/home/sergey/Samba/apk/arcana-sense-${STORE}-${ARCANA_MOBILE_VERSION}${SUFFIX}.apk}"
 (set -a; . ~/.config/arcana/android-release.env; set +a
  "$TOOLS/apksigner" sign --ks "$ANDROID_RELEASE_STORE_FILE" --ks-key-alias "$ANDROID_RELEASE_KEY_ALIAS" \
-   --ks-pass env:ANDROID_RELEASE_STORE_PASSWORD --key-pass env:ANDROID_RELEASE_KEY_PASSWORD --out "$OUT" "$BUILT")
+   --ks-pass env:ANDROID_RELEASE_STORE_PASSWORD --key-pass env:ANDROID_RELEASE_KEY_PASSWORD --v4-signing-enabled false \
+   --out "$OUT" "$BUILT")
 CERT="$("$TOOLS/apksigner" verify --print-certs "$OUT")"
 if grep -q "Android Debug" <<<"$CERT"; then echo "подписан отладочным ключом — в магазин нельзя" >&2; exit 1; fi
 grep -E "certificate DN|SHA-1" <<<"$CERT"
