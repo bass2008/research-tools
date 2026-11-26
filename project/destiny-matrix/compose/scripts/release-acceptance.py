@@ -387,7 +387,8 @@ with sync_playwright() as pw:
         expect(p.get_by_test_id("user-details-dialog")).to_contain_text("Индивидуальных оплачено", timeout=30_000)
         # an unnamed reading's default title is «Матрица <дата>»: the label must not repeat the date after it
         p.goto(f"{RU}/admin?tab=payments", wait_until="domcontentloaded")
-        expect(p.get_by_test_id("payment-target").first).to_be_visible(timeout=30_000)
+        # the admin loads every payment at once: 6–12 s on the test server, past 30 s while the acceptance loads it
+        expect(p.get_by_test_id("payment-target").first).to_be_visible(timeout=90_000)
         targets = p.get_by_test_id("payment-target").all_inner_texts()
         twice = [t for t in targets if re.fullmatch(r"(.+?), \S+ · Матрица \1", t)]
         assert not twice, f"дата в подписи платежа дважды: {twice[:3]}"
