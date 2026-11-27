@@ -7,7 +7,7 @@ import { useLocale } from "@/components/ui/LocaleProvider";
 import Link from "@/components/ui/LocalizedLink";
 import Strike from "@/components/ui/Strike";
 import { D } from "@/lib/i18n";
-import { COUPLE_CARDS, EMPTY_CART, KIND_CARDS, SELF_YEAR_CARDS, quote, type Cart } from "@/lib/individualPricing";
+import { COUPLE_CARDS, EMPTY_CART, KIND_CARDS, SELF_YEAR_CARDS, quote, saleWas, type Cart } from "@/lib/individualPricing";
 import KindSwitch from "./KindSwitch";
 import { showDate, type Kind, type OneKind, type SetKey, type UserInfo } from "./types";
 import { useSets } from "./useSets";
@@ -27,7 +27,7 @@ export default function IndividualSets({ skin, user, year, yearNote, oneKind, se
   const TL = D.individualLanding;
   const { terms, PW, r, priceOf, regularOf, plans } = useSets();
   const after = terms.table.after_three;
-  const was = (c: Cart) => <Strike now={priceOf(c)} was={after ? regularOf(c) : 0} />;
+  const was = (c: Cart) => <Strike now={priceOf(c)} was={saleWas(c, terms.saleTable, after ? regularOf(c) : 0)} />;
   const oneBase: Kind = oneKind === "child" ? "personal" : oneKind;
   const oneCart = { ...EMPTY_CART, [oneBase]: 1 };
   const q = quote(custom, terms.table);
@@ -74,7 +74,7 @@ export default function IndividualSets({ skin, user, year, yearNote, oneKind, se
         <Steppers cart={custom} setCart={setCustom} />
         <Ladder count={q.count} late={after} prices={terms.ladder} />
         <div className="iset-total">
-          <p data-testid="ib-total"><b>{r(q.total)}</b> · {T.readings[L](q.count)}{q.perReading ? <> · {TL.each[L](r(q.perReading))}</> : null}<Strike now={q.total} was={after ? q.regular : q.separately} /></p>
+          <p data-testid="ib-total"><b>{r(q.total)}</b> · {T.readings[L](q.count)}{q.perReading ? <> · {TL.each[L](r(q.perReading))}</> : null}<Strike now={q.total} was={saleWas(custom, terms.saleTable, after ? q.regular : q.separately)} /></p>
           <a className="iset-btn iset-gold" href="#order" onClick={choose("custom")}>{T.checkout[L]}</a>
         </div>
       </div>

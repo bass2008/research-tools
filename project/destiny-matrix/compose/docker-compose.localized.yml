@@ -1,5 +1,5 @@
 x-site-profiles: &site-profiles >-
-  [{"errorsDsn":"${ERRORS_DSN:-}","origin":"http://localhost:3000","hosts":["localhost:3000","ru.localhost:3000"],"defaultLocale":"ru","locales":["ru","en"],"payments":[{"id":"mock","provider":"mock","notificationUrl":"http://localhost:3000/api/payments/notify/mock"}]},{"errorsDsn":"${ERRORS_DSN:-}","origin":"http://127.0.0.1:3000","hosts":["127.0.0.1:3000","com.localhost:3000","web:3000"],"defaultLocale":"en","locales":["en","ru"],"payments":[{"id":"mock","provider":"mock","notificationUrl":"http://localhost:3000/api/payments/notify/mock"}]},{"errorsDsn":"${ERRORS_DSN:-}","origin":"https://arcana-sense.ru","defaultLocale":"ru","locales":["ru","en"],"payments":[{"id":"mock","provider":"mock","notificationUrl":"http://localhost:3000/api/payments/notify/mock"}]},{"errorsDsn":"${ERRORS_DSN:-}","origin":"https://arcana-sense.com","defaultLocale":"en","locales":["en","ru"],"payments":[{"id":"mock","provider":"mock","notificationUrl":"http://localhost:3000/api/payments/notify/mock"}]}]
+  [{"errorsDsn":"${ERRORS_DSN:-}","origin":"http://localhost:${GATE_PORT:-3600}","hosts":["localhost:${GATE_PORT:-3600}","ru.localhost:${GATE_PORT:-3600}"],"defaultLocale":"ru","locales":["ru","en"],"payments":[{"id":"mock","provider":"mock","notificationUrl":"http://localhost:${GATE_PORT:-3600}/api/payments/notify/mock"}]},{"errorsDsn":"${ERRORS_DSN:-}","origin":"http://127.0.0.1:${GATE_PORT:-3600}","hosts":["127.0.0.1:${GATE_PORT:-3600}","com.localhost:${GATE_PORT:-3600}","web:3000"],"defaultLocale":"en","locales":["en","ru"],"payments":[{"id":"mock","provider":"mock","notificationUrl":"http://localhost:${GATE_PORT:-3600}/api/payments/notify/mock"}]},{"errorsDsn":"${ERRORS_DSN:-}","origin":"https://arcana-sense.ru","defaultLocale":"ru","locales":["ru","en"],"payments":[{"id":"mock","provider":"mock","notificationUrl":"http://localhost:${GATE_PORT:-3600}/api/payments/notify/mock"}]},{"errorsDsn":"${ERRORS_DSN:-}","origin":"https://arcana-sense.com","defaultLocale":"en","locales":["en","ru"],"payments":[{"id":"mock","provider":"mock","notificationUrl":"http://localhost:${GATE_PORT:-3600}/api/payments/notify/mock"}]}]
 
 # Production Host profiles above are loopback-only acceptance targets, with mock payments.
 # Local acceptance environment: one frontend for two hosts, one API and one isolated database.
@@ -43,7 +43,7 @@ services:
     volumes:
       - api-var:/srv/api/var
     ports:
-      - "127.0.0.1:8010:8010"
+      - "127.0.0.1:${GATE_API_PORT:-8610}:8010"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8010/api/health', timeout=3)"]
       interval: 30s
@@ -57,12 +57,12 @@ services:
       context: ../web
       dockerfile: ../compose/web.Dockerfile
       args:
-        NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
+        NEXT_PUBLIC_SITE_URL: http://127.0.0.1:${GATE_PORT:-3600}
         NEXT_PUBLIC_SITE_LANG: ru
         NEXT_PUBLIC_SUPPORTED_LOCALES: ru,en
         NEXT_PUBLIC_ALL_FREE_WITHOUT_PAYMENT: 0
     ports:
-      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:${GATE_PORT:-3600}:3000"
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
       interval: 30s

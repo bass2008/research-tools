@@ -4,6 +4,7 @@ import * as Updates from 'expo-updates';
 import { useApp } from './AppState';
 import { reportError } from '../native/errors';
 import { isCritical } from '../native/updates';
+import { buildKind } from '../native/build';
 import { fonts } from '../components/ui';
 
 const AGAIN_MS = 10 * 60 * 1000;
@@ -24,6 +25,7 @@ export function UpdatesWatcher() {
   useEffect(() => {
     const model = String((Platform.constants as { Model?: unknown }).Model ?? '').replace(/[^\x20-\x7e]/g, '').slice(0, 64);
     if (Updates.isEnabled && model) void Updates.setExtraParamAsync('model', model).catch(() => undefined);
+    if (Updates.isEnabled) void Updates.setExtraParamAsync('build', buildKind()).catch(() => undefined);
   }, []);
   const critical = isUpdatePending && isCritical(downloadedUpdate?.manifest);
   const last = useRef(0);

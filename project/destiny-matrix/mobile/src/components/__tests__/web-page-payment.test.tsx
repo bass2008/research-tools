@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, render } from '@testing-library/react-native';
 import * as WebBrowser from 'expo-web-browser';
-import { PAYMENT_MESSAGE } from '@/lib/inApp';
+import { APP_PAYS_TBANK, PAYMENT_MESSAGE } from '@/lib/inApp';
 import { WebPage, inWindow, paymentRoute } from '../WebPage';
 
 const mockPush = jest.fn();
-type WebProps = { onMessage: (e: unknown) => void; onShouldStartLoadWithRequest: (r: { url: string; isTopFrame?: boolean }) => boolean; source: { uri: string } };
+type WebProps = { applicationNameForUserAgent?: string; onMessage: (e: unknown) => void; onShouldStartLoadWithRequest: (r: { url: string; isTopFrame?: boolean }) => boolean; source: { uri: string } };
 const mockWeb: { props?: WebProps } = {};
 jest.mock('react-native-webview', () => {
   const React = jest.requireActual<typeof import('react')>('react');
@@ -22,7 +22,7 @@ jest.mock('expo-web-browser', () => ({ openAuthSessionAsync: jest.fn(async () =>
 jest.mock('../../state/AppState', () => ({ useApp: () => ({ base: 'http://192.168.0.95:3000', locale: 'ru', session: { token: 't', user: { id: 1 } } }) }));
 const mockNavigate = jest.fn(async (_href: string) => {});
 jest.mock('../AppLink', () => ({ useNavigate: () => mockNavigate }));
-const mockConfig = { local: false };
+const mockConfig: { local: boolean; store?: string } = { local: false };
 jest.mock('../../native/config', () => ({ get config() { return mockConfig; } }));
 const mockTrack = jest.fn();
 jest.mock('../../native/analytics', () => ({ track: (...a: unknown[]) => mockTrack(...a) }));
@@ -32,7 +32,7 @@ const send = async (data: unknown, url = 'http://192.168.0.95:3000/ru/pay/single
   await act(async () => { mockWeb.props!.onMessage({ nativeEvent: { data: JSON.stringify(data), url } }); });
 };
 
-beforeEach(() => { jest.clearAllMocks(); mockConfig.local = false; });
+beforeEach(() => { jest.clearAllMocks(); mockConfig.local = false; mockConfig.store = 'google'; });
 
 it('the site hands over its payment link: the bank opens as a payment whatever its domain, and a closed tab checks the order', async () => {
   await render(<WebPage path="/pay" />);
@@ -127,4 +127,12 @@ it('a store build takes only an https bank; a local build also the stand’s fak
   mockConfig.local = true;
   await send({ type: PAYMENT_MESSAGE, url: 'http://192.168.0.95:8021/pay/7000000' });
   expect(WebBrowser.openAuthSessionAsync).toHaveBeenCalledWith('http://192.168.0.95:8021/pay/7000000', 'arcanasense://pay');
+});
+
+it('a RuStore build signs its window so the site pays by T-Bank; another build does not', async () => {
+  await render(<WebPage path="/pay" />);
+  expect(mockWeb.props!.applicationNameForUserAgent).toBe('ArcanaSenseApp/1');
+  mockConfig.store = 'rustore';
+  await render(<WebPage path="/pay" />);
+  expect(mockWeb.props!.applicationNameForUserAgent).toBe(`ArcanaSenseApp/1 ${APP_PAYS_TBANK}`);
 });

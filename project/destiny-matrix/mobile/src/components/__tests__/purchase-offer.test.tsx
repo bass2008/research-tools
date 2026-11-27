@@ -6,6 +6,7 @@ let mockLocale: 'ru' | 'en' = 'ru';
 const mockBuy = jest.fn<() => Promise<void>>();
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('../../state/AppState', () => ({ useApp: () => ({ t: (ru: string, en: string) => mockLocale === 'ru' ? ru : en }) }));
+jest.mock('../../state/NewYear', () => ({ useNewYear: () => ({ design: false, sale: false }) }));
 
 beforeEach(() => { mockBuy.mockReset(); mockBuy.mockResolvedValue(); });
 

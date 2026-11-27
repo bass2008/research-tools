@@ -147,6 +147,10 @@ def extra_params(header: str | None) -> dict[str, str]:
     return {key: value.replace('\\"', '"') for key, value in re.findall(r'([a-z][a-z0-9_-]*)="((?:[^"\\]|\\.)*)"', header or "")}
 
 
+# what the app calls its build in Expo-Extra-Params (mobile/src/native/build.ts)
+BUILDS = {"dev", "rustore-prerelease", "rustore-release", "google-prerelease", "google-release"}
+
+
 def record_check(db: Session, client_id: str | None, runtime: str, channel: str, current: str | None,
                  embedded: str | None, failed: list[str], error: str, extra: dict[str, str] | None = None) -> bool:
     if not client_id or len(client_id) > 64:
@@ -154,6 +158,7 @@ def record_check(db: Session, client_id: str | None, runtime: str, channel: str,
     extra = extra or {}
     account = int(extra["account"]) if extra.get("account", "").isdigit() else None
     model = extra.get("model", "")[:64]
+    build = extra.get("build", "") if extra.get("build", "") in BUILDS else ""
     stamp = utcnow()
     on_update = current if current and current != embedded else None
     before = db.get(AppUpdateClient, client_id)
@@ -163,10 +168,11 @@ def record_check(db: Session, client_id: str | None, runtime: str, channel: str,
         db.add(AppUpdateEvent(**event, kind="applied" if on_update else "embedded", update_id=on_update,
                               previous_id=before.update_id))
     row = insert(AppUpdateClient).values(client_id=client_id, runtime_version=runtime, channel=channel,
-                                         update_id=on_update, last_seen_at=stamp, account_id=account, model=model)
+                                         update_id=on_update, last_seen_at=stamp, account_id=account, model=model,
+                                         build=build)
     db.execute(row.on_conflict_do_update(index_elements=["client_id"], set_={
         "runtime_version": runtime, "channel": channel, "update_id": on_update, "last_seen_at": stamp,
-        "account_id": account, "model": model}))
+        "account_id": account, "model": model, "build": build}))
     known = set(db.scalars(select(AppUpdate.id).where(AppUpdate.id.in_(failed)))) if failed else set()
     for update_id in known:
         added = db.execute(insert(AppUpdateFailure).values(update_id=update_id, client_id=client_id, error=error[:1024],
@@ -190,7 +196,7 @@ def devices(db: Session, marked: bool | None, page: int, size: int) -> dict:
     rows = db.execute(query.order_by(AppUpdateClient.last_seen_at.desc()).offset((page - 1) * size).limit(size)).all()
     return {"items": [{"client_id": row.client_id, "account": {"id": row.account_id, "email": email} if row.account_id else None,
                        "model": row.model, "runtime_version": row.runtime_version, "channel": row.channel,
-                       "update": number, "marked": row.marked, "label": row.label, "last_seen_at": iso(row.last_seen_at)}
+                       "build": row.build, "update": number, "marked": row.marked, "label": row.label, "last_seen_at": iso(row.last_seen_at)}
                       for row, email, number in rows],
             "total": int(db.scalar(count) or 0), "page": page, "page_size": size}
 

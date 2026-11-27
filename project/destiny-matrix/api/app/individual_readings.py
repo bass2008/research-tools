@@ -335,7 +335,7 @@ def pdf_key(row: IndividualReading) -> str:
 
 def _print_once(key: str, query: str, locale: str) -> None:
     # A click during the background print waits for that file instead of printing it again.
-    # Unlike the automatic reports, an individual reading is printed on A4: people print it, and it runs to 60+ pages.
+    # Printed on A4, like the automatic reports: people print it, and it runs to 60+ pages.
     with _print_locks[key]:
         if not reports.store().exists(key):
             reports.upload(key, reports.render(f"{settings.web_internal_url.rstrip('/')}/{locale}/print/individual?{query}",

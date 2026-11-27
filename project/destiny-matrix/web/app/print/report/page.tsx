@@ -63,7 +63,7 @@ export default async function PrintReportPage({ searchParams }: { searchParams: 
   }
 
   return (
-    <main className="page printmode">
+    <main className="page printmode print-auto">
       <div className="wrap">
         <ReportSheet locale={L}
           matrix={matrix}

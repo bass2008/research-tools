@@ -45,6 +45,25 @@ def test_browser_settings_are_read_with_secret_and_stay_masked(monkeypatch):
                     "secret": "full-secret-never-returned", "timeout": 3}
 
 
+def test_render_asks_the_browser_for_a4_pages(monkeypatch):
+    class Answer:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return None
+
+        def read(self):
+            return b"%PDF-1.7 pages"
+
+    sent = []
+    monkeypatch.setattr(reports.settings, "browser_url", "http://browser:3001")
+    monkeypatch.setattr(reports.urllib.request, "urlopen", lambda request, timeout: sent.append(json.loads(request.data)) or Answer())
+
+    reports.render("http://web/ru/print/report?m=1&t=x")
+    assert sent[0]["format"] == "a4"
+
+
 @pytest.fixture
 def printing(monkeypatch):
     """Печать и хранилище — заглушками; список вызовов возвращаем наружу."""

@@ -4,14 +4,16 @@ export const PRIVACY: LegalDocs = {
   ru: {
     h1: "Политика обработки персональных данных",
     lead: [
-      "Редакция от ", { legal: "updated" }, ". Действует для сайта по адресам ", { legal: "site" }, ".",
+      "Редакция от ", { legal: "updated" }, ". Действует для сайта по адресам ", { legal: "site" },
+      " и мобильного приложения Arcana Sense.",
     ],
     blocks: [
       { h2: "1. Оператор" },
       {
         p: ["Оператором персональных данных является ", { legal: "entity" }, ", ИНН ",
           { legal: "inn" }, ", ОГРНИП ", { legal: "ogrnip" },
-          ". Адрес для обращений по вопросам обработки данных: ", { legal: "email" }, "."],
+          ". Ответственный за организацию обработки персональных данных — оператор; адрес для "
+          + "обращений по вопросам обработки данных: ", { legal: "email" }, "."],
       },
       {
         p: ["Политика составлена в соответствии с Федеральным законом от 27.07.2006 № 152-ФЗ «О "
@@ -52,6 +54,19 @@ export const PRIVACY: LegalDocs = {
           [{ b: "Технические данные" }, " — IP-адрес, тип устройства и браузера, страницы "
             + "просмотра, источник перехода. Собираются обезличенно средствами Яндекс Метрики и "
             + "журналами сервера."],
+          [{ b: "Данные установки приложения" }, " — случайный номер установки, версия приложения, магазин, "
+            + "из которого оно установлено, идентификатор устройства в AppMetrica (в версии из Google Play — "
+            + "также в Firebase) и страна по IP-адресу. Нужны, чтобы считать установки и визиты; у вошедших "
+            + "привязываются к аккаунту и удаляются вместе с ним."],
+          [{ b: "Статистика использования приложения" }, " — какие экраны открыты (без номеров разборов), "
+            + "вход, выбор языка, открытие оплаты и её итог с суммой покупки. Собирается средствами AppMetrica, "
+            + "в версии из Google Play — также Firebase. Рекламный идентификатор и местоположение не собираются."],
+          [{ b: "Отчёты о сбоях" }, " — при ошибке сайт и приложение отправляют тип и версию браузера или "
+            + "модель устройства, версию операционной системы и приложения, адрес страницы без параметров и "
+            + "стек ошибки. Почта, даты рождения и параметры адресов удаляются до отправки."],
+          [{ b: "Напоминание и виджет" }, " — тема дня для уведомления и виджета приложения считается на "
+            + "устройстве, расписание хранится там же: для них на сервер ничего не передаётся. Разрешение на "
+            + "уведомления запрашивается только при включении напоминания."],
           [{ b: "Страна визита" }, " — страна, определённая по IP-адресу базой ",
             { out: "https://db-ip.com", text: "IP Geolocation by DB-IP" }, " (лицензия CC BY 4.0). У вошедших "
             + "в аккаунт хранится страна последнего визита и список визитов: страна, идентификатор "
@@ -76,7 +91,8 @@ export const PRIVACY: LegalDocs = {
             + "подписки; отписаться можно ссылкой в любом письме или обращением на почту из ",
             { link: "/contacts", text: "контактов" }, ";"],
           ["исполнение требований законодательства о бухгалтерском и налоговом учёте;"],
-          ["обезличенная статистика посещаемости и качества страниц."],
+          ["обезличенная статистика посещаемости и качества страниц, статистика использования приложения;"],
+          ["поиск и исправление ошибок в работе сайта и приложения."],
         ],
       },
       { h2: "4. Правовые основания" },
@@ -106,7 +122,9 @@ export const PRIVACY: LegalDocs = {
           { legal: "hosting" }, " — размещение сайта и базы; ", { legal: "bank" },
           " — приём платежа и фискальный чек; ", { legal: "mailer" },
           " — доставка писем о доступе и восстановлении пароля; ООО «Яндекс» (Яндекс Метрика) — "
-          + "обезличенная статистика посещений; ООО «ВК» (VK ID) — вход через VK ID и Mail: по нажатию "
+          + "обезличенная статистика посещений; сервис AppMetrica — статистика использования приложения; "
+          + "Google LLC (Firebase) — то же в версии приложения из Google Play; сервис сбора отчётов об ошибках — "
+          + "отчёты о сбоях сайта и приложения; ООО «ВК» (VK ID) — вход через VK ID и Mail: по нажатию "
           + "кнопки вход продолжается на сайте VK; Google LLC — вход через Google за пределами "
           + "России: кнопка загружается с серверов Google, сервис получает от Google идентификатор и почту и не "
           + "передаёт Google ваших данных. Третьим лицам для собственных целей данные не передаются и не продаются."],
@@ -124,6 +142,11 @@ export const PRIVACY: LegalDocs = {
         p: ["Для этого напишите на ", { legal: "email" }, " с адреса, указанного при регистрации. "
           + "Ответ направляется в течение 10 рабочих дней. Уничтожение данных аккаунта прекращает "
           + "доступ к платным разделам, привязанным к нему."],
+      },
+      {
+        p: ["Удалить аккаунт можно и самостоятельно — кнопкой «Удалить аккаунт» в настройках приложения или "
+          + "в кабинете на сайте. Все входы сразу завершаются; 30 дней аккаунт можно восстановить, затем его "
+          + "данные удаляются или обезличиваются, кроме документов по расчётам, которые хранятся по закону."],
       },
       { h2: "8. Файлы cookie и аналитика" },
       {
@@ -163,14 +186,15 @@ export const PRIVACY: LegalDocs = {
     h1: "Personal data processing policy",
     lead: [
       "Edition of ", { legal: "updated" }, ". It applies to the website at ", { legal: "site" },
-      ". This is a translation of the Russian policy; if the versions differ, the Russian one prevails.",
+      " and the Arcana Sense mobile app. This is a translation of the Russian policy; if the versions differ, the Russian one prevails.",
     ],
     blocks: [
       { h2: "1. Operator" },
       {
         p: ["The operator of personal data is ", { legal: "entity" }, ", Tax ID (INN) ",
           { legal: "inn" }, ", registration number (OGRNIP) ", { legal: "ogrnip" },
-          ". Address for questions about data processing: ", { legal: "email" }, "."],
+          ". The person responsible for organising the processing of personal data is the operator; address "
+          + "for questions about data processing: ", { legal: "email" }, "."],
       },
       {
         p: ["The policy is drawn up in accordance with Federal Law No. 152-FZ of 27 July 2006 "
@@ -212,6 +236,21 @@ export const PRIVACY: LegalDocs = {
           [{ b: "Technical data" }, " — IP address, type of device and browser, pages viewed, "
             + "referral source. They are collected without identifying you, by Yandex Metrica and "
             + "the server logs."],
+          [{ b: "App installation data" }, " — a random installation number, the app version, the store it was "
+            + "installed from, the device identifier in AppMetrica (in the Google Play version — also in Firebase) "
+            + "and the country from the IP address. They are used to count installations and visits; for "
+            + "signed-in users they are linked to the account and deleted together with it."],
+          [{ b: "App usage statistics" }, " — which screens are opened (without reading numbers), sign-in, the "
+            + "chosen language, opening a payment and its outcome with the purchase amount. Collected by "
+            + "AppMetrica, in the Google Play version — also by Firebase. The advertising identifier and location "
+            + "are not collected."],
+          [{ b: "Crash reports" }, " — on an error the website and the app send the browser type and version "
+            + "or the device model, the operating system and app versions, the page address without parameters "
+            + "and the error stack. Email addresses, dates of birth and address parameters are removed before "
+            + "sending."],
+          [{ b: "Reminder and widget" }, " — the theme of the day for the app's notification and widget is "
+            + "worked out on the device, and the schedule is kept there too: nothing is sent to the server for "
+            + "them. Permission for notifications is asked only when you turn the reminder on."],
           [{ b: "Visit country" }, " — the country determined from the IP address with ",
             { out: "https://db-ip.com", text: "IP Geolocation by DB-IP" }, " (CC BY 4.0 license). For signed-in "
             + "users the account keeps the country of the last visit and a list of visits: country, the "
@@ -235,7 +274,8 @@ export const PRIVACY: LegalDocs = {
             + "in the subscription form; you can unsubscribe with the link in any email or by writing "
             + "to the address in the ", { link: "/contacts", text: "contacts" }, ";"],
           ["meeting the requirements of the law on accounting and taxes;"],
-          ["statistics of visits and page quality that do not identify you."],
+          ["statistics of visits and page quality that do not identify you, app usage statistics;"],
+          ["finding and fixing errors in the website and the app."],
         ],
       },
       { h2: "4. Legal grounds" },
@@ -264,7 +304,9 @@ export const PRIVACY: LegalDocs = {
           { legal: "hosting" }, " — hosting of the website and the database; ", { legal: "bank" },
           " — receiving the payment and the fiscal receipt; ", { legal: "mailer" },
           " — delivering emails about access and password recovery; Yandex LLC (Yandex Metrica) — "
-          + "statistics of visits that do not identify you; VK LLC (VK ID) — sign-in with VK ID and Mail: "
+          + "statistics of visits that do not identify you; the AppMetrica service — app usage statistics; "
+          + "Google LLC (Firebase) — the same in the Google Play version of the app; an error reporting service — "
+          + "crash reports of the website and the app; VK LLC (VK ID) — sign-in with VK ID and Mail: "
           + "after the button is pressed, the sign-in continues on the VK website; Google LLC — sign-in with Google "
           + "outside Russia: the button loads from Google servers, the service receives your identifier and email "
           + "from Google and passes none of your data to Google. The data is not passed or sold to third parties "
@@ -283,6 +325,11 @@ export const PRIVACY: LegalDocs = {
         p: ["To do so, write to ", { legal: "email" }, " from the address given at registration. The "
           + "answer is sent within 10 business days. Destroying the account data ends access to the "
           + "paid sections tied to it."],
+      },
+      {
+        p: ["You can also delete the account yourself with the “Delete account” button in the app settings or "
+          + "in your account on the website. All sign-ins end at once; for 30 days the account can be restored, "
+          + "then its data is deleted or anonymised, except payment documents that the law requires to keep."],
       },
       { h2: "8. Cookies and analytics" },
       {

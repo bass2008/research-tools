@@ -147,6 +147,68 @@ def test_hard_refresh_is_stable_on_every_page_type(page: Page) -> None:
     assert not failures, "нестабильное обновление страниц:\n" + "\n".join(failures)
 
 
+def _documents(tab: Page) -> list[str]:
+    seen: list[str] = []
+    tab.on("request", lambda r: seen.append(r.url)
+           if r.is_navigation_request() and r.resource_type == "document" and r.frame == tab.main_frame else None)
+    return seen
+
+
+def _idle(tabs: list[Page], seconds: int) -> None:
+    """Nobody touches the tabs, but each comes back into view every second: the session recheck runs then."""
+    for _ in range(seconds):
+        for tab in tabs:
+            try:
+                tab.evaluate("window.dispatchEvent(new Event('focus')); document.dispatchEvent(new Event('visibilitychange'))")
+            except PlaywrightError:
+                pass  # mid-reload: the reload itself is what gets counted
+        tabs[0].wait_for_timeout(1_000)
+
+
+def _open(page: Page, paths: list[str]) -> list[Page]:
+    tabs = [page, *(page.context.new_page() for _ in paths[1:])]
+    for tab, path in zip(tabs, paths):
+        tab.goto(f"{BASE}{path}", wait_until="networkidle", timeout=30_000)
+    return tabs
+
+
+def _quiet(tabs: list[Page], paths: list[str], seconds: int = 10) -> list[str]:
+    counted = [_documents(tab) for tab in tabs]
+    _idle(tabs, seconds)
+    return [f"{path}: {len(seen)} {seen}" for path, seen in zip(paths, counted) if seen]
+
+
+def test_open_tabs_of_a_guest_never_reload_themselves(page: Page) -> None:
+    # 27.11.2026 open tabs reloaded every half second for ten minutes; all tabs of one browser share the
+    # session and the cross-tab signal, so they are checked together, idle, as a person leaves them
+    paths = ["/", "/pay/single", "/encyclopedia"]
+    tabs = _open(page, paths)
+    loops = _quiet(tabs, paths)
+    assert not loops, "вкладки гостя перезагружались сами:\n" + "\n".join(loops)
+
+
+def test_open_tabs_of_a_signed_in_person_never_reload_themselves(page: Page, mail: str) -> None:
+    flows.register(page, mail)
+    paths = ["/account", "/", "/pay/single", "/compatibility"]
+    tabs = _open(page, paths)
+    loops = _quiet(tabs, paths)
+    assert not loops, "вкладки вошедшего перезагружались сами:\n" + "\n".join(loops)
+
+
+def test_another_person_signing_in_reloads_other_tabs_once_and_they_settle(page: Page, mail: str) -> None:
+    # useSession.ts reloads the other tabs of a shared computer when someone else signs in; once is the design,
+    # twice in a row is a loop in the making
+    flows.register(page, mail)
+    other = _open(page, ["/account", "/"])[1]
+    switch = _documents(other)
+    flows.confirmed(page, f"e2e-{mail.split('-', 1)[1]}".replace("@", "-b@"))
+    page.goto(f"{BASE}/account", wait_until="networkidle")
+    _idle([page, other], 5)
+    assert len(switch) <= 1, f"соседняя вкладка при смене человека перезагрузилась {len(switch)} раз: {switch}"
+    loops = _quiet([page, other], ["/account", "/"])
+    assert not loops, "после смены человека вкладки не успокоились:\n" + "\n".join(loops)
+
+
 def test_back_after_article_contents_link_shows_previous_page(page):
     """Пункт оглавления добавлял запись истории без состояния роутера: «Назад» со следующей
     страницы менял адрес, но оставлял на экране её содержимое."""

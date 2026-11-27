@@ -225,10 +225,6 @@ export const DP = {
     en: "Two birth dates show what is between you when nobody is watching, why you met and what the couple has to learn. The calculation is free and runs in your browser.",
   } satisfies Phrase,
   formTitle: { ru: "Введите две даты рождения", en: "Enter two birth dates" } satisfies Phrase,
-  formHint: {
-    ru: "Без регистрации. Имена нужны только для подписи разбора.",
-    en: "No sign-up needed. Names are used only to title the reading.",
-  } satisfies Phrase,
   first: { ru: "Первый партнёр", en: "First partner" } satisfies Phrase,
   second: { ru: "Второй партнёр", en: "Second partner" } satisfies Phrase,
   name: { ru: "Имя", en: "Name" } satisfies Phrase,

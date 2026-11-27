@@ -9,6 +9,7 @@
  * будто предыдущая осталась на месте. Теперь отчёт стоит там, где его поставили, а форма
  * только собирает дату.
  */
+import { NyPhrase, NySaleLine } from "@/components/newyear/NewYear";
 import { useSession } from "@/components/account/useSession";
 import { useOfferMode } from "@/components/pay/useOfferMode";
 import { useOwnDates } from "@/components/matrix/CalculationProvider";
@@ -117,6 +118,7 @@ export default function MatrixReport({ locale: requestedLocale, ...localeProps }
           </div>
         ) : (
           <div className="allbox">
+            {example ? null : <NySaleLine />}
             <h3>{example ? D.unlockBox.exampleTitle[L] : D.unlockBox.openTitle[L]}</h3>
             <p>
               {example ? D.unlockBox.exampleLead[L] : D.unlockBox.openLead[L]}
@@ -124,7 +126,7 @@ export default function MatrixReport({ locale: requestedLocale, ...localeProps }
               {thisDatePaid || anyDate
                 ? null
                 : priceKnown && lead
-                  ? D.unlockBox.onePayment[L](priceLabel(lead))
+                  ? <NyPhrase phrase={D.unlockBox.onePayment[L]} t={lead} />
                   : D.unlockBox.priceUnknown[L]}
             </p>
             <div className="alllist">

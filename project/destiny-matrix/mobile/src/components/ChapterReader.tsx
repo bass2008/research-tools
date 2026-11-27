@@ -18,6 +18,7 @@ import { Icon } from './BrandArt';
 import { chapterHaptic } from '../native/haptics';
 import { GoldText } from './lux/GoldText';
 import { NightSurface, Ornament } from './lux/Surfaces';
+import { NyCap, NyCorners, NyCornersSpacer, NySaleLine, useNyTree } from './NewYear';
 import { lux } from './lux/palette';
 import { useSwipePages } from './useSwipePages';
 import { c, themed } from '../theme/scheme';
@@ -49,6 +50,8 @@ export function LockedChapter({ section, sections, params }: {
   const billing = useBilling();
   const count = sections.filter(s => s.locked).length;
   const price = billing.canBuy ? billing.price('single') : null;
+  const was = billing.canBuy ? billing.regular?.('single') ?? null : null;
+  const nyTree = useNyTree();
   const query = new URLSearchParams({ product: 'single', chapter: section.key });
   if (params.id) query.set('id', params.id);
   else for (const key of ['birth', 'sex'] as const) if (params[key]) query.set(key, params[key]!);
@@ -58,6 +61,8 @@ export function LockedChapter({ section, sections, params }: {
     {typeof section.teaser === 'string' && !!section.teaser && <RichText
       text={section.teaser.replace(/^(\d+) позиций в полном разборе$/, 'Позиций в полном разборе: $1')} />}
     <NightSurface style={{ marginHorizontal: -4 }}>
+      <NyCorners />
+      <NyCornersSpacer />
       <View style={{ alignItems: 'center', gap: 10 }}>
         <View style={s.lockRing}><Icon name="lock" size={20} color={lux.goldLight} /></View>
         <Text style={s.nightKicker}>{t('Полный разбор', 'Full reading')}</Text>
@@ -68,9 +73,11 @@ export function LockedChapter({ section, sections, params }: {
         <Text accessibilityRole="header" style={s.offerTitle}>{t(`Откроются все закрытые разделы · ${count}`, `Unlock every locked section · ${count}`)}</Text>
         <Text style={s.nightMuted}>{t('Разовая покупка: все разделы этой даты и PDF без ограничения срока.',
           'One-time purchase: every section for this date and a PDF, with no expiry.')}</Text>
-        {price ? <Action testID="chapter-purchase" tone="gold"
-          title={t(`Открыть разбор · ${price}`, `Unlock reading · ${price}`)}
-          onPress={() => router.push(`/purchase?${query}` as Href)} />
+        <NySaleLine />
+        {price ? <NyCap><Action testID="chapter-purchase" tone="gold" lead={nyTree}
+          title={t(`Открыть разбор · ${price}`, `Unlock reading · ${price}`) + (was ? t(` вместо ${was}`, ` instead of ${was}`) : '')}
+          label={was ? <>{t('Открыть разбор · ', 'Unlock reading · ')}<Text style={s.was}>{`${was} `}</Text>{price}</> : undefined}
+          onPress={() => router.push(`/purchase?${query}` as Href)} /></NyCap>
           : <Text style={s.nightMuted}>{t('Цена Google Play пока не загрузилась.', 'The Google Play price has not loaded yet.')}</Text>}
       </>}
       <Pressable accessibilityRole="link" onPress={() => router.push('/account' as Href)} style={s.nightLink}>
@@ -216,6 +223,7 @@ const s = themed(() => StyleSheet.create({
   nightKicker: { fontFamily: fonts.bold, fontSize: 10, lineHeight: 14, letterSpacing: 2.4, color: c('#d8b766'), textTransform: 'uppercase' },
   nightBody: { fontFamily: fonts.body, fontSize: 15, lineHeight: 23, color: lux.cream, textAlign: 'center' },
   nightMuted: { fontFamily: fonts.body, fontSize: 13, lineHeight: 20, color: c('#c9d6cf'), textAlign: 'center' },
+  was: { textDecorationLine: 'line-through', opacity: 0.72 },
   offerTitle: { fontFamily: fonts.display, fontVariant: ['lining-nums'], fontSize: 29, lineHeight: 35, textAlign: 'center', color: lux.goldLight },
   nightLink: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   nightLinkText: { fontFamily: fonts.bold, fontSize: 13, color: c('#7fc9bf') },

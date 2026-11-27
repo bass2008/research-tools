@@ -40,7 +40,8 @@ jest.mock('../../state/useRemote', () => ({ useRemote: (path: string | null) => 
   : path === '/auth/me' ? { loading: false, reload: mockReload, data: mockMe } : { loading: false, reload: mockReload } }));
 jest.mock('../../native/config', () => ({ get config() { return mockConfig; } }));
 jest.mock('../../native/stands', () => ({ ...jest.requireActual<object>('../../native/stands'), ping: (base: string) => mockPing(base) }));
-jest.mock('../../native/errors', () => ({ sendErrorProbe: jest.fn(), sendNativeCrashProbe: () => mockNativeCrash() }));
+const mockCppCrash = jest.fn();
+jest.mock('../../native/errors', () => ({ sendErrorProbe: jest.fn(), sendNativeCrashProbe: () => mockNativeCrash(), sendCppCrashProbe: () => mockCppCrash() }));
 jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn() }));
 // the settings' «Социальные сети» link Google too; its native module does not load under jest
 jest.mock('../../native/googleSignIn', () => ({ isGoogleChallenge: () => true, NativeGoogleError: class extends Error {}, requestGoogleCredential: jest.fn() }));
@@ -422,12 +423,27 @@ describe('shared account deletion', () => {
     expect(mockNativeCrash).toHaveBeenCalledTimes(1);
     alert.mockRestore();
   });
-  it('hides the destructive native crash probe from release builds', async () => {
+  it('keeps both error probes in the hidden panel of store builds too', async () => {
     mockConfig.errorsDsn = 'https://public@example.org/1';
     await render(<Settings />);
+    expect(screen.queryByTestId('error-probe')).toBeNull();
     for (let i = 0; i < 5; i++) await fireEvent.press(screen.getByTestId('app-version'));
-    expect(screen.getByTestId('dev-panel')).toBeTruthy();
-    expect(screen.queryByTestId('native-error-probe')).toBeNull();
+    expect(screen.getByTestId('error-probe')).toBeTruthy();
+    expect(screen.getByTestId('native-error-probe')).toBeTruthy();
+    expect(screen.getByTestId('cpp-crash-probe')).toBeTruthy();
+    expect(screen.getByTestId('dev-build')).toHaveTextContent(/^Сборка: (дев|RuStore (пре-релиз|релиз)|Google Play (пре-релиз|релиз))$/);
+  });
+  it('crashes in C++ only after a confirmation', async () => {
+    mockConfig.errorsDsn = 'https://public@example.org/1';
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    await render(<Settings />);
+    for (let i = 0; i < 5; i++) await fireEvent.press(screen.getByTestId('app-version'));
+    await fireEvent.press(screen.getByTestId('cpp-crash-probe'));
+    expect(mockCppCrash).not.toHaveBeenCalled();
+    expect(alert.mock.calls[0][1]).toContain('следующем запуске');
+    alert.mock.calls[0][2]?.find(button => button.style === 'destructive')?.onPress?.();
+    expect(mockCppCrash).toHaveBeenCalledTimes(1);
+    alert.mockRestore();
   });
 });
 

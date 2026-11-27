@@ -17,7 +17,7 @@ from pydantic import BaseModel, EmailStr, Field, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import access, notifications, offers, payments, pricing, products, readings
+from . import access, newyear, notifications, offers, payments, pricing, products, readings
 from .db import begin_write
 from .http_errors import error
 from .models import IndividualReading, Purchase, User, utcnow
@@ -40,9 +40,14 @@ ADULT_AGE = 18
 
 def terms(db: Session, user: User | None) -> dict:
     # payable: this site has a way to take the money; `table` is every amount this person is charged
-    return {"bought": pricing.bought(db, user.id if user else None), "default_year": default_year(),
+    body = {"bought": pricing.bought(db, user.id if user else None), "default_year": default_year(),
             "prices": pricing.ladder_prices(db), "typical_days": TYPICAL_DAYS, "max_days": MAX_DAYS,
             "payable": bool(payments.available()), "table": pricing.table(db, user), "owned": pricing.owned(db, user)}
+    if newyear.sale(db):
+        # the form crosses out what the order would cost without the New Year sale
+        body["sale"] = {"last_day": newyear.SALE_LAST_DAY, "prices": pricing.ladder_prices(db, regular=True),
+                        "table": pricing.table(db, user, regular=True)}
+    return body
 
 
 class Person(BaseModel):

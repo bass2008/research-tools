@@ -10,7 +10,7 @@ import { track } from "@/lib/analytics";
 import { D } from "@/lib/i18n";
 import { LIGHT_COLORS } from "@/lib/individualLinks";
 import { rub } from "@/lib/individualMoney";
-import { onePrice, oneRegular, ownedDiscount, pairKey, personalKey } from "@/lib/individualPricing";
+import { onePrice, oneRegular, oneSaleWas, ownedDiscount, pairKey, personalKey } from "@/lib/individualPricing";
 import type { Matrix } from "@/lib/matrix";
 import { alignBirth, savePair } from "@/lib/storage";
 import "@/app/individual/landing.css";
@@ -35,7 +35,7 @@ export default function IndividualLinksOffer(props: { matrix: Matrix } | { pair:
   };
   const off = matrix ? ownedDiscount(terms.owned, terms.table, "personal", personalKey(matrix.birth, matrix.sex)) : ownedDiscount(terms.owned, terms.table, "pair", pairKey(pair!.a, pair!.b));
   const orderButton = <Link className="lm-btn lm-btn-gold" href={matrix ? "/individual?personal=1#order" : "/individual?pair=1#order"} onClick={order}
-    data-testid={`${place}-offer-order`}><span className="btn-price">{T.reportOfferOrder[L](rub(onePrice(terms.table) - off, L))}<Strike now={onePrice(terms.table) - off} was={oneRegular(terms.table)} /></span></Link>;
+    data-testid={`${place}-offer-order`}><span className="btn-price">{T.reportOfferOrder[L](rub(onePrice(terms.table) - off, L))}<Strike now={onePrice(terms.table) - off} was={oneSaleWas(terms.saleTable, oneRegular(terms.table))} /></span></Link>;
   const moreButton = <Link className="lm-btn lm-btn-ghost lm-landing" href="/individual" data-testid={`${place}-offer-more`}>{T.reportOfferMore[L]}</Link>;
   return (
     <div className="ro-links" data-testid={`${place}-individual-offer`}>

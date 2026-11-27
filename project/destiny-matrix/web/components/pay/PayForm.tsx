@@ -1,6 +1,7 @@
 "use client";
 
 import { forLocale as localizedUseSession, useSession } from "@/components/account/useSession";
+import { NyPhrase } from "@/components/newyear/NewYear";
 import { forgetIndividualTerms } from "@/components/pay/individualTerms";
 import { useOfferMode } from "@/components/pay/useOfferMode";
 import { forLocale as localizedMatrixResult } from "@/components/matrix/MatrixResult";
@@ -34,7 +35,7 @@ import { DP } from "@/lib/i18n/dict/pair";
 import { usePairTarget } from "./usePairTarget";
 import { usePayTarget } from "./usePayTarget";
 import PasswordInput from "@/components/ui/PasswordInput";
-import { goToPayment } from "@/lib/inApp";
+import { goToPayment, APP_PAYS_TBANK } from "@/lib/inApp";
 
 export const forLocale = localized((L: Locale) => {
   const { api } = localizedApi(L);
@@ -77,6 +78,10 @@ export default function PayForm({ locale: requestedLocale, ...localeProps }: ({
   const { api, emailError, normalizeEmail, needsOwnerPassword, reduce, START, byId, capLabel, periodLabel, priceLabel, birthLabel, refreshSession, MIN_PASSWORD, optionNote } = forLocale(L);
 
   const [provider, setProvider] = useState(providers[0]?.id);
+  useEffect(() => {
+    const tbank = navigator.userAgent.includes(APP_PAYS_TBANK) && providers.find((item) => item.provider === "tbank");
+    if (tbank) setProvider(tbank.id);
+  }, [providers]);
   const [chosen, setChosen] = useState(initial);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -350,7 +355,7 @@ export default function PayForm({ locale: requestedLocale, ...localeProps }: ({
         setError((locale) => D.payForm.errors.noDate[locale]);
         return;
       }
-      const res = await api.payStart(tariff.id, mail, aim, provider);
+      const res = await api.payStart(tariff.id, mail, aim, provider, tariff.price);
       if (res.payment_url) {
         goToPayment(res.payment_url);
         return;
@@ -369,6 +374,13 @@ export default function PayForm({ locale: requestedLocale, ...localeProps }: ({
         if (err.status === 401) {
           send({ type: "password-needed", email: mail });
           setError((locale) => D.payForm.errors.sessionExpired[locale] + D.payForm.errors.notCharged[locale]);
+          return;
+        }
+        // the price changed since the page opened (the New Year sale began or ended): nothing was
+        // charged; the page reloads with today's price
+        if (err.status === 409 && err.code === "price_changed") {
+          setError((locale) => err.messageFor(locale));
+          window.setTimeout(() => window.location.reload(), 2500);
           return;
         }
         // 409 — не отказ платежа, а отказ повторной покупки: про деньги здесь говорить нечего
@@ -436,7 +448,7 @@ export default function PayForm({ locale: requestedLocale, ...localeProps }: ({
           ? (isPair ? D.payForm.manyPlansPair[L] : D.payForm.manyPlans[L])
           : forAll
             ? D.payForm.onePlanAll[L](priceLabel(tariff), periodLabel(tariff), tariff.products?.includes("*") ?? false)
-            : isPair ? D.payForm.onePlanPair[L](priceLabel(tariff)) : D.payForm.onePlan[L](priceLabel(tariff))}
+            : <NyPhrase phrase={isPair ? D.payForm.onePlanPair[L] : D.payForm.onePlan[L]} t={tariff} />}
       </div>
 
       {/* выбор не рисуем вовсе, пока продаём один тариф: скрытый стилями блок оставлял бы

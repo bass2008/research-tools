@@ -5,7 +5,7 @@ import sys
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import access, offers, prices, products
+from . import access, newyear, offers, prices, products
 from .models import IndividualReading, Reading, User
 
 # Every rule of what a purchase costs lives here (docs/pricing.md). The amounts are data in the database:
@@ -26,8 +26,10 @@ DISCOUNTED = {"personal": "personal", "year": "personal", "pair": "pair"}
 APP_MAX_ORDER = 5
 
 
-def ladder_prices(db: Session) -> dict[str, int]:
+def ladder_prices(db: Session, regular: bool = False) -> dict[str, int]:
     raw = prices.of_type(db, prices.INDIVIDUAL)
+    if not regular:
+        raw = newyear.ladder(db, raw)
     return {role: raw[key] // 100 for key, role in ROLES.items()}
 
 
@@ -118,8 +120,8 @@ def table_of(p: dict[str, int], per: dict[str, int], bought_count: int) -> dict:
             "discount": {kind: 0 if late else value for kind, value in per.items()}}
 
 
-def table(db: Session, user: User | None) -> dict:
-    return table_of(ladder_prices(db), discount_per(db), bought(db, user.id if user else None))
+def table(db: Session, user: User | None, regular: bool = False) -> dict:
+    return table_of(ladder_prices(db, regular), discount_per(db), bought(db, user.id if user else None))
 
 
 # the buyer sets the price after three; only the signed-in owner gets the discount
@@ -148,7 +150,7 @@ def play_products(db: Session) -> list[dict]:
     auto = [{"sku": "single", "price": per["personal"]}, {"sku": "pair", "price": per["pair"]},
             {"sku": "month", "price": offers.get(db, offers.MONTH_ID).price // 100}]
     return auto + [{"sku": f"individual_{amount}", "price": amount}
-                   for amount in individual_amounts(ladder_prices(db), per, APP_MAX_ORDER)]
+                   for amount in individual_amounts(ladder_prices(db, regular=True), per, APP_MAX_ORDER)]
 
 
 def seed_prices() -> tuple[dict[str, int], dict[str, int]]:

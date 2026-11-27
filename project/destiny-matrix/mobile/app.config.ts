@@ -11,10 +11,12 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   const localBase = process.env.ARCANA_MOBILE_LOCAL_BASE ?? 'http://192.168.0.95:3000';
   const testBasic = process.env.EXPO_PUBLIC_TEST_BASIC ?? '';
   const local = process.env.ARCANA_MOBILE_LOCAL === '1';
+  // the RuStore pre-release (scripts/store-build.sh --prerelease): a store build that talks to the local stand by default
+  const prerelease = process.env.ARCANA_MOBILE_PRERELEASE === '1';
   const channel = process.env.ARCANA_MOBILE_CHANNEL ?? (local ? 'test' : 'production');
   if (channel !== 'test' && channel !== 'production') throw new Error('ARCANA_MOBILE_CHANNEL is test or production');
   // AppMetrica counts people only: local and test builds send nothing
-  const appmetricaKey = !local && channel === 'production' ? process.env.EXPO_PUBLIC_APPMETRICA_KEY ?? '' : '';
+  const appmetricaKey = !local && !prerelease && channel === 'production' ? process.env.EXPO_PUBLIC_APPMETRICA_KEY ?? '' : '';
   if (appmetricaKey && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(appmetricaKey)) throw new Error('EXPO_PUBLIC_APPMETRICA_KEY must be the AppMetrica API key');
   // docs/mobile-requirements.md «Версии и обновления»: X.Y.Z is the native part and the updates' runtime,
   // the code only grows across both stores; JS updates add +N on top without a store
@@ -27,7 +29,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   // VK ID Android application: VK returns the code to vk<id>://vk.ru/blank.html (api/app/vk_id.py)
   const vkApp = process.env.ARCANA_VK_ID_ANDROID ?? '54915115';
   if (!/^[1-9]\d{0,19}$/.test(vkApp)) throw new Error('ARCANA_VK_ID_ANDROID must be a VK ID application id');
-  if (!local && !base.startsWith('https://')) throw new Error('Release API requires HTTPS');
+  if (!local && !prerelease && !base.startsWith('https://')) throw new Error('Release API requires HTTPS');
   return {
     ...config,
     name: 'Arcana Sense', slug: 'arcana-sense', scheme: 'arcanasense',
@@ -55,7 +57,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     // receives an explicit client ID from our API. The library's config plugin
     // configures Firebase files/iOS URL schemes, which this Android build does not use.
     plugins: [...(config.plugins ?? []).map(plugin => plugin === 'expo-build-properties'
-      ? ['expo-build-properties', { android: { usesCleartextTraffic: local } }]
+      ? ['expo-build-properties', { android: { usesCleartextTraffic: local || (prerelease && base.startsWith('http://')) } }]
       : plugin), 'expo-web-browser', ...(store === 'rustore' ? [] : ['expo-iap']), ['@sentry/react-native', { disableAutoUpload: true }],
       ['./plugins/withNativeErrors', { dsn: errorsDsn, release, local }], './plugins/withBrandFonts',
       '@react-native-community/datetimepicker', './plugins/withDailyScheduler', './plugins/withFontScale', './plugins/withLaunchLink',
@@ -64,7 +66,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         minWidth: '250dp', minHeight: '140dp', targetCellWidth: 4, targetCellHeight: 2,
         resizeMode: 'horizontal|vertical', updatePeriodMillis: 1800000,
       }] }]] as ExpoConfig['plugins'],
-    extra: { ...config.extra, apiBase: base.replace(/\/+$/, ''), local,
+    extra: { ...config.extra, apiBase: base.replace(/\/+$/, ''), local, prerelease,
       errorsDsn, release, basic, localBase, testBasic, store, channel, appmetricaKey,
     },
   };

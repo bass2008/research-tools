@@ -12,6 +12,8 @@ export interface Tariff {
   name: string;
   /** копейки: 10000 = 100 ₽ */
   price: number;
+  /** the price before the New Year sale; present only while the sale price is lower */
+  regular_price?: number;
   /** виды доступа: single | matrix | all */
   scope: string[];
   /** null — бессрочно */

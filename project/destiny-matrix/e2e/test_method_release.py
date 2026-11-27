@@ -124,10 +124,8 @@ def test_golden_date_is_identical_on_landing_paid_report_and_pdf(page, mail, tmp
               if re.sub(r"[^а-яёa-z0-9]", "", s["title"].lower()) not in whole]
     assert not absent, f"в PDF нет разделов: {absent}"
 
-    # Лист один и всегда упирается в предел формата: сервис печати сам сжимает страницу под
-    # 19 190 px (≈14 392 pt). Так и задумано — файл читают с экрана, а текст остаётся вектором,
-    # поэтому увеличение ничего не портит. Держим здесь состав и целостность: один лист, высота в
-    # пределах формата, все 22 раздела внутри.
-    assert len(pages) == 1, f"в PDF {len(pages)} страниц, ожидался один лист"
-    height = float(pages[0].mediabox.height)
-    assert height <= 14_400, f"лист {height} pt выше предела формата PDF"
+    # PDF v12 (api/app/printing.py): листы A4, каждый раздел с новой страницы — разборов больше, чем
+    # листов не бывает, а каждый лист — ровно A4 (595×842 pt). Состав выше: все 22 раздела внутри.
+    assert len(pages) >= len(spec["sections"]), f"в PDF {len(pages)} страниц на {len(spec['sections'])} разделов"
+    sizes = {(round(float(p.mediabox.width)), round(float(p.mediabox.height))) for p in pages}
+    assert sizes <= {(595, 842), (596, 842)}, f"листы не A4: {sizes}"

@@ -16,6 +16,20 @@ SEED = [
     ("individual_next", INDIVIDUAL, 119_000),       # each reading after the third
     ("individual_after_three", INDIVIDUAL, 119_000),  # any reading once three were bought
 ]
+# New Year 2026–27 (newyear.py): both flags off by default; sale prices in kopecks. Goes away in January.
+NEWYEAR = [
+    ("newyear_design", "newyear_flag", 0),
+    ("newyear_sale", "newyear_flag", 0),
+    ("newyear_single", "newyear", 25_000),
+    ("newyear_pair", "newyear", 25_000),
+    ("newyear_month", "newyear", 39_000),
+    ("newyear_individual_1", "newyear", 129_000),
+    ("newyear_individual_2", "newyear", 189_000),
+    ("newyear_individual_3", "newyear", 229_000),
+    ("newyear_individual_next", "newyear", 79_000),
+    ("newyear_individual_after_three", "newyear", 79_000),
+]
+SEED = SEED + NEWYEAR
 
 
 def seed(db: Session) -> None:

@@ -8,7 +8,9 @@ import { DEFAULT_PRICES, DEFAULT_TABLE, NO_OWNED, defaultYearFor, tableOf, type 
 import { browserDay } from "@/lib/today";
 
 // `ladder` only describes the steps in texts; every price a buyer sees comes from `table` (docs/pricing.md)
-export interface Terms { bought: number; ladder: Prices; defaultYear: number; payable: boolean; owned: Owned; table: PriceTable }
+export interface Terms { bought: number; ladder: Prices; defaultYear: number; payable: boolean; owned: Owned; table: PriceTable;
+  /** the amounts without the New Year sale, crossed out in the form while it runs */
+  saleTable?: PriceTable }
 
 // One request per language and account for every block on the page; an order changes the count.
 const asked = new Map<string, Promise<IndividualTerms>>();
@@ -28,7 +30,7 @@ export function useIndividualTerms(): Terms {
     if (!asked.has(key)) asked.set(key, localizedApi(L).api.individualTerms());
     asked.get(key)!
       .then((t) => { if (live) setTerms({ bought: t.bought, ladder: t.prices, defaultYear: t.default_year, payable: t.payable !== false,
-        owned: t.owned ?? NO_OWNED, table: tableOf(t) }); })
+        owned: t.owned ?? NO_OWNED, table: tableOf(t), saleTable: t.sale?.table }); })
       .catch(() => asked.delete(key));
     return () => { live = false; };
   }, [status, email, L]);

@@ -171,6 +171,8 @@ class PaymentIn(BaseModel):
     sex: Sex | None = None
     # bought inside the mobile app: the bank returns the buyer to the app, not to the site
     app: bool = False
+    # kopecks on the pay button: if the price changed meanwhile (the New Year sale), nothing is charged
+    expected_amount: int | None = Field(default=None, ge=0)
     @field_validator("email")
     @classmethod
     def _normalize(cls, v: str) -> str:

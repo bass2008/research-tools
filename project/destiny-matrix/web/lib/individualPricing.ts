@@ -60,6 +60,10 @@ export const pairKey = (a: string, b: string) => [a, b].sort().join("|");
 // the site and the app read the server's answer through these only; an older server sends no table
 export const tableOf = (t: { table?: PriceTable }) => t.table ?? DEFAULT_TABLE;
 export const onePrice = (table: PriceTable) => table.rows[0].mine;
+/** During the New Year sale the crossed price everywhere is what the order costs without it; otherwise `fallback`. */
+export const saleWas = <T extends number | null>(cart: Cart, saleTable: PriceTable | undefined, fallback: T): number | T =>
+  saleTable ? quote(cart, saleTable).total : fallback;
+export const oneSaleWas = (saleTable: PriceTable | undefined, fallback: number) => saleTable ? saleTable.rows[0].mine : fallback;
 // crossed beside one reading: the regular price, above the paid one after a discount or after three
 export const oneRegular = (table: PriceTable) => table.rows[0].regular;
 export const ownedDiscount = (owned: Owned, table: PriceTable, kind: keyof Owned, key: string) =>
@@ -131,6 +135,8 @@ export function setOf(cart: Cart): { set: SetKey | "custom"; kind?: IndividualKi
 export interface IndividualTerms {
   bought: number; default_year: number; prices: Prices; typical_days: number; max_days: number; payable: boolean;
   owned?: Owned; table?: PriceTable;
+  /** New Year sale: the regular ladder and amounts, present only while the sale runs */
+  sale?: { last_day: string; prices: Prices; table: PriceTable };
 }
 
 export interface OrderPerson { birth: string; sex: "f" | "m" }

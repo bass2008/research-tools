@@ -26,6 +26,8 @@ interface BillingState {
   // Google Play Billing where its rules allow it, the site's T-Bank checkout everywhere else
   channel: 'google' | 'tbank'; canBuy: boolean;
   price: (product: ProductId) => string | null; error: string; busy: boolean; receipt: Receipt | null;
+  // the regular price beside a New Year sale price, and the discount in per cent: T-Bank only, Google Play's are fixed
+  regular?: (product: ProductId) => string | null; discount?: number | null;
   purchase: (product: ProductId, target: { reading_id?: number; inputs?: Record<string, unknown> }, mockState?: MockState) => Promise<void>;
   restore: () => Promise<void>; refresh: () => Promise<void>; setMockCountry: (country: string) => Promise<void>;
   simulate: (state: MockState) => Promise<void>;
@@ -103,10 +105,21 @@ export function BillingProvider({ children }: { children: ReactNode }) {
   const channel = canPurchase ? 'google' : 'tbank';
   const personal = useRemote(channel === 'tbank' ? '/tariffs' : null, isTariffs);
   const pair = useRemote(channel === 'tbank' ? '/tariffs?product=pair' : null, isTariffs);
+  const tariff = (id: ProductId) => [...(personal.data?.items ?? []), ...(pair.data?.items ?? [])].find(x => x.id === id);
   const rub = (id: ProductId) => {
-    const item = [...(personal.data?.items ?? []), ...(pair.data?.items ?? [])].find(x => x.id === id);
+    const item = tariff(id);
     return item ? plansForLocale(app.locale).priceLabel(item as Tariff) : null;
   };
+  const onSale = (id: ProductId) => {
+    const item = channel === 'tbank' ? tariff(id) : undefined;
+    return item && typeof item.regular_price === 'number' && item.regular_price > item.price ? { ...item, regular_price: item.regular_price } : null;
+  };
+  const regular = (id: ProductId) => {
+    const item = onSale(id);
+    return item ? plansForLocale(app.locale).priceLabel({ ...item, price: item.regular_price } as Tariff) : null;
+  };
+  const lead = onSale('single');
+  const discount = lead ? Math.round((1 - lead.price / lead.regular_price) * 100) : null;
   const price = (id: ProductId) => channel === 'tbank' ? rub(id) : status?.provider === 'mock' && config.local ? (id === 'month' ? '€8.00' : '€5.00') : products.find(p => p.id === id)?.displayPrice ?? null;
   const purchase: BillingState['purchase'] = async (id, target, mockState = 'purchased') => {
     if (!canPurchase || !app.session) throw new Error(app.t('Покупка сейчас недоступна', 'Purchases are currently unavailable'));
@@ -129,7 +142,7 @@ export function BillingProvider({ children }: { children: ReactNode }) {
       // Entitlement and acknowledgement/consumption are handled by our server, after verification.
     } catch (e) { setBusy(false); throw e; }
   };
-  return <Context.Provider value={{ status, country, canPurchase, channel, canBuy: !app.session?.deletion, products, price, error, busy, receipt, purchase, restore, refresh,
+  return <Context.Provider value={{ status, country, canPurchase, channel, canBuy: !app.session?.deletion, products, price, regular, discount, error, busy, receipt, purchase, restore, refresh,
     setMockCountry: async value => { if (!config.local || status?.provider !== 'mock') return; await SecureStore.setItemAsync('arcana.mock-country', value); setCountry(value); },
     simulate: async state => { if (!config.local || status?.provider !== 'mock' || !receipt) return;
       accept(await app.api('/mobile/billing/mock', isReceipt, { method: 'POST', body: { order_id: receipt.order_id, state } })); await refresh(); },

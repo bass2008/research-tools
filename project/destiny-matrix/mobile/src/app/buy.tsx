@@ -88,7 +88,6 @@ export default function Buy() {
       {features(item as Tariff).map(line => <Text key={line} style={s.feature}>{`✓  ${line}`}</Text>)}
       <LuxButton testID={`buy-${item.id}`} title={D.pay.buyFor[L](price(item))} onPress={() => choose(item)} />
     </LuxCard>)}
-    {!billing.canPurchase && !unpayable && <Text style={s.note}>{t('Оплата откроется на сайте — войдите там тем же аккаунтом.', 'Payment opens on the website — sign in there with the same account.')}</Text>}
     </>}
     <Text style={[s.divider, { color: GOLD_INK }]}>{T.goldDivider[L]}</Text>
     <Pressable testID="buy-individual" accessibilityRole="link" onPress={() => openTab('/individual' as Href)}>

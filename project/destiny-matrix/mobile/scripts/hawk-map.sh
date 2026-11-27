@@ -14,5 +14,5 @@ data = json.load(open(sys.argv[1]))
 data["file"] = "index.android.bundle"
 json.dump(data, open(sys.argv[2], "w"))
 PY
-# local and phone builds report to the test project (EXPO_PUBLIC_ERRORS_DSN of scripts/local-env.sh)
-(set -a; . "$ENV"; set +a; ../compose/scripts/hawk-sourcemaps.sh "${HAWK_MOBILE_TOKEN:-$HAWK_TOKEN_TEST}" "$RELEASE" "$DIR")
+# local and phone builds report to the dev mobile project (EXPO_PUBLIC_ERRORS_DSN of scripts/local-env.sh)
+(set -a; . "$ENV"; set +a; ../compose/scripts/hawk-sourcemaps.sh "${HAWK_MOBILE_TOKEN:-$HAWK_TOKEN_MOBILE_DEV}" "$RELEASE" "$DIR")

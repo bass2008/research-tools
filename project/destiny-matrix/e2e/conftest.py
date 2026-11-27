@@ -17,6 +17,10 @@ from target import is_remote
 from urllib.parse import urlsplit
 
 BASE = os.environ.get("E2E_URL", "http://localhost:3000")
+# the two profiles of one stand: Russian on localhost, international on 127.0.0.1; run-tests.sh gives the gate's own port
+RU_URL = os.environ.get("E2E_RUSSIAN_URL", "http://localhost:3000")
+EN_URL = os.environ.get("E2E_INTERNATIONAL_URL", "http://127.0.0.1:3000")
+RU_HOST = urlsplit(RU_URL).netloc
 
 
 def absolute(url: str) -> str:

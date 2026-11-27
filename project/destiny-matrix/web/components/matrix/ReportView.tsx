@@ -1,5 +1,6 @@
 "use client";
 
+import { NyPhrase, NySaleLine } from "@/components/newyear/NewYear";
 import { navigationHref } from "@/lib/publicRouting";
 import { useSite } from "@/components/ui/LocaleProvider";
 
@@ -151,11 +152,12 @@ export default function ReportView({ locale: requestedLocale, ...localeProps }: 
         </div>
       ) : (
         <div className="allbox">
+          <NySaleLine />
           <h3>{D.unlockBox.lockedLeft[L](locked.length)}</h3>
           <p>
             {D.unlockBox.lockedLead[L]}{" "}
             {priceKnown && lead
-              ? D.unlockBox.onePaymentPdf[L](priceLabel(lead))
+              ? <NyPhrase phrase={D.unlockBox.onePaymentPdf[L]} t={lead} />
               : D.unlockBox.priceUnknown[L]}
           </p>
           <div className="alllist">

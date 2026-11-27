@@ -14,6 +14,7 @@ jest.mock('expo-router', () => ({ router: { push: (...args: unknown[]) => mockPu
 jest.mock('../../state/AppState', () => ({ useApp: () => ({ locale: mockLocale,
   t: (ru: string, en: string) => mockLocale === 'ru' ? ru : en }) }));
 jest.mock('../../state/Billing', () => ({ useBilling: () => ({ canPurchase: mockAllowed, canBuy: mockAllowed, price: () => 'CHF 6.50' }) }));
+jest.mock('../../state/NewYear', () => ({ useNewYear: () => ({ design: false, sale: false }) }));
 jest.mock('../../state/usePersonalReport', () => ({ usePersonalReport: jest.fn() }));
 jest.mock('../../state/useReadingProgress', () => ({ useReadingProgress: jest.fn() }));
 jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn() }));

@@ -70,7 +70,7 @@ Google-вход — [google-sign-in.md](google-sign-in.md).
 | ответ Google пришёл на сервер | `POST /api/auth/google`, `POST /api/mobile/auth/google` | `POST /auth/google` | 403 для России |
 | пульс страницы, раз в 45 с | `POST /api/pulse` | `POST /pulse` | пишется как страна последнего визита |
 | страница у вошедшего: Метрика дала ClientID или не ответила | `POST /api/auth/metrika-client` | `POST /auth/metrika-client` | ключ визита вместе с ClientID |
-| приложение у вошедшего | `POST /api/mobile/visit` | `POST /mobile/visit` | ключ визита приложения (`app_clients`: версия, AppMetrica/Firebase ID, магазин, страна) |
+| приложение, с входом и без | `POST /api/mobile/visit` | `POST /mobile/visit` | ключ визита приложения (`app_clients`: установка, версия, AppMetrica/Firebase ID, магазин, страна) |
 | привязка Google в «Способах входа» | `POST /api/auth/google/link/challenge`, `POST /api/auth/google/link` | те же без `/api` | в России 403 |
 
 Больше нигде. Страна не уходит в `/auth/me`: она свойство запроса, а не аккаунта, а форма входа

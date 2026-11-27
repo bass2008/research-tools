@@ -28,6 +28,7 @@ import { ChapterContents } from './ChapterContents';
 import { SaveCard } from './SaveMatrix';
 import { ReadingPlinth } from './ReadingPlinth';
 import { ChapterPager } from './ChapterReader';
+import { NyCap, NyCorners, NyCornersSpacer, NySaleLine, useNyTree } from './NewYear';
 import { ArcanumCards } from './ArcanumCards';
 import { useReadingProgress } from '../state/useReadingProgress';
 import { c, themed } from '../theme/scheme';
@@ -183,6 +184,7 @@ export function PairChapterBody({ chapter }: { chapter: PairChapter }) {
 export function PairLockedChapter({ chapter, dates, id }: { chapter: PairChapter; dates: { a: string; b: string }; id?: number }) {
   const { t, locale } = useApp();
   const billing = useBilling();
+  const nyTree = useNyTree();
   return <View style={{ gap: 22 }}>
     {!!chapter.cards?.length && <View style={{ gap: 10 }}>{chapter.cards.map((card, i) => <View key={i} testID="locked-sphere-card" style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
       <ArcanumImage n={card.n} width={CARD.s} decorative />
@@ -193,14 +195,17 @@ export function PairLockedChapter({ chapter, dates, id }: { chapter: PairChapter
     </View>)}</View>}
     {!!chapter.lead && <Body>{chapter.lead}</Body>}
     <NightSurface style={{ marginHorizontal: -4 }}>
+      <NyCorners />
+      <NyCornersSpacer />
       <View style={{ alignItems: 'center', gap: 10 }}>
         <View style={locked.ring}><Icon name="lock" size={20} color={lux.goldLight} /></View>
         <Text style={locked.kicker}>{t('Полный разбор', 'Full reading')}</Text>
         <Text style={locked.body}>{(billing.canBuy ? DP.lockedText : DP.lockedInFull)[locale]}</Text>
       </View>
       {billing.canBuy && <><Ornament light />
-        <Action testID="pair-chapter-purchase" tone="gold" title={DP.openFull[locale]}
-          onPress={() => router.push(`/purchase?product=pair&${id ? `id=${id}` : `a=${dates.a}&b=${dates.b}`}` as Href)} /></>}
+        <NySaleLine />
+        <NyCap><Action testID="pair-chapter-purchase" tone="gold" title={DP.openFull[locale]} lead={nyTree}
+          onPress={() => router.push(`/purchase?product=pair&${id ? `id=${id}` : `a=${dates.a}&b=${dates.b}`}` as Href)} /></NyCap></>}
     </NightSurface>
   </View>;
 }

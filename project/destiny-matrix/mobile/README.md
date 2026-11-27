@@ -19,7 +19,7 @@ Expo 58 / React Native 0.88. Единая тема «Ателье», русск�
 
 ## Поставить на телефон
 
-APK: `/home/sergey/Samba/apk/arcana-sense.apk` — с 15.11.2026 (решение владельца) сборка под локальный стенд:
+APK: `/home/sergey/Samba/apk/arcana-sense-dev.apk` — с 15.11.2026 (решение владельца) сборка под локальный стенд:
 работает с `http://192.168.0.95:3000`, то есть только в домашней сети и при поднятом стенде, release `mobile@0.2.0-phone`,
 ARM64 и x86_64. Подписан прежним тестовым ключом `android/app/debug.keystore`. Встроенным страницам сайта и возврату
 из банка нужны маршруты, которых на проде пока нет, поэтому боевая сборка ждёт релиза сайта.
@@ -35,7 +35,7 @@ ARM64 и x86_64. Подписан прежним тестовым ключом `
 
 ```bash
 source ~/Android/env.sh
-adb -s <серийный-номер-телефона> install -r /home/sergey/Samba/apk/arcana-sense.apk
+adb -s <серийный-номер-телефона> install -r /home/sergey/Samba/apk/arcana-sense-dev.apk
 ```
 
 Статьи, аккаунт и покупки идут через интернет с прода.
@@ -49,7 +49,7 @@ adb -s <серийный-номер-телефона> install -r /home/sergey/Sa
 ответе; переключение выходит из аккаунта. Кнопка **Ping** рядом только проверяет связь и показывает время ответа, не
 переключая. Тесту нужен его пароль в сборке (`EXPO_PUBLIC_TEST_BASIC` — base64 `user:password`
 из `~/.config/arcana/test-auth.env`), без него кнопка скажет об этом и не переключит. Локальный HTTP работает только в
-сборке с `ARCANA_MOBILE_LOCAL=1`. Там же — тестовая страна магазина и проверки ошибок (только локальная сборка). **Удалить кэш и данные** выходит из аккаунта и вызывает `ActivityManager.clearApplicationUserData()` (`modules/arcana-device`): то же, что «Очистить данные» в настройках Android — файлы, защищённое хранилище, WebView, скачанные обновления, будильники и уведомления удаляются, разрешения отзываются, приложение закрывается. Следующий запуск — как после установки, с выбором языка. Устройство получает новый `EAS-Client-ID`: метку в админке («Помеченные устройства») придётся поставить заново. Своего адреса
+сборке с `ARCANA_MOBILE_LOCAL=1`. Там же — тестовая страна магазина и проверки ошибок (во всех сборках, при заданном DSN). **Удалить кэш и данные** выходит из аккаунта и вызывает `ActivityManager.clearApplicationUserData()` (`modules/arcana-device`): то же, что «Очистить данные» в настройках Android — файлы, защищённое хранилище, WebView, скачанные обновления, будильники и уведомления удаляются, разрешения отзываются, приложение закрывается. Следующий запуск — как после установки, с выбором языка. Устройство получает новый `EAS-Client-ID`: метку в админке («Помеченные устройства») придётся поставить заново. Своего адреса
 сервера нет: только три стенда кнопками.
 
 Покупки локальные, без списаний: в настройках выберите тестовую страну **US**,
@@ -99,8 +99,8 @@ export EXPO_PUBLIC_API_BASE=http://192.168.0.95:3000
 export ARCANA_MOBILE_RELEASE=mobile@0.2.0-phone
 # пароль тестового контура для кнопки «Тест» панели разработки
 export EXPO_PUBLIC_TEST_BASIC=$(set -a; . ~/.config/arcana/test-auth.env; printf '%s:%s' "$TEST_BASIC_USER" "$TEST_BASIC_PASSWORD" | base64 -w0)
-# Public DSN существующего тестового проекта.
-export EXPO_PUBLIC_ERRORS_DSN=$(python -c 'import json; from pathlib import Path; print(json.loads(Path("../compose/docker-compose.test.yml").read_text().splitlines()[1].strip())[0]["errorsDsn"])')
+# дев-проект Hawk мобильного приложения; токен — в ~/.config/arcana/hawk.env, не в репозитории
+export EXPO_PUBLIC_ERRORS_DSN=$(scripts/hawk-dsn.sh HAWK_TOKEN_MOBILE_DEV)
 CI=1 npx expo prebuild --platform android --no-install
 cd android
 SENTRY_DISABLE_AUTO_UPLOAD=true CI=1 NODE_ENV=production CMAKE_BUILD_PARALLEL_LEVEL=2 \
@@ -110,8 +110,8 @@ SENTRY_DISABLE_AUTO_UPLOAD=true CI=1 NODE_ENV=production CMAKE_BUILD_PARALLEL_LE
 Результат: `android/app/build/outputs/apk/release/app-release.apk`. Сразу после сборки — в Samba, сверить сумму:
 
 ```bash
-cp android/app/build/outputs/apk/release/app-release.apk /home/sergey/Samba/apk/arcana-sense.apk
-sha256sum android/app/build/outputs/apk/release/app-release.apk /home/sergey/Samba/apk/arcana-sense.apk
+cp android/app/build/outputs/apk/release/app-release.apk /home/sergey/Samba/apk/arcana-sense-dev.apk
+sha256sum android/app/build/outputs/apk/release/app-release.apk /home/sergey/Samba/apk/arcana-sense-dev.apk
 ```
 
 Перед передачей сборки, если правка задевала вкладки, схемы, картинки, переходы или загрузку данных, —

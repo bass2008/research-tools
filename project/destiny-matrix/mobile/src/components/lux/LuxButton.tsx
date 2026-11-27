@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -9,9 +9,11 @@ import { Shimmer } from './Shimmer';
 import { buttonFill, buttonInk } from './palette';
 import { c, themed } from '../../theme/scheme';
 
-export function LuxButton({ title, onPress, testID, disabled, tone = 'teal', shine = true }: {
+export function LuxButton({ title, onPress, testID, disabled, tone = 'teal', shine = true, lead, label }: {
   title: string; onPress: () => void | Promise<void>; testID?: string; disabled?: boolean;
   tone?: 'teal' | 'gold' | 'siteGold'; shine?: boolean;
+  /** a picture before the words; `label` shows instead of `title`, which stays the spoken name */
+  lead?: ReactNode; label?: ReactNode;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -36,7 +38,9 @@ export function LuxButton({ title, onPress, testID, disabled, tone = 'teal', shi
         <LinearGradient colors={buttonFill(gold, tone === 'siteGold')}
           start={{ x: 0, y: 0 }} end={{ x: 0.8, y: 1 }} style={s.fill}>
           <View pointerEvents="none" style={s.edge} />
-          <Text style={[s.label, { color: buttonInk(gold) }, busy && { opacity: 0 }]}>{title}</Text>
+          {lead ? <View style={[{ flexDirection: 'row', alignItems: 'center' }, busy && { opacity: 0 }]}>{lead}
+            <Text style={[s.label, { color: buttonInk(gold), flexShrink: 1 }]}>{label ?? title}</Text></View>
+            : <Text style={[s.label, { color: buttonInk(gold) }, busy && { opacity: 0 }]}>{label ?? title}</Text>}
           {busy && <ActivityIndicator style={StyleSheet.absoluteFill} color={buttonInk(gold)} />}
           {gold && shine && <Shimmer />}
         </LinearGradient>

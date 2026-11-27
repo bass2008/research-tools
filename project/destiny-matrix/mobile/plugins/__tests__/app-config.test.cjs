@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const appConfig = require('../../app.config.ts').default;
 
 const KEY = 'ac144f95-6b5c-45f8-8fff-b5e46375664f';
-const BUILD_ENV = ['ARCANA_MOBILE_LOCAL', 'ARCANA_MOBILE_CHANNEL', 'ARCANA_MOBILE_STORE', 'EXPO_PUBLIC_API_BASE'];
+const BUILD_ENV = ['ARCANA_MOBILE_LOCAL', 'ARCANA_MOBILE_CHANNEL', 'ARCANA_MOBILE_STORE', 'EXPO_PUBLIC_API_BASE', 'ARCANA_MOBILE_PRERELEASE'];
 
 function appmetricaKey(env) {
   const saved = { ...process.env };
@@ -16,6 +16,7 @@ for (const [name, env] of [
   ['a local build', { ARCANA_MOBILE_LOCAL: '1', EXPO_PUBLIC_API_BASE: 'http://192.168.0.95:3000' }],
   ['a local build on the production channel', { ARCANA_MOBILE_LOCAL: '1', ARCANA_MOBILE_CHANNEL: 'production', EXPO_PUBLIC_API_BASE: 'http://192.168.0.95:3000' }],
   ['a test build', { ARCANA_MOBILE_CHANNEL: 'test', EXPO_PUBLIC_API_BASE: 'https://test.arcana-sense.com' }],
+  ['the RuStore pre-release, even given the key', { ARCANA_MOBILE_STORE: 'rustore', ARCANA_MOBILE_PRERELEASE: '1', EXPO_PUBLIC_API_BASE: 'http://192.168.0.95:3000' }],
 ]) {
   test(`${name} sends nothing to AppMetrica`, () => assert.equal(appmetricaKey(env), ''));
 }
@@ -47,4 +48,18 @@ test('the Google Play build keeps billing and blocks the template permissions an
   const google = build({});
   assert.ok(plugins(google).includes('expo-iap'));
   assert.deepEqual(google.android.blockedPermissions, TEMPLATE);
+});
+
+const cleartext = config => config.plugins.find(plugin => Array.isArray(plugin) && plugin[0] === 'expo-build-properties')[1].android.usesCleartextTraffic;
+
+test('the RuStore pre-release talks to the local stand over plain HTTP; the release only over HTTPS', () => {
+  const env = { ARCANA_MOBILE_STORE: 'rustore', EXPO_PUBLIC_API_BASE: 'http://192.168.0.95:3000' };
+  const withProps = e => { const saved = { ...process.env }; for (const name of BUILD_ENV) delete process.env[name];
+    Object.assign(process.env, e); try { return appConfig({ config: { plugins: ['expo-build-properties'] } }); } finally { process.env = saved; } };
+  const pre = withProps({ ...env, ARCANA_MOBILE_PRERELEASE: '1' });
+  assert.equal(pre.extra.apiBase, 'http://192.168.0.95:3000');
+  assert.equal(pre.extra.local, false);
+  assert.equal(cleartext(pre), true);
+  assert.equal(cleartext(withProps({ ARCANA_MOBILE_STORE: 'rustore', ARCANA_MOBILE_PRERELEASE: '1', EXPO_PUBLIC_API_BASE: 'https://arcana-sense.com' })), false);
+  assert.throws(() => withProps(env), /HTTPS/);
 });

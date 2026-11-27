@@ -31,6 +31,7 @@ export function ReadingPlinth({ sections, readKeys, unlock, onRead, actions }: {
   const locked = sections.length - open.length;
   const next = open.find(section => !readKeys.includes(section.key)) ?? sections.find(section => section.locked) ?? sections[0];
   const price = unlock && billing.canBuy && locked > 0 ? billing.price(unlock.product) : null;
+  const was = price && unlock ? billing.regular?.(unlock.product) ?? null : null;
   const stats = locked > 0 ? [
     { n: read.length, label: t('прочитано', 'read'), color: plinth.read },
     { n: open.length, label: t('открыто', 'open'), color: plinth.open },
@@ -65,7 +66,8 @@ export function ReadingPlinth({ sections, readKeys, unlock, onRead, actions }: {
     {price && <Pressable testID="reading-plinth-unlock" accessibilityRole="link"
       onPress={() => router.push(unlock!.href as Href)}
       style={({ pressed }) => [s.unlock, pressed && { opacity: 0.7 }]}>
-      <Text style={s.unlockText}>{t(`✦ Открыть все закрытые разделы · ${price}`, `✦ Unlock every locked section · ${price}`)}</Text>
+      <Text style={s.unlockText}>{was ? <>{t('✦ Открыть все закрытые разделы · ', '✦ Unlock every locked section · ')}
+        <Text style={s.was}>{`${was} `}</Text>{price}</> : t(`✦ Открыть все закрытые разделы · ${price}`, `✦ Unlock every locked section · ${price}`)}</Text>
       <Icon name="arrow" size={15} color={plinth.read} />
     </Pressable>}
     {actions && <View style={s.actions}>{actions}</View>}
@@ -88,5 +90,6 @@ const s = themed(() => StyleSheet.create({
   nextTitle: { fontFamily: fonts.display, fontVariant: ['lining-nums'], fontSize: 21, lineHeight: 25, color: lux.night },
   unlock: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8 },
   unlockText: { flex: 1, fontFamily: fonts.bold, fontSize: 13.5, lineHeight: 20, color: plinth.read },
+  was: { textDecorationLine: 'line-through', opacity: 0.72 },
   actions: { flexDirection: 'row', gap: 8, borderTopWidth: 1, borderColor: c('#d8b86a33'), paddingTop: 12 },
 }));

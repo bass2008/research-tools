@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 from playwright.sync_api import expect
 
-from conftest import BASE
+from conftest import BASE, RU_HOST, RU_URL
 
 
 def public_path(path, locale):
@@ -23,7 +23,7 @@ def read(path, host, **headers):
     # Connect only to the local acceptance server; Host simulates the production domain.
     assert BASE.startswith(("http://127.0.0.1:", "http://localhost:"))
     if path == "/" or path.startswith(("/encyclopedia", "/encyclopedia/meaning", "/contacts")):
-        path = public_path(path, "ru" if host in ("arcana-sense.ru", "localhost:3000") else "en")
+        path = public_path(path, "ru" if host in ("arcana-sense.ru", RU_HOST) else "en")
     request = urllib.request.Request(BASE + path, headers={"Host": host, **headers})
     with urllib.request.urlopen(request, timeout=45) as response:
         return response.read().decode(), response.headers
@@ -105,11 +105,11 @@ def test_public_language_is_in_url_and_does_not_change_other_tabs(page):
 
 
 def test_russian_domain_serves_russian_html_and_switches_to_english(browser):
-    html, _ = read("/encyclopedia/arcanum/4", "localhost:3000", Cookie="arcana_locale=en")
+    html, _ = read("/encyclopedia/arcanum/4", RU_HOST, Cookie="arcana_locale=en")
     assert '<html lang="ru"' in html and "Император" in html
     with browser.new_context(locale="en-US") as context:
         page = context.new_page()
-        page.goto("http://localhost:3000/encyclopedia/arcanum/4")
+        page.goto(f"{RU_URL}/encyclopedia/arcanum/4")
         expect(page.locator("h1")).to_contain_text("Император")
         page.get_by_test_id("language-en").click()
         expect(page.locator("html")).to_have_attribute("lang", "en")

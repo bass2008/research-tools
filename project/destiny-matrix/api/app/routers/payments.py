@@ -11,7 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..i18n import say, say_for, current_locale, using_locale
-from .. import access, audit, individual_orders, mail, offers, payments, printing, products, readings, sites, notifications
+from .. import access, audit, individual_orders, mail, newyear, offers, payments, printing, products, readings, sites, notifications
 from ..http_errors import LocalizedHTTPException, error
 from ..config import settings
 from ..db import get_db
@@ -285,6 +285,9 @@ def _open_purchase(db: Session, user: User, offer: Offer, reading: Reading | Non
             continue
         if (utcnow() - as_utc(row.created_at)).total_seconds() > settings.payment_reuse_seconds:
             continue
+        if row.amount != newyear.offer_price(db, offer):
+            # the price changed since (the New Year sale began or ended): a new order at today's price
+            continue
         return row
     return None
 
@@ -387,6 +390,10 @@ def _open(db: Session, payload: PaymentIn, connection: sites.Connection) -> dict
     site = sites.current()
     provider = payments.get(connection.provider)
     offer = _offer(db, payload.tariff)
+    if payload.expected_amount is not None and payload.expected_amount != newyear.offer_price(db, offer):
+        raise LocalizedHTTPException(status.HTTP_409_CONFLICT, code="price_changed", detail=lambda: (
+            "The price has changed. Check the amount and press Pay again." if current_locale() == "en"
+            else "Цена изменилась. Проверьте сумму и нажмите «Оплатить» ещё раз."))
     user, autoregistered = _buyer(db, payload.email)
     reading = _reading_for(db, user, payload, offer) if offer.per_reading else None
     _refuse_held(db, user, offer, reading)
@@ -398,12 +405,12 @@ def _open(db: Session, payload: PaymentIn, connection: sites.Connection) -> dict
             db.commit()
             return _body(db, attempt, user, reading, offer, attempt.order_id or "", autoregistered)
     else:
-        body = {**offer.body(), "locale": current_locale(),
+        body = {**newyear.order_body(db, offer), "locale": current_locale(),
                 "display_name": offer.public_body()["name"],
                 "site_origin": site.origin, "connection_id": connection.id}
         purchase = Purchase(user_id=user.id, offer_id=offer.id,
                             offer_body=json.dumps(body, ensure_ascii=False),
-                            reading_id=reading.id if reading else None, amount=offer.price,
+                            reading_id=reading.id if reading else None, amount=newyear.offer_price(db, offer),
                             currency=offer.currency, channel=offer.channel)
         db.add(purchase)
         db.flush()

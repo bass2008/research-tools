@@ -2,6 +2,8 @@ import { NotificationsProvider } from "@/components/account/NotificationsProvide
 import { requestSite } from "@/lib/siteProfile.server";
 import { resolveMetrika } from "@/lib/siteProfile.config";
 import TariffsProvider from "@/components/pay/TariffsProvider";
+import { NewYearProvider } from "@/components/newyear/NewYear";
+import "@/components/newyear/newyear.css";
 import Footer from "@/components/ui/Footer";
 import Header from "@/components/ui/Header";
 import { IN_APP_SCRIPT } from "@/lib/inApp";
@@ -77,11 +79,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body>
         <LocaleProvider locale={L} site={site}>
           <TariffsProvider product="personal" locale={L}>
+            <NewYearProvider>
             <NotificationsProvider>
               <Header locale={L} />
               {children}
               <Footer locale={L} />
             </NotificationsProvider>
+            </NewYearProvider>
           </TariffsProvider>
           <Metrika />
           <PulseBeacon />

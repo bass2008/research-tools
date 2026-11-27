@@ -12,7 +12,7 @@ import { D, forLocale as localizedI18n } from "@/lib/i18n";
 import type { LandingData } from "@/lib/individualLanding";
 import { lettersOf, linksOf } from "@/lib/individualLinks";
 import { rub } from "@/lib/individualMoney";
-import { EMPTY_CART, KIND_CARDS, onePrice, oneRegular, ownedDiscount, personalKey, setOf, sexOf, workdaysFrom, type Cart, type OrderPreset } from "@/lib/individualPricing";
+import { EMPTY_CART, KIND_CARDS, onePrice, oneRegular, oneSaleWas, ownedDiscount, personalKey, setOf, sexOf, workdaysFrom, type Cart, type OrderPreset } from "@/lib/individualPricing";
 import { calculate } from "@/lib/matrix";
 import type { PaymentProvider } from "@/lib/tariffs";
 import { moscowDay } from "@/lib/today";
@@ -101,7 +101,7 @@ export default function IndividualLanding({ data, providers, serverYear, initial
             <div className="lp-btns">
               <a className="lp-btn lp-gold" href="#prices" data-testid="ihero-order"
                 onClick={() => track("individual_set", { place: "landing-hero" })}>
-                {TL.heroOrder[L](r(one - mine))}<Strike now={one - mine} was={oneRegular(terms.table)} testid="ihero-was" />
+                {TL.heroOrder[L](r(one - mine))}<Strike now={one - mine} was={oneSaleWas(terms.saleTable, oneRegular(terms.table))} testid="ihero-was" />
               </a>
               <span className="lp-btns-more">
                 <Link className="lp-btn lp-ghost" href="/matrix/individual-example/personal">{TL.readExample[L]}</Link>
@@ -177,7 +177,7 @@ export default function IndividualLanding({ data, providers, serverYear, initial
       <div className={`lp-bar${barOn ? " lp-on" : ""}`}>
         <div className="lp-in">
           <div className="lp-t"><b>{user ? TL.barDate[L](showDate(user.date)) : TL.barSample[L]}</b>
-            {r(one - mine)}<Strike now={one - mine} was={oneRegular(terms.table)} testid="ibar-was" /> · {TL.barUsually[L]}</div>
+            {r(one - mine)}<Strike now={one - mine} was={oneSaleWas(terms.saleTable, oneRegular(terms.table))} testid="ibar-was" /> · {TL.barUsually[L]}</div>
           <a className="lp-btn lp-gold" href="#prices">{TL.order[L]}</a>
         </div>
       </div>

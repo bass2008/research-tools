@@ -59,7 +59,11 @@ export const isIndividualOpen = (v: unknown): v is IndividualReading => record(v
   && typeof v.locale === 'string' && typeof v.status === 'string' && typeof v.href === 'string' && (v.article == null || record(v.article));
 
 // /tariffs: the storefront of one product (the same offers as /pay on the site)
-export interface TariffItem { id: string; name: string; price: number; scope: string[]; period_days: number | null; products?: string[]; per_reading?: boolean }
+export interface TariffItem { id: string; name: string; price: number; regular_price?: number; scope: string[]; period_days: number | null; products?: string[]; per_reading?: boolean }
+
+// /newyear: the two New Year flags, switched on the server without an app release
+export interface NewYearFlags { design: boolean; sale: boolean; sale_last_day?: string }
+export const isNewYear = (v: unknown): v is NewYearFlags => record(v) && typeof v.design === 'boolean' && typeof v.sale === 'boolean';
 export const isTariffs = (v: unknown): v is { items: TariffItem[]; payment_providers?: unknown[] } => record(v) && Array.isArray(v.items) &&
   v.items.every(x => record(x) && typeof x.id === 'string' && typeof x.name === 'string' && typeof x.price === 'number' &&
     Array.isArray(x.scope) && (x.period_days === null || typeof x.period_days === 'number'));

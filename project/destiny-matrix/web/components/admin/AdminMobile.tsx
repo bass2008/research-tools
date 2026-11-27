@@ -9,7 +9,7 @@ import { useAdminLocale, useAdminMessage } from "./useAdminLocale";
 
 const SIZE = 50;
 
-// «Мобильное»: the app visits of every account, the same rows as a person's «Визиты» plus the login
+// «Мобильное»: the app launches of every account and without one, the same rows as a person's «Визиты» plus the login
 export default function AdminMobile() {
   const { t, api } = useAdminLocale();
   const [page, setPage] = useState(1);
@@ -26,14 +26,14 @@ export default function AdminMobile() {
   }, [api, page, setError]);
   return <><AdminAppReleases /><section className="panel section-gap" data-testid="admin-mobile">
     <h3>{t("Мобильные приложения")}</h3>
-    <div className="cap">{t("Одна строка — версия приложения, ID AppMetrica, ID Firebase и страна по IP. Даты — первый и последний вход с этим набором.")}</div>
+    <div className="cap">{t("Одна строка — установка, аккаунт, версия приложения, ID AppMetrica, ID Firebase и страна по IP. Запуски без входа видны тоже; после входа они переходят к аккаунту. Даты — первый и последний запуск с этим набором.")}</div>
     {error ? <p className="err" role="alert">{error}</p> : null}
     {loading && !data ? <p role="status">{t("Загрузка…")}</p>
-      : !data?.items.length ? <p>{t("Визитов из приложения пока нет. Они появятся после запуска приложения с авторизацией.")}</p>
+      : !data?.items.length ? <p>{t("Запусков приложения пока нет.")}</p>
       : <div className="tablewrap"><table className="admtable" data-testid="admin-app-visits">
         <thead><tr><th>{t("Логин")}</th><AppVisitHead /></tr></thead>
-        <tbody>{data.items.map((item) => <tr key={`${item.user.id}:${item.app_version}:${item.appmetrica_id}:${item.firebase_id}:${item.country}`}>
-          <td>#{item.user.id}<br />{item.user.email}</td><AppVisitCells item={item} />
+        <tbody>{data.items.map((item) => <tr key={`${item.user?.id ?? 0}:${item.install_id}:${item.app_version}:${item.appmetrica_id}:${item.firebase_id}:${item.country}`}>
+          <td>{item.user ? <>#{item.user.id}<br />{item.user.email}</> : <span className="muted">{t("без входа")}</span>}</td><AppVisitCells item={item} />
         </tr>)}</tbody>
       </table></div>}
     {data && data.total > SIZE ? <Pagination page={page} size={SIZE} total={data.total} onChange={setPage} disabled={loading} /> : null}

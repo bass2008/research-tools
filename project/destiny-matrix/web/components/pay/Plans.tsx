@@ -1,5 +1,6 @@
 "use client";
 
+import { NyBall, NyPhrase, NySaleLine, NyWas } from "@/components/newyear/NewYear";
 import { useTariffs, usePaymentProviders } from "@/components/pay/TariffsProvider";
 import { useOfferMode } from "@/components/pay/useOfferMode";
 import { useLocale } from "@/components/ui/LocaleProvider";
@@ -45,14 +46,17 @@ export default function Plans({ locale: requestedLocale, ...localeProps }: ({ pl
   // не зависело от id и порядка.
   const premium = tariffs.reduce((a, b) => (b.price > a.price ? b : a), tariffs[0]);
   return (
+    <>
+    <NySaleLine all />
     <div className={!compare ? "plans single" : tariffs.length > 2 ? "plans three" : "plans"} id="plans">
       {tariffs.map((t) => (
         <div className={compare && t.id === premium?.id ? "plan premium" : "plan"} key={t.id}>
+          <NyBall t={t} />
           {compare ? <div className="pcap">{capLabel(t)}{t.id === premium?.id ? <span className="plan-value"> · {D.pay.betterValue[L]}</span> : null}</div> : null}
           <div className="in">
             <h3>{title(t)}</h3>
             <div className="price">
-              {priceLabel(t)} <s>{periodLabel(t)}</s>
+              {priceLabel(t)} <NyWas t={t} /> <s>{periodLabel(t)}</s>
             </div>
             <ul>
               {features(t).map((f) => (
@@ -68,11 +72,12 @@ export default function Plans({ locale: requestedLocale, ...localeProps }: ({ pl
                 track("tariff_select", { tariff: t.id, place });
               }}
             >
-              {D.pay.buyFor[L](priceLabel(t))}
+              <NyPhrase phrase={D.pay.buyFor[L]} t={t} />
             </Link>
           </div>
         </div>
       ))}
     </div>
+    </>
   );
 }

@@ -4,7 +4,7 @@ import re
 import pytest
 from playwright.sync_api import expect
 
-from conftest import ADMIN, BASE
+from conftest import ADMIN, BASE, RU_URL
 from test_runtime_localization import switch
 
 
@@ -60,7 +60,7 @@ def test_global_404_keeps_url_language_when_another_tab_switches(page):
         other.close()
 
 
-@pytest.mark.parametrize("origin,locale", [(BASE, "en"), ("http://localhost:3000", "ru")])
+@pytest.mark.parametrize("origin,locale", [(BASE, "en"), (RU_URL, "ru")])
 def test_global_404_html_keeps_domain_language_without_javascript(browser, origin, locale):
     context = browser.new_context(java_script_enabled=False)
     try:

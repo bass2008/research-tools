@@ -53,7 +53,7 @@ export default async function PrintPairPage({ searchParams }: { searchParams: Se
   if (!view) notFound();
 
   return (
-    <main className="page printmode">
+    <main className="page printmode print-auto">
       <div className="wrap">
         <PairReport
           locale={L}

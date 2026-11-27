@@ -1,5 +1,6 @@
 "use client";
 
+import { NySaleLine } from "@/components/newyear/NewYear";
 import ArcanumCard from "@/components/matrix/ArcanumCard";
 import Price from "@/components/pay/Price";
 import { useLocale } from "@/components/ui/LocaleProvider";
@@ -30,6 +31,9 @@ export const forLocale = localized((L: Locale) => {
   const MOSAIC = Array.from({ length: 32 }, (_, i) => (i % 22) + 1);
   return { LANDING_SLIDES, SLIDE_MS, FAN, RING, TAPE, MOSAIC };
 });
+
+// Layouts in the order they are shown: the picture (4) goes second, the first slide keeps the page's h1.
+const ORDER = [0, 4, 1, 2, 3];
 
 function Star({ locale: requestedLocale, ...localeProps }: ({}) & { locale?: Locale } = {}) {
   const activeLocale = useLocale();
@@ -212,6 +216,7 @@ export default function CalcHero({ locale: requestedLocale, ...localeProps }: ({
   const path = splitPublicPath(usePathname()).path;
   const mode = useOfferMode();
   const total = slides.length;
+  const shown = ORDER.filter((k) => k < total).map((k) => ({ s: slides[k], k }));
   const [i, setI] = useState(0);
   const [live, setLive] = useState(true);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -274,13 +279,14 @@ export default function CalcHero({ locale: requestedLocale, ...localeProps }: ({
     );
   }
 
-  function text(s: HeroSlide, k: number) {
+  function text(s: HeroSlide, on: boolean) {
     const heading =
-      h1 && k === i ? <h1>{s.heading}</h1> : <div className="hero-h">{s.heading}</div>;
+      h1 && on ? <h1>{s.heading}</h1> : <div className="hero-h">{s.heading}</div>;
     return (
       <>
         <span className="eyebrow">{s.eyebrow}</span>
         {heading}
+        {mode === "sell" && !fullReport ? <NySaleLine /> : null}
         <div className="btnrow">
           {primaryAction()}
           {secondLink(s)}
@@ -289,13 +295,13 @@ export default function CalcHero({ locale: requestedLocale, ...localeProps }: ({
     );
   }
 
-  function body(s: HeroSlide, k: number) {
+  function body(s: HeroSlide, k: number, on: boolean) {
     switch (k) {
       case 1:
         return (
           <div className="offer v-ring">
             <Ring locale={L} />
-            <div className="ringtext">{text(s, k)}</div>
+            <div className="ringtext">{text(s, on)}</div>
           </div>
         );
       case 2:
@@ -319,7 +325,7 @@ export default function CalcHero({ locale: requestedLocale, ...localeProps }: ({
                 <ArcanumCard locale={L} n={18} size="grid" decorative />
               </i>
             </div>
-            {text(s, k)}
+            {text(s, on)}
           </div>
         );
       case 3:
@@ -337,7 +343,7 @@ export default function CalcHero({ locale: requestedLocale, ...localeProps }: ({
                 <Seal locale={L} monogram />
               </span>
             </div>
-            {text(s, k)}
+            {text(s, on)}
           </div>
         );
       case 4:
@@ -354,7 +360,7 @@ export default function CalcHero({ locale: requestedLocale, ...localeProps }: ({
               <span className="demb">
                 <Star locale={L} />
               </span>
-              {text(s, k)}
+              {text(s, on)}
             </div>
           </div>
         );
@@ -365,8 +371,9 @@ export default function CalcHero({ locale: requestedLocale, ...localeProps }: ({
             <div className="markline">
               <span className="eyebrow">{s.eyebrow}</span>
             </div>
-            {h1 && k === i ? <h1>{s.heading}</h1> : <div className="hero-h">{s.heading}</div>}
+            {h1 && on ? <h1>{s.heading}</h1> : <div className="hero-h">{s.heading}</div>}
             {lead ? <p className="lede">{lead}</p> : null}
+            {mode === "sell" && !fullReport ? <NySaleLine /> : null}
             <div className="btnrow">
               {primaryAction()}
               {secondLink(s)}
@@ -399,16 +406,16 @@ export default function CalcHero({ locale: requestedLocale, ...localeProps }: ({
         >
           <div className="cview">
             <div className="ctrack" style={{ transform: `translateX(-${i * (100 / total)}%)` }}>
-              {slides.map((s, k) => (
-                <div className="slide" key={s.heading} aria-hidden={k !== i} inert={k !== i}>
-                  {body(s, k)}
+              {shown.map(({ s, k }, pos) => (
+                <div className="slide" key={s.heading} aria-hidden={pos !== i} inert={pos !== i}>
+                  {body(s, k, pos === i)}
                 </div>
               ))}
             </div>
           </div>
           <div className="cui">
             <div className="pips">
-              {slides.map((s, k) => (
+              {shown.map(({ s }, k) => (
                 <button
                   key={s.heading}
                   type="button"

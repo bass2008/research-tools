@@ -61,5 +61,45 @@ for origin in ("https://arcana-sense.ru", "https://arcana-sense.com"):
 missing = get("https://arcana-sense.ru/encyclopedia/arcanum/99", {"If-None-Match": "*"})[0]
 bad += missing != 404
 print(f"нет страницы: {missing}")
+
+
+def reload_loops() -> int:
+    """Open tabs of a guest, left alone, load once (27.11.2026: tabs reloaded every half second for ten minutes)."""
+    from playwright.sync_api import Error, sync_playwright
+    loops = 0
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(args=["--host-resolver-rules=MAP mc.yandex.ru 0.0.0.0, MAP mc.yandex.com 0.0.0.0, "
+                                           "MAP mc.webvisor.org 0.0.0.0"])
+        for origin, paths in (("https://arcana-sense.ru", ["/", "/ru/pay/single"]),
+                              ("https://arcana-sense.com", ["/en/", "/en/pay/single"])):
+            context = browser.new_context(locale="ru-RU")
+            # prod stays read-only: the page's own writes (pulse, visit) never leave the browser
+            context.route("**/api/**", lambda route: route.abort() if route.request.method != "GET" else route.continue_())
+            tabs, seen = [], []
+            for path in paths:
+                tab = context.new_page()
+                tab.goto(origin + path, wait_until="networkidle", timeout=60_000)
+                documents: list[str] = []
+                tab.on("request", lambda r, d=documents, t=tab: d.append(r.url)
+                       if r.is_navigation_request() and r.resource_type == "document" and r.frame == t.main_frame else None)
+                tabs.append(tab)
+                seen.append(documents)
+            for _ in range(10):
+                for tab in tabs:
+                    try:
+                        tab.evaluate("window.dispatchEvent(new Event('focus')); document.dispatchEvent(new Event('visibilitychange'))")
+                    except Error:
+                        pass
+                tabs[0].wait_for_timeout(1_000)
+            for path, documents in zip(paths, seen):
+                loops += bool(documents)
+                print(f"  {origin}{path}: перезагрузок за 10 с без действий — {len(documents)}")
+            context.close()
+        browser.close()
+    return loops
+
+
+print("вкладки гостя сами не перезагружаются:")
+bad += reload_loops()
 print(f"\nдефектов: {bad}")
 raise SystemExit(1 if bad else 0)

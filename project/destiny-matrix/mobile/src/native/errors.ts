@@ -1,7 +1,8 @@
 import * as Sentry from '@sentry/react-native';
 import type { ErrorEvent } from '@sentry/react-native';
 import { config } from './config';
-import { crashProbe } from './device';
+import { readDeviceData, writeDeviceData } from './cache';
+import { crashProbe, lastExit, nativeCrashProbe } from './device';
 import { releaseName } from './updates';
 
 export function scrub(text: string) {
@@ -20,7 +21,7 @@ export function cleanEvent(event: ErrorEvent): ErrorEvent {
     exception: { values: event.exception?.values?.map(value => ({ type: ['Error', 'TypeError', 'RangeError', 'ReferenceError', 'SyntaxError', 'URIError', 'AggregateError'].includes(value.type ?? '') ? value.type : 'Error',
       // Arbitrary exception messages may contain names or reading text that regexes cannot identify.
       // our own fixed texts (the delivery probe, update failures) carry no personal data
-      value: value.value === 'ArcanaMobileDeliveryProbe' || /^ArcanaUpdate[A-Za-z]+$/.test(value.value ?? '') ? value.value : 'Unexpected application error',
+      value: value.value === 'ArcanaMobileDeliveryProbe' || /^Arcana(Update|Exit)[A-Za-z]+$/.test(value.value ?? '') ? value.value : 'Unexpected application error',
       mechanism: value.mechanism && { type: value.mechanism.type, handled: value.mechanism.handled },
       stacktrace: value.stacktrace && { frames: value.stacktrace.frames?.map(frame => ({
         filename: frame.filename && scrub(frame.filename), function: frame.function && scrub(frame.function),
@@ -44,6 +45,29 @@ export function startErrorReports() {
     maxBreadcrumbs: 0, tracesSampleRate: 0, profilesSampleRate: 0, replaysSessionSampleRate: 0, replaysOnErrorSampleRate: 0,
     beforeBreadcrumb: () => null, beforeSend: cleanEvent,
   });
+  void reportLastExit().catch(() => {});
+}
+
+// Android's ApplicationExitInfo reasons worth a report; Java crashes and ANRs Sentry catches itself
+const EXITS: Record<number, string> = { 3: 'LowMemory', 5: 'CrashNative', 7: 'InitFailure', 9: 'ExcessiveResources' };
+const LOW_MEMORY = 3;
+const isStamp = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+
+// How the previous run ended, sent at the next launch: a crash in native code leaves nothing else, NDK dumps are off
+export async function reportLastExit() {
+  if (!config.errorsDsn) return;
+  const exit = lastExit();
+  const seen = await readDeviceData('last-exit', isStamp).catch(() => null);
+  // a fresh install has no history yet: its first failure must still be news
+  if (!exit) { if (seen === null) await writeDeviceData('last-exit', 0); return; }
+  if (seen !== null && exit.timestamp <= seen) return;
+  await writeDeviceData('last-exit', exit.timestamp);
+  // the first look only learns where the history stands: what is older belongs to builds before this report
+  if (seen === null) return;
+  const name = EXITS[exit.reason];
+  // Android ends apps in the background for memory all the time: only one on screen is a failure
+  if (!name || (exit.reason === LOW_MEMORY && !exit.visible)) return;
+  Sentry.captureException(new Error(`ArcanaExit${name}${exit.visible ? '' : 'Background'}`));
 }
 const reported = new Map<string, number>();
 export function reportError(error: Error, code = 'unexpected') {
@@ -58,5 +82,8 @@ export async function sendErrorProbe() {
   if (!await Sentry.flush()) throw new Error('Error report was not delivered');
 }
 export function sendNativeCrashProbe() {
-  if (config.local && config.errorsDsn) crashProbe();
+  if (config.errorsDsn) crashProbe();
+}
+export function sendCppCrashProbe() {
+  if (config.errorsDsn) nativeCrashProbe();
 }

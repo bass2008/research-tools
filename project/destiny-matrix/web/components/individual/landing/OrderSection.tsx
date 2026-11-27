@@ -49,7 +49,9 @@ export default function OrderSection({ set, setSet, formKind, setFormKind, custo
   const total = r(full - discount);
   // crossed beside the total: the full price before the discount, the regular one after three paid readings
   const regular = terms.table.rows[quote(cart, terms.table).count - 1]?.regular ?? full;
-  const crossed = discount > 0 ? full : terms.table.after_three && regular > full ? regular : 0;
+  // during the New Year sale: what this order costs without it
+  const saleRegular = terms.saleTable ? quote(cart, terms.saleTable).total : 0;
+  const crossed = saleRegular > full ? saleRegular : discount > 0 ? full : terms.table.after_three && regular > full ? regular : 0;
   const byDates = orderDates.length ? TL.byDate[L](orderDates.join(", ")) : "";
   const topics = TL.topics[L];
   // a question only suggests its set: the order changes on an explicit choice, so the form does not jump under the finger

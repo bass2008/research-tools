@@ -1,0 +1,205 @@
+/* New Year 2026–27 layer (components/newyear/NewYear.tsx). Everything here hangs on two marks of
+   <html>: data-ny-design (garland, hat, branches, snow) and data-ny-sale (the red sale line, the
+   crossed price, the bauble with the discount). Without the marks none of it applies. Pictures are
+   public/img/newyear. Decorations never take clicks and never move the page's layout. */
+
+/* ── design ─────────────────────────────────────────────────────────────────────────── */
+
+/* A snowy fir garland with baubles hangs under the header, over the page, wherever it scrolls. */
+:root[data-ny-design] .site-header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% - 7px);
+  height: 34px;
+  background: url("/img/newyear/garland.svg") repeat-x 0 0 / 204px 34px;
+  filter: drop-shadow(0 3px 3px rgba(10, 40, 30, .2));
+  pointer-events: none;
+}
+/* Pages with their own bar stuck under the header keep only the garland's band, not its baubles:
+   the individual reading's tabs and, on a phone, the article's contents bar. */
+:root[data-ny-design] body:has(.ix-top) .site-header::after { height: 13px; }
+@media (max-width: 900px) {
+  :root[data-ny-design] body:has(.enc-tocbar) .site-header::after { height: 13px; }
+}
+
+/* The Santa hat sits on the ring of the logo; drawn in the logo's own units (viewBox 52). */
+:root[data-ny-design] .site-header .logo { position: relative; --ny-u: calc(54px / 52); }
+:root[data-ny-design] .site-header .logo::after {
+  content: "";
+  position: absolute;
+  left: calc(-8 * var(--ny-u));
+  top: calc(-14 * var(--ny-u));
+  width: calc(70 * var(--ny-u));
+  height: calc(68 * var(--ny-u));
+  background: url("/img/newyear/hat.svg") 0 0 / 100% 100% no-repeat;
+  pointer-events: none;
+}
+/* where the header shows the compact seal (globals.css, .brandmark.compact) the hat follows it */
+:root[data-ny-design] .site-header .hrow.short-logo .logo { --ny-u: calc(38px / 52); }
+@media (max-width: 620px) {
+  :root[data-ny-design] .site-header .hrow:not(.fitted) .logo { --ny-u: calc(38px / 52); }
+}
+@media (min-width: 981px) and (max-width: 1180px) {
+  :root[data-ny-design] .site-header .hrow:not(.fitted) .logo { --ny-u: calc(38px / 52); }
+}
+
+/* Snowy branches in the top corners of the hero, behind its cards and text. */
+:root[data-ny-design] .hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url("/img/newyear/corner.svg") left -6px top -4px / 190px auto no-repeat,
+    url("/img/newyear/corner-r.svg") right -6px top -4px / 190px auto no-repeat;
+  pointer-events: none;
+}
+@media (max-width: 620px) {
+  :root[data-ny-design] .hero::after { background-size: 120px auto, 120px auto; }
+}
+/* where the breadcrumbs sit inside the hero (/compatibility) the branches start below them */
+:root[data-ny-design] .hero:has(.crumbs)::after { background-position: left -6px top 30px, right -6px top 30px; }
+
+/* The paywall after the calculation gets the same branches in its corners. */
+:root[data-ny-design] .allbox { position: relative; overflow: hidden; padding-top: 74px; }
+:root[data-ny-design] .allbox::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("/img/newyear/corner.svg") left -8px top -6px / 160px auto no-repeat,
+    url("/img/newyear/corner-r.svg") right -8px top -6px / 160px auto no-repeat;
+  pointer-events: none;
+}
+:root[data-ny-design] .allbox > * { position: relative; }
+@media (max-width: 620px) {
+  :root[data-ny-design] .allbox { padding-top: 56px; }
+  :root[data-ny-design] .allbox::before { background-size: 112px auto, 112px auto; }
+}
+
+/* A fir sprig over the top right corner of each plan card. */
+:root[data-ny-design] .plan { position: relative; }
+:root[data-ny-design] .plan::after {
+  content: "";
+  position: absolute;
+  top: -4px;
+  right: -8px;
+  width: 112px;
+  height: 67px;
+  background: url("/img/newyear/sprig-r.svg") 0 0 / 100% 100% no-repeat;
+  pointer-events: none;
+}
+:root[data-ny-design] .plan .pcap { padding-right: 86px; }
+
+/* Snow caps on the buy buttons: the header, the hero, a closed section, the paywall, the cards, /individual. */
+:root[data-ny-design] :is([data-testid="buy-top"], .hero .btn.gold, .acc.lock .btn.gold, .allbox .btn, .plan .btn, .lp-btn.lp-gold) { position: relative; }
+:root[data-ny-design] :is([data-testid="buy-top"], .hero .btn.gold, .acc.lock .btn.gold, .allbox .btn, .plan .btn, .lp-btn.lp-gold)::after {
+  content: "";
+  position: absolute;
+  left: -3px;
+  right: -3px;
+  top: -7px;
+  height: 13px;
+  background: url("/img/newyear/snowcap.svg") 0 0 / 100% 100% no-repeat;
+  filter: drop-shadow(0 1px 1px rgba(30, 80, 100, .35));
+  pointer-events: none;
+}
+/* A small fir tree opens the button of a closed section and the gold buttons of /individual. */
+:root[data-ny-design] :is(.acc.lock .btn.gold, .lp-btn.lp-gold)::before {
+  content: "";
+  width: 17px;
+  height: 18px;
+  flex: none;
+  background: url("/img/newyear/tree.svg") center / contain no-repeat;
+  filter: drop-shadow(0 0 1.5px rgba(255, 255, 255, .95));
+}
+
+/* ── sale ───────────────────────────────────────────────────────────────────────────── */
+
+/* The line stays one row wherever it stands (hero, paywall card, /pay): the font follows the width
+   of its box and the length of its text, not the window. 0.56em per character covers both languages. */
+.ny-kick-box { container-type: inline-size; width: 100%; margin: 0 0 12px; }
+.ny-kick {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  align-items: center;
+  text-align: left;
+  gap: 7px;
+  margin: 0 auto;
+  padding: 7px 14px 7px 11px;
+  border-radius: 999px;
+  font: 800 clamp(9.5px, (100cqi - 50px) / (var(--ny-len, 36) * .56), 12.5px)/1.25 var(--sans);
+  color: #fff;
+  background: linear-gradient(180deg, #e4483e, #a8251e);
+  box-shadow: 0 8px 16px -10px rgba(168, 37, 30, .9), inset 0 1px 0 rgba(255, 255, 255, .25);
+}
+.ny-kick i { width: 15px; height: 16px; flex: none; background: url("/img/newyear/tree-white.svg") center / contain no-repeat; }
+/* on /pay the card grid is centered and narrower than the page, so the line is centered over it */
+.ny-kick-box:has(+ .plans) { margin-bottom: 16px; }
+/* in a hero the line follows its buttons: left under a left heading, centered where the buttons are */
+.ny-kick-box:has(+ .btnrow) .ny-kick { margin-left: 0; }
+:is(.v-fan, .v-tri) .ny-kick-box .ny-kick, .ny-kick-box:has(+ .btnrow.center) .ny-kick { margin-left: auto; }
+
+/* The regular price, crossed out, beside the sale one. */
+.ny-was { white-space: nowrap; text-decoration: line-through; text-decoration-thickness: 1.5px; font-weight: 600; opacity: .72; }
+.ny-price { white-space: nowrap; }
+.plan .price s.ny-was { font-size: 15px; text-decoration: line-through; color: var(--dim2); }
+
+/* The red bauble with the discount: hangs over the plan card's top right corner. */
+.ny-ball {
+  position: absolute;
+  right: 30px;
+  top: 40px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  font: 800 13.5px var(--sans);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .4);
+  background: radial-gradient(ellipse 11px 7px at 31% 25%, rgba(255, 255, 255, .88), transparent 70%),
+    radial-gradient(circle at 36% 30%, #ffb0a6 0, #f25a4e 18%, #b8241b 62%, #650d09 100%);
+  box-shadow: 0 9px 14px -6px rgba(101, 13, 9, .6);
+  transform-origin: 50% -34px;
+  animation: ny-sway 3.8s ease-in-out infinite;
+  pointer-events: none;
+}
+.ny-ball::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  width: 15px;
+  height: 8px;
+  margin-left: -7.5px;
+  border-radius: 2px;
+  background: repeating-linear-gradient(90deg, #8a6414 0 1px, #f2d27a 1px 3.2px);
+  box-shadow: inset 0 -2px 0 rgba(107, 76, 12, .55);
+}
+.ny-ball::after { content: ""; position: absolute; bottom: calc(100% + 6px); left: 50%; width: 1px; height: 30px; background: #c9a43c; }
+.plan:has(.ny-ball) { position: relative; }
+.plan:has(.ny-ball) .in > h3 { padding-right: 72px; }
+@keyframes ny-sway { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+@media (prefers-reduced-motion: reduce) { .ny-ball { animation: none; } }
+
+/* The discount mark on the header's buy button. */
+:root[data-ny-sale] [data-testid="buy-top"] { position: relative; }
+:root[data-ny-sale] [data-testid="buy-top"]::before {
+  content: var(--ny-pct, none);
+  position: absolute;
+  top: -11px;
+  /* not past the button's right edge: fitHeader reads horizontal overflow as "does not fit" */
+  right: 0;
+  z-index: 2;
+  padding: 4px 7px;
+  border: 1.5px solid #fff;
+  border-radius: 999px;
+  font: 800 11px/1 var(--sans);
+  color: #fff;
+  background: linear-gradient(180deg, #e4483e, #a8251e);
+  box-shadow: 0 4px 10px -4px rgba(168, 37, 30, .85);
+  pointer-events: none;
+}

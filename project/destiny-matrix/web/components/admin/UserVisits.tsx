@@ -9,13 +9,14 @@ const SOURCES: Record<string, string> = { rustore: "RuStore", google: "Google Pl
 
 export function AppVisitHead() {
   const { t } = useAdminLocale();
-  return <><th>{t("Версия")}</th><th>AppMetrica ID</th><th>Firebase ID</th><th>{t("Страна")}</th><th>{t("Откуда")}</th>
+  return <><th>{t("Установка")}</th><th>{t("Версия")}</th><th>AppMetrica ID</th><th>Firebase ID</th><th>{t("Страна")}</th><th>{t("Откуда")}</th>
     <th>{t("Впервые замечен")}</th><th>{t("Последний раз")}</th></>;
 }
 
 export function AppVisitCells({ item }: { item: AdminAppVisit }) {
   const { t, when } = useAdminLocale();
-  return <><td>{item.app_version}</td><td>{item.appmetrica_id ? <code>{item.appmetrica_id}</code> : "—"}</td>
+  return <><td>{item.install_id ? <code title={item.install_id}>{item.install_id.slice(0, 8)}</code> : "—"}</td>
+    <td>{item.app_version}</td><td>{item.appmetrica_id ? <code>{item.appmetrica_id}</code> : "—"}</td>
     <td>{item.firebase_id ? <code>{item.firebase_id}</code> : "—"}</td><td>{item.country || "—"}</td>
     <td>{SOURCES[item.source] ?? t("сборка разработчика")}</td>
     <td>{when(item.first_seen_at)}</td><td>{when(item.last_seen_at)}</td></>;

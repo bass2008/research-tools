@@ -1,5 +1,6 @@
 "use client";
 
+import { useWasLabel } from "@/components/newyear/NewYear";
 import { publicPath } from "@/lib/publicRouting";
 
 import { useSession } from "@/components/account/useSession";
@@ -92,6 +93,8 @@ export default function PairCalculator({ example, mine = null, top, lead, sells 
   const [saveError, setSaveError] = useMessage(L);
   const [units, setUnits] = useState<Record<string, PairUnit | null>>({});
   const [price, setPrice] = useState<string | null>(null);
+  const [pairOffer, setPairOffer] = useState<Tariff | null>(null);
+  const priceWas = useWasLabel(pairOffer);
   const form: FormState = draft ?? {
     a: fields(shown?.a.birth ?? example.a, shown?.a.name),
     b: fields(shown?.b.birth ?? example.b, shown?.b.name),
@@ -211,7 +214,7 @@ export default function PairCalculator({ example, mine = null, top, lead, sells 
       .then((res) => (res.ok ? res.json() : null))
       .then((body) => {
         const offer = (body?.items as Tariff[] | undefined)?.find((t) => t.id === "pair");
-        if (alive && offer) setPrice(localizedTariffs(L).priceLabel(offer));
+        if (alive && offer) { setPrice(localizedTariffs(L).priceLabel(offer)); setPairOffer(offer); }
       })
       .catch(() => undefined);
     return () => {
@@ -281,7 +284,6 @@ export default function PairCalculator({ example, mine = null, top, lead, sells 
     <div className="form" role="group" aria-label={DP.formTitle[L]} id="pair-form" data-testid="pair-form"
       onKeyDown={(e) => { if (e.key === "Enter" && (e.target as HTMLElement).tagName === "INPUT" && hydrated) { e.preventDefault(); submit(); } }}>
       <h2 className="fh2">{DP.formTitle[L]}</h2>
-      <div className="sub">{DP.formHint[L]}</div>
       {partner("a", DP.first[L])}
       {partner("b", DP.second[L])}
       {namesOpen ? null : (
@@ -388,6 +390,7 @@ export default function PairCalculator({ example, mine = null, top, lead, sells 
       open={open}
       pdf={openId && openUnits ? <><SavePdfButton locale={L} readingId={openId} /><ShareButton kind="pair" id={openId} label={pairDates(L, pair.a.birth, pair.b.birth)} /></> : fullUnits ? open : save}
       price={price}
+      priceWas={priceWas}
       offer={isExample ? null : <IndividualLinksOffer pair={{ a: pair.a.birth, b: pair.b.birth, names: pairNames(pair.a, pair.b, L, { title: label.title, renamed: label.renamed }) }} />}
       heading="h2"
       />

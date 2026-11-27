@@ -67,6 +67,9 @@ done
 export PAYMENT_PROVIDER=mock MAIL_TO_LOG=1 UNIFIED_RELEASE_ARTIFACT_DIR="$ARTIFACTS"
 # Один стенд с двумя профилями: полный RU E2E и отдельные EN/переключения ниже.
 export SITE_LANG=ru ALL_FREE_WITHOUT_PAYMENT=0
+# the gate stand has its own ports and database: the owner's stand on 3000 keeps running untouched
+export GATE_PORT="${GATE_PORT:-3600}" GATE_API_PORT="${GATE_API_PORT:-8610}"
+export E2E_RUSSIAN_URL="http://localhost:$GATE_PORT" E2E_INTERNATIONAL_URL="http://127.0.0.1:$GATE_PORT"
 docker network inspect arcana-print >/dev/null 2>&1 || docker network create arcana-print >/dev/null
 if (cd compose && docker compose -f docker-compose.localized.yml up -d --build --wait) >"$LOGS/tests-stand.log" 2>&1; then
   docker compose -f compose/docker-compose.localized.yml ps
@@ -82,19 +85,20 @@ if [ ${#failed[@]} -eq 0 ]; then
   for file in "${localization[@]}"; do ignore+=(--ignore "$file"); done
   export E2E_API_CONTAINER=arcana-localized-api-1
   run_logged e2e "браузер, mock-payment, callback, refund и PDF" \
-    "$LOGS/tests-e2e.log" env E2E_URL=http://localhost:3000 "$PY" -m pytest e2e -q "${ignore[@]}"
+    "$LOGS/tests-e2e.log" env E2E_URL="$E2E_RUSSIAN_URL" "$PY" -m pytest e2e -q "${ignore[@]}"
   run_logged localization "переключение языка и изоляция доменов" \
-    "$LOGS/tests-localization.log" env E2E_URL=http://127.0.0.1:3000 "$PY" -m pytest "${localization[@]}" -q
+    "$LOGS/tests-localization.log" env E2E_URL="$E2E_INTERNATIONAL_URL" "$PY" -m pytest "${localization[@]}" -q
   run_logged check "приёмка собранного фронта" \
-    "$LOGS/tests-check.log" env API_INTERNAL_URL=http://127.0.0.1:8010 npm --prefix web run check
+    "$LOGS/tests-check.log" env API_INTERNAL_URL="http://127.0.0.1:$GATE_API_PORT" npm --prefix web run check
   run_logged check-en "приёмка английского профиля" \
-    "$LOGS/tests-check-en.log" env API_INTERNAL_URL=http://127.0.0.1:8010 CHECK_LOCALE=en npm --prefix web run check
+    "$LOGS/tests-check-en.log" env API_INTERNAL_URL="http://127.0.0.1:$GATE_API_PORT" CHECK_LOCALE=en npm --prefix web run check
 fi
 
 if [ ${#failed[@]} -eq 0 ]; then
   run_logged manifest "manifest единого release candidate" \
     "$LOGS/tests-manifest.log" "$PY" compose/scripts/release-manifest.py \
-    --output "$ARTIFACTS/release-manifest.json" --preflight passed
+    --output "$ARTIFACTS/release-manifest.json" --preflight passed \
+    --sitemap-url "$E2E_INTERNATIONAL_URL/sitemap.xml"
 fi
 
 if [ -f "$ARTIFACTS/31-03-1993-report.pdf" ]; then

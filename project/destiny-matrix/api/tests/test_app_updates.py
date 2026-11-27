@@ -196,6 +196,17 @@ def test_a_marked_device_gets_test_updates_on_a_production_build_and_admins_see_
     assert client.get("/api/admin/app-devices", headers=owner).status_code == 404
 
 
+def test_every_install_shows_the_kind_of_build_it_says_it_is(client, auth):
+    admin = auth(settings.admins[0])
+    ask(client, channel="production", device="pre", extra='model="SM-S928B", build="rustore-prerelease"')
+    ask(client, channel="production", device="rel", extra='build="rustore-release"')
+    ask(client, channel="test", device="dev", extra='build="dev"')
+    ask(client, channel="production", device="old")                        # a build from before it said
+    ask(client, channel="production", device="odd", extra='build="<script>"')
+    items = {d["client_id"]: d["build"] for d in client.get("/api/admin/app-devices", headers=admin).json()["items"]}
+    assert items == {"pre": "rustore-prerelease", "rel": "rustore-release", "dev": "dev", "old": "", "odd": ""}
+
+
 def test_extra_params_are_read_as_the_app_sends_them():
     assert app_updates.extra_params('account="33", model="SM-S928B"') == {"account": "33", "model": "SM-S928B"}
     assert app_updates.extra_params('model="Pixel \\"7\\""') == {"model": 'Pixel "7"'}

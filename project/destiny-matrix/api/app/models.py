@@ -225,14 +225,20 @@ class MetrikaClient(Base):
                 "last_seen_at": iso(self.last_seen_at)}
 
 
-# metrika_clients of the mobile app: one row per app version, AppMetrica and Firebase device ids and country by IP
+# metrika_clients of the mobile app: one row per install, account, app version, AppMetrica and Firebase device ids
+# and country by IP. A launch without an account is a row too (user_id NULL): the admin sees every install.
+APP_CLIENT_KEY = (text("ifnull(user_id, 0)"), text("ifnull(install_id, '')"), "app_version",
+                  text("ifnull(appmetrica_id, '')"), text("ifnull(firebase_id, '')"), text("ifnull(country, '')"))
+
+
 class AppClient(Base):
     __tablename__ = "app_clients"
-    __table_args__ = (Index("ux_app_clients_visit", "user_id", "app_version", text("ifnull(appmetrica_id, '')"),
-                            text("ifnull(firebase_id, '')"), text("ifnull(country, '')"), unique=True),)
+    __table_args__ = (Index("ux_app_clients_visit", *APP_CLIENT_KEY, unique=True),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    # EAS-Client-ID, the id the update checks carry (app_update_clients); NULL — rows from before it was sent
+    install_id: Mapped[str | None] = mapped_column(String(64), index=True)
     app_version: Mapped[str] = mapped_column(String(32), nullable=False)
     # NULL — the build has no such SDK (a RuStore build has no Firebase) or it has not answered
     appmetrica_id: Mapped[str | None] = mapped_column(String(64))
@@ -244,7 +250,8 @@ class AppClient(Base):
     last_seen_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
     def item(self) -> dict:
-        return {"app_version": self.app_version, "appmetrica_id": self.appmetrica_id, "firebase_id": self.firebase_id,
+        return {"install_id": self.install_id,
+                "app_version": self.app_version, "appmetrica_id": self.appmetrica_id, "firebase_id": self.firebase_id,
                 "country": self.country, "source": self.source, "first_seen_at": iso(self.first_seen_at),
                 "last_seen_at": iso(self.last_seen_at)}
 
@@ -303,6 +310,8 @@ class AppUpdateClient(Base):
     # what the app itself says in Expo-Extra-Params: the signed-in account and the phone model, to recognise a device
     account_id: Mapped[int | None] = mapped_column(Integer, index=True)
     model: Mapped[str] = mapped_column(String(64), nullable=False, default="")
+    # dev, rustore-prerelease, rustore-release (docs/mobile-builds.md); "" — a build from before the app said it
+    build: Mapped[str] = mapped_column(String(24), nullable=False, default="")
     # a marked device gets the test channel's updates on any build (docs/mobile-requirements.md «Версии и обновления»)
     marked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     label: Mapped[str] = mapped_column(String(100), nullable=False, default="")

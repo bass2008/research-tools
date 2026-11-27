@@ -7,6 +7,10 @@ import { useAdminLocale, useAdminMessage } from "./useAdminLocale";
 
 const SIZE = 50;
 
+// docs/mobile-builds.md: what the app says it is; older builds say nothing
+const BUILDS: Record<string, string> = { dev: "дев", "rustore-prerelease": "RuStore пре-релиз", "rustore-release": "RuStore релиз",
+  "google-prerelease": "Google Play пре-релиз", "google-release": "Google Play релиз" };
+
 function DeviceRow({ device, tag, onChange }: { device: AdminAppDevice; tag: boolean; onChange: () => void }) {
   const { t, api, when } = useAdminLocale();
   const [label, setLabel] = useState(device.label);
@@ -22,7 +26,7 @@ function DeviceRow({ device, tag, onChange }: { device: AdminAppDevice; tag: boo
     <td>{device.model || "—"}{tag && device.marked ? <> · <strong>{t("помечено")}</strong></> : null}<br /><code className="dim">{device.client_id.slice(0, 8)}</code></td>
     <td>{device.account ? <>#{device.account.id}<br />{device.account.email ?? "—"}</> : t("без входа")}</td>
     <td><code>{device.runtime_version}{device.update ? `+${device.update}` : ""}</code></td>
-    <td>{device.channel === "test" ? t("сборка разработчика") : t("обычная")}</td>
+    <td>{BUILDS[device.build] ? t(BUILDS[device.build]) : device.channel === "test" ? t("дев") : "—"}</td>
     <td>{when(device.last_seen_at)}</td>
     <td><input value={label} maxLength={100} placeholder={t("подпись")} style={{ width: 190 }}
       onChange={(e) => setLabel(e.target.value)} data-testid="app-device-label" /></td>

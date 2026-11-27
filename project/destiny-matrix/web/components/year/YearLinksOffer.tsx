@@ -10,7 +10,7 @@ import { track } from "@/lib/analytics";
 import { D } from "@/lib/i18n";
 import { LIGHT_COLORS } from "@/lib/individualLinks";
 import { rub } from "@/lib/individualMoney";
-import { EMPTY_CART, cartQuery, onePrice, oneRegular, ownedDiscount, personalKey, sexOf } from "@/lib/individualPricing";
+import { EMPTY_CART, cartQuery, onePrice, oneRegular, oneSaleWas, ownedDiscount, personalKey, sexOf } from "@/lib/individualPricing";
 import { alignBirth } from "@/lib/storage";
 import { useBirth } from "@/lib/useBirth";
 import { yearModel } from "@/lib/yearLinks";
@@ -38,7 +38,7 @@ export default function YearLinksOffer({ year, years, place }: { year: number; y
   };
   // the year reading brings the personal automatic reading of its date: bought already, its price comes off
   const full = onePrice(terms.table);
-  const regular = oneRegular(terms.table);
+  const regular = oneSaleWas(terms.saleTable, oneRegular(terms.table));
   const off = birth ? ownedDiscount(terms.owned, terms.table, "personal", personalKey(iso, sex)) : 0;
   const orderButton = <Link className="lm-btn lm-btn-gold" onClick={order} href={`/individual?${cartQuery({ ...EMPTY_CART, year: 1 }, picked)}#order`}
     data-testid="year-offer-order"><span className="btn-price">{T.yearBannerOrder[L](picked, rub(full - off, L))}<Strike now={full - off} was={regular} /></span></Link>;

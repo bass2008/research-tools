@@ -1,4 +1,4 @@
-"""English profile of the shared application (127.0.0.1:3000 in the localized stand).
+"""English profile of the shared application (127.0.0.1 on the stand's port).
 
 The domain selects the initial public language; the same frontend and API serve Russian.
 """
@@ -54,7 +54,7 @@ def _html(path: str) -> str:
 @pytest.fixture(scope="module", autouse=True)
 def only_english():
     if '<html lang="en"' not in _get("/").text:
-        pytest.skip("нужен английский профиль: E2E_URL=http://127.0.0.1:3000")
+        pytest.skip("нужен английский профиль: E2E_URL=http://127.0.0.1:<порт стенда>")
 
 
 # Подпись переключателя языка читается на языке той версии, куда он ведёт: «Русская версия»

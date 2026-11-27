@@ -9,7 +9,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from . import audit, errors, geo, offers, payments, presence, products, sites, store
+from . import audit, errors, geo, newyear, offers, payments, presence, products, sites, store
 from .config import settings
 from .db import get_db
 from .deps import ghost_session, optional_user
@@ -57,11 +57,16 @@ def create_app() -> FastAPI:
         # было вшито в страницу и показывалось на боевом терминале после списания 250 рублей.
         connections = payments.available()
         # без продукта — витрина личного разбора: так её запрашивал фронт до появления продуктов
-        return {"items": [o.public_body() for o in offers.storefront(db, product or products.PERSONAL)],
+        return {"items": [newyear.public(db, o, o.public_body()) for o in offers.storefront(db, product or products.PERSONAL)],
                 "free_sections": 2,
                 "products": sorted(products.PRODUCTS),
                 "payment_providers": [{"id": c.id, "provider": c.provider} for c in connections],
                 "test_payments": bool(connections) and all(c.provider == "mock" for c in connections)}
+
+    @app.get(f"{settings.api_prefix}/newyear", tags=["service"])
+    def newyear_state(db: Session = Depends(get_db)) -> dict:
+        # the site's New Year layer: the design and the sale flags, read on every page
+        return newyear.state(db)
 
     @app.middleware("http")
     async def watch_failures(request: Request, call_next):

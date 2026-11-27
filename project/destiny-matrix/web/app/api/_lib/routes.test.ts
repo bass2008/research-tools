@@ -135,6 +135,16 @@ describe("BFF: платёж", () => {
     });
   }
 
+  it("сумма с кнопки доезжает до апстрима", async () => {
+    await payment(post({ ...good, expected_amount: 25000 }), "/payments/start");
+    expect(sentBody().expected_amount).toBe(25000);
+  });
+
+  it("сумма не числом до апстрима не доезжает", async () => {
+    await payment(post({ ...good, expected_amount: "25000" }), "/payments/start");
+    expect(sentBody().expected_amount).toBeUndefined();
+  });
+
   it("нормализованный адрес доезжает до апстрима", async () => {
     await payment(post({ ...good, email: " <User@Mail.RU> " }), "/payments/start");
     expect(sentBody().email).toBe("user@mail.ru");

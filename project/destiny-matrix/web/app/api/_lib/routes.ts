@@ -73,6 +73,8 @@ export async function payment(req: Request, path = "/payments/mock") {
   if (inputs !== undefined && (typeof inputs !== "object" || JSON.stringify(inputs).length > 2000)) {
     return jsonError(D.bffErrors.badDate, L, 400);
   }
+  // the sum on the pay button: the api refuses to charge another one (price_changed)
+  const expected = Number.isSafeInteger(body.expected_amount) && (body.expected_amount as number) >= 0 ? body.expected_amount as number : undefined;
   return forward(path, {
     source: req,
     method: "POST",
@@ -85,6 +87,7 @@ export async function payment(req: Request, path = "/payments/mock") {
       ...(sex === undefined ? {} : { sex }),
       ...(readingId === undefined ? {} : { reading_id: readingId }),
       ...(inputs === undefined ? {} : { inputs }),
+      ...(expected === undefined ? {} : { expected_amount: expected }),
       ...(body.app === true || isAppRequest(req) ? { app: true } : {}),
     },
     capture: true,

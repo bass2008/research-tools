@@ -37,8 +37,8 @@ def browser_settings() -> list[dict]:
     return body["items"]
 
 
-def render(url: str, a4: bool = False) -> bytes:
-    """Отдать URL браузерному сервису и получить PDF."""
+def render(url: str, a4: bool = True) -> bytes:
+    """Отдать URL браузерному сервису и получить PDF. Все разборы печатаются на A4: их распечатывают."""
     body = json.dumps({"url": url, "secret": settings.browser_secret, **({"format": "a4"} if a4 else {})}).encode()
     request = urllib.request.Request(f"{settings.browser_url.rstrip('/')}/pdf", data=body,
                                      headers={"Content-Type": "application/json"})

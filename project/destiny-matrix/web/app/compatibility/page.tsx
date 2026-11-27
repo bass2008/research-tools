@@ -1,9 +1,7 @@
 import { requestSite } from "@/lib/siteProfile.server";
 import PairCalculator, { type MinePair } from "@/components/pair/PairCalculator";
 import { pairView } from "@/lib/pair/view";
-import Crumbs from "@/components/ui/Crumbs";
 import Faq from "@/components/ui/Faq";
-import { D } from "@/lib/i18n";
 import { DP } from "@/lib/i18n/dict/pair";
 import { type Lang as Locale } from "@/lib/i18n/lang";
 import { localized } from "@/lib/i18n/localized";
@@ -67,8 +65,7 @@ export default async function CompatibilityPage() {
   return (
     <main id="content">
       <TariffsProvider product="pair" locale={L} server={pairOffers} providers={providers}>
-        <PairCalculator example={example} mine={mine} lead={DP.lead[L]} sells={providers === null || providers.length > 0}
-          top={<Crumbs locale={L} trail={[{ name: D.nav.home[L], path: "/" }, { name: DP.navTitle[L] }]} />} />
+        <PairCalculator example={example} mine={mine} lead={DP.lead[L]} sells={providers === null || providers.length > 0} />
       </TariffsProvider>
       <div className="wrap">
         <Faq locale={L} items={faq} title={DP.seo.faqTitle[L]} />

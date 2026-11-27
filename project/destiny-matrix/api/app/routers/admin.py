@@ -459,12 +459,13 @@ def user_visits(user_id: int, _: User = Depends(admin_user), db: Session = Depen
 @router.get("/app-visits")
 def app_visits(page: int = Query(1, ge=1), page_size: int = Query(50, ge=1, le=200),
                _: User = Depends(admin_user), db: Session = Depends(get_db)) -> dict:
-    # the «Мобильное» tab: the same rows as a person's visits, of every account, newest first
+    # the «Мобильное» tab: the same rows as a person's visits, of every account and of launches without one, newest first
     total = int(db.scalar(select(func.count()).select_from(AppClient)) or 0)
-    rows = db.execute(select(AppClient, User.email).join(User, User.id == AppClient.user_id)
+    rows = db.execute(select(AppClient, User.email).outerjoin(User, User.id == AppClient.user_id)
                       .order_by(AppClient.last_seen_at.desc(), AppClient.id.desc())
                       .offset((page - 1) * page_size).limit(page_size)).all()
-    return {"items": [{**row.item(), "user": {"id": row.user_id, "email": email}} for row, email in rows],
+    return {"items": [{**row.item(), "user": {"id": row.user_id, "email": email} if row.user_id else None}
+                      for row, email in rows],
             "total": total, "page": page, "page_size": page_size}
 
 

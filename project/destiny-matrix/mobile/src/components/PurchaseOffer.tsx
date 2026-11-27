@@ -6,6 +6,7 @@ import { LuxButton } from './lux/LuxButton';
 import { LuxCard, NightSurface, Ornament } from './lux/Surfaces';
 import { lux } from './lux/palette';
 import { c, themed } from '../theme/scheme';
+import { NyCap, NyCorners, NyCornersSpacer, useNyTree } from './NewYear';
 
 export function OfferIntro() {
   const { t } = useApp();
@@ -37,9 +38,12 @@ export function PurchaseOffer({ sku, price, busy, requiresSignIn = false, onPres
   const terms = <Text style={[s.terms, { color: light ? c('#c9d6cf') : lux.muted }]}>{subscription ? t(`${price} каждые 3 месяца с автопродлением. Отмена в Google Play; доступ до конца оплаченного срока.`, `Renews automatically at ${price} every 3 months. Cancel in Google Play; access lasts until the paid period ends.`) : t('Разовая покупка, доступ без ограничения срока.', 'One-time purchase with lifetime access.')}</Text>;
   const actionLabel = requiresSignIn ? subscription ? t('Войти для подписки', 'Sign in to subscribe') : t('Войти для покупки', 'Sign in to purchase')
     : subscription ? t('Оформить подписку', 'Subscribe') : t('Купить разбор', 'Buy this reading');
-  const action = <LuxButton testID={`${requiresSignIn ? 'sign-in' : 'buy'}-${sku}`} tone={subscription ? 'teal' : 'gold'} title={`${actionLabel} · ${price}`} disabled={busy} onPress={onPress} />;
+  const nyTree = useNyTree();
+  const action = <NyCap><LuxButton testID={`${requiresSignIn ? 'sign-in' : 'buy'}-${sku}`} tone={subscription ? 'teal' : 'gold'} title={`${actionLabel} · ${price}`} disabled={busy} onPress={onPress} lead={nyTree} /></NyCap>;
 
   if (!subscription) return <NightSurface>
+    <NyCorners />
+    <NyCornersSpacer />
     <Text style={s.nightKicker}>{t('Один разбор · навсегда', 'One reading · yours to keep')}</Text>
     <Text accessibilityRole="header" style={s.nightTitle}>{title}</Text>
     <View style={{ gap: 10 }}>

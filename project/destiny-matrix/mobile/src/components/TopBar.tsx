@@ -6,6 +6,7 @@ import { useApp } from '../state/AppState';
 import { useUnread } from '../state/unread';
 import { BrandLogo, Icon } from './BrandArt';
 import { PaletteSwitch } from './PaletteSwitch';
+import { NyBuyBadge, NyGarland, NyHat } from './NewYear';
 import { fonts } from './ui';
 import { lux } from './lux/palette';
 import { c, themed } from '../theme/scheme';
@@ -23,9 +24,9 @@ export function TopBar({ inAccount = false }: { inAccount?: boolean }) {
   const go = (href: string) => router.push(href as Href);
   // «Купить» on the «Для вас» tab shows everything, the gold section too, as on the site's landing
   const buy = route?.name === 'individual' ? '/buy?for=all' : '/buy';
-  return <View testID="top-bar" style={s.bar}>
+  return <View><View testID="top-bar" style={s.bar}>
     <Pressable testID="top-home" accessibilityRole="link" accessibilityLabel="Arcana Sense" onPress={() => openTab('/' as Href)} hitSlop={6}>
-      <BrandLogo compact />
+      <View><BrandLogo compact /><NyHat size={34} /></View>
     </Pressable>
     <View style={s.actions}>
       <PaletteSwitch />
@@ -42,9 +43,10 @@ export function TopBar({ inAccount = false }: { inAccount?: boolean }) {
       </Pressable>
       <Pressable testID="top-buy" accessibilityRole="link" onPress={() => go(buy)} style={({ pressed }) => [s.buy, pressed && s.pressed]}>
         <Text style={s.buyText}>{t('Купить', 'Buy')}</Text>
+        <NyBuyBadge />
       </Pressable>
     </View>
-  </View>;
+  </View><NyGarland /></View>;
 }
 
 const s = themed(() => StyleSheet.create({

@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 import pytest
 from playwright.sync_api import expect
 
-from conftest import BASE
+from conftest import BASE, EN_URL, RU_URL
 
 
 @pytest.mark.parametrize("host", ["arcana-sense.ru", "arcana-sense.com"])
@@ -56,7 +56,7 @@ def test_private_switch_preserves_form_host_and_url_locale_across_tabs(page, wid
     expect(page.locator("html")).to_have_attribute("lang", "ru")
     other.close()
 
-@pytest.mark.parametrize("origin", ["http://localhost:3000", "http://127.0.0.1:3000"])
+@pytest.mark.parametrize("origin", [RU_URL, EN_URL])
 def test_public_switch_stays_on_origin_and_translates_reported_article(page, origin):
     path = "/encyclopedia/position/comfort_west"
     page.goto(origin + "/ru" + path + "?tab=meaning#content")
@@ -73,7 +73,7 @@ def test_public_switch_stays_on_origin_and_translates_reported_article(page, ori
     page.wait_for_url(origin + "/en/encyclopedia")
     expect(page.locator("html")).to_have_attribute("lang", "en")
 
-@pytest.mark.parametrize("origin", ["http://localhost:3000", "http://127.0.0.1:3000"])
+@pytest.mark.parametrize("origin", [RU_URL, EN_URL])
 @pytest.mark.parametrize("path", ["/encyclopedia/arcanum/99", "/not-a-real-page"])
 def test_404_document_and_switch_keep_url_language(page, origin, path):
     page.context.add_cookies([{"name": "arcana_locale", "value": "ru", "url": origin}])
@@ -94,10 +94,10 @@ def test_404_document_and_switch_keep_url_language(page, origin, path):
     expect(page.locator("html")).to_have_attribute("lang", "ru")
 
 
-@pytest.mark.parametrize("origin", ["http://localhost:3000", "http://127.0.0.1:3000"])
+@pytest.mark.parametrize("origin", [RU_URL, EN_URL])
 def test_translated_legal_pages_keep_their_seller_canonical(page, origin):
     # one seller on both domains: legal pages have one address per language, like every page
-    home = {"ru": "http://localhost:3000", "en": "http://127.0.0.1:3000"}
+    home = {"ru": RU_URL, "en": EN_URL}
     for locale in ["ru", "en"]:
         for path in ["/terms", "/privacy", "/refund", "/contacts", "/support"]:
             page.goto(origin + "/" + locale + path)
@@ -108,7 +108,7 @@ def test_translated_legal_pages_keep_their_seller_canonical(page, origin):
 
 
 @pytest.mark.parametrize("engine", ["chromium", "firefox"])
-@pytest.mark.parametrize("origin", ["http://localhost:3000", "http://127.0.0.1:3000"])
+@pytest.mark.parametrize("origin", [RU_URL, EN_URL])
 @pytest.mark.parametrize("initial", ["ru", "en"])
 def test_history_across_language_switch_restores_page_and_layout(playwright_engine, engine, origin, initial):
 

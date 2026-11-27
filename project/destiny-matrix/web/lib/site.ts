@@ -69,7 +69,7 @@ export const forLocale = localized((L: Locale, site) => {
     ...SELLER,
     // English pages carry the same seller in Latin letters
     ...(L === "ru" ? {} : { entity: "Individual Entrepreneur S. N. Borodaenko", bank: "T-Bank" }),
-    updated: formats(L).dateLabel("2026-11-23"),
+    updated: formats(L).dateLabel("2026-11-27"),
     hosting: L === "ru" ? "провайдер облачной инфраструктуры (Россия)" : "a cloud infrastructure provider (Russia)",
     mailer: L === "ru" ? "сервис отправки транзакционных писем" : "a transactional email service",
   };

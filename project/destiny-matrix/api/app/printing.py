@@ -37,8 +37,9 @@ _report_locks: dict[tuple[int, int, str], tuple[threading.Lock, int]] = {}
 # historical objects stay. v2: internal print Host links; v3: rewritten chakra readings;
 # v7: no access label in the file; v8: full couple corpus, couple links to the document's language;
 # v10: material karma — point Q on the chart and its own section;
-# v11: the parent-child line A–O–J as its own section, the role of O on the chart.
-PDF_REVISION = "v11"
+# v11: the parent-child line A–O–J as its own section, the role of O on the chart;
+# v12: A4 pages instead of one long sheet, each section from a new page.
+PDF_REVISION = "v12"
 
 
 @contextmanager

@@ -53,7 +53,7 @@ ANDROID_SERIAL=emulator-5554 python3 scripts/perf.py textures --compare perf/emu
 
 ## 4. Сборка для магазина
 
-Только из коммита — на этом JS строятся следующие OTA-обновления:
+Какие бывают сборки и чем отличаются — [mobile-builds.md](mobile-builds.md). Сюда — только релиз, из коммита:
 
 ```bash
 ARCANA_MOBILE_VERSION=1.0.0 ARCANA_MOBILE_VERSION_CODE=1 scripts/store-build.sh rustore
@@ -62,8 +62,7 @@ ARCANA_MOBILE_VERSION=1.0.0 ARCANA_MOBILE_VERSION_CODE=1 scripts/store-build.sh 
 - `versionCode` у каждой загруженной в магазин версии больше прошлой. Сборку, которая ещё не загружалась, можно
   пересобрать с тем же номером.
 - Скрипт подписывает файл ключом релиза. В выводе должно быть `CN=Arcana Sense`, а не «Android Debug». Ещё он
-  кладёт APK в Samba (`arcana-sense-rustore-<версия>.apk`) и отдаёт карту исходников в Hawk прода («принято 1»).
-- После неё `android/` собран для магазина: следующая сборка для проверки — `phone-build.sh --prebuild`.
+  кладёт APK в Samba (`arcana-sense-rustore-<версия>.apk`) и отдаёт карту исходников в проект ошибок («принято 1»).
 - В RuStore файл загружает владелец, требования — [mobile-rustore.md](mobile-rustore.md).
 
 ## Отчёт

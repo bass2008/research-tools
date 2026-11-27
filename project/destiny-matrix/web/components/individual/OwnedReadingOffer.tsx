@@ -7,7 +7,7 @@ import Link from "@/components/ui/LocalizedLink";
 import { track } from "@/lib/analytics";
 import { D } from "@/lib/i18n";
 import { rub } from "@/lib/individualMoney";
-import { onePrice, oneRegular, ownedDiscount, pairKey, personalKey } from "@/lib/individualPricing";
+import { onePrice, oneRegular, oneSaleWas, ownedDiscount, pairKey, personalKey } from "@/lib/individualPricing";
 import type { Sex } from "@/lib/matrix";
 import { alignBirth, savePair } from "@/lib/storage";
 
@@ -36,7 +36,7 @@ export default function OwnedReadingOffer(props: { matrix: { birth: string; sex:
       <div className="owned-offer-btns">
         <Link className="btn gold" href={matrix ? "/individual?personal=1#order" : "/individual?pair=1#order"} onClick={order}
           data-testid="owned-offer-order">
-          <span className="btn-price">{T.reportOfferOrder[L](rub(full - off, L))}<Strike now={full - off} was={oneRegular(terms.table)} /></span>
+          <span className="btn-price">{T.reportOfferOrder[L](rub(full - off, L))}<Strike now={full - off} was={oneSaleWas(terms.saleTable, oneRegular(terms.table))} /></span>
         </Link>
         <Link className="btn ghost" href="/individual" data-testid="owned-offer-more"
           onClick={() => track("individual_click", { place: "report_end_more" })}>{T.reportOfferMore[L]}</Link>

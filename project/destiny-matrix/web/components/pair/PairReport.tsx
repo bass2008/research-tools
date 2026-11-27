@@ -1,3 +1,4 @@
+import { NySaleLine } from "@/components/newyear/NewYear";
 import LockIcon from "@/components/ui/LockIcon";
 import BuyLink from "@/components/pay/BuyLink";
 import RichText from "@/components/ui/RichText";
@@ -43,6 +44,8 @@ export interface PairReportProps {
   /** куда ведёт покупка в бесплатном режиме */
   buyHref?: string;
   price?: string | null;
+  /** the regular price, crossed out beside `price` during the New Year sale */
+  priceWas?: string | null;
   /** адрес ссылки в PDF: печать открывается на внутреннем хосте, ссылки должны вести на сайт */
   publicHref?: (path: string) => string;
   /** на странице калькулятора заголовок страницы свой, и шапка разбора идёт вторым уровнем */
@@ -132,7 +135,7 @@ export default function PairReport(props: PairReportProps) {
       {printing ? null : (
         <LockedBody testId={`pair-preview-${id}`} lead={lead} cta={buying ? (
           <BuyLink className="btn gold" href={props.buyHref!} data-testid={`pair-buy-${id}`} analytics={{ tariff: "pair", place: "pair-section", section: id }}>
-            <span>{props.price ? `${D.report.unlockSection[L]}${props.price}` : DP.unlock[L]}</span>
+            <span>{props.price ? <>{D.report.unlockSection[L]}{props.priceWas ? <><s className="ny-was">{props.priceWas}</s> </> : null}<span className="ny-price">{props.price}</span></> : DP.unlock[L]}</span>
           </BuyLink>
         ) : null}>
           {body}
@@ -506,9 +509,10 @@ export default function PairReport(props: PairReportProps) {
               {bizSection}
               {props.open || props.buyHref ? (
                 <div className={`${styles.card} ${styles.cta}`} data-testid="pair-cta">
-                  <div><h3>{DP.ctaTitle[L]}</h3><p className={styles.dim}>{DP.ctaText[L](locked.length + bizLocked.length)}</p></div>
+                  <div>{props.open ? null : <NySaleLine />}<h3>{DP.ctaTitle[L]}</h3><p className={styles.dim}>{DP.ctaText[L](locked.length + bizLocked.length)}</p></div>
                   {props.open ?? <BuyLink className={`${styles.btn} ${styles.btnGold}`} href={props.buyHref!} data-testid="pair-buy"
-                    analytics={{ tariff: "pair", place: "pair-bottom" }}>{props.price ? DP.buy[L](props.price) : DP.buyNoPrice[L]}</BuyLink>}
+                    analytics={{ tariff: "pair", place: "pair-bottom" }}>{props.price ? (props.priceWas
+                      ? <>{DP.buy[L]("")}<s className="ny-was">{props.priceWas}</s> <span className="ny-price">{props.price}</span></> : DP.buy[L](props.price)) : DP.buyNoPrice[L]}</BuyLink>}
                 </div>
               ) : null}
             </>

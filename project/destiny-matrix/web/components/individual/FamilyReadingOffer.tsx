@@ -8,7 +8,7 @@ import { ALL_FREE } from "@/lib/access";
 import { track } from "@/lib/analytics";
 import { D } from "@/lib/i18n";
 import { rub } from "@/lib/individualMoney";
-import { EMPTY_CART, cartQuery, onePrice, quote, type Cart, type OrderPreset } from "@/lib/individualPricing";
+import { EMPTY_CART, cartQuery, onePrice, quote, saleWas, type Cart, type OrderPreset } from "@/lib/individualPricing";
 
 type Variant = "child" | "line";
 type Option = { key: "pair" | "child" | "self" | "bundle"; cart: Partial<Cart>; preset: OrderPreset };
@@ -42,7 +42,7 @@ export default function FamilyReadingOffer({ variant }: { variant: Variant }) {
               <h3>{T.options[o.key].title[L]}</h3>
               <p>{T.options[o.key].text[L]}</p>
               <p className="family-offer-price">
-                <b>{rub(price, L)}</b><Strike now={price} was={terms.table.after_three ? q.regular : q.separately} />
+                <b>{rub(price, L)}</b><Strike now={price} was={saleWas(cart, terms.saleTable, terms.table.after_three ? q.regular : q.separately)} />
               </p>
               <Link className={`btn${i === 0 ? " gold" : " ghost"}`} href={`/individual?${cartQuery(cart, undefined, o.preset)}#order`}
                 onClick={() => track("individual_set", { place: `${variant}-article-${o.key}` })} data-testid={`family-offer-order-${o.key}`}>

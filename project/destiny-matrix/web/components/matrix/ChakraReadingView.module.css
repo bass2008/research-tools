@@ -102,3 +102,28 @@ a.pill:hover { border-color: var(--gold); }
 :global(.printmode) :global(.ir-insert) .image { max-width: 128px; margin-bottom: 8px; }
 :global(.printmode) :global(.ir-insert) .cards figcaption { max-width: 128px; }
 :global(.printmode) :global(.ir-insert) .more { display: none; }
+/* Automatic readings on A4: every block opens its own sheet, as in the individual reading, so its
+   coloured head never stays alone at the bottom of a sheet; a block longer than a sheet still flows on. */
+:global(.print-auto) .block { break-before: page; break-inside: auto; border: 0; border-radius: 0; }
+:global(.print-auto) .side { padding: 14px 20px; break-inside: avoid; }
+:global(.print-auto) .numbers { margin-top: 10px; padding-top: 8px; }
+:global(.print-auto) .main { padding: 16px 20px; }
+:global(.print-auto) .heading { font-size: 26px; margin-bottom: 14px; }
+/* a little tighter than on screen: a block just over one sheet left a two-line tail on the next */
+:global(.print-auto) .image { max-width: 104px; margin-bottom: 8px; }
+:global(.print-auto) .cards figcaption { max-width: 150px; }
+/* an arcanum's name breaks between words only: «Справедливост / ь» was cut at the narrow caption */
+:global(.print-auto) .cards figcaption strong { overflow-wrap: normal; word-break: normal; hyphens: manual; }
+:global(.print-auto) .copy { margin-top: 16px; line-height: 1.58; }
+:global(.print-auto) .copy p + p { margin-top: 12px; }
+:global(.print-auto) .more { display: none; }
+:global(.print-auto) .intro { margin: 0 0 12px; padding: 10px 16px; border-left: 4px solid var(--gold); border-radius: 0 10px 10px 0; background: #edf6f5; font-size: 15px; line-height: 1.5; color: var(--text); break-after: avoid; }
+/* the chakra chapter's first block shares the sheet with the heading and intro, which took a sheet
+   alone; the block is tighter (smaller cards, closer lines) so it fits there, a pair's longer Russian text too */
+:global(.print-auto) .intro + .block { break-before: auto; }
+:global(.print-auto) .intro + .block .image { max-width: 84px; }
+:global(.print-auto) .intro + .block .side { padding: 10px 20px; }
+:global(.print-auto) .intro + .block .main { padding: 10px 20px; }
+:global(.print-auto) .intro + .block .heading { margin-bottom: 8px; }
+:global(.print-auto) .intro + .block .copy { margin-top: 10px; line-height: 1.5; }
+:global(.print-auto) .intro + .block .copy p + p { margin-top: 8px; }

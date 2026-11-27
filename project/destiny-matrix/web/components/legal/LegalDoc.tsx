@@ -39,7 +39,7 @@ function Piece({ site, locale: requestedLocale, ...localeProps }: ({ chunk: Chun
       <a href={`https://t.me/${SUPPORT_BOT}`} target="_blank" rel="noopener">@{SUPPORT_BOT}</a>
     );
   }
-  if ("price" in chunk) return <Price locale={L} />;
+  if ("price" in chunk) return <Price locale={L} plain />;
   if ("paid" in chunk) return ALL_FREE ? null : <Line site={site} locale={L} chunks={chunk.paid} />;
   if ("free" in chunk) return ALL_FREE ? <Line site={site} locale={L} chunks={chunk.free} /> : null;
   return <>{DISCLAIMER}</>;

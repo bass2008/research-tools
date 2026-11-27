@@ -90,8 +90,10 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
 export const Paper = Card;
 export function Body({ children, muted = false }: { children: ReactNode; muted?: boolean }) { const p = usePalette(); return <Text style={[muted ? styles.muted : styles.text, { color: muted ? p.muted : p.ink }]}>{children}</Text>; }
 export function Heading({ children }: { children: ReactNode }) { const p = usePalette(); return <Text accessibilityRole="header" style={[styles.heading, { color: p.ink }]}>{children}</Text>; }
-export function Action({ title, onPress, testID, disabled, secondary = false, tone = 'teal' }: {
+export function Action({ title, onPress, testID, disabled, secondary = false, tone = 'teal', lead, label }: {
   title: string; onPress: () => void | Promise<void>; testID?: string; disabled?: boolean; secondary?: boolean; tone?: 'teal' | 'gold' | 'night';
+  /** a picture before the words; `label` shows instead of `title`, which stays the spoken name */
+  lead?: ReactNode; label?: ReactNode;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -109,7 +111,9 @@ export function Action({ title, onPress, testID, disabled, secondary = false, to
       {!plain && <LinearGradient pointerEvents="none" colors={buttonFill(gold)}
         start={{ x: 0, y: 0 }} end={{ x: 0.8, y: 1 }} style={StyleSheet.absoluteFill} />}
       {!plain && <View pointerEvents="none" style={actionStyles.edge} />}
-      <Text style={[styles.buttonText, { textAlign: 'center', color: ink }, busy && { opacity: 0 }]}>{title}</Text>
+      {lead ? <View style={[{ flexDirection: 'row', alignItems: 'center' }, busy && { opacity: 0 }]}>{lead}
+        <Text style={[styles.buttonText, { textAlign: 'center', color: ink, flexShrink: 1 }]}>{label ?? title}</Text></View>
+        : <Text style={[styles.buttonText, { textAlign: 'center', color: ink }, busy && { opacity: 0 }]}>{label ?? title}</Text>}
       {busy && <ActivityIndicator style={{ position: 'absolute' }} color={ink} />}
       {gold && !secondary && <Shimmer />}
     </Pressable>{error ? <Text accessibilityRole="alert" style={[styles.error, { color: palette.error }]}>{error}</Text> : null}</View>;

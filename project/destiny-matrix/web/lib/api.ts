@@ -173,6 +173,8 @@ export interface AdminVisit {
 }
 
 export interface AdminAppVisit {
+  /** EAS-Client-ID установки; null — строка записана до того, как приложение стало его присылать */
+  install_id: string | null;
   app_version: string;
   /** null — в сборке нет этого SDK (в RuStore нет Firebase) или он не ответил */
   appmetrica_id: string | null;
@@ -184,7 +186,8 @@ export interface AdminAppVisit {
   last_seen_at: string;
 }
 
-export interface AdminAppVisitRow extends AdminAppVisit { user: { id: number; email: string } }
+/** user null — запуск без входа */
+export interface AdminAppVisitRow extends AdminAppVisit { user: { id: number; email: string } | null }
 
 export interface AdminStoreVersion { store: "rustore" | "google"; min_version: string; latest_version: string; url: string; updated_at: string | null }
 
@@ -193,6 +196,8 @@ export interface AdminAppDevice {
   /** аккаунт, под которым приложение вошло, — со слов самого приложения */
   account: { id: number; email: string | null } | null;
   model: string; runtime_version: string; channel: "test" | "production";
+  /** dev, rustore-prerelease, rustore-release; "" — сборка, которая ещё не сообщала свой вид */
+  build: string;
   /** +N обновления, на котором работает; null — на JS из самой сборки */
   update: number | null;
   marked: boolean; label: string; last_seen_at: string;
@@ -779,6 +784,8 @@ export const forLocale = localized((L: Locale) => {
       email: string,
       target?: { matrixId?: number; birth?: string; sex?: "m" | "f"; readingId?: number; inputs?: unknown },
       provider?: string,
+      /** kopecks on the button: the server refuses to charge another sum (`price_changed`) */
+      expectedAmount?: number,
     ) =>
       request<PaymentResponse & { order_id: string; payment_url: string | null; status: string }>(
         "/payments/start",
@@ -788,6 +795,7 @@ export const forLocale = localized((L: Locale) => {
             tariff,
             provider,
             email,
+            ...(expectedAmount !== undefined ? { expected_amount: expectedAmount } : {}),
             ...(target?.matrixId ? { matrix_id: target.matrixId } : {}),
             ...(target?.birth ? { birth: target.birth, sex: target.sex ?? "f" } : {}),
             ...(target?.readingId ? { reading_id: target.readingId } : {}),

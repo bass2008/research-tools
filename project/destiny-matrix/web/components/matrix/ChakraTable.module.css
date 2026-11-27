@@ -105,3 +105,8 @@
   .row { cursor: default; }
   .dialog, .lock, .footer button { display: none !important; }
 }
+
+/* a row of the table never splits between sheets (print runs in screen mode, @media print does not apply) */
+:global(.printmode) .row { break-inside: avoid; }
+/* a split fixed-height grid pushes its last rows onto the next block */
+:global(.printmode) .panel { break-inside: avoid; }

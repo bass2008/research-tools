@@ -85,6 +85,7 @@ export default async function ReadingPage({ params }: { params: Promise<{ id: st
         pdf={reading.unlocked ? <><SavePdfButton locale={L} readingId={reading.id} hint={reading.title ?? undefined} /><ShareButton kind="pair" id={reading.id} label={pairDates(L, view.dates.a, view.dates.b)} /></> : null}
         buyHref={sells ? buyHref("pair", reading.id) : undefined}
         price={offer ? localizedTariffs(L).priceLabel(offer) : null}
+        priceWas={offer?.regular_price && offer.regular_price > offer.price ? localizedTariffs(L).priceLabel({ ...offer, price: offer.regular_price }) : null}
         offer={<IndividualLinksOffer pair={{ ...view.dates, names: view.names }} />}
       />
       {reading.unlocked ? <OwnedReadingOffer pair={{ a: view.dates.a, b: view.dates.b }} /> : null}

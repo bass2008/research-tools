@@ -14,7 +14,8 @@ import { config } from '../native/config';
 import { versionLabel } from '../native/updates';
 import { STANDS, basicFor, ping, toggleDevPanel, useDevPanel, type Stand } from '../native/stands';
 import { perfAvailable, profilerAvailable, setRenderLog, startProfiling, stopProfiling, useRenderLog } from '../perf/PerformanceLogger';
-import { sendErrorProbe, sendNativeCrashProbe } from '../native/errors';
+import { sendCppCrashProbe, sendErrorProbe, sendNativeCrashProbe } from '../native/errors';
+import { buildKind, buildLabel } from '../native/build';
 import { canClearAppData, clearAppData } from '../native/device';
 import { AppLink } from '../components/AppLink';
 import { ReminderSetting } from '../components/ReminderSetting';
@@ -182,6 +183,7 @@ export default function Settings() {
     <Pressable testID="app-version" onPress={tapVersion} style={{ minHeight: 44, justifyContent: 'center' }}><Body muted>{`${t('Версия', 'Version')} ${versionLabel()}`}</Body></Pressable>
     {dev && <View testID="dev-panel" collapsable={false}><LuxCard><GoldText style={s.heading}>{t('Разработка', 'Development')}</GoldText>
       <View testID="dev-base"><Body>{`${t('Сервер', 'Server')}: ${app.base}`}</Body></View>
+      <View testID="dev-build"><Body>{`${t('Сборка', 'Build')}: ${buildLabel(buildKind(), t)}`}</Body></View>
       <Body muted>{t('Переключение стенда выходит из аккаунта.', 'Switching the stand signs you out.')}</Body>
       {STANDS.map(stand => <View key={stand.id} style={{ gap: 4 }}>
         <View style={s.stand}>
@@ -206,11 +208,17 @@ export default function Settings() {
         </View>}
         {!!profile && <Body muted>{profile}</Body>}
       </>}
-      {config.local && config.errorsDsn && <Action secondary testID="error-probe" title={t('Проверить доставку ошибки', 'Test error delivery')} onPress={async () => { await sendErrorProbe(); setNotice(t('Тестовая ошибка отправлена.', 'Test error sent.')); }} />}
-      {config.local && config.errorsDsn && <Action secondary testID="native-error-probe" title={t('Проверить native crash · приложение закроется', 'Test native crash · app will close')} onPress={() => {
+      {!!config.errorsDsn && <Action secondary testID="error-probe" title={t('Проверить доставку ошибки', 'Test error delivery')} onPress={async () => { await sendErrorProbe(); setNotice(t('Тестовая ошибка отправлена.', 'Test error sent.')); }} />}
+      {!!config.errorsDsn && <Action secondary testID="native-error-probe" title={t('Проверить падение Java · приложение закроется', 'Test Java crash · app will close')} onPress={() => {
         Alert.alert(t('Проверка сбоя Android', 'Android crash test'), t('Приложение закроется. Откройте его снова для отправки отчёта о тестовом сбое.', 'The app will close. Reopen it to send the test crash report.'), [
           { text: t('Отмена', 'Cancel'), style: 'cancel' },
           { text: t('Вызвать тестовый сбой', 'Test native crash'), style: 'destructive', onPress: sendNativeCrashProbe },
+        ]);
+      }} />}
+      {!!config.errorsDsn && <Action secondary testID="cpp-crash-probe" title={t('Проверить падение в C++ · приложение закроется', 'Test C++ crash · app will close')} onPress={() => {
+        Alert.alert(t('Проверка падения в C++', 'C++ crash test'), t('Приложение закроется. Откройте его снова: отчёт уйдёт при следующем запуске.', 'The app will close. Reopen it: the report goes at the next launch.'), [
+          { text: t('Отмена', 'Cancel'), style: 'cancel' },
+          { text: t('Вызвать падение', 'Crash it'), style: 'destructive', onPress: sendCppCrashProbe },
         ]);
       }} />}
       {canClearAppData() && <Action secondary testID="clear-app-data" title={t('Удалить кэш и данные', 'Clear cache and data')} onPress={() => {

@@ -7,7 +7,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, Header, Query, Request, Response
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select, text
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -15,7 +15,7 @@ from .. import account_deletion, account_operations, app_updates, audit, geo, pl
 from ..db import begin_write, get_db
 from ..deps import current_user, ghost_session, optional_user, writable_user
 from ..http_errors import LocalizedHTTPException, error
-from ..models import AppClient, AppStoreVersion, PlayNotification, PlayOrder, PlayPurchase, User, utcnow
+from ..models import APP_CLIENT_KEY, AppClient, AppStoreVersion, PlayNotification, PlayOrder, PlayPurchase, User, utcnow
 from ..payments import google_play as google
 from ..config import settings
 
@@ -180,27 +180,49 @@ def restore_account(user: User = Depends(account_deletion.restoring_user), db: S
 
 class AppVisitIn(BaseModel):
     app_version: str = Field(min_length=1, max_length=32, pattern=r"^[0-9A-Za-z.+_-]+(?: \([0-9]{1,10}\))?$")
+    # EAS-Client-ID of the install (expo-eas-client), the same id its update checks send
+    install_id: str | None = Field(default=None, pattern=r"^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$")
     appmetrica_id: str | None = Field(default=None, pattern=r"^[0-9A-Za-z-]{1,64}$")
     firebase_id: str | None = Field(default=None, pattern=r"^[0-9A-Za-z_-]{1,128}$")
     source: Literal["rustore", "google", "local"]
 
 
+def _claim(db: Session, user_id: int, install_id: str) -> None:
+    # signed in on this install: its launches before the sign-in become the account's
+    for row in db.scalars(select(AppClient).where(AppClient.user_id.is_(None), AppClient.install_id == install_id)).all():
+        twin = db.scalar(select(AppClient).where(
+            AppClient.user_id == user_id, AppClient.install_id == install_id, AppClient.app_version == row.app_version,
+            func.ifnull(AppClient.appmetrica_id, "") == (row.appmetrica_id or ""),
+            func.ifnull(AppClient.firebase_id, "") == (row.firebase_id or ""),
+            func.ifnull(AppClient.country, "") == (row.country or "")))
+        if twin is None:
+            row.user_id = user_id
+            continue
+        twin.first_seen_at = min(twin.first_seen_at, row.first_seen_at)
+        twin.last_seen_at = max(twin.last_seen_at, row.last_seen_at)
+        db.delete(row)
+    db.flush()
+
+
 @router.post("/visit")
-def app_visit(payload: AppVisitIn, request: Request, user: User = Depends(current_user),
+def app_visit(payload: AppVisitIn, request: Request, user: User | None = Depends(optional_user),
               ghost: bool = Depends(ghost_session), db: Session = Depends(get_db)) -> dict:
-    # the app's twin of /auth/metrika-client; an admin signed in as the person is not counted
+    # the app's twin of /auth/metrika-client, on every launch, signed in or not; an admin signed in as the person
+    # is not counted, and a launch without an account is nothing without its install
     country = geo.country(request)
-    if ghost:
+    if ghost or (user is None and not payload.install_id):
         return {"ok": True}
     from sqlalchemy.dialects.sqlite import insert
+    if user is not None and payload.install_id:
+        _claim(db, user.id, payload.install_id)
     stamp = utcnow()
     row = insert(AppClient).values(
-        user_id=user.id, app_version=payload.app_version, appmetrica_id=payload.appmetrica_id,
-        firebase_id=payload.firebase_id, country=country, source=payload.source, first_seen_at=stamp, last_seen_at=stamp,
+        user_id=user.id if user else None, install_id=payload.install_id, app_version=payload.app_version,
+        appmetrica_id=payload.appmetrica_id, firebase_id=payload.firebase_id, country=country, source=payload.source,
+        first_seen_at=stamp, last_seen_at=stamp,
     )
     db.execute(row.on_conflict_do_update(
-        index_elements=["user_id", "app_version", text("ifnull(appmetrica_id, '')"), text("ifnull(firebase_id, '')"),
-                        text("ifnull(country, '')")],
+        index_elements=list(APP_CLIENT_KEY),
         set_={"last_seen_at": func.max(AppClient.last_seen_at, row.excluded.last_seen_at), "source": row.excluded.source},
     ))
     db.commit()

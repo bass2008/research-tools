@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, BackHandler, Linking, StyleSheet, View } from 'react-native';
 import { WebView, type WebViewMessageEvent, type WebViewNavigation } from 'react-native-webview';
-import { PAYMENT_MESSAGE } from '@/lib/inApp';
+import { APP_PAYS_TBANK, PAYMENT_MESSAGE } from '@/lib/inApp';
 import * as WebBrowser from 'expo-web-browser';
 import { router, useFocusEffect, type Href } from 'expo-router';
 import { useApp } from '../state/AppState';
@@ -14,7 +14,8 @@ import { config } from '../native/config';
 
 // Contract with the site (web/lib/inApp.ts): the marker hides the site's bars, the scheme brings the
 // buyer back from the bank.
-const APP_UA = 'ArcanaSenseApp/1';
+// a RuStore build pays by T-Bank: the site's payment form reads it from here (docs/mobile-builds.md, «оплата»)
+const appUa = () => `ArcanaSenseApp/1${config.store === 'rustore' ? ` ${APP_PAYS_TBANK}` : ''}`;
 const RETURN = 'arcanasense://pay';
 
 // The pages the app shows as the site draws them; every other link of the site opens its own screen.
@@ -112,7 +113,7 @@ export function WebPage({ path }: { path: string }) {
   return <View style={s.fill}>
     <WebView<object> key={`${session?.token ?? 'guest'}:${locale}:${path}`} ref={web} style={s.fill}
       source={{ uri: entry, headers: session?.token ? { 'X-Arcana-Session': session.token } : {} }}
-      applicationNameForUserAgent={APP_UA} originWhitelist={['*']} setSupportMultipleWindows={false}
+      applicationNameForUserAgent={appUa()} originWhitelist={['*']} setSupportMultipleWindows={false}
       thirdPartyCookiesEnabled sharedCookiesEnabled domStorageEnabled javaScriptEnabled
       basicAuthCredential={credential ? { username: credential[0], password: credential.slice(1).join(':') } : undefined}
       onShouldStartLoadWithRequest={decide}

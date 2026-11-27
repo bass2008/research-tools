@@ -39,9 +39,14 @@
 docker compose -f compose/docker-compose.localized.yml up --build -d
 ```
 
-Администратор: `snborodaenko@mail.ru` / `123`. API для отладки — `127.0.0.1:8010`.
+Администратор: `snborodaenko@mail.ru` / `123`. Сайт — `localhost:3600` (RU) и `127.0.0.1:3600` (EN),
+API для отладки — `127.0.0.1:8610` (`GATE_PORT` / `GATE_API_PORT`): локальный стенд на 3000 он не трогает.
 Остановка без удаления БД — та же команда с `stop` вместо `up --build -d`.
 При проверках на этом стенде контейнер API — `arcana-localized-api-1`.
+
+Стенд для фиче-аудитов и проверок агентами — `compose/scripts/qa-stand.sh up`: проект `arcana-qa`,
+сайт `localhost:3500`, API `127.0.0.1:8510`, своя база. Локальная база на 3000 — только для ручных
+проверок владельца, аудиты и релиз туда не пишут.
 
 Отдельных английских запусков нет: `run.sh` и `run-python.sh` поднимают оба домена сразу.
 Состав остальных Compose-файлов — [compose/README.md](../compose/README.md).

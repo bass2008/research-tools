@@ -14,15 +14,23 @@
 .badge { flex: none; font: 700 11px var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent2); background: #faf3df; border-radius: 999px; padding: 4px 10px; }
 
 /* блок партнёра — поля формы главной: имя строкой, под ним число, месяц и год */
-.who + .who { margin-top: 16px; padding-top: 16px; border-top: 1px dashed var(--line2); }
-.whoT { margin: 0 0 10px; font: 700 12px var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text); }
+.who + .who { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line2); }
+.whoT { margin: 0 0 6px; font: 700 12px var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text); }
+/* two date forms in one card: the fields are lower than on the home form */
+.who :global(label) { margin-bottom: 4px; }
+.who :global(select), .who :global(input) { padding-top: 11px; padding-bottom: 11px; }
+/* the three fields stay in one row down to 340px; the column layout is for 320px, where the month was cut */
+@media (min-width: 340px) and (max-width: 400px) {
+  .who :global(.fields) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr); }
+  .who :global(.fields > div:nth-child(2)), .who :global(.fields > div:nth-child(3)) { grid-column: auto; }
+}
 .close { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
 .closeBtn { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 6px 13px; border: 1px solid var(--line2); border-radius: 999px; background: var(--card); font: 600 13px var(--sans); color: var(--text); cursor: pointer; }
 .closeBtn[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: #fff; }
 .whoName { margin-bottom: 10px; }
 .opt { text-transform: none; letter-spacing: 0; font-weight: 600; }
-.addNames { display: inline-block; margin-top: 14px; font: 600 13.5px var(--sans); color: var(--gold2); text-underline-offset: 3px; }
-.submit { margin-top: 16px; }
+.addNames { display: inline-block; margin-top: 10px; font: 600 13.5px var(--sans); color: var(--gold2); text-underline-offset: 3px; }
+.submit { margin-top: 12px; }
 .btn { composes: button from "../ui/ReadingButton.module.css"; }
 .btnGold { composes: gold from "../ui/ReadingButton.module.css"; }
 
@@ -142,6 +150,9 @@
 .sum svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.5; }
 .cta { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; border-color: var(--accent); margin-top: 4px; }
 .cta h3 { font: 600 24px var(--ser); margin: 0; }
+/* the text column takes the free width: the sale line in it is sized by that width, left over the heading */
+.cta > div:first-child { flex: 1 1 280px; min-width: 0; }
+.cta :global(.ny-kick) { margin-left: 0; }
 .cta p { margin: 4px 0 0; }
 
 .summary h2 { font-size: 26px; margin: 0 0 12px; }
@@ -201,3 +212,41 @@
 @media (max-width: 360px) {
   .tiles { grid-template-columns: minmax(0, 1fr); }
 }
+/* The pair prints on A4 like the individual reading: the reading and each of its spheres open a
+   sheet under a number and a rule, frames that were cut between sheets are gone. */
+:global(.print-auto) .card { border: 0; border-radius: 0; padding: 0; background: none; box-shadow: none; }
+:global(.print-auto) .page { counter-reset: pairsec; }
+:global(.print-auto) .reading { break-before: page; }
+/* Chrome does not move the next row of a grid when a block jumps to the next sheet: in print the
+   pair's grids flow as plain blocks, and the gaps that spilled onto empty sheets are margins inside. */
+:global(.print-auto) .page, :global(.print-auto) .sections, :global(.print-auto) .merge,
+:global(.print-auto) .biz, :global(.print-auto) .blocks { display: block; padding-bottom: 0; }
+:global(.print-auto) .page > * + *, :global(.print-auto) .merge > * + *, :global(.print-auto) .blocks > * + * { margin-top: 20px; }
+:global(.print-auto) .mc { break-inside: avoid; }
+/* the couple's map stays under its caption; the table of all spheres and each summary item keep together */
+:global(.print-auto) .mergeSum { break-inside: avoid; }
+:global(.print-auto) .all summary { break-after: avoid; }
+:global(.print-auto) .allT tr { break-inside: avoid; }
+/* the «=» goes over to the couple's map, which never fits under the partners' maps */
+:global(.print-auto) .opEq { break-before: page; }
+/* the link to the tail's article is the site's navigation */
+:global(.print-auto) .tileA { display: none; }
+:global(.print-auto) .all[open] summary h2::before { content: none; }
+:global(.print-auto) .sum li { break-inside: avoid; }
+/* the chakras sphere has no title of its own: its caption becomes the heading */
+:global(.print-auto) .sec:not(:has(.secTitle)) summary { font: 600 32px/1.15 var(--ser); }
+:global(.print-auto) .reading > .readingHead { display: none; }
+:global(.print-auto) .sec { break-before: page; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+:global(.print-auto) .sec summary { display: flex; align-items: center; gap: 14px; padding-bottom: 12px; border-bottom: 2px solid var(--gold); }
+:global(.print-auto) .secN { width: 52px; height: 52px; font: 600 24px/1 var(--ser); color: #fff; background: var(--gold); }
+:global(.print-auto) .lead { margin: 18px 0 14px; padding: 14px 18px; border-left: 4px solid var(--gold); border-radius: 0 10px 10px 0; background: #edf6f5; font-size: 16px; line-height: 1.6; color: var(--text); }
+:global(.print-auto) .secTitle { font-size: 32px; margin: 8px 0 18px; }
+:global(.print-auto) .ac { width: 150px; }
+:global(.print-auto) .read1 { grid-template-columns: 150px minmax(0, 1fr); }
+:global(.print-auto) .ublock { grid-template-columns: 136px minmax(0, 1fr); break-inside: avoid; }
+:global(.print-auto) .txt p { text-align: justify; }
+/* "Compatibility at work" is one chapter: its short items follow each other instead of a sheet each. */
+:global(.print-auto) .biz { break-before: page; }
+:global(.print-auto) .biz .sec { break-before: auto; break-inside: avoid; margin-top: 22px; }
+:global(.print-auto) .biz .sec summary { border-bottom-width: 1px; }
+:global(.print-auto) .biz .secN { width: 32px; height: 32px; font-size: 16px; }

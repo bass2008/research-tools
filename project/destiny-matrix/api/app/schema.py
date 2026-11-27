@@ -491,6 +491,34 @@ def google_email(cur: sqlite3.Cursor) -> dict:
     return {"google_identities.email": "added"}
 
 
+def app_install(cur: sqlite3.Cursor) -> dict:
+    # a launch without an account is recorded too: user_id becomes optional and the install joins the key
+    if "app_clients" not in _tables(cur):
+        return {}
+    if "install_id" in {r[1] for r in cur.execute("PRAGMA table_info(app_clients)")}:
+        return {}
+    before = _count(cur, "app_clients")
+    cur.execute(_table_ddl("app_clients", "new_app_clients"))
+    columns = ("id, user_id, app_version, appmetrica_id, firebase_id, country, source, first_seen_at, last_seen_at")
+    cur.execute(f"INSERT INTO new_app_clients ({columns}) SELECT {columns} FROM app_clients")
+    cur.execute("DROP TABLE app_clients")
+    cur.execute("ALTER TABLE new_app_clients RENAME TO app_clients")
+    for ddl in _index_ddl("app_clients"):
+        cur.execute(ddl)
+    after = _count(cur, "app_clients")
+    if after != before:
+        raise RuntimeError(f"app_clients: {before} строк до, {after} после")
+    return {"app_clients": f"{after} строк, установка в ключе, аккаунт необязателен"}
+
+
+def app_build(cur: sqlite3.Cursor) -> dict:
+    if ("app_update_clients" not in _tables(cur)
+            or "build" in {r[1] for r in cur.execute("PRAGMA table_info(app_update_clients)")}):
+        return {}
+    cur.execute("ALTER TABLE app_update_clients ADD COLUMN build VARCHAR(24) NOT NULL DEFAULT ''")
+    return {"app_update_clients.build": "added"}
+
+
 MIGRATIONS: list[tuple[str, Callable[[sqlite3.Cursor], dict]]] = [
     ("001_products", migrate_products),
     ("002_subscription_price", subscription_price),
@@ -518,6 +546,8 @@ MIGRATIONS: list[tuple[str, Callable[[sqlite3.Cursor], dict]]] = [
     ("026_last_seen_country", last_seen_country),
     ("027_visit_country", visit_country),
     ("028_google_email", google_email),
+    ("029_app_install", app_install),
+    ("030_app_build", app_build),
 ]
 
 

@@ -1,5 +1,7 @@
 // Contract with the mobile app (mobile/app.config.ts: scheme; WebPage: applicationNameForUserAgent).
 export const APP_UA = "ArcanaSenseApp";
+// RuStore builds add it to their name: they pay by T-Bank wherever the stand lists another way first (docs/mobile-builds.md)
+export const APP_PAYS_TBANK = "ArcanaSenseTbank";
 export const APP_SCHEME = "arcanasense";
 
 // Before the first paint, so the site's header and footer never flash inside the app's window.

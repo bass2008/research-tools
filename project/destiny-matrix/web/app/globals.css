@@ -1310,10 +1310,9 @@ select:focus, input:focus { outline: 2px solid rgba(14, 143, 136, 0.45); outline
   to { transform: translateX(100%); }
 }
 
-/* Разбиение PDF по страницам — на случай печати в A4 (SINGLE_PAGE=0 у сервиса печати). По
-   умолчанию файл печатается одним листом во всю длину, и разрывов в нём нет вовсе. Правила висят
-   на классе, а не в @media print: печать идёт в режиме screen, и печатный блок к ней не
-   применяется. */
+/* Разбиение PDF по страницам A4. Правила висят на классе, а не в @media print: печать идёт в
+   режиме screen, и печатный блок к ней не применяется. Вид листа автоматических разборов — ниже,
+   на классе .print-auto. */
 /* Запрет разрыва — только на мелком: карточка позиции, карта с подписью, строка таблицы. Целый
    раздел (.acc) так помечать нельзя — он уезжает на следующую страницу целиком и оставляет
    полстраницы пустой (проверено: 34 страницы превратились в 45). */
@@ -1361,6 +1360,55 @@ body:has(.printmode) nextjs-portal { display: none !important; }
 body:has(.printmode) { padding-bottom: 0 !important; }
 body:has(.printmode) { background: #fff; }
 .printmode .wrap { max-width: 1120px; }
+
+/* Automatic readings print on A4 like the individual one: every section opens a sheet under a
+   number and a rule, the card of a position stands left of its text, panels lose the frames that
+   were cut between sheets. Only the print pages carry .print-auto. */
+.print-auto { counter-reset: autosec; }
+.print-auto .wrap { max-width: none; padding-inline: 0; }
+/* card shadows reach 14px past the box: without this room Chrome cuts them and the right border off the sheet */
+.print-auto .wrap > .section-gap:has(.mb) { padding-inline: 14px; }
+.print-auto > .wrap > h1 { font-size: 34px; margin-bottom: 4px; }
+.print-auto .panel { border: 0; border-radius: 0; padding: 0; background: none; box-shadow: none; }
+.print-auto .rgrid { grid-template-columns: minmax(0, 1fr); }
+.print-auto .rgrid > .panel { break-inside: avoid; }
+.print-auto .rgrid > :nth-child(2) { break-before: page; }
+.print-auto .rgrid + .panel, .print-auto .mp { break-inside: avoid; }
+.print-auto .mp { margin-top: 10px; }
+.print-auto [data-testid="report"] > .rhead { display: none; }
+.print-auto .acc { counter-increment: autosec; break-before: page; margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; }
+.print-auto .acc > summary { display: flex; align-items: center; gap: 16px; padding: 0 0 14px; margin-bottom: 14px; border-bottom: 2px solid var(--gold); font: 600 34px/1.15 var(--ser); color: var(--text); }
+.print-auto .acc > summary::before { content: counter(autosec); display: grid; place-items: center; width: 52px; height: 52px; flex: none; border-radius: 50%; font: 600 24px/1 var(--ser); color: #fff; background: var(--gold); }
+.print-auto .acc .ic { display: none; }
+.print-auto .acc .body { padding: 0; font-size: 15.5px; line-height: 1.65; color: var(--text); }
+.print-auto .acc .body > .lead, .print-auto .acc .body > div > .lead { margin: 0 0 16px; padding: 14px 18px; border-left: 4px solid var(--gold); border-radius: 0 10px 10px 0; background: #edf6f5; font-size: 16px; line-height: 1.6; color: var(--text); }
+.print-auto .poslist { display: block; }
+.print-auto .poslist > li { display: grid; grid-template-columns: 136px minmax(0, 1fr); grid-auto-rows: auto; column-gap: 24px; align-content: start; padding: 12px 0; border-top: 1px solid var(--line); break-inside: avoid; }
+.print-auto .poslist > li:first-child { padding-top: 0; border-top: 0; }
+.print-auto .poslist .poscard { grid-row: 1 / span 3; }
+.print-auto .poslist .poscard .arccard { width: 136px; }
+.print-auto .poslist .who { margin-bottom: 6px; font-size: 10px; }
+.print-auto .poslist .nm { font-size: 18px; }
+.print-auto .poslist .character-role-parts, .print-auto .poslist .postext, .print-auto .poslist .encref { grid-column: 2; max-width: none; margin: 0; }
+.print-auto .poslist .character-role-parts, .print-auto .poslist .postext { font-size: 15px; line-height: 1.6; color: var(--text); }
+.print-auto .poslist .encref { margin-top: 12px; padding-top: 8px; }
+/* cards without their own text (the karmic tail) stand in one row above the section's text */
+.print-auto .poslist:not(:has(.character-role-parts, .postext)) { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 170px)); justify-content: center; gap: 18px; }
+.print-auto .poslist:not(:has(.character-role-parts, .postext)) > li { display: block; padding: 0; border: 0; }
+.print-auto .poslist:not(:has(.character-role-parts, .postext)) .poscard .arccard { width: 136px; }
+main.print-auto { padding-bottom: 0; }
+/* Chrome keeps neither a heading with the next grid row nor a heading whole across sheets:
+   the conclusion flows as blocks, headings never split */
+.print-auto .character-conclusion { display: block; }
+.print-auto .character-conclusion > * + * { margin-top: 14px; }
+.print-auto h2, .print-auto h3 { break-inside: avoid; }
+/* links into the encyclopedia are the site's navigation; alone after a section they took a sheet each */
+.print-auto .encref, .print-auto .character-encrefs { display: none; }
+.print-auto .character-role-parts { max-width: none; margin-inline: 0; font-size: 15px; line-height: 1.6; color: var(--text); }
+.print-auto .character-summary { padding: 14px 18px; border-left: 4px solid var(--gold); border-radius: 0 10px 10px 0; background: #edf6f5; break-inside: avoid; }
+.print-auto .character-interactions .panel { margin-top: 10px; }
+.print-auto .acc .prose p, .print-auto .report-article p { text-align: justify; hyphens: auto; }
+.print-auto > .wrap > .small { break-inside: avoid; }
 
 @media print {
   .site-header,
@@ -1444,18 +1492,22 @@ body:has(.printmode) { background: #fff; }
 .btnrow.center { justify-content: center; }
 
 .cui { position: absolute; inset: 0; pointer-events: none; }
-.pips { position: absolute; left: 50%; transform: translateX(-50%); bottom: 0; display: flex; gap: 15px; padding: 7px 10px; border-radius: 999px; background: rgba(255, 255, 255, .78); backdrop-filter: blur(3px); pointer-events: auto; }
+.pips { position: absolute; left: 50%; transform: translateX(-50%); bottom: 8px; display: flex; gap: 15px; padding: 7px 10px; border-radius: 999px; background: rgba(255, 255, 255, .78); backdrop-filter: blur(3px); pointer-events: auto; }
 /* Кружок остаётся 9 px, но нажимается по площади 24×24: соседние центры стоят в 16 px,
    и палец попадал в соседний слайд. Поле нажатия даёт box-shadow-фон, а не размер точки. */
 .pip { width: 9px; height: 9px; padding: 0; border-radius: 50%; border: 1px solid var(--line2); background: var(--card); cursor: pointer; position: relative; }
 .pip::after { content: ""; position: absolute; left: 50%; top: 50%; width: 24px; height: 24px; transform: translate(-50%, -50%); }
 .pip:hover { border-color: var(--gold); }
 .pip.on { background: var(--gold); border-color: var(--gold); }
-.cui .pair { position: absolute; left: 2px; right: 2px; top: 50%; transform: translateY(-50%); display: flex; justify-content: space-between; align-items: center; }
+.cui .pair { position: absolute; left: 8px; right: 8px; top: 50%; transform: translateY(-50%); display: flex; justify-content: space-between; align-items: center; }
 .arw { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; pointer-events: auto; font: 400 22px/1 var(--sans); color: var(--dim); background: rgba(255, 255, 255, .86); border: 1px solid var(--line2); box-shadow: var(--sh); cursor: pointer; user-select: none; backdrop-filter: blur(3px); }
 .arw:hover { color: var(--gold2); border-color: var(--gold); background: #fff; }
 
 .hgrid > .form { display: flex; flex-direction: column; justify-content: center; }
+/* the pair form keeps its own height: stretched to the taller carousel it looked bloated */
+.hgrid > #pair-form { align-self: start; }
+.hgrid > #pair-form .fh2 { margin-bottom: 12px; }
+@media (min-width: 621px) { .hgrid > #pair-form { padding: 22px; } }
 .hero-h { font-family: var(--ser); font-size: clamp(24px, 2.6vw, 33px); font-weight: 600; line-height: 1.16; letter-spacing: -0.01em; margin-bottom: 10px; }
 .emb { display: block; width: 100%; height: 100%; }
 .markline { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
@@ -1511,8 +1563,11 @@ body:has(.printmode) { background: #fff; }
 .mosaic { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(8, 1fr); }
 .mos { width: 100%; }
 .mos .arccard { border-radius: 0; }
-.v-light::after { content: ""; position: absolute; inset: 0; background: linear-gradient(96deg, rgba(255, 255, 255, .99) 0%, rgba(255, 255, 255, .97) 54%, rgba(252, 254, 254, .72) 68%, rgba(250, 253, 253, .42) 86%, rgba(248, 252, 252, .3) 100%), radial-gradient(46% 70% at 92% 6%, rgba(14, 143, 136, .14), transparent 72%); }
+.v-light::after { content: ""; position: absolute; inset: 0; background: linear-gradient(96deg, rgba(255, 255, 255, .99) 0%, rgba(255, 255, 255, .97) 38%, rgba(252, 254, 254, .72) 52%, rgba(250, 253, 253, .42) 70%, rgba(248, 252, 252, .3) 84%), radial-gradient(46% 70% at 92% 6%, rgba(14, 143, 136, .14), transparent 72%); }
 .lightbody { position: relative; z-index: 2; padding: 22px 28px; max-width: 680px; }
+/* the framed picture fills the whole frame; the arrows and dots sit inside it, clear of the text */
+.slide:has(> .v-light) { padding: 0; }
+.slide > .v-light .lightbody { padding-inline: 60px; padding-bottom: 44px; }
 .lightbody h1, .lightbody .hero-h { font-size: clamp(24px, 2.9vw, 34px); }
 .demb { display: block; width: 62px; height: 62px; margin-bottom: 10px; color: var(--gold); }
 .lightbody .btn.ghost { background: rgba(255, 255, 255, .92); backdrop-filter: blur(2px); }
@@ -1831,7 +1886,7 @@ table.mx td.self { background: var(--card2); }
 
 /* на 320 px поля слайда съедали всю ширину, и трек вылезал за окно */
 @media (max-width: 480px) {
-  .slide { padding: 0 12px 30px; }
+  .slide { padding: 0 12px 42px; }
   /* кольцо 262 px не влезало в слайд шириной 256 и тянуло за собой прокрутку всей страницы */
   .ringwrap { width: 220px; height: 220px; --r: 68px; }
   .ringc { width: 46px; }
@@ -1839,9 +1894,10 @@ table.mx td.self { background: var(--card2); }
   .rc-t { font-size: 16px; }
   /* Стрелки накрывали начало и конец строки заголовка: на узком экране они уходят вниз,
      в одну линию с точками переключения. */
-  .cui .pair { left: 0; right: 0; top: auto; bottom: 0; transform: none; height: 34px; }
+  .cui .pair { left: 8px; right: 8px; top: auto; bottom: 8px; transform: none; height: 34px; }
   .arw { width: 32px; height: 32px; font-size: 19px; }
-  .pips { bottom: 0; }
+  .pips { bottom: 8px; }
+  .slide > .v-light .lightbody { padding: 12px 12px 54px; }
 }
 
 
@@ -1884,6 +1940,55 @@ table.mx td.self { background: var(--card2); }
    позиционированы абсолютно и оставались прежними — и наезжали на подпись под ними. */
 .fanwrap, .tapewrap, .ringwrap { flex: 0 0 auto; /* карты внутри абсолютные, сжимать нельзя */ }
 
+/* Every slide fills the frame: the arrows and dots lie over its edges, and the room they kept goes
+   to the pictures. Each zoom is what the frame's height leaves at that width; at 941–1100 the frame
+   is too low even for the old sizes, so there the pictures shrink to keep the dots off the buttons. */
+@media (min-width: 941px) {
+  .slide { padding: 0; }
+  .slide > .offer:not(.v-light) { padding: 6px 50px 36px; }
+}
+@media (min-width: 1101px) {
+  /* the frame is taller than the date form, and the form stretches with it */
+  .car { min-height: 466px; }
+  .v-fan .fanwrap { zoom: 1.25; }
+  .v-tri .triwrap { zoom: 1.4; }
+  .v-tape .tapewrap { zoom: 1.7; }
+  /* the ring leaves its text column 304px, so the buy button and the sale line stay on one line */
+  .v-ring { grid-template-columns: auto minmax(0, 1fr); }
+  /* a fan with a lead paragraph under it (compatibility) has no height to grow */
+  .v-fan:has(.lede) .fanwrap { zoom: .92; }
+}
+@media (min-width: 1200px) {
+  .v-fan .fanwrap { zoom: 1.45; }
+  .v-tri .triwrap { zoom: 1.45; }
+  .v-tape .tapewrap { zoom: 1.9; }
+}
+@media (min-width: 1201px) { .v-ring .ringwrap { zoom: 1.25; } }
+@media (min-width: 1280px) { .v-ring .ringwrap { zoom: 1.4; } }
+@media (min-width: 941px) and (max-width: 1100px) {
+  .v-fan .fanwrap { zoom: .84; }
+  /* the frame keeps the home form's height when a shorter form stands beside it */
+  .car { min-height: 413px; }
+  /* the lead paragraph under the fan does not fit here, as on a phone */
+  .v-fan .lede { display: none; }
+  .v-tri .triwrap { zoom: .86; }
+  .v-ring { grid-template-columns: auto minmax(0, 1fr); }
+  .v-ring .ringwrap { zoom: .88; }
+}
+@media (min-width: 941px) and (max-width: 990px) { .v-tri .triwrap { zoom: .7; } }
+/* from 1001px the ring leaves the buy button and the sale line their 300px (941–1000 cannot) */
+@media (min-width: 1001px) and (max-width: 1024px) { .v-ring .ringwrap { zoom: .67; } }
+@media (min-width: 1025px) and (max-width: 1050px) { .v-ring .ringwrap { zoom: .78; } }
+@media (min-width: 621px) and (max-width: 940px) {
+  .v-tri .triwrap { zoom: 1.3; }
+  .v-tape .tapewrap { zoom: 1.4; }
+}
+@media (min-width: 400px) and (max-width: 560px) {
+  .fanwrap { transform: scale(.74); height: 112px; }
+}
+@media (max-width: 620px) { .v-tape .tapewrap { zoom: 1.4; } }
+@media (min-width: 400px) and (max-width: 620px) { .v-tri .triwrap { zoom: 1.2; } }
+
 /* на 320 px карта ещё мельче: подписи внутри viewBox нужно поднять сильнее */
 @media (max-width: 360px) {
   .oct .lbl { font-size: 18px; }
@@ -1895,6 +2000,10 @@ table.mx td.self { background: var(--card2); }
   .btnrow .btn { padding-left: 14px; padding-right: 14px; font-size: 13.6px; }
   .btnrow .btn.gold { display: block; text-align: center; line-height: 1.35; }
   .btnrow .btn.gold .nowrap { white-space: nowrap; }
+}
+/* the crossed-out sale price makes the button wider: up to 384px it broke into a column too */
+@media (min-width: 361px) and (max-width: 384px) {
+  .btnrow .btn { padding-left: 14px; padding-right: 14px; font-size: 13.6px; }
 }
 
 /* заголовок на служебных экранах остаётся прежнего кегля, но становится h1 страницы */

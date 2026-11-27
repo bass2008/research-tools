@@ -1,5 +1,6 @@
 "use client";
 
+import { NyWas } from "@/components/newyear/NewYear";
 import { useLead, usePriceKnown, useTariffs } from "@/components/pay/TariffsProvider";
 import { useOfferMode } from "@/components/pay/useOfferMode";
 import { useLocale } from "@/components/ui/LocaleProvider";
@@ -21,10 +22,10 @@ export const forLocale = localized((L: Locale) => {
  * Пока настоящая цена не пришла — на её месте пусто. Раньше здесь появлялись 250 ₽ из кода,
  * в том числе когда API не отвечал и купить по этой цене было нельзя вовсе.
  */
-export default function Price({ locale: requestedLocale, ...localeProps }: ({ id?: string }) & { locale?: Locale }) {
+export default function Price({ locale: requestedLocale, ...localeProps }: ({ id?: string; plain?: boolean }) & { locale?: Locale }) {
   const activeLocale = useLocale();
   const L = requestedLocale ?? activeLocale;
-  const { id } = localeProps;
+  const { id, plain = false } = localeProps;
   const { byId, priceLabel } = forLocale(L);
 
   const items = useTariffs();
@@ -32,7 +33,7 @@ export default function Price({ locale: requestedLocale, ...localeProps }: ({ id
   const known = usePriceKnown();
   const t = id ? byId(items, id) : main;
   if (!known || !t) return <span className="nowrap price-wait">{D.pay.priceBeingUpdated[L]}</span>;
-  return <span className="nowrap">{priceLabel(t)}</span>;
+  return <span className="nowrap">{plain ? null : <><NyWas t={t} /> </>}{priceLabel(t)}</span>;
 }
 
 /**
