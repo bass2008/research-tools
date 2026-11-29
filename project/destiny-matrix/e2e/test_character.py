@@ -1,8 +1,6 @@
 """Полный разбор характера открывается из расчёта и остаётся отдельной noindex-страницей."""
 from __future__ import annotations
 
-import re
-
 from playwright.sync_api import Page, expect
 
 from conftest import BASE
@@ -53,9 +51,6 @@ def test_calculator_opens_full_character_reading(page: Page) -> None:
     expect(reading.locator('[data-role="C"]')).to_contain_text("Солнце")
     expect(reading).to_contain_text("Как арканы работают вместе")
     expect(reading).to_contain_text("Практический шаг")
-    expect(
-        reading.get_by_role("link", name="Подробнее про сочетание 3 и 7 аркана в энциклопедии →")
-    ).to_have_attribute("href", "/ru/encyclopedia/combination/3-7")
     expect(page.locator('meta[name="robots"]')).to_have_attribute("content", "noindex, follow")
     expect(page.locator(".enc-crumbs")).to_contain_text("Энциклопедия")
     expect(page.locator(".enc-crumbs")).to_contain_text("Разделы отчёта")
@@ -90,31 +85,3 @@ def test_day_position_is_full_vizitka_article(page: Page) -> None:
     expect(
         page.get_by_role("link", name="Подробнее о полном разделе «Характер и личные качества» →")
     ).to_have_attribute("href", "/ru/encyclopedia/position/character")
-
-
-def test_combination_page_contains_all_section_contexts(page: Page) -> None:
-    # Пара 3 и 11 выбрана не случайно: это одна из семи пар, у которых достижимы все девять
-    # контекстов. На 3 и 4 тест ждал связей E↔M и B↔P, которых у этой пары не бывает ни в одной
-    # из 5 544 матриц, — страница была права, а тест красный.
-    page.goto(f"{BASE}/ru/encyclopedia/combination/3-11", wait_until="domcontentloaded")
-    for group in (
-        "Как пара работает в характере: 3 и 11",
-        "Как пара работает в центре и внутренних точках: 3 и 11",
-        "Как пара работает в линии таланта: 3 и 11",
-    ):
-        expect(page.get_by_role("heading", name=group)).to_be_visible()
-    for context in (
-        "Внешний образ и внутренняя задача",
-        "От внутреннего качества к поступку",
-        "Первое впечатление и реальное поведение",
-        "Внутренняя опора и автоматическая реакция",
-        "Внутренний центр и форма таланта",
-        "От реакции к возвращению в центр",
-        "Исходный дар и форма работы",
-        "Форма работы и внутренний результат",
-        "Дар и результат его реализации",
-    ):
-        expect(page.get_by_role("heading", name=context)).to_be_visible()
-    # Хотя бы один допустимый порядок пары должен быть напечатан: печатаются только достижимые.
-    expect(page.get_by_role("heading", name=re.compile(r"(3 Императрица|11 Сила) в ")).first).to_be_visible()
-    expect(page.get_by_role("heading", name="Как проверить сочетание на практике")).to_be_visible()

@@ -16,8 +16,17 @@ CORPUS = json.loads((pathlib.Path(__file__).resolve().parents[1] / "web" / "cont
 # Без покупки открыты «Ради чего встретились», «Атмосфера» и две деловые сферы — base и plus.
 PAID_TEXTS = [u["text"][0][:50] for u in CORPUS
               if u.get("text") and not u["unit"].startswith(("meet:", "atmosphere:", "business:base:", "business:plus:"))]
-FREE_MEANING = next(u["meaning"] for u in CORPUS if u["unit"] == "atmosphere:13")
-EXAMPLE_MEANING = next(u["meaning"] for u in CORPUS if u["unit"] == "atmosphere:8")
+# A one-card sphere reads its own text from pair-single.json (web/lib/pair/corpus.ts, single()).
+SINGLE = json.loads((pathlib.Path(__file__).resolve().parents[1] / "web" / "content" / "ru" / "pair-single.json")
+                    .read_text())["items"]
+
+
+def meaning(unit: str) -> str:
+    return SINGLE[unit]["meaning"] if unit in SINGLE else next(u["meaning"] for u in CORPUS if u["unit"] == unit)
+
+
+FREE_MEANING = meaning("atmosphere:13")
+EXAMPLE_MEANING = meaning("atmosphere:8")
 CHAKRAS = [json.loads(p.read_text()) for p in sorted(
     (pathlib.Path(__file__).resolve().parents[1] / "web" / "content" / "pair-chakras" / "ru").rglob("*.json"))]
 PAID_TEXTS += [u["text"][0][:50] for u in CHAKRAS]
@@ -50,10 +59,10 @@ def test_free_part_shows_two_spheres_and_keeps_dates_in_the_browser(page: Page):
     expect(report).to_have_attribute("data-mode", "free")
     expect(page.get_by_test_id("pair-summary")).to_contain_text(FREE_MEANING)
     expect(page.locator("details[data-sec]:not([data-sec^=business])")).to_have_count(2)
-    expect(page.get_by_test_id("pair-locks").locator("> div")).to_have_count(11)
+    expect(page.get_by_test_id("pair-locks").locator("> div")).to_have_count(14)
     expect(page.get_by_test_id("pair-buy")).to_contain_text("390")
     expect(page.get_by_test_id("plan-pair")).to_have_count(0)
-    expect(page.get_by_test_id("pair-main-cards")).to_contain_text("Постоянные перемены")
+    expect(page.get_by_test_id("pair-main-cards")).to_contain_text(SINGLE["atmosphere:13"]["caption"])
 
     for url in sent:
         assert "1993-03-31" not in url and "1994-12-28" not in url, f"дата ушла с клиента: {url}"
@@ -72,7 +81,7 @@ def test_example_before_any_dates(page: Page):
     report = page.get_by_test_id("pair-report")
     expect(report).to_have_attribute("data-mode", "free")
     expect(report).to_contain_text("Партнёр 1")
-    expect(page.get_by_test_id("pair-locks").locator("> div")).to_have_count(10)
+    expect(page.get_by_test_id("pair-locks").locator("> div")).to_have_count(13)
     expect(page.get_by_test_id("pair-buy")).to_have_count(0)
     expect(page.get_by_test_id("pair-example-cta")).to_be_visible()
 
@@ -87,7 +96,8 @@ def test_bought_pair_opens_full_reading_pdf_and_account(page: Page, mail: str):
     page.get_by_role("link", name="Открыть полный разбор").click()
     page.wait_for_url(re.compile(r"/readings/\d+"))
     expect(page.get_by_test_id("pair-report")).to_have_attribute("data-mode", "full")
-    expect(page.locator("details[data-sec]:not([data-sec^=business])")).to_have_count(13)
+    # 13 spheres plus the couple's own sections: energies, what each partner brings, the year
+    expect(page.locator("details[data-sec]:not([data-sec^=business])")).to_have_count(16)
     expect(page.locator("details[data-sec^=business]")).to_have_count(10)
     assert any(text in page.content() for text in PAID_TEXTS), "полный разбор без платных текстов"
     reading = page.get_by_test_id("pair-chakras-reading")

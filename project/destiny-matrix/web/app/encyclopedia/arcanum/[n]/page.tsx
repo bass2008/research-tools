@@ -1,15 +1,13 @@
 import { requestSite } from "@/lib/siteProfile.server";
 import { Panel } from "@/components/enc/Related";
 import { arcanumPage } from "@/app/_lib/encArcanum";
-import Sections, { Paragraphs } from "@/components/enc/Sections";
+import { Paragraphs } from "@/components/enc/Sections";
 import TocHeading from "@/components/enc/TocHeading";
 import CalcPromo from "@/components/matrix/CalcPromo";
 import ArcanumCard, { forLocale as localizedArcanumCard } from "@/components/matrix/ArcanumCard";
 import { PriceOrFree } from "@/components/pay/Price";
 import CrumbsLd from "@/components/ui/CrumbsLd";
-import Faq from "@/components/ui/Faq";
 import JsonLd from "@/components/ui/JsonLd";
-import Tabs from "@/components/ui/Tabs";
 import { forLocale as localizedArcana } from "@/lib/arcana";
 import { articleContentForLocale as localizedContent } from "@/app/_lib/article";
 import { forLocale as localizedEncyclopedia } from "@/lib/encyclopedia";
@@ -21,7 +19,6 @@ import { requestLocale, publicLocale } from "@/lib/i18n/request";
 import { forLocale as localizedSchema } from "@/lib/schema";
 import { forLocale as localizedSeo } from "@/lib/seo";
 import { forLocale as localizedSite } from "@/lib/site";
-import { forLocale as localizedText } from "@/lib/text";
 import type { Metadata } from "next";
 import Link from "@/components/ui/LocalizedLink";
 import { notFound } from "next/navigation";
@@ -36,13 +33,12 @@ export const dynamicParams = false;
 const forLocale = localized((L: Locale, site) => {
   const { arcanumImage } = localizedArcanumCard(L);
   const { ARCANA } = localizedArcana(L);
-  const { arcanumHref, positionByKey, positionHref } = localizedEncyclopedia(L);
+  const { arcanumHref } = localizedEncyclopedia(L);
   const { arcanumContent } = localizedContent(L);
   const { pageMeta } = localizedSite(L, site);
-  const { sentence } = localizedText(L);
   const { articleLd } = localizedSchema(L, site);
   const { NOT_FOUND_META } = localizedSeo(L, site);
-  const { encyclopediaSection, encyclopediaSectionCrumb, encyclopediaSectionHref } = localizedEncyclopediaNavigation(L);
+  const { encyclopediaSectionCrumb } = localizedEncyclopediaNavigation(L);
 
   function entry(n: number) {
     const value = arcanumContent(n);
@@ -55,7 +51,7 @@ const forLocale = localized((L: Locale, site) => {
     const n = Number(raw);
     return n >= 1 && n <= 22 ? n : null;
   }
-  return { arcanumImage, ARCANA, arcanumHref, positionByKey, positionHref, pageMeta, sentence, articleLd, NOT_FOUND_META, encyclopediaSection, encyclopediaSectionCrumb, encyclopediaSectionHref, entry, num };
+  return { arcanumImage, ARCANA, arcanumHref, pageMeta, articleLd, NOT_FOUND_META, encyclopediaSectionCrumb, entry, num };
 });
 
 export function generateStaticParams(): Params[] {
@@ -85,7 +81,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 
 export default async function ArcanumPage({ params }: { params: Promise<Params> }) {
   const L = await requestLocale();
-  const { arcanumImage, ARCANA, arcanumHref, positionByKey, positionHref, sentence, articleLd, encyclopediaSection, encyclopediaSectionCrumb, encyclopediaSectionHref, entry, num } = forLocale(L, await requestSite());
+  const { arcanumImage, ARCANA, arcanumHref, articleLd, encyclopediaSectionCrumb, entry, num } = forLocale(L, await requestSite());
 
   const n = num((await params).n);
   if (!n) notFound();
@@ -97,69 +93,6 @@ export default async function ArcanumPage({ params }: { params: Promise<Params> 
   // разобранные тройки висели бы только на своём хабе
   const page = arcanumPage(L, n);
 
-  const meaning = (
-    <>
-      <div className="prose">
-        {e.meaning.map((t, i) => (
-          <p key={i}>{t}</p>
-        ))}
-      </div>
-      {/* Грани спроса — «в отношениях», «деньги», «в центре» — приходят из контента отдельными
-          секциями: в одном meaning они сливались в простыню без заголовков. */}
-      <Sections items={e.sections} locale={L} />
-      <Faq locale={L} items={e.faq} />
-    </>
-  );
-
-  const positions = (
-    <>
-      <div className="cap">
-        {D.encArcanum.positionsHint[L]}{" "}
-        {/* 18 точек карты разбираются отдельным разделом: со страницы аркана к ним не было хода */}
-        <Link href={encyclopediaSectionHref("pts")}>{D.encArcanum.allPositionsLink[L]}</Link>
-      </div>
-      <dl className="kv">
-        {Object.entries(e.inPositions).map(([key, text]) => {
-          const pos = positionByKey(key);
-          return (
-            <div key={key} style={{ display: "contents" }}>
-              <dt>{pos ? <Link href={positionHref(key)}>{pos.title}</Link> : key}</dt>
-              <dd>{text}</dd>
-            </div>
-          );
-        })}
-      </dl>
-    </>
-  );
-
-  const combos = (
-    <>
-      <div className="cap">{page.combos.hint}</div>
-      {/* Плашка с парой карт: пара опознаётся по картинке, а не только по имени. Миниатюры
-          берём из половинных файлов — 260 px хватает на 46 px с запасом под retina. */}
-      <div className="combos">
-        {page.combos.items.map((c) => (
-          <Link className="combo" key={c.with} href={c.href}>
-            <span className="duo">
-              <ArcanumCard locale={L} n={n} size="mini" half decorative />
-              <ArcanumCard locale={L} n={c.with} size="mini" half decorative />
-            </span>
-            <span className="cbd">
-              <span className="cnm">
-                {e.title} {D.encArcanum.and[L]} {ARCANA[c.with - 1].title}
-              </span>
-              <span className="ctl">{c.short}</span>
-            </span>
-          </Link>
-        ))}
-      </div>
-    </>
-  );
-
-  // Вкладки «На год» здесь нет намеренно. Она пересказывала первый абзац годовой статьи —
-  // совпадение 47–80% шестисловных шинглов, — и по запросу «N аркан на год» Яндекс показывал эту
-  // страницу вместо самой статьи (в Google, где корпус тот же, годовые стоят на 10–18 месте, а
-  // арканы на 40–50). Год — отдельная тема; ссылка на неё живёт в блоке «Где ещё разбирается».
   const elsewhereTab = (
     <>
       {[page.where.crossings, page.where.tails].map((panel, i) => panel ? (
@@ -266,12 +199,10 @@ export default async function ArcanumPage({ params }: { params: Promise<Params> 
           </Link>
         </nav>
 
-        <Tabs
-          items={[
-            { key: "combos", title: D.encArcanum.tabCombos[L], body: combos },
-            { key: "where", title: D.encArcanum.tabWhere[L], body: elsewhereTab },
-          ]}
-        />
+        <section className="section-gap">
+          <h2>{D.encArcanum.tabWhere[L]}</h2>
+          {elsewhereTab}
+        </section>
 
         <Panel panel={page.related} />
 
@@ -289,86 +220,5 @@ export default async function ArcanumPage({ params }: { params: Promise<Params> 
     );
   }
 
-  return (
-    <>
-      {crumbs}
-
-      <JsonLd
-        data={articleLd({
-          headline: e.seo.title,
-          description: e.seo.description,
-          path: arcanumHref(n),
-          image: arcanumImage(n),
-          keywords: e.keywords,
-        })}
-      />
-
-      {/* Первый экран: карта того же размера, что в колоде раздела, справа — заголовок, лид,
-          ключевые слова и две врезки «сильная сторона / изнанка». */}
-      <div className="arc-top">
-        <figure className="arc-side">
-          <ArcanumCard locale={L} n={n} size="grid" eager decorative />
-          <figcaption className="arc-cap">
-            {n} · {e.title}
-          </figcaption>
-        </figure>
-
-        <div className="arc-body">
-          <h1>{D.encArcanum.h1[L](n, e.title)}</h1>
-          <p className="hero-lead">{sentence(e.short)}</p>
-          <div className="taglist">
-            {e.keywords.map((k) => (
-              <span key={k}>{k}</span>
-            ))}
-          </div>
-
-          {/* две колонки первого экрана — раздел страницы: без своего h2 иерархия шла
-              h1 → h3, и разбор аркана читался как продолжение заголовка */}
-          <h2 className="vh">{D.encArcanum.strengthAndShadow[L]}</h2>
-          <div className="twocol arc-pm">
-            <div className="panel">
-              <h3>{D.encArcanum.strength[L]}</h3>
-              <div className="cap">{D.encArcanum.strengthHint[L]}</div>
-              <ul className="pmlist plus">
-                {e.plus.map((x) => (
-                  <li key={x}>{x}</li>
-                ))}
-              </ul>
-            </div>
-            <div className="panel">
-              <h3>{D.encArcanum.shadow[L]}</h3>
-              <div className="cap">{D.encArcanum.shadowHint[L]}</div>
-              <ul className="pmlist minus">
-                {e.minus.map((x) => (
-                  <li key={x}>{x}</li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <Tabs
-        items={[
-          { key: "meaning", title: D.encArcanum.tabMeaning[L], body: meaning },
-          { key: "positions", title: encyclopediaSection("sec").title, body: positions },
-          { key: "combos", title: D.encArcanum.tabCombos[L], body: combos },
-          { key: "where", title: D.encArcanum.tabWhere[L], body: elsewhereTab },
-        ]}
-      />
-
-      <Panel panel={page.related} />
-
-      <div className="allbox">
-        <h3>{D.encArcanum.whereInYourChart[L]}</h3>
-        <p>{D.encArcanum.whereInYourChartText[L](n, e.title)}</p>
-        <Link className="btn" href="/#calc">
-          {D.matrixPages.calcFree[L]}
-        </Link>
-        <p className="small" style={{ marginTop: 10 }}>
-          {D.encArcanum.fullReadingAll[L]} <PriceOrFree locale={L} />.
-        </p>
-      </div>
-    </>
-  );
+  notFound();
 }

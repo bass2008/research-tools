@@ -4,7 +4,6 @@ import type { forLocale as encyclopediaForLocale } from "@/lib/encyclopedia";
 import { forLocale as navigationForLocale } from "@/lib/encyclopediaNavigation";
 import { forLocale as indexForLocale } from "@/lib/encyclopediaIndex";
 import { forLocale as characterForLocale } from "@/lib/character";
-import { forLocale as combinationForLocale } from "@/lib/combinationReading";
 import { forLocale as readingsForLocale } from "@/lib/sectionReadings";
 import { forLocale as positionsForLocale } from "@/lib/positionArcanum";
 import { forLocale as mapForLocale } from "@/lib/matrixMap";
@@ -19,7 +18,7 @@ import { hubWhereNext, relatedPanel } from "@/lib/encyclopediaPanels";
 import { faq, heading, link, listBlocks, listHead, panel, paragraph, paragraphs, readingBlocks, sections, type ListGroup } from "./articleBlocks";
 import { positionPage } from "./encPosition";
 import { arcanumPage } from "./encArcanum";
-import { chakraPanels, combinationPage, compatibilityHubPage, compatibilityPage, hubList, karmicTailHubPage, karmicTailPage, pairTailHubPage, pairTailPage, yearHubPanels, yearPage } from "./encPages";
+import { chakraPanels, compatibilityHubPage, compatibilityPage, hubList, karmicTailHubPage, karmicTailPage, pairTailHubPage, pairTailPage, yearHubPanels, yearPage } from "./encPages";
 import type { ArticleSource } from "./article";
 
 export interface Page { source: ArticleSource; title: string; lead: string; blocks: ContentBlock[] }
@@ -41,20 +40,15 @@ const textArticle = (x: Ctx, entry: ArticleContent | null, more: (blocks: Conten
 function arcanum(x: Ctx): Page | null {
   const { locale, c, e, arcanumTitle } = x;
   const entry = c.arcanumContent(Number(x.key));
-  if (!entry) return null;
+  if (!entry?.article) return null;
   const page = arcanumPage(locale, entry.n);
   const blocks: ContentBlock[] = [x.cards([entry.n])];
-  if (entry.article) blocks.push(...paragraphs(entry.article.intro, locale), ...sections(entry.article.sections, locale,
+  blocks.push(...paragraphs(entry.article.intro, locale), ...sections(entry.article.sections, locale,
     { label: page.pairLink.title, href: page.pairLink.href }), ...faq(entry.article.faq, locale));
-  else blocks.push(...entry.meaning.flatMap(paragraph), ...sections(entry.sections, locale),
-    ...heading(D.encCombination.gives[locale]), { type: "list", ordered: false, items: entry.plus },
-    ...heading(D.encCombination.stumbles[locale]), { type: "list", ordered: false, items: entry.minus }, ...faq(entry.faq, locale));
-  if (!entry.article) for (const [position, text] of Object.entries(entry.inPositions)) blocks.push(link(e.positionByKey(position)?.title ?? position, e.positionHref(position)), ...paragraph(text));
-  blocks.push(...heading(page.combos.title), ...paragraph(page.combos.hint), ...page.combos.items.map((item) => link(item.name, item.href, item.short)),
-    ...heading(page.where.title), ...panel(page.where.crossings), ...panel(page.where.tails), ...panel(page.related));
+  blocks.push(...heading(page.where.title), ...panel(page.where.crossings), ...panel(page.where.tails), ...panel(page.related));
   const prev = entry.n === 1 ? 22 : entry.n - 1, next = entry.n === 22 ? 1 : entry.n + 1;
   blocks.push(link(`${prev} · ${arcanumTitle(prev)}`, e.arcanumHref(prev)), link(`${next} · ${arcanumTitle(next)}`, e.arcanumHref(next)));
-  return { source: { kind: "arcanum", data: entry }, title: entry.article?.title ?? entry.seo.title, lead: entry.article?.short ?? entry.short, blocks };
+  return { source: { kind: "arcanum", data: entry }, title: entry.article.title, lead: entry.article.short, blocks };
 }
 
 function intersection(x: Ctx): Page | null {
@@ -110,27 +104,6 @@ function chakra(x: Ctx): Page | null {
   blocks.push(link(D.encChakra.sectionChakras[locale], "/encyclopedia/position/chakras"), ...panel(others.others), ...panel(others.arcana));
   return { source: { kind: "chakra", data: entry }, blocks, lead: entry.article?.short ?? entry.hint,
     title: entry.article?.title ?? (entry.readings.length ? D.encChakra.readingTitle[locale](entry.title) : D.encChakra.h1[locale](entry.title, definition.index)) };
-}
-
-function combination(x: Ctx): Page | null {
-  const { locale, c, e } = x;
-  const pair = e.parseCombinationSlug(x.key!); const entry = pair ? c.combinationContent(x.key!) : null;
-  if (!entry || !pair) return null;
-  const reading = combinationForLocale(locale).buildCombinationArticle(entry.a, entry.b);
-  const page = combinationPage(locale, entry.a, entry.b);
-  const blocks: ContentBlock[] = [x.cards(pair), ...entry.meaning.flatMap(paragraph), ...heading(page.title),
-    ...[page.gives, page.stumbles].flatMap((list): ContentBlock[] => [...heading(list.title, 3), ...paragraph(list.hint), { type: "list", ordered: false, items: list.items }])];
-  for (const group of reading.groups) {
-    blocks.push(...heading(D.encCombination.groupTitle[locale](group.title, entry.a, entry.b)), ...paragraph(group.lead));
-    for (const context of group.contexts) {
-      blocks.push(...heading(context.title, 3), ...paragraph(`${context.question}.`));
-      for (const variant of context.variants) blocks.push(...heading(variant.heading, 3), ...paragraph(D.encCombination.variantOrder[locale](variant.order)), ...variant.paragraphs.flatMap(paragraph));
-    }
-    blocks.push(link(group.linkLabel, group.href));
-  }
-  blocks.push(...heading(D.encCombination.howToCheck[locale]), ...paragraph(D.encCombination.howToCheckHint[locale]), ...reading.practice.flatMap(paragraph), ...panel(page.neighbours, 2));
-  return { source: { kind: "combination", data: { entry, reading } }, title: D.encCombination.h1[locale](entry.a, entry.b, entry.title),
-    lead: textForLocale(locale).sentence(entry.short), blocks };
 }
 
 function character(x: Ctx): Page | null {
@@ -267,10 +240,6 @@ function sectionList(x: Ctx): Page | null {
     head = listHead(deck.deck);
     for (const n of deck.deck.numbers) add(`${n} · ${arcanumTitle(n)}`, e.compatibilityHref(n));
     if (deck.tails) after = [...heading(deck.tails.title), ...paragraph(deck.tails.text), link(deck.tails.link.title, deck.tails.link.href)];
-  } else if (family === "combination") {
-    text(c.categoryHub("combination")); title ||= nav.encyclopediaSection("cmb").title;
-    head = listHead(hubList(locale, "combination"));
-    for (const pair of e.allCombinationSlugs()) add(c.combinationContent(pair)!.title, `/encyclopedia/combination/${pair}`);
   } else return null;
   // category articles keep their canonical source; the menu is additional presentation data
   const base: Page = page ?? { source: { kind: "index", data: { title, links } }, title, lead, blocks: [] };
@@ -287,7 +256,6 @@ export const FAMILIES: Family[] = [
   { when: (x) => x.family === "position" && !!x.key && !!x.child, build: intersection },
   { when: (x) => x.family === "position" && !!x.key && !x.child, build: position },
   { when: (x) => x.family === "chakra" && !!x.key && x.key !== "energy-field" && !x.child, build: chakra },
-  { when: (x) => x.family === "combination" && !!x.key && !x.child, build: combination },
   { when: (x) => x.family === "character" && !!x.key && !x.child, build: character },
   { when: (x) => !!x.family && !!x.key && !x.child && (PERSONAL_SECTION_KEYS as readonly string[]).includes(x.family), build: personalSection },
   { when: (x) => x.family === "karmic-tail" && !!x.key && !x.child, build: karmicTail },

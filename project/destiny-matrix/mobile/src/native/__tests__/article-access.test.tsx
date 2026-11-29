@@ -109,7 +109,7 @@ it.each(['ru', 'en'] as const)('keeps every %s library destination', async local
   const destinations: [keyof typeof D.encSections, string][] = [
     ['arc', '/encyclopedia/arcanum'], ['sec', '/encyclopedia/position'], ['pts', '/encyclopedia/position'],
     ['chk', '/encyclopedia/chakra'], ['tls', '/encyclopedia/karmic-tail'], ['yer', '/year'],
-    ['cmp', '/encyclopedia/compatibility'], ['ptl', '/encyclopedia/compatibility/tails'], ['cmb', '/encyclopedia/combination'],
+    ['cmp', '/encyclopedia/compatibility'], ['ptl', '/encyclopedia/compatibility/tails'],
   ];
   mockArticle = { ...mockArticle, access: 'public', path: '/encyclopedia', locale,
     lead: 'Complete canonical library introduction', blocks: [
@@ -126,7 +126,7 @@ it.each(['ru', 'en'] as const)('keeps every %s library destination', async local
   expect(screen.queryByTestId('library-articles')).toBeNull();
   await fireEvent.scroll(screen.getByTestId('page-scroll'), { nativeEvent: { contentOffset: { y: 120, x: 0 }, contentSize: { height: 4000, width: 400 }, layoutMeasurement: { height: 800, width: 400 } } });
   // as on the site: the sections are tiles, articles sit in their own block under the heading
-  expect(screen.getAllByTestId(/^library-topic-\d/)).toHaveLength(9);
+  expect(screen.getAllByTestId(/^library-topic-\d/)).toHaveLength(8);
   expect(screen.getByTestId('library-articles')).toHaveTextContent(/^Articles heading.*Month article/);
   expect(screen.getAllByTestId(/^arcanum-image-/, { includeHiddenElements: true }).length).toBeGreaterThan(0);
   for (const [key, href] of destinations) {
@@ -242,24 +242,13 @@ it('leaves a link to another section list where the page put it', async () => {
   expect(tree.indexOf('Pair 4')).toBeLessThan(tree.indexOf('Pair karmic tails'));
 });
 
-it('picks the couples of one arcanum, as a row and a column of the site table', async () => {
-  const pairs = [[1, 2], [1, 4], [4, 22], [3, 5], [2, 4]];
-  mockArticle = { ...mockArticle, access: 'public', path: '/encyclopedia/combination', blocks:
-    pairs.map(([a, b]) => ({ type: 'link' as const, label: `Pair ${a} and ${b}`, href: `/encyclopedia/combination/${a}-${b}`, list: {} })) };
-  await render(<Article path={mockArticle.path} />);
-  await fireEvent.press(screen.getByTestId('combination-pick-4'));
-  expect(screen.getAllByRole('link').map(link => link.props.accessibilityLabel)).toEqual(['Pair 1 and 4', 'Pair 4 and 22', 'Pair 2 and 4']);
-  await fireEvent.press(screen.getByTestId('combination-pick-4'));
-  expect(screen.getAllByRole('link')).toHaveLength(5);
-});
-
-it('keeps a couple caption inside its card', async () => {
+it('keeps a link caption inside its card', async () => {
   mockArticle = { ...mockArticle, access: 'public', path: '/encyclopedia/arcanum/1', blocks: [
-    { type: 'heading', text: 'Combos', level: 2 }, { type: 'link', label: 'The Magician and The Priestess', caption: 'idea and intuition', href: '/encyclopedia/combination/1-2' },
+    { type: 'heading', text: 'Where it stands', level: 2 }, { type: 'link', label: 'Centre of the chart', caption: 'how the arcanum acts in the centre', href: '/encyclopedia/position/center' },
   ] };
   await render(<Article path={mockArticle.path} />);
-  expect(screen.getByText('The Magician and The Priestess')).toBeTruthy();
-  expect(screen.getByText('idea and intuition')).toBeTruthy();
+  expect(screen.getByText('Centre of the chart')).toBeTruthy();
+  expect(screen.getByText('how the arcanum acts in the centre')).toBeTruthy();
 });
 
 it('gives a long article the contents of its sections, as the matrix reading has', async () => {

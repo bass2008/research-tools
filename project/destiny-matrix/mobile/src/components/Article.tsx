@@ -30,7 +30,7 @@ const isPublicArticle = (value: unknown): value is MobileArticle => isMobileArti
 type ArticleLink = Extract<ContentBlock, { type: 'link' }>;
 function linkArcana(href: string): number[] {
   const match = /^(?:\/encyclopedia\/(?:arcanum|compatibility)|\/year)\/(\d{1,2})(?:\?|$)/.exec(href)
-    ?? /^\/encyclopedia\/(?:combination|karmic-tail|compatibility\/tails)\/(\d{1,2}(?:-\d{1,2}){1,2})(?:\?|$)/.exec(href);
+    ?? /^\/encyclopedia\/(?:karmic-tail|compatibility\/tails)\/(\d{1,2}(?:-\d{1,2}){1,2})(?:\?|$)/.exec(href);
   const numbers = match?.[1].split('-').map(Number) ?? [];
   return numbers.every(n => n >= 1 && n <= 22) ? numbers : [];
 }
@@ -65,15 +65,9 @@ function catalogParts(blocks: ContentBlock[]) {
   }
   return { head, links, groups: groups.some(group => group.title) ? groups : [] };
 }
-// the site's 22×22 table of couples: one arcanum picked is its row and its column
-const pairOf = (href: string) => /\/combination\/(\d{1,2})-(\d{1,2})$/.exec(href)?.slice(1).map(Number);
 function Catalog({ links, head = [], groups = [] }: { links: ArticleLink[]; head?: ContentBlock[]; groups?: CatalogGroup[] }) {
   const { t } = useApp();
-  const { design } = useDesign();
   const [limit, setLimit] = useState(24);
-  const [arcanum, setArcanum] = useState<number | null>(null);
-  const pairs = links.length > 0 && links.every(link => pairOf(link.href));
-  const filtered = links.filter(link => !arcanum || pairOf(link.href)!.includes(arcanum));
   let left = limit;
   const shown = !groups.length ? [] : groups.flatMap(group => {
     if (left <= 0) return [];
@@ -83,17 +77,11 @@ function Catalog({ links, head = [], groups = [] }: { links: ArticleLink[]; head
   });
   return <View style={s.catalog}>
     {head.map((block, i) => <Block key={i} block={block} />)}
-    {pairs && <View testID="combination-picker" style={s.picker}>{Array.from({ length: 22 }, (_, i) => i + 1).map(n =>
-      <Pressable key={n} testID={`combination-pick-${n}`} accessibilityRole="button" accessibilityState={{ selected: arcanum === n }}
-        onPress={() => { setArcanum(value => value === n ? null : n); setLimit(24); }}
-        style={[s.pick, { borderColor: design.border, backgroundColor: arcanum === n ? colors.teal : design.paper }]}>
-        <Text style={[s.pickText, arcanum === n && { color: colors.white }]}>{n}</Text>
-      </Pressable>)}</View>}
     {shown.length ? shown.map((group, i) => <View key={i} style={s.catalog}>
       {!!group.title && <GoldText style={[s.heading, s.subheading]}>{group.title}</GoldText>}
       <Links links={group.links} />
-    </View>) : filtered.length ? <Links links={filtered.slice(0, limit)} /> : <Body muted>{t('Ничего не найдено', 'No results found')}</Body>}
-    {filtered.length > limit && <Action secondary title={t('Показать ещё', 'Show more')} onPress={() => setLimit(value => value + 24)} />}
+    </View>) : links.length ? <Links links={links.slice(0, limit)} /> : <Body muted>{t('Ничего не найдено', 'No results found')}</Body>}
+    {links.length > limit && <Action secondary title={t('Показать ещё', 'Show more')} onPress={() => setLimit(value => value + 24)} />}
   </View>;
 }
 
@@ -206,9 +194,9 @@ export function Article({ path, tab = false }: { path: string; tab?: boolean }) 
   // the library index sends its sections first and its articles after the «Статьи» heading
   const libraryHead = isLibrary && article ? article.blocks.findIndex(block => block.type === 'heading') : -1;
   const HeroSurface = arcanumHero ? NightSurface : LuxCard;
-  // the site opens an arcanum page on the tab its link names («Все сочетания 1 аркана»); the app scrolls to that part
-  const part = arcanum ? /[?&]tab=(combos|where)(?:&|$)/.exec(path)?.[1] : undefined;
-  const anchor = part ? (part === 'combos' ? D.encArcanum.tabCombos : D.encArcanum.tabWhere)[locale] : undefined;
+  // the site opens an arcanum page on the tab its link names; the app scrolls to that part
+  const part = arcanum ? /[?&]tab=where(?:&|$)/.exec(path)?.[0] : undefined;
+  const anchor = part ? D.encArcanum.tabWhere[locale] : undefined;
   const scrollRef = useRef<ScrollViewInstance>(null), anchorRef: JumpTarget = useRef<ComponentRef<typeof View>>(null);
   const scrolled = useRef(0);
   const [down, setDown] = useState(false);
@@ -289,9 +277,6 @@ const s = themed(() => StyleSheet.create({
   linkRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: c('#d6bb7e'), backgroundColor: colors.paper, boxShadow: c('0 8px 16px -12px #66502560') },
   miniatures: { flexDirection: 'row', gap: 3 },
   linkLabel: { flex: 1, fontFamily: fonts.body, fontSize: 14, lineHeight: 21, color: colors.ink },
-  picker: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  pick: { width: 40, height: 36, borderRadius: 9, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  pickText: { fontFamily: fonts.bold, fontSize: 14, color: colors.ink, fontVariant: ['lining-nums'] },
   linkCaption: { fontFamily: fonts.body, fontSize: 12.5, lineHeight: 18, color: colors.muted },
   arrow: { color: colors.gold, fontFamily: fonts.display, fontVariant: ['lining-nums'], fontSize: 26 },
   linkNumber: { width: 28, color: colors.gold, fontFamily: fonts.display, fontVariant: ['lining-nums'], fontSize: 24 },

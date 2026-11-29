@@ -27,7 +27,7 @@ function Section({ title }: { title: string }) {
 interface LibraryLink { href: string; label: string }
 type Kind = keyof typeof D.encSections;
 const topicCards: Partial<Record<Kind, number>> = {
-  arc: 1, sec: 2, pts: 17, chk: 14, tls: 9, yer: 10, cmp: 6, ptl: 15, cmb: 21, art: 5,
+  arc: 1, sec: 2, pts: 17, chk: 14, tls: 9, yer: 10, cmp: 6, ptl: 15, art: 5,
 };
 
 // The site's encyclopedia index: arcana, sections, then «Статьи». Only the arcana rail is dark.

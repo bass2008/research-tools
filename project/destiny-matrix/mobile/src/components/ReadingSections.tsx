@@ -35,17 +35,24 @@ function Conclusion({ value }: { value: ReadingConclusion }) {
   return <View style={s.conclusion}>{([['summary', t('Итог', 'Summary')], ['strength', t('Сильная сторона', 'Strength')], ['tension', t('Трудность', 'Tension')], ['practice', t('Практика', 'Practice')]] as const)
     .map(([key, title]) => value[key] ? <View key={key} style={[s.panel, panel, key === 'summary' && { borderLeftWidth: 3, borderLeftColor: design.gold, paddingLeft: 14 }]}><Heading>{title}</Heading><RichText text={value[key]} /></View> : null)}</View>;
 }
-function RoleParts({ role }: { role: ReadingRoleParts }) {
+export function LabeledParts({ parts }: { parts: [string, string | undefined][] }) {
+  return <View style={s.parts}>{parts.map(([label, text]) => text ?
+    <View key={label} style={{ gap: 4 }}><ReadingLabel style={s.partLabel}>{label}</ReadingLabel><RichText text={text} /></View> : null)}</View>;
+}
+export function RoleParts({ role }: { role: ReadingRoleParts }) {
   const { locale } = useApp();
-  return <View style={s.parts}>{(['essence', 'strength', 'risk', 'action'] as const).map(key => role[key] ?
-    <View key={key} style={{ gap: 4 }}><ReadingLabel style={s.partLabel}>{D.sheet[key][locale]}</ReadingLabel><RichText text={role[key]} /></View> : null)}</View>;
+  return <LabeledParts parts={(['essence', 'strength', 'risk', 'action'] as const).map(key => [D.sheet[key][locale], role[key]])} />;
+}
+// The card of a reading block, above its «Суть / Сила / Риск / Действие»: one size in every reading
+// (docs/mobile-requirements.md «Размер карт одинаков во всех разборах»).
+export function RoleCard({ label, arcanum, title, href }: { label: string; arcanum: number; title: string; href: string }) {
+  return <><Text style={[s.eyebrow, { textAlign: 'left' }]}>{label}</Text>
+    <ArcanumCards cards={[{ arcanum, label: title, href }]} maxWidth={132} /></>;
 }
 function Role({ role }: { role: ReadingRole }) {
   const { t } = useApp();
   const { panel } = useReadingPresentation();
-  const cardWidth = 132;
-  return <View style={[s.panel, panel]}><Text style={[s.eyebrow, { textAlign: 'left' }]}>{role.label}</Text>
-    <ArcanumCards cards={[{ arcanum: role.arcanum, label: role.title, href: `/encyclopedia/arcanum/${role.arcanum}` }]} maxWidth={cardWidth} />
+  return <View style={[s.panel, panel]}><RoleCard label={role.label} arcanum={role.arcanum} title={role.title} href={`/encyclopedia/arcanum/${role.arcanum}`} />
     {role.sameAs ? <Body>{t('См. ', 'See ')}{role.sameAs.label}</Body> : <><View style={s.question}><Body>{role.question}</Body></View><RoleParts role={role} /></>}
   </View>;
 }

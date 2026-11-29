@@ -75,7 +75,7 @@ if cond["missing"] != 404: problems["conditional_404"].append(cond["missing"])
 
 # prerendered pages carry distinct fingerprints
 pre = {}
-for path in ("/ru/encyclopedia/arcanum/7", "/ru/encyclopedia/arcanum/8", "/ru/encyclopedia/position/center", "/ru/encyclopedia/combination/3-7"):
+for path in ("/ru/encyclopedia/arcanum/7", "/ru/encyclopedia/arcanum/8", "/ru/encyclopedia/position/center", "/ru/encyclopedia/chakra/anahata"):
     st, hd, _ = get(path, host)
     pre[path] = (hd.get("x-nextjs-prerender"), hd.get("ETag") or hd.get("etag"))
 report["prerender"] = pre

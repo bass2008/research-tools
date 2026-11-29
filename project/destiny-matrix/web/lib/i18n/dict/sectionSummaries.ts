@@ -284,13 +284,17 @@ export const purposeLadder = {
       + "true to yourself to a contribution beyond your personal story.",
   } satisfies PhraseFn<[string]>,
   carried: {
-    // Кавычки ставит вызывающий: ролей бывает несколько, и обрамлять надо каждую.
-    ru: (title: string, roles: string) => `Уровень, который уже проживается, виден по повтору: `
-      + `${title} стоит сразу в ролях ${roles}. Значит тема уже переносится через масштаб, а не `
-      + "начинается заново на каждом уровне.",
-    en: (title: string, roles: string) => `The level you already live through is visible through `
-      + `the repetition: ${title} stands at once in the roles ${roles}. So the theme is already `
+    ru: (list: string, many: boolean) => `Уровень, который уже проживается, виден по повтору: `
+      + `${list}. Значит ${many ? "темы уже переносятся через масштаб, а не начинаются" : "тема уже переносится через масштаб, а не начинается"} `
+      + "заново на каждом уровне.",
+    en: (list: string, many: boolean) => `The level you already live through is visible through `
+      + `the repetition: ${list}. So ${many ? "the themes are" : "the theme is"} already `
       + "carried across scales instead of starting anew at every level.",
+  } satisfies PhraseFn<[string, boolean]>,
+  carriedItem: {
+    // Кавычки ставит вызывающий: ролей бывает несколько, и обрамлять надо каждую.
+    ru: (title: string, roles: string) => `${title} стоит сразу в ролях ${roles}`,
+    en: (title: string, roles: string) => `${title} stands at once in the roles ${roles}`,
   } satisfies PhraseFn<[string, string]>,
   noCarried: {
     ru: (label: string, title: string) => `Ни один аркан не повторяется на двух уровнях, поэтому `

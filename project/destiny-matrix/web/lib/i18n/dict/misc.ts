@@ -123,10 +123,6 @@ export const encSections = {
     title: { ru: "Кармические хвосты пары", en: "Couple karmic tails" } satisfies Phrase,
     hint: { ru: "тройки хвоста в матрице двоих", en: "the tail triples of a couple's matrix" } satisfies Phrase,
   },
-  cmb: {
-    title: { ru: "Сочетания арканов", en: "Combinations of arcana" } satisfies Phrase,
-    hint: { ru: "пары арканов рядом", en: "pairs of arcana side by side" } satisfies Phrase,
-  },
   art: {
     title: { ru: "Статьи", en: "Articles" } satisfies Phrase,
     hint: { ru: "разборы понятий целиком", en: "whole concepts explained" } satisfies Phrase,
@@ -136,10 +132,6 @@ export const encSections = {
 /** Подписи ссылок в блоке «Смотрите также»: адрес материала разбирается на части, и заголовок
  *  собирается по ним, а не хранится готовым. */
 export const relatedLinks = {
-  combination: {
-    ru: (a: number, b: number, ta: string, tb: string) => `${a} и ${b}: ${ta} и ${tb}`,
-    en: (a: number, b: number, ta: string, tb: string) => `${a} and ${b}: ${ta} and ${tb}`,
-  } satisfies PhraseFn<[number, number, string, string]>,
   arcanum: {
     ru: (n: number, title: string) => `${n} в матрице судьбы: ${title}`,
     en: (n: number, title: string) => `${n} in the destiny matrix: ${title}`,

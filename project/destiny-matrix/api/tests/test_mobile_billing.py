@@ -7,8 +7,9 @@ from sqlalchemy import func, select
 
 from app import account_deletion, play_billing, store
 from app.config import settings
-from app.models import (AccountOperation, Entitlement, MetrikaClient, Notification, NotificationDelivery,
-                        Payment, PlayOrder, PlayPurchase, Purchase, Reading, ReportJob, SecurityAudit, User, utcnow)
+from app.models import (AccountOperation, AppVisit, Entitlement, MetrikaClient, Notification,
+                        NotificationDelivery, Payment, PlayOrder, PlayPurchase, Purchase, PushToken, Reading,
+                        ReportJob, SecurityAudit, User, utcnow)
 from app.payments import google_play as google
 
 
@@ -170,6 +171,8 @@ def test_purge_cleans_personal_data_and_keeps_financial_ledger(client, auth, db)
     db.add(SecurityAudit(action="login", outcome="success", email="old@example.ru", ip="192.0.2.20"))
     key = f"v10/{uid}/{checkout['reading_id']}/ru/1.pdf"
     db.add(ReportJob(user_id=uid, reading_id=checkout["reading_id"], locale="ru", status="done", object_key=key))
+    db.add(PushToken(user_id=uid, provider="rustore", project="project", token="phone-token"))
+    db.add(AppVisit(user_id=uid, install_id="install", app_version="1.9.1", source="app", seen_at=utcnow()))
     db.commit()
     store.store().upload(key, b"private pdf")
     store.store().upload(f"v1/{uid}/9/ru/1.pdf", b"historical private pdf")
@@ -188,6 +191,8 @@ def test_purge_cleans_personal_data_and_keeps_financial_ledger(client, auth, db)
     assert db.scalar(select(func.count(Reading.id))) == 0
     assert db.scalar(select(func.count(Entitlement.id))) == 0
     assert db.scalar(select(func.count(AccountOperation.id))) == 0
+    assert db.scalar(select(func.count(PushToken.id))) == 0, "пуш-токен пережил удаление аккаунта"
+    assert db.scalar(select(func.count(AppVisit.id))) == 0
     assert db.scalar(select(func.count(Purchase.id))) == 1
     assert db.scalar(select(func.count(Payment.id))) == 1
     assert db.scalar(select(func.count(PlayPurchase.id))) == 1

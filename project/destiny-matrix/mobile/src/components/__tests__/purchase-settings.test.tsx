@@ -36,8 +36,16 @@ jest.mock('../../state/Billing', () => ({ useBilling: () => mockBilling }));
 jest.mock('../../state/useReadingProgress', () => ({ useReadingProgress: () => ({ readKeys: [] }) }));
 jest.mock('../../state/useProductAccess', () => ({ useProductAccess: () => mockRights }));
 let mockMe: unknown;
+const mockTariffs: Record<string, unknown> = {
+  '/tariffs': { items: [
+    { id: 'single', name: 'Полный разбор одной даты', price: 25000, regular_price: 39000, scope: ['single'], period_days: null, products: ['personal'] },
+    { id: 'month', name: 'Подписка на 3 месяца', price: 59000, scope: ['single', 'all'], period_days: 90, products: ['*'] },
+  ] },
+  '/tariffs?product=pair': { items: [{ id: 'pair', name: 'Совместимость пары', price: 39000, scope: ['single'], period_days: null, products: ['pair'] }] },
+};
 jest.mock('../../state/useRemote', () => ({ useRemote: (path: string | null) => path?.startsWith('/readings/') ? mockReading : path === '/mobile/account/deletion' ? mockDeletion
-  : path === '/auth/me' ? { loading: false, reload: mockReload, data: mockMe } : { loading: false, reload: mockReload } }));
+  : path === '/auth/me' ? { loading: false, reload: mockReload, data: mockMe } : path && path in mockTariffs ? { loading: false, reload: mockReload, data: mockTariffs[path] }
+  : { loading: false, reload: mockReload } }));
 jest.mock('../../native/config', () => ({ get config() { return mockConfig; } }));
 jest.mock('../../native/stands', () => ({ ...jest.requireActual<object>('../../native/stands'), ping: (base: string) => mockPing(base) }));
 const mockCppCrash = jest.fn();
@@ -69,6 +77,8 @@ it.each(['ru', 'en'] as const)('lets a Google-only account establish a password 
   await render(<Settings />);
   expect(screen.queryByTestId('current-password')).toBeNull();
   expect(screen.queryByTestId('change-password')).toBeNull();
+  expect(screen.queryByTestId('delete-account')).toBeNull();
+  await fireEvent.press(screen.getByTestId('open-delete'));
   expect(screen.getByTestId('delete-account').props.accessibilityState.disabled).toBe(true);
   await fireEvent.press(screen.getByTestId('set-account-password'));
   expect(mockAccountApi).toHaveBeenCalledWith('/auth/reset/request', expect.any(Function), {
@@ -76,6 +86,20 @@ it.each(['ru', 'en'] as const)('lets a Google-only account establish a password 
   });
   expect(screen.getByText(locale === 'ru' ? /Письмо со ссылкой для создания пароля отправлено/ : /A link to set your password has been sent/)).toBeTruthy();
   expect(mockAccountApi).toHaveBeenCalledTimes(1);
+});
+
+it('keeps the email change folded under «Изменить», as the password, and the date’s «Изменить» beside it', async () => {
+  mockSession = { token: 'session', user: { id: 1, email: 'owner@example.org', has_password: true } };
+  await render(<Settings />);
+  expect(screen.queryByTestId('new-email')).toBeNull();
+  expect(screen.getByTestId('change-my-date')).toBeTruthy();
+  await fireEvent.press(screen.getByTestId('open-email'));
+  await fireEvent.changeText(screen.getByTestId('new-email'), 'new@example.org');
+  await fireEvent.changeText(screen.getByTestId('email-current-password'), 'secret');
+  await fireEvent.press(screen.getByTestId('change-email'));
+  expect(mockAccountApi).toHaveBeenCalledWith('/auth/email/change/request', expect.any(Function), {
+    method: 'POST', body: { current_password: 'secret', new_email: 'new@example.org' } });
+  expect(screen.queryByTestId('new-email')).toBeNull();
 });
 
 it.each([
@@ -406,6 +430,8 @@ describe('shared account deletion', () => {
   it('explains the shared website and app account before confirmation', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     await render(<Settings />);
+    expect(screen.queryByText(/Удаляется общий аккаунт Arcana Sense/)).toBeNull();
+    await fireEvent.press(screen.getByTestId('open-delete'));
     expect(screen.getByText(/Удаляется общий аккаунт Arcana Sense — на сайте и в приложении/)).toBeTruthy();
     await fireEvent.press(screen.getByTestId('delete-account'));
     expect(alert.mock.calls[0][1]).toContain('Удаляется общий аккаунт Arcana Sense — на сайте и в приложении');
@@ -449,6 +475,22 @@ describe('shared account deletion', () => {
 
 describe('the developer panel', () => {
   const open = async () => { for (let i = 0; i < 5; i++) await fireEvent.press(screen.getByTestId('app-version')); };
+  it('sends a test notification to the signed-in account; a guest is told to sign in', async () => {
+    mockAccountApi.mockResolvedValueOnce({ delivery_id: 5 });
+    const view = await render(<Settings />);
+    await open();
+    await fireEvent.press(screen.getByTestId('test-notification'));
+    expect(mockAccountApi).toHaveBeenCalledWith('/notifications/test', expect.any(Function), { method: 'POST', body: {} });
+    expect(await screen.findByTestId('test-notification-status')).toHaveTextContent(/^Отправлено/);
+    await view.unmount();
+    mockAccountApi.mockClear();
+    mockSession = null;
+    await render(<Settings />);
+    if (!screen.queryByTestId('dev-panel')) await open();
+    await fireEvent.press(screen.getByTestId('test-notification'));
+    expect(mockAccountApi).not.toHaveBeenCalled();
+    expect(screen.getByTestId('test-notification-status')).toHaveTextContent(/^Войдите/);
+  });
   it('clears the cache and data only after a confirmation: signs out, then Android wipes the app and closes it', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     await render(<Settings />);
@@ -566,12 +608,37 @@ describe('T-Bank: the site’s own checkout inside the app', () => {
     expect(screen.getByTestId('web-window')).toHaveTextContent(page('/pay'));
   });
 
+  it('a tariff with nothing chosen opens its own form: the sign-in from the site’s tariff cards comes back here', async () => {
+    for (const product of ['single', 'pair', 'month']) {
+      mockParams = { product };
+      const view = await render(<Purchase />);
+      expect(screen.getByTestId('web-window')).toHaveTextContent(page(`/pay/${product}`));
+      await view.unmount();
+    }
+    expect(mockAccountApi).not.toHaveBeenCalled();
+  });
+
   it('a guest goes to sign in and comes back to the same checkout', async () => {
     mockSession = null;
     mockParams = { product: 'single', id: '42' };
     await render(<Purchase />);
     await fireEvent.press(screen.getByTestId('purchase-sign-in'));
     expect(mockPush).toHaveBeenCalledWith(expect.stringContaining(encodeURIComponent('/purchase?product=single&id=42')));
+  });
+
+  it('a guest sees the prices before signing in: the one-time first, the subscription after, a sale crossed', async () => {
+    mockSession = null;
+    mockParams = { product: 'single', id: '42' };
+    const view = await render(<Purchase />);
+    expect(screen.getByTestId('purchase-guest-prices')).toHaveTextContent(/^Полный разбор этой даты — 390 ₽ 250 ₽Все разборы на 3 месяца — 590 ₽$/);
+    await view.unmount();
+    mockParams = { product: 'pair', a: '1990-01-02', b: '1991-03-04' };
+    const pair = await render(<Purchase />);
+    expect(screen.getByTestId('purchase-guest-prices')).toHaveTextContent(/^Полный разбор этой пары — 390 ₽Все разборы на 3 месяца — 590 ₽$/);
+    await pair.unmount();
+    mockParams = { product: 'month' };
+    await render(<Purchase />);
+    expect(screen.getByTestId('purchase-guest-prices')).toHaveTextContent(/^Все разборы на 3 месяца — 590 ₽Полный разбор этой даты/);
   });
 
   it('an account pending deletion cannot buy', async () => {

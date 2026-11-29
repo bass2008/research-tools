@@ -15,7 +15,7 @@ export type PositionKind = (typeof POSITIONS)[number]["kind"];
 export const forLocale = localized((L: Locale) => {
   const { ARCANA } = localizedArcana(L);
   const { chakraContent, positionContent } = localizedContent(L);
-  const { CHAKRA_PAGES, POSITIONS, arcanumHref, chakraHref, combinationHref, positionHref } = localizedEncyclopedia(L);
+  const { CHAKRA_PAGES, POSITIONS, arcanumHref, chakraHref, positionHref } = localizedEncyclopedia(L);
   const { clip } = localizedText(L);
 
   function positionsOfKind(kind: "section" | "point") {
@@ -27,7 +27,7 @@ export const forLocale = localized((L: Locale) => {
       },
     );
   }
-  return { ARCANA, chakraContent, positionContent, CHAKRA_PAGES, POSITIONS, arcanumHref, chakraHref, combinationHref, positionHref, clip, positionsOfKind };
+  return { ARCANA, chakraContent, positionContent, CHAKRA_PAGES, POSITIONS, arcanumHref, chakraHref, positionHref, clip, positionsOfKind };
 });
 
 export const { positionsOfKind } = forLocale(defaultLocale);
@@ -122,64 +122,5 @@ export function ChakraList({ locale: requestedLocale, field = false }: { locale?
         </Link>
       ) : null}
     </div>
-  );
-}
-
-export function CombinationMatrix({ locale: requestedLocale, ...localeProps }: ({}) & { locale?: Locale } = {}) {
-  const L = requestedLocale ?? defaultLocale;
-  const { ARCANA, combinationHref } = forLocale(L);
-
-  return (
-    <>
-    {/* on a phone the 22×22 table does not fit: pick the first arcanum, then its pairs, as in the app (Decision 33) */}
-    <div className="enc-pairs">
-      {ARCANA.map((a) => (
-        <details key={a.n}>
-          <summary>{a.n} · {a.title}</summary>
-          <ul>
-            {ARCANA.filter((b) => b.n !== a.n).map((b) => (
-              <li key={b.n}>
-                <Link href={combinationHref(a.n, b.n)} prefetch={false}>{`${a.n} + ${b.n} · ${a.title} — ${b.title}`}</Link>
-              </li>
-            ))}
-          </ul>
-        </details>
-      ))}
-    </div>
-    <div className="enc-matrix">
-      <table className="mx">
-        <thead>
-          <tr>
-            <th />
-            {ARCANA.map((b) => (
-              <th key={b.n}>{b.n}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {ARCANA.map((a) => (
-            <tr key={a.n}>
-              <th scope="row">{a.n}</th>
-              {ARCANA.map((b) => {
-                if (a.n === b.n) return <td className="self" key={b.n} />;
-                return (
-                  <td key={b.n}>
-                    <Link
-                      href={combinationHref(a.n, b.n)}
-                      title={D.octagram.pairTitle[L](a.n, b.n)}
-                      // 462 ячейки таблицы: префетч каждой пары стоил бы мегабайты трафика
-                      prefetch={false}
-                    >
-                      {b.n}
-                    </Link>
-                  </td>
-                );
-              })}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-    </>
   );
 }

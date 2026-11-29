@@ -1,4 +1,3 @@
-import { forLocale as localizedArcana } from "@/lib/arcana";
 import { forLocale as localizedContent } from "@/lib/content";
 import { forLocale as localizedEncyclopedia } from "@/lib/encyclopedia";
 import { relatedPanel, type LinkPanel } from "@/lib/encyclopediaPanels";
@@ -8,26 +7,16 @@ import type { Lang as Locale } from "@/lib/i18n/lang";
 import { forLocale as localizedPositionArcanum } from "@/lib/positionArcanum";
 import type { PageLink } from "./encPosition";
 
-// What an arcanum page shows after its text: the couples with the other arcana, where the arcanum stands
-// (positions and karmic tails) and the related pages. The site draws them as tabs and panels; /api/content
-// (the app) gives the same titles, hints and links.
+// What an arcanum page shows after its text: where the arcanum stands (positions and karmic tails) and the
+// related pages. /api/content (the app) gives the same titles, hints and links.
 export function arcanumPage(L: Locale, n: number) {
-  const { ARCANA } = localizedArcana(L);
   const { KARMIC_TAIL_HUB, arcanumHref, compatibilityHref, karmicTailHref } = localizedEncyclopedia(L);
-  const { arcanumContent, combinationContent, compatibilityArcanum, karmicTails } = localizedContent(L);
+  const { arcanumContent, compatibilityArcanum, karmicTails } = localizedContent(L);
   const { positionArcanumHref, positionArcanumLabel, registryItems } = localizedPositionArcanum(L);
   const e = arcanumContent(n);
   if (!e) throw new Error(`нет канонического материала для аркана ${n}`);
   const crossings = registryItems().filter((item) => item.arcanum === n);
   const tails = karmicTails().filter((t) => t.arcana.includes(n));
-  // the couple's caption comes from the written text of the combination: the old generator glued the gift of
-  // one card to the verb of the other into the same nonsense for all 21 couples
-  const combos = e.combinations.map((c) => {
-    const [lo, hi] = n < c.with ? [n, c.with] : [c.with, n];
-    const written = combinationContent(`${lo}-${hi}`);
-    if (!written) throw new Error(`нет канонического материала сочетания ${lo}-${hi}`);
-    return { with: c.with, href: c.href, name: `${e.title} ${D.encArcanum.and[L]} ${ARCANA[c.with - 1].title}`, short: written.short };
-  });
   // what the article already linked in its text, the related block does not repeat
   const linked = e.article ? [...JSON.stringify(e.article.sections).matchAll(/\]\((\/[^)\s]*)\)/g)].map((m) => m[1]) : [];
   const tailHrefs = tails.map((t) => karmicTailHref(t.key));
@@ -37,7 +26,6 @@ export function arcanumPage(L: Locale, n: number) {
   return {
     e,
     pairLink,
-    combos: { title: D.encArcanum.tabCombos[L], hint: D.encArcanum.combosHint[L], items: combos },
     where: {
       title: D.encArcanum.tabWhere[L],
       crossings: crossings.length ? {

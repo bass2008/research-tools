@@ -28,6 +28,7 @@ def test_save_button_requires_login(page, mail, locale):
     flows.confirmed(page, mail, "test-123")
     page.goto(f"{BASE}/{locale}/account")
     expect(page.locator(".cabinet-heading")).to_be_visible()
-    page.get_by_role("link", name="Home" if locale == "en" else "Главная", exact=True).first.click()
+    # the account page has no crumbs any more: back home through the header logo
+    page.locator("header a.logo").first.click()
     expect(summary.get_by_test_id("save-matrix")).to_have_text("Save to account" if locale == "en" else "Сохранить в кабинет")
     expect(summary.get_by_test_id("save-matrix")).to_have_css("background-color", "rgb(184, 144, 42)")

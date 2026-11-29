@@ -15,7 +15,7 @@ import { useRemote } from '../state/useRemote';
 import { useProductAccess } from '../state/useProductAccess';
 import { forLocale as formats } from '@/lib/i18n/format';
 import { isIndividualTerms, isTariffs, type TariffItem } from '../native/contracts';
-import { Action, Body, Card, Page, RemoteStatus, fonts } from '../components/ui';
+import { Page, RemoteStatus, fonts } from '../components/ui';
 import { LuxCard } from '../components/lux/Surfaces';
 import { LuxButton } from '../components/lux/LuxButton';
 import { lux } from '../components/lux/palette';
@@ -23,8 +23,6 @@ import { Kick } from '../components/today/parts';
 import { themed } from '../theme/scheme';
 import { WebPage } from '../components/WebPage';
 import { openTab } from '../native/tabs';
-import { authHref } from '../native/authReturn';
-import { OfferIntro } from '../components/PurchaseOffer';
 import { track } from '../native/analytics';
 
 // the gold section is gold in both schemes, as on the site: these colours bypass c()
@@ -34,7 +32,7 @@ const GOLD_INK = '#8a6a1f';
 // from the «Для вас» tab the site's /pay?for=all, as «Купить» of its landing (web/components/ui/BuyButton.tsx).
 // Google Play buys in the app where it is available; elsewhere the same page of the site opens in the browser.
 export default function Buy() {
-  const { t, locale: L, base, session } = useApp();
+  const { t, locale: L, base } = useApp();
   const everything = useLocalSearchParams<{ for?: string }>().for === 'all';
   const billing = useBilling();
   useEffect(() => { track('buy_opened', { for: everything ? 'all' : 'default' }); }, [everything]);
@@ -67,12 +65,8 @@ export default function Buy() {
   // after three paid readings the regular price is crossed beside it, as everywhere on the site (docs/pricing.md)
   const regular = terms.data ? oneRegular(tableOf(terms.data)) : null;
   const year = terms.data?.default_year || defaultYearFor(moscowDay());
-  // T-Bank: the site's /pay itself, one to one; its «Купить» goes through the app's payment. A guest signs in to the app
-  // first, as on /purchase: an account the site's form makes inside the window never reaches the app
-  if (billing.channel === 'tbank' && !session) return <Page newReading={false}><OfferIntro /><Card>
-    <Body>{t('Один аккаунт для сайта и приложения. Войдите, чтобы купить: разбор сохранится в кабинете.', 'One account for the website and app. Sign in to buy: the reading is kept in your account.')}</Body>
-    <Action testID="buy-sign-in" title={t('Войти', 'Sign in')} onPress={() => router.push(authHref('login', everything ? '/buy?for=all' : '/buy') as Href)} />
-  </Card></Page>;
+  // T-Bank: the site's /pay itself, one to one; its «Купить» goes through the app's payment. A guest sees the prices too:
+  // the site's form inside the window asks a guest to sign in to the app instead of taking mail and password (PayForm)
   if (billing.channel === 'tbank') return <WebPage path={everything ? '/pay?for=all' : '/pay'} />;
   return <Page newReading={false}>
     <RemoteStatus {...personal} />

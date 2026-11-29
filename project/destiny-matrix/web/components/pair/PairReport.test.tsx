@@ -8,6 +8,7 @@ import { pairChakraKeys } from "@/lib/pair/chakraReading";
 import { pairUnits, readingUnits, unit } from "@/lib/pair/corpus";
 import { computePair } from "@/lib/pair/engine";
 import { FREE, unitKeys, visible } from "@/lib/pair/spheres";
+import { EXTRAS } from "@/lib/pair/extras";
 import PairReport from "./PairReport";
 
 const dates = { a: "1993-03-31", b: "1994-12-28" };
@@ -102,9 +103,9 @@ describe.each(["ru", "en"] as const)("закрытая часть разбора
   it("закрытые сферы — карты и кнопка, чакры — раскладка под замком", () => {
     const html = render("/pay?r=7");
     const bizLocked = BUSINESS_SPHERES.length - BUSINESS_FREE.length;
-    expect(html.match(/data-testid="pair-lock-(?!business)/g)).toHaveLength(locked.length + 1);
+    expect(html.match(/data-testid="pair-lock-(?!business)/g)).toHaveLength(locked.length + 1 + EXTRAS.length);
     expect(html.match(/data-testid="pair-lock-business-/g)).toHaveLength(bizLocked);
-    expect(html.match(/data-testid="pair-buy-/g)).toHaveLength(locked.length + 1 + bizLocked);
+    expect(html.match(/data-testid="pair-buy-/g)).toHaveLength(locked.length + 1 + EXTRAS.length + bizLocked);
     expect(html.match(/data-testid="chakra-lock-[^"]*"><a [^>]*href="\/(?:ru|en)\/pay\?r=7"/g)).toHaveLength(8);
     expect(text(html)).toContain(DP.chakras.lockedRow[locale]);
     expect(text(html)).toContain(`${D.report.unlockSection[locale]}250 ₽`);

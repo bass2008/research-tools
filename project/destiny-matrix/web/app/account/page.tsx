@@ -6,7 +6,6 @@ import { localized } from "@/lib/i18n/localized";
 import { requestLocale } from "@/lib/i18n/request";
 import { forLocale as localizedSite } from "@/lib/site";
 import type { Metadata } from "next";
-import Link from "@/components/ui/LocalizedLink";
 
 const forLocale = localized((L: Locale, site) => {
   const { pageMeta } = localizedSite(L, site);
@@ -26,9 +25,6 @@ export default async function AccountPage() {
   return (
     <main id="content" className="page">
       <div className="wrap cabinet-wrap">
-        <p className="crumbs">
-          <Link href="/">{D.nav.home[L]}</Link> <span>/</span> <span>{D.nav.account[L]}</span>
-        </p>
         <AccountView locale={L} />
       </div>
     </main>

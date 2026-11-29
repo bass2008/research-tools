@@ -1,14 +1,9 @@
 import { arcanumTitle } from "./arcana";
 import { describe, expect, it } from "vitest";
 
-import { allCombinationSlugs } from "./encyclopedia";
 import { warnPolicy } from "./warnPolicy";
-import {
-  buildCombinationArticle,
-  buildCombinationContext,
-  combinationContextOrders,
-  type CombinationContextKey,
-} from "./combinationReading";
+import { buildCombinationContext, type CombinationContextKey } from "./combinationReading";
+import { summaryCubes } from "./readingTypes";
 import { positionRoleTemplate } from "./roleContent";
 import { cubeClause } from "./text";
 
@@ -16,87 +11,32 @@ const CONTEXTS: CombinationContextKey[] = [
   "A-B", "B-C", "A-C", "E-M", "E-K", "M-K", "B-P", "P-K", "B-K",
 ];
 
-describe("полные статьи сочетаний", () => {
-  it("раскрывает для пары 3–4 только достижимые порядки и разделы", () => {
-    const article = buildCombinationArticle(3, 4);
-    expect(article.slug).toBe("3-4");
-    expect(article.groups.map((group) => group.key)).toEqual(["character", "comfort"]);
-    expect(article.contexts.map((context) => context.key)).toEqual([
-      "A-B", "B-C", "A-C", "E-K",
-    ]);
-    expect(article.contexts.find((context) => context.key === "A-B")?.variants.map((x) => x.order))
-      .toEqual(["3-4", "4-3"]);
-    expect(article.contexts.find((context) => context.key === "E-K")?.variants.map((x) => x.order))
-      .toEqual(["3-4"]);
-    // Заголовок собирается из названия аркана и подписи позиции — сверяем с ними, а не с
-    // русским видом строки.
+describe("связка двух позиций в личном разборе", () => {
+  it("называет арканы и роли связки", () => {
     expect(buildCombinationContext(4, 3, "A-B").heading).toContain(arcanumTitle(4));
     expect(buildCombinationContext(4, 3, "A-B").heading).toMatch(/\bA\b/);
     expect(buildCombinationContext(4, 3, "E-M").heading).toMatch(/\bE\b/);
     expect(buildCombinationContext(3, 10, "B-P").heading).toContain(arcanumTitle(10));
   });
 
-  it("использует в связях P те же специальные силу и риск, что персональный разбор", () => {
+  it("берёт в силу и риск каноническую фразу аркана, а не сцену карточки позиции", () => {
     const context = buildCombinationContext(3, 10, "B-P");
     const role = positionRoleTemplate(10, "profession");
-    // Кубик написан целым предложением, и в перечислении он идёт со строчной буквы.
-    expect(context.paragraphs[1]).toContain(cubeClause(role.strength));
-    expect(context.paragraphs[2]).toContain(cubeClause(role.risk));
-    expect(role.strength[0]).toBe(role.strength[0].toUpperCase());
+    expect(context.paragraphs[1]).toContain(cubeClause(summaryCubes(role).strength));
+    expect(context.paragraphs[2]).toContain(cubeClause(summaryCubes(role).risk));
+    expect(context.paragraphs[1]).not.toContain(cubeClause(role.strength));
   });
 
-  it("покрывает все 231 сочетание без единого невозможного позиционного варианта", () => {
-    const slugs = allCombinationSlugs();
-    expect(slugs).toHaveLength(231);
-    const generated = new Map(CONTEXTS.map((key) => [key, new Set<string>()]));
-    for (const slug of slugs) {
-      const [a, b] = slug.split("-").map(Number);
-      const article = buildCombinationArticle(a, b);
-      for (const context of article.contexts) {
-        expect(context.variants.length).toBeGreaterThan(0);
-        for (const variant of context.variants) {
-          expect(combinationContextOrders(context.key)).toContain(variant.order);
-          expect(variant.paragraphs).toHaveLength(3);
-          generated.get(context.key)!.add(variant.order);
+  it("собирает каждую связку для любой пары разных арканов без нарушений политики текстов", () => {
+    for (let a = 1; a <= 22; a++) {
+      for (let b = 1; b <= 22; b++) {
+        if (a === b) continue;
+        for (const key of CONTEXTS) {
+          const context = buildCombinationContext(a, b, key);
+          expect(context.paragraphs).toHaveLength(3);
+          warnPolicy([context.heading, ...context.paragraphs].join(" "), `combination ${key} ${a}-${b}`);
         }
       }
-      const corpus = [
-        article.title,
-        article.short,
-        ...article.meaning,
-        ...article.contexts.flatMap((context) => [
-          context.title,
-          context.question,
-          ...context.variants.flatMap((variant) => [variant.heading, ...variant.paragraphs]),
-        ]),
-        ...article.practice,
-      ].join(" ");
-      warnPolicy(corpus, `combination ${slug}`);
     }
-    for (const key of CONTEXTS) {
-      const expected = combinationContextOrders(key).filter((order) => {
-        const [left, right] = order.split("-");
-        return left !== right;
-      });
-      expect([...generated.get(key)!].sort()).toEqual(expected.sort());
-    }
-    expect(Object.fromEntries(CONTEXTS.map((key) => [
-      key,
-      combinationContextOrders(key).filter((order) => {
-        const [left, right] = order.split("-");
-        return left !== right;
-      }).length,
-    ]))).toEqual({
-      "A-B": 252,
-      "B-C": 241,
-      "A-C": 441,
-      "E-M": 25,
-      "E-K": 167,
-      "M-K": 120,
-      "B-P": 151,
-      "P-K": 158,
-      "B-K": 158,
-    });
-    expect([...generated.values()].reduce((sum, orders) => sum + orders.size, 0)).toBe(1713);
   });
 });

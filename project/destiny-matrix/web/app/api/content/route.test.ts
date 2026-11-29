@@ -8,7 +8,6 @@ import { PERSONAL_SECTION_KEYS } from "@/lib/sectionReadingShared";
 import { configuredSites } from "@/lib/siteProfile";
 import { sitemapForSite } from "@/lib/sitemapEntries";
 import { isMobileArticle } from "@/lib/mobileContentContract";
-import { forLocale as combinationForLocale } from "@/lib/combinationReading";
 import type { Lang } from "@/lib/i18n/hosts";
 vi.mock("@/lib/i18n/request", () => ({ requestLocale: async (req: Request) => req.headers.get("Accept-Language") ?? "ru" }));
 vi.mock("@/lib/siteProfile.server", () => ({ requestSite: async () => ({ origin: "https://arcana-sense.com", defaultLocale: "en", locales: ["ru", "en"], indexable: true }) }));
@@ -36,10 +35,11 @@ for (const locale of ["ru", "en"] as const) describe(`native content ${locale}`,
       expect(JSON.stringify(body)).not.toContain('"source"');
     }
   });
-  it("also serves noindex combinations, intersections, ordered tails and every personal family", async () => {
+  it("also serves intersections, ordered tails and every personal family; combinations are gone", async () => {
     const c = contentForLocale(locale), e = encyclopediaForLocale(locale), r = readingsForLocale(locale);
     const matrix = matrixForLocale(locale).calculate("1987-06-14", "f");
-    const paths = ["/encyclopedia/character/14-6-7", "/encyclopedia/combination", ...e.allCombinationSlugs().map((key) => `/encyclopedia/combination/${key}`),
+    for (const gone of ["/encyclopedia/combination", "/encyclopedia/combination/5-8"]) expect((await get(gone, locale)).status, gone).toBe(404);
+    const paths = ["/encyclopedia/character/14-6-7",
       ...c.positionArcanumRows().map((row) => `/encyclopedia/position/${row.position}/${row.arcanum}`),
       ...c.karmicTailKeys().map(e.karmicTailHref), ...c.pairTailKeys().map(e.pairTailHref),
       ...PERSONAL_SECTION_KEYS.map((key) => r.sectionReadingHref(key, matrix))];
@@ -61,12 +61,7 @@ for (const locale of ["ru", "en"] as const) describe(`native content ${locale}`,
     const characterJson = JSON.stringify(article("/encyclopedia/character/14-6-7", { locale })!.document);
     expect(characterJson).toContain(character.interactions[0].paragraphs[0]);
     expect(characterJson).toContain(character.practice);
-    const combination = combinationForLocale(locale).buildCombinationArticle(5, 8);
-    const combinationJson = JSON.stringify(article("/encyclopedia/combination/5-8", { locale })!.document);
-    for (const group of combination.groups) for (const context of group.contexts) for (const variant of context.variants)
-      for (const p of variant.paragraphs) expect(combinationJson).toContain(JSON.stringify(p).slice(1, -1));
-    expect(web.combinationContent("5-8")).toEqual(c.combinationContent("5-8"));
-    for (const key of ["arcanum", "position", "chakra", "karmic-tail", "compatibility", "compatibility-tails", "combination", "month", "energy-field", "year"]) {
+    for (const key of ["arcanum", "position", "chakra", "karmic-tail", "compatibility", "compatibility-tails", "month", "energy-field", "year"]) {
       expect(web.categoryHub(key), key).toEqual(c.categoryHub(key));
     }
     for (const key of c.yearKeys()) expect(web.yearArcanum(key)).toEqual(c.yearArcanum(key));

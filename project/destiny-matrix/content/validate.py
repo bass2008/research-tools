@@ -122,11 +122,6 @@ def check_arcana(rep: Report, items: list[dict], prose: list[tuple[str, str]]) -
             rep.check(len(text) >= MIN_POSITION_TEXT,
                       f"{who} · {key}: {len(text)} знаков, нужно {MIN_POSITION_TEXT}+")
             prose.append((f"{who} · позиция {key}", text))
-        rep.check(len(a["combinations"]) == 21,
-                  f"{who}: сочетаний {len(a['combinations'])}, нужно 21")
-        partners = sorted(c["with"] for c in a["combinations"])
-        rep.check(partners == [n for n in range(1, 23) if n != a["n"]],
-                  f"{who}: список партнёров неполный")
         check_seo(rep, who, a["seo"], min_queries=8)
 
 
@@ -146,8 +141,6 @@ def check_combinations(rep: Report, items: list[dict], arcana: list[dict],
     for c in items:
         who = f"сочетание {c['key']}"
         rep.check(c["a"] < c["b"], f"{who}: порядок пары не a < b")
-        rep.check(len(c["short"]) <= SHORT_LIMIT, f"{who}: короткая фраза длиннее {SHORT_LIMIT}")
-        rep.check(len(c["short"]) >= 12, f"{who}: короткая фраза пустая")
         rep.check(2 <= len(c["paragraphs"]) <= 3,
                   f"{who}: абзацев {len(c['paragraphs'])}, нужно 2..3")
         for i, para in enumerate(c["paragraphs"], 1):
@@ -157,12 +150,8 @@ def check_combinations(rep: Report, items: list[dict], arcana: list[dict],
         rep.check(sum(len(p) for p in c["paragraphs"]) >= MIN_PAIR_TOTAL,
                   f"{who}: всего {sum(len(p) for p in c['paragraphs'])} знаков, "
                   f"нужно {MIN_PAIR_TOTAL}+")
-        prose.append((f"{who} · фраза", c["short"]))
-        rep.check([r["n"] for r in c["arcana"]] == [c["a"], c["b"]],
-                  f"{who}: ссылки на арканы не совпадают с парой")
-        rep.check([titles[c["a"]], titles[c["b"]]] == [r["title"] for r in c["arcana"]],
-                  f"{who}: названия арканов в ссылках разъехались")
-        check_seo(rep, who, c["seo"], min_queries=5)
+        rep.check(c["title"].startswith(titles[c["a"]]) and c["title"].endswith(titles[c["b"]]),
+                  f"{who}: название пары разъехалось с арканами")
 
 
 def block_text(paragraph: str | dict) -> str:
@@ -366,7 +355,7 @@ def query_key(query: str) -> tuple:
 def check_queries(rep: Report, data: dict[str, dict]) -> None:
     """Один запрос — одна страница: иначе страницы конкурируют друг с другом в выдаче."""
     pages = [(f"{name}:{item.get('n') or item.get('key')}", item["seo"]["queries"])
-             for name, items in data.items() for item in items["items"]]
+             for name, items in data.items() if name != "combinations.json" for item in items["items"]]
     crossings = CONTENT_DIR / "position-arcanum.json"
     if crossings.exists():
         for item in json.loads(crossings.read_text(encoding="utf-8"))["items"]:
@@ -387,10 +376,9 @@ def check_links(rep: Report, data: dict[str, dict]) -> None:
     pages = {"/encyclopedia"}
     pages |= {f"/encyclopedia/arcanum/{a['n']}" for a in data["arcana.json"]["items"]}
     pages |= {f"/encyclopedia/position/{p['key']}" for p in data["positions.json"]["items"]}
-    pages |= {f"/encyclopedia/combination/{c['key']}" for c in data["combinations.json"]["items"]}
     pages |= {f"/encyclopedia/chakra/{c['key']}" for c in data["chakras.json"]["items"]}
-    rep.check(len(pages) == 301, f"страниц энциклопедии {len(pages)}, по контракту 301")
-    # Links may also lead to hubs and year articles; the orphan check stays on the 301 pages above.
+    rep.check(len(pages) == 70, f"страниц энциклопедии {len(pages)}, по контракту 70")
+    # Links may also lead to hubs and year articles; the orphan check stays on the 70 pages above.
     targets = set(pages)
     for name, path_of in (("hubs.json", lambda i: f"/encyclopedia/{i['key']}"),
                           ("year-arcana.json", lambda i: f"/encyclopedia/year/{i['n']}")):
@@ -419,7 +407,6 @@ def check_links(rep: Report, data: dict[str, dict]) -> None:
     roots = {
         "arcana.json": lambda i: f"/encyclopedia/arcanum/{i['n']}",
         "positions.json": lambda i: f"/encyclopedia/position/{i['key']}",
-        "combinations.json": lambda i: f"/encyclopedia/combination/{i['key']}",
         "chakras.json": lambda i: f"/encyclopedia/chakra/{i['key']}",
     }
     for name, page_of in roots.items():

@@ -140,29 +140,6 @@ def test_back_shows_the_section_the_address_points_at(page: Page):
                   "адрес показывает раздел «на год», а меню — другой раздел")
 
 
-def test_arcanum_tab_survives_reload_and_back(page: Page):
-    """Вкладка аркана сбрасывалась на «Значение» после F5 и после возврата с пары."""
-    page.goto(f"{BASE}/encyclopedia/arcanum/13", wait_until="domcontentloaded")
-    page.wait_for_selector(".tab")
-    page.get_by_role("tab", name="Сочетания с другими арканами").click()
-    page.wait_for_timeout(300)
-    assert page.locator(".tab.on").inner_text().strip() == "Сочетания с другими арканами"
-
-    page.reload(wait_until="domcontentloaded")
-    page.wait_for_selector(".tab.on")
-    assert page.locator(".tab.on").inner_text().strip() == "Сочетания с другими арканами", (
-        "после обновления открыта другая вкладка"
-    )
-
-    page.locator(".combos a").first.click()
-    page.wait_for_url("**/encyclopedia/combination/**")
-    page.go_back()
-    page.wait_for_selector(".tab.on")
-    assert page.locator(".tab.on").inner_text().strip() == "Сочетания с другими арканами", (
-        "«Назад» с пары открыл не ту вкладку, из которой уходили"
-    )
-
-
 def test_second_form_on_article_follows_the_date_already_calculated(page: Page):
     """Форма в статье держала своё «сегодня минус 30 лет» и перетирала посчитанную дату:
     следующая оплата уходила на дату, которую человек не вводил."""

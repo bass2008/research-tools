@@ -1,7 +1,12 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { linkMetrikaClient, METRIKA_WAIT_MS } from "./metrikaClient";
+import { linkMetrikaClient, METRIKA_RETURN_MS, METRIKA_WAIT_MS } from "./metrikaClient";
 
-beforeEach(() => vi.useFakeTimers());
+let page: EventTarget & { visibilityState: string };
+beforeEach(() => {
+  vi.useFakeTimers();
+  page = Object.assign(new EventTarget(), { visibilityState: "visible" });
+  vi.stubGlobal("document", page);
+});
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 const sent = (fetch: ReturnType<typeof vi.fn>) => fetch.mock.calls.map((call) => JSON.parse(call[1].body));
@@ -68,4 +73,32 @@ it("reads the answer to the end: an unread body keeps the request open in the br
   linkMetrikaClient(null);
   await vi.advanceTimersByTimeAsync(0);
   expect(text).toHaveBeenCalledOnce();
+});
+
+it("a return to the open tab moves the visit's time, at most once a minute", () => {
+  const fetch = vi.fn().mockResolvedValue({ ok: true });
+  vi.stubGlobal("fetch", fetch);
+  vi.stubGlobal("window", { ym: (_id: number, _action: string, cb: (value: unknown) => void) => cb("1791351251663069918") });
+  const turn = (state: string) => { page.visibilityState = state; page.dispatchEvent(new Event("visibilitychange")); };
+  const stop = linkMetrikaClient(111856670);
+  turn("hidden"); turn("visible");
+  expect(fetch).toHaveBeenCalledTimes(1);
+  vi.advanceTimersByTime(METRIKA_RETURN_MS);
+  turn("hidden");
+  expect(fetch).toHaveBeenCalledTimes(1);
+  turn("visible");
+  expect(sent(fetch)).toEqual([1, 2].map(() => ({ counter_id: 111856670, client_id: "1791351251663069918" })));
+  stop();
+  vi.advanceTimersByTime(METRIKA_RETURN_MS);
+  turn("hidden"); turn("visible");
+  expect(fetch).toHaveBeenCalledTimes(2);
+});
+
+it("a return before the first record does not send a visit ahead of the ClientID", () => {
+  const fetch = vi.fn().mockResolvedValue({ ok: true });
+  vi.stubGlobal("fetch", fetch); vi.stubGlobal("window", { ym: () => {} });
+  linkMetrikaClient(111856670);
+  vi.advanceTimersByTime(METRIKA_WAIT_MS - 1);
+  page.dispatchEvent(new Event("visibilitychange"));
+  expect(fetch).not.toHaveBeenCalled();
 });

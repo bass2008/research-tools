@@ -7,6 +7,7 @@ import { forLocale as localizedPublicLabels } from "./i18n/publicLabels";
 import type { Matrix } from "./matrix";
 import { ENERGY_FIELD_KEY, type ChakraReadingRow } from "./readingTypes";
 import { chakraAtlas } from "./i18n/dict/chakraAtlas";
+import { clause } from "./i18n/dict/misc";
 import { report } from "./i18n/dict/report";
 import { isLineSection, labelsFrom, lineCorpusFile, lineRowFrom, positionPageCount, type LineCorpus, type LineSection } from "./lineReadingRow";
 import { plainText } from "./richText";
@@ -102,7 +103,6 @@ export interface ArcanumContent {
   minus: string[];
   /** Что даёт удвоение темы, когда один аркан стоит сразу в двух ролях раздела. */
   repeat: string;
-  combinations: Array<{ with: number; title: string; href: string; short: string }>;
   seo: { title: string; description: string };
   sections: Section[];
   faq: QA[];
@@ -170,9 +170,7 @@ export interface CombinationContent {
   b: number;
   key: string;
   title: string;
-  short: string;
   meaning: string[];
-  seo: { title: string; description: string };
 }
 
 /* ── матрицы: 5544 тройки (день, месяц, год) из engine/precompute.py ── */
@@ -499,7 +497,7 @@ export function createContent(L: Locale, source: ContentSource) {
     ["karmic-tails.json", KARMIC_TAILS.size, 26],
     ["year-arcana.json", YEAR_ARCANA.size, 23],
     // раздел «Арканы в совместимости» язык получает целиком: шапка и все 21 страница, либо ничего
-    ["category-hubs.json", CATEGORY_HUBS.size, (CATEGORY_HUBS.has("compatibility") ? 8 : 7) + (CATEGORY_HUBS.has("compatibility-tails") ? 1 : 0)
+    ["category-hubs.json", CATEGORY_HUBS.size, (CATEGORY_HUBS.has("compatibility") ? 7 : 6) + (CATEGORY_HUBS.has("compatibility-tails") ? 1 : 0)
       + (CATEGORY_HUBS.has("month") ? 1 : 0) + (CATEGORY_HUBS.has("day") ? 1 : 0)],
     ["compatibility-arcana.json", COMPATIBILITY_ARCANA.size, CATEGORY_HUBS.has("compatibility") ? 21 : 0],
     ["hubs.json", HUBS.size, 10 + (HUBS.has("child-matrix") ? 1 : 0) + COMPATIBILITY_HUBS.filter((key) => HUBS.has(key)).length],
@@ -588,21 +586,6 @@ export function createContent(L: Locale, source: ContentSource) {
     const minus = Array.isArray(raw.minus) ? raw.minus.filter((value): value is string => typeof value === "string") : [];
     const repeat = typeof raw.repeat === "string" ? raw.repeat : "";
     const seo = seoOf(raw.seo);
-    const combinations = Array.isArray(raw.combinations)
-      ? (raw.combinations as Bag[]).map((item) => ({
-        with: item.with,
-        title: item.title,
-        href: item.href,
-        short: item.short,
-      }))
-      : [];
-    const validCombinations = combinations.every(
-      (item) =>
-        typeof item.with === "number" &&
-        typeof item.title === "string" &&
-        typeof item.href === "string" &&
-        typeof item.short === "string",
-    );
     if (
       raw.n !== n ||
       !title ||
@@ -616,8 +599,6 @@ export function createContent(L: Locale, source: ContentSource) {
       plus.length < 3 ||
       minus.length < 3 ||
       repeat.length < 200 ||
-      combinations.length !== 21 ||
-      !validCombinations ||
       !seo
     ) {
       throw new Error(`[content] аркан ${n} не прошёл обязательную схему`);
@@ -634,7 +615,6 @@ export function createContent(L: Locale, source: ContentSource) {
       plus,
       minus,
       repeat,
-      combinations: combinations as ArcanumContent["combinations"],
       seo,
       sections: sectionsOf(raw.sections, `аркан ${n}`) ?? [],
       faq: faqOf(raw.faq, `аркан ${n}`) ?? [],
@@ -844,21 +824,11 @@ export function createContent(L: Locale, source: ContentSource) {
     const raw = COMBINATIONS_JSON.get(slug);
     if (!raw) return null;
     const title = typeof raw.title === "string" && raw.title.length > 4 ? raw.title : null;
-    const short = typeof raw.short === "string" && raw.short.length > 10 ? raw.short : null;
     const meaning = strings(raw.paragraphs, 2);
-    const seo = seoOf(raw.seo);
-    if (
-      typeof raw.a !== "number" ||
-      typeof raw.b !== "number" ||
-      raw.key !== slug ||
-      !title ||
-      !short ||
-      !meaning ||
-      !seo
-    ) {
+    if (typeof raw.a !== "number" || typeof raw.b !== "number" || raw.key !== slug || !title || !meaning) {
       throw new Error(`[content] сочетание ${slug} не прошло обязательную схему`);
     }
-    return { a: raw.a, b: raw.b, key: slug, title, short, meaning, seo };
+    return { a: raw.a, b: raw.b, key: slug, title, meaning };
   }
 
   /** Текст «аркан n в позиции key» существует только в каноническом собранном корпусе. */
@@ -867,7 +837,7 @@ export function createContent(L: Locale, source: ContentSource) {
     if (!generated || generated.length <= 40) {
       throw new Error(`[content] нет трактовки аркана ${n} в позиции ${key}`);
     }
-    return generated;
+    return generated.replace(clause.corpusPrefix[L], "");
   }
 
   /** Есть ли у языка этот текст: материальная карма приходит в язык отдельным релизом перевода. */

@@ -225,35 +225,44 @@ class MetrikaClient(Base):
                 "last_seen_at": iso(self.last_seen_at)}
 
 
-# metrika_clients of the mobile app: one row per install, account, app version, AppMetrica and Firebase device ids
-# and country by IP. A launch without an account is a row too (user_id NULL): the admin sees every install.
-APP_CLIENT_KEY = (text("ifnull(user_id, 0)"), text("ifnull(install_id, '')"), "app_version",
-                  text("ifnull(appmetrica_id, '')"), text("ifnull(firebase_id, '')"), text("ifnull(country, '')"))
+class PushToken(Base):
+    # a phone's RuStore Push token, given to the account signed in on it; rendered in its language and time zone
+    __tablename__ = "push_tokens"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    provider: Mapped[str] = mapped_column(String(16), nullable=False)
+    project: Mapped[str] = mapped_column(String(64), nullable=False)
+    token: Mapped[str] = mapped_column(String(512), unique=True, nullable=False)
+    locale: Mapped[str] = mapped_column(String(2), nullable=False, default="ru")
+    time_zone: Mapped[str] = mapped_column(String(64), nullable=False, default="Europe/Moscow")
+    created_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+    updated_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
 
 
-class AppClient(Base):
-    __tablename__ = "app_clients"
-    __table_args__ = (Index("ux_app_clients_visit", *APP_CLIENT_KEY, unique=True),)
+# metrika_clients of the mobile app: every launch it reports (POST /mobile/visit, at most every ten minutes) with the
+# install, account, app version, AppMetrica and Firebase device ids and country by IP. A launch without an account
+# is a row too (user_id NULL): the admin sees every install; its «По группам» groups these rows on the fly.
+class AppVisit(Base):
+    __tablename__ = "app_visits"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
-    # EAS-Client-ID, the id the update checks carry (app_update_clients); NULL — rows from before it was sent
     install_id: Mapped[str | None] = mapped_column(String(64), index=True)
     app_version: Mapped[str] = mapped_column(String(32), nullable=False)
-    # NULL — the build has no such SDK (a RuStore build has no Firebase) or it has not answered
     appmetrica_id: Mapped[str | None] = mapped_column(String(64))
     firebase_id: Mapped[str | None] = mapped_column(String(128))
     country: Mapped[str | None] = mapped_column(String(7))
-    # where the build came from: rustore, google or local (a developer build)
     source: Mapped[str] = mapped_column(String(16), nullable=False)
-    first_seen_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    last_seen_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    seen_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
+    # time on screen, by the app's ten-second ticks (POST /mobile/visit/{id}/time); NULL — a launch from before it
+    duration_seconds: Mapped[int | None] = mapped_column(Integer)
 
     def item(self) -> dict:
-        return {"install_id": self.install_id,
+        return {"id": self.id, "install_id": self.install_id,
                 "app_version": self.app_version, "appmetrica_id": self.appmetrica_id, "firebase_id": self.firebase_id,
-                "country": self.country, "source": self.source, "first_seen_at": iso(self.first_seen_at),
-                "last_seen_at": iso(self.last_seen_at)}
+                "country": self.country, "source": self.source, "seen_at": iso(self.seen_at),
+                "duration_seconds": self.duration_seconds}
 
 
 def default_title(birth: dt.date) -> str:

@@ -26,8 +26,11 @@ jest.mock('../../state/AppState', () => ({ useApp: () => ({ locale: mockLocale, 
   api: mockApi, authenticate: mockAuthenticate, session: mockSession }) }));
 jest.mock('../../state/useRemote', () => ({ useRemote: (path: string | null) => { mockPaths.push(path); return { recheck: () => {}, ...mockRemote }; } }));
 jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn() }));
+jest.mock('../../state/Billing', () => ({ ...jest.requireActual<object>('../../state/Billing'), useBilling: () => ({ discount: null }) }));
 // The native Google surface has its own tests; these cover email and reading screens.
 jest.mock('../GoogleSignIn', () => ({ GoogleSignIn: () => null }));
+const mockPushListeners = new Set<() => void>();
+jest.mock('../../native/push', () => ({ onPush: (listener: () => void) => { mockPushListeners.add(listener); return () => mockPushListeners.delete(listener); } }));
 
 beforeEach(() => { mockParams = {}; mockPaths.length = 0; mockLocale = 'ru'; mockSession = null; mockMe = { birth: '1990-01-01', sex: 'f' }; jest.clearAllMocks(); mockRemote = { loading: false, reload: jest.fn() }; });
 it('keeps a date while changing language and calculates with the shared engine', async () => {
@@ -192,6 +195,15 @@ describe('notifications in the cabinet, as the site’s bell', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Прочитано' }));
     await waitFor(() => expect(mockApi).toHaveBeenCalledWith('/notifications/7/read', expect.any(Function), { method: 'POST', body: {} }));
     expect(mockRemote.reload).toHaveBeenCalled();
+  });
+
+  it('a push brings its notification into the open list at once', async () => {
+    mockRemote = { loading: false, reload: jest.fn(), data: { user, items: [note({})], access: {}, unread_count: 1, total: 1, through_id: 7 } };
+    const view = await render(<Account />);
+    mockPushListeners.forEach(listener => listener());
+    expect(mockRemote.reload).toHaveBeenCalledTimes(1);
+    await view.unmount();
+    expect(mockPushListeners.size).toBe(0);
   });
 
   it('«Прочитать все» marks everything up to the newest shown', async () => {

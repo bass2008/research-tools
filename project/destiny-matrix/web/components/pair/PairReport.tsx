@@ -3,11 +3,13 @@ import LockIcon from "@/components/ui/LockIcon";
 import BuyLink from "@/components/pay/BuyLink";
 import RichText from "@/components/ui/RichText";
 import { forLocale as localizedArcana } from "@/lib/arcana";
+import type { Phrase } from "@/lib/i18n/dict";
 import { DP } from "@/lib/i18n/dict/pair";
 import type { Lang as Locale } from "@/lib/i18n/lang";
 import { forLocale as localizedMatrix } from "@/lib/matrix";
 import { BUSINESS_FREE, BUSINESS_SPHERES, businessDate, businessMatrix, businessPoints, businessUnitKey, type BusinessPoint } from "@/lib/pair/business";
 import type { PairResult, PointKey } from "@/lib/pair/engine";
+import type { OwnPart } from "@/lib/pair/spheres";
 import {
   amplified, blocks, FREE, MAIN, SUMMARY, shownCards, sphereCards, sphereOf, unitKeys, visible,
   type Block, type PairUnit, type RoleId, type Sphere, type SphereId,
@@ -15,12 +17,15 @@ import {
 import Link from "@/components/ui/LocalizedLink";
 import type { ReactNode } from "react";
 import ArcanumCard from "@/components/matrix/ArcanumCard";
+import CharacterRoleParts from "@/components/matrix/CharacterRoleParts";
+import { cardColumns } from "@/lib/cardColumns";
 import ChakraReadingView from "@/components/matrix/ChakraReadingView";
 import { Paragraphs } from "@/components/enc/Sections";
 import { LockedBody, LockedCards, type LockedCard } from "@/components/matrix/LockedSection";
 import { D } from "@/lib/i18n";
 import { lockedPairChakraReading, pairChakraMap, pairChakraReading } from "@/lib/pair/chakraReading";
 import { PERSONAL_TAILS } from "@/lib/pair/personalTails";
+import { arrivalKey, arrivals, brings, energyKey, pairEnergies, pairYears, partLines, yearRows, EXTRAS, type ExtraId, type PartLabel, type YearWho } from "@/lib/pair/extras";
 import PairChakras from "./PairChakras";
 import PairOctagram from "./PairOctagram";
 import styles from "./Pair.module.css";
@@ -96,6 +101,9 @@ export default function PairReport(props: PairReportProps) {
   const isOpen = (id: SphereId) => mode === "full" || FREE.includes(id);
   const opened = all.filter((s) => isOpen(s.id));
   const locked = all.filter((s) => !isOpen(s.id));
+  // Numbered sections: the spheres, the chakras and the extra sections after them.
+  const sectionTotal = all.length + 1 + EXTRAS.length;
+  const sectionOpen = mode === "full" ? sectionTotal : opened.length;
   const couple = props.title;
 
   const role = (id: RoleId) => DP.role[id][L];
@@ -112,14 +120,15 @@ export default function PairReport(props: PairReportProps) {
 
   const bub = (n: number) => <span className={styles.bub}>{n}</span>;
 
-  const card = (n: number, roleId: RoleId, caption?: string | null) => (
-    <figure className={styles.ac} key={`${roleId}-${n}`}>
-      <span className={styles.acRole}>{role(roleId)}</span>
+  const labeled = (n: number, label: string, caption?: string | null) => (
+    <figure className={styles.ac} key={`${label}-${n}`}>
+      <span className={styles.acRole}>{label}</span>
       {picture(n)}
       <figcaption>{named(n)}</figcaption>
       {caption ? <span className={styles.acCap}>{caption}</span> : null}
     </figure>
   );
+  const card = (n: number, roleId: RoleId, caption?: string | null) => labeled(n, role(roleId), caption);
 
   // Закрытая сфера — как закрытый раздел личного разбора: лид, карты её позиций и кнопка покупки.
   const buying = Boolean(props.buyHref && !props.open);
@@ -171,6 +180,24 @@ export default function PairReport(props: PairReportProps) {
     return <p className={styles.prefix}>{text}</p>;
   };
 
+  // under a card of the couple: the same point of each partner's own matrix
+  const bringsOf = (roleId: RoleId, point: PointKey) => {
+    const list = brings(roleId, point, a, b).flatMap((y) => {
+      const text = units[y.key]?.text;
+      return typeof text === "string" ? [{ ...y, text }] : [];
+    });
+    if (!list.length) return null;
+    return (
+      <div className={`${styles.brings} character-role-parts`} data-testid="pair-brings">
+        <p className={styles.bringsHead}>{DP.extra.brings[L]}</p>
+        {list.map((y) => (
+          <p key={y.who} data-who={y.who}>
+            <strong>{y.who === "both" ? DP.extra.both[L] : names[y.who]} · {y.n} {arcanumTitle(y.n)}.</strong> {y.text}
+          </p>
+        ))}
+      </div>
+    );
+  };
   const section = (s: Sphere, i: number) => {
     let inner: ReactNode;
     if (s.kind === "cards") {
@@ -186,12 +213,45 @@ export default function PairReport(props: PairReportProps) {
           {unit?.title ? <h3 className={styles.secTitle}>{unit.title}</h3> : null}
           <div className={`${styles.read} ${styles[`read${width}`] ?? ""}`}>
             <div className={styles.acs}>{shown.map(([k, r]) => card(p[k], r, unit?.captions?.[k]))}</div>
-            {article ? (amp.length ? <div className={styles.txt}>{amp}</div> : null) : <div className={styles.txt}>{body(unit)}{amp}</div>}
+            {article ? (amp.length ? <div className={styles.txt}>{amp}</div> : null) : (
+              <div className={styles.txt}>
+                {body(unit)}{amp}
+                {unit?.parts ? (
+                  <>
+                    <div className="character-role-parts" data-testid={`pair-parts-${s.id}`}>
+                      <p><strong>{D.sheet.strength[L]}</strong> {unit.parts.strength}</p>
+                      <p><strong>{D.sheet.risk[L]}</strong> {unit.parts.risk}</p>
+                      <p><strong>{D.sheet.action[L]}</strong> {unit.parts.action}</p>
+                    </div>
+                    {bringsOf(s.cards![0][1], s.cards![0][0])}
+                  </>
+                ) : null}
+              </div>
+            )}
           </div>
           {article ? (
             <article className={`section-gap report-article ${styles.article}`} data-testid="pair-tail-reading">
               <Paragraphs items={article} locale={L} />
             </article>
+          ) : null}
+          {unit?.blocks?.length ? (
+            // the markup of the personal reading's positions: the same layout on screen and on A4
+            <ul className={`poslist ${styles.roles}`} data-testid={`pair-roles-${s.id}`} style={cardColumns(unit.blocks.length)}>
+              {unit.blocks.map((x) => (
+                <li key={x.role} data-position={x.role} data-arcanum={x.n}>
+                  <Link className="poscard" href={href(compatibilityHref(x.n))}>
+                    <span className="who">{role(x.role)}</span>
+                    <ArcanumCard locale={L} n={x.n} size="grid" decorative half={printing} />
+                    <span className="lb"><span className="nm"><span className="rn">{x.n}</span> {arcanumTitle(x.n)}</span></span>
+                  </Link>
+                  <div className={styles.roleText}>
+                    <p className={styles.roleCap}>{x.caption}</p>
+                    <CharacterRoleParts locale={L} role={x} />
+                    {bringsOf(x.role, x.point)}
+                  </div>
+                </li>
+              ))}
+            </ul>
           ) : null}
         </>
       );
@@ -249,6 +309,148 @@ export default function PairReport(props: PairReportProps) {
     );
   };
 
+  // Sections built from other corpora follow the chakras: each partner's own tail, the pair's energies, the years.
+  const extraBase = all.length + (chakraReading ? 1 : 0);
+  const tailSteps = (cards: number[]) => (
+    <span className={styles.tileChain}>
+      {cards.map((n, i) => <span key={i} className={styles.tileLink}>{i ? <i aria-hidden="true">→</i> : null}<span className={styles.tileStep}>{keyCard(n)}<b>{n}</b></span></span>)}
+    </span>
+  );
+  // Essence, risk and action speak of one partner; when both share the number only the text for both fits.
+  const PART_LABEL: Record<PartLabel, Phrase> = {
+    essence: D.sheet.essence, strength: D.sheet.strength, partner: DP.extra.partnerLabel,
+    risk: D.sheet.risk, action: D.sheet.action, both: DP.extra.bothLabel,
+  };
+  const ownParts = (part: OwnPart, kind: "one" | "both" | "short") => (
+    <div className="character-role-parts">
+      {partLines(part, kind).map(([label, text]) => <p key={label}><strong>{PART_LABEL[label][L]}</strong> {text}</p>)}
+    </div>
+  );
+  const TAIL_ROLES: RoleId[] = ["taskIn", "taskMid", "task"];
+  const whoName = (who: "a" | "b" | "both") => (who === "both" ? DP.extra.both[L] : names[who]);
+  const extraInner = (id: ExtraId) => {
+    if (id === "arrival") return (
+      <div className={styles.blocks} data-testid="pair-arrival">
+        {arrivals(a, b).map((x) => {
+          const u = units[arrivalKey(x.tail)];
+          return (
+            <div key={x.who} data-who={x.who}>
+              <h3 className={styles.secTitle}>{whoName(x.who)} · {DP.extra.tail[L](x.tail)}</h3>
+              <div className={`${styles.read} ${styles.read3}`}>
+                <div className={styles.acs}>{x.cards.map((n, i) => card(n, TAIL_ROLES[i]))}</div>
+                <div className={styles.txt}>
+                  {u?.part ? <><p className={styles.roleCap}>{u.part.caption}</p>{ownParts(u.part, x.who === "both" ? "both" : "one")}</>
+                    : <p className={styles.stub}>{DP.stub[L]}</p>}
+                  {u?.article ? <p><Link href={href(u.article)}>{DP.extra.tailLink[L](x.tail)}</Link></p> : null}
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    );
+    // A year arcanum read once in this section is not printed again for the next year.
+    const yearLabel = (who: YearWho) => (who === "common" ? DP.extra.commonYear[L] : whoName(who));
+    if (id === "year") return (
+      <div data-testid="pair-year">
+        {yearRows(dates).map((y) => (
+            <div key={y.year} className={styles.yearBlock} data-year={y.year}>
+              <h3 className={styles.yearHead}>{DP.extra.yearHead[L](y.year)}</h3>
+              <div className={styles.blocks}>
+                {y.rows.map((r) => {
+                  const u = units[r.key];
+                  return (
+                    <div className={`${styles.ublock} ${styles.rowBlock}`} key={r.who} data-position={r.who} data-arcanum={r.n}>
+                      {labeled(r.n, yearLabel(r.who))}
+                      <div className={styles.txt}>
+                        {u?.part ? <><h3 className={styles.energyCap}>{u.part.caption}</h3>
+                          {r.readIn ? <p className={styles.dim} data-testid="pair-year-same">{DP.extra.yearSame[L](r.readIn.year, yearLabel(r.readIn.who))}</p> : ownParts(u.part, r.mode)}</>
+                          : <p className={styles.stub}>{DP.stub[L]}</p>}
+                        <p className={styles.energyLink}><Link href={href(`/encyclopedia/year/${r.n}`)}>{DP.extra.yearLink[L](r.n)}</Link></p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+        ))}
+      </div>
+    );
+    const list = pairEnergies(p);
+    const full = list.filter((x) => x.points.length > 1);
+    const single = list.filter((x) => x.points.length === 1);
+    return (
+      <div data-testid="pair-energies">
+        {full.length ? (
+          <div className={styles.blocks}>
+            {full.map((x) => {
+              const u = units[energyKey(x.n)];
+              return (
+                <div className={`${styles.ublock} ${styles.rowBlock}`} key={x.n} data-arcanum={x.n}>
+                  {labeled(x.n, DP.extra.points[L](x.points.length))}
+                  <div className={styles.txt}>
+                    <p className={styles.energyWhere}>{x.roles.map(role).join(" · ")}</p>
+                    {u?.part ? (
+                      <>
+                        <h3 className={styles.energyCap}>{u.part.caption}</h3>
+                        <div className="character-role-parts">
+                          <p><strong>{D.sheet.essence[L]}</strong> {u.part.essence}</p>
+                          {u.part.repeat ? <p><strong>{DP.extra.repeatLabel[L]}</strong> {u.part.repeat}</p> : null}
+                          {u.part.strength ? <p><strong>{D.sheet.strength[L]}</strong> {u.part.strength}</p> : null}
+                          <p><strong>{D.sheet.risk[L]}</strong> {u.part.risk}</p>
+                          <p><strong>{D.sheet.action[L]}</strong> {u.part.action}</p>
+                        </div>
+                      </>
+                    ) : u?.meaning ? <p>{u.meaning}</p> : null}
+                    {u?.article ? <p className={styles.energyLink}><Link href={href(u.article)}>{DP.inCompatibility[L](arcanumTitle(x.n))}</Link></p> : null}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : null}
+        {single.length ? (
+          <>
+            <p className={styles.energyOneHead}>{DP.extra.onePoint[L]}</p>
+            <ul className={styles.energyOne}>
+              {single.map((x) => {
+                const u = units[energyKey(x.n)];
+                return (
+                  <li key={x.n} data-arcanum={x.n}>
+                    {keyCard(x.n)}
+                    <div>
+                      <b>{x.n} · {arcanumTitle(x.n)}</b>
+                      <span className={styles.energyWhere}>{x.roles.map(role).join(" · ")}</span>
+                      {u?.article ? <Link href={href(u.article)}>{DP.inCompatibility[L](arcanumTitle(x.n))}</Link> : null}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        ) : null}
+      </div>
+    );
+  };
+  const extraSections = EXTRAS.map((id, i) => (
+    <details className={styles.sec} open key={id} id={`sec-${id}`} data-sec={id}>
+      <summary><span className={styles.secN}>{extraBase + i + 1}</span>{DP.extra[id].title[L]}</summary>
+      <p className={styles.lead}>{DP.extra[id].lead[L]}</p>
+      {extraInner(id)}
+    </details>
+  ));
+  const extraLocked = (id: ExtraId): LockedCard[] => {
+    if (id === "arrival") return arrivals(a, b).map((x) => ({ n: x.cards[0], who: `${whoName(x.who)} · ${DP.extra.tail[L](x.tail)}`, href: href(`/encyclopedia/karmic-tail/${x.tail}`) }));
+    if (id === "year") {
+      const y = pairYears(dates)[new Date().getMonth() >= 9 ? 1 : 0];
+      return (y.a === y.b ? [["both", y.a] as const] : [["a", y.a] as const, ["b", y.b] as const])
+        .map(([who, n]) => ({ n, who: `${whoName(who)} · ${y.year}`, href: href(`/encyclopedia/year/${n}`) }));
+    }
+    return pairEnergies(p).slice(0, 3).map((x) => ({ n: x.n, who: DP.extra.points[L](x.points.length), href: arcanumPage(x.n) }));
+  };
+  const extraLocks = EXTRAS.map((id) => lockedBlock(id, DP.extra[id].title[L], DP.extra[id].lead[L],
+    <LockedCards locale={L} cards={extraLocked(id)} />));
+
   const summaryRows = SUMMARY.map((id) => all.find((s) => s.id === id)).filter((s): s is Sphere => Boolean(s))
     .map((s) => ({ s, text: meaning(s) }))
     .filter(({ s, text }) => text || !isOpen(s.id));
@@ -291,7 +493,16 @@ export default function PairReport(props: PairReportProps) {
                       <figcaption>{named(n, false)}</figcaption>
                       {unit?.captions?.[family] ? <span className={styles.acCap}>{unit.captions[family]}</span> : null}
                     </figure>
-                    <div className={styles.txt}>{body(unit)}</div>
+                    <div className={styles.txt}>
+                      {body(unit)}
+                      {unit?.work ? (
+                        <div className="character-role-parts" data-testid="pair-work-parts">
+                          <p><strong>{D.sheet.strength[L]}</strong> {unit.work.strength}</p>
+                          <p><strong>{D.sheet.risk[L]}</strong> {unit.work.risk}</p>
+                          <p><strong>{D.sheet.action[L]}</strong> {unit.work.action}</p>
+                        </div>
+                      ) : null}
+                    </div>
                   </div>
                 );
               })}
@@ -339,7 +550,7 @@ export default function PairReport(props: PairReportProps) {
           : <h2>{example ? DP.example[L] : couple}</h2>}
         <div className={styles.rsub}>
           <p className={styles.dim}>
-            {DP.subFull[L](`${birthLabel(dates.a)} + ${birthLabel(dates.b)}`, opened.length, all.length)}
+            {DP.subFull[L](`${birthLabel(dates.a)} + ${birthLabel(dates.b)}`, sectionOpen, sectionTotal)}
           </p>
           {props.pdf ? <span className={styles.pdfslot}>{props.pdf}</span> : null}
         </div>
@@ -483,7 +694,7 @@ export default function PairReport(props: PairReportProps) {
         <div className={styles.readingHead}>
           <h2>{DP.readingTitle[L]}</h2>
           <span className={styles.dim}>
-            {mode === "full" ? DP.openCount[L](all.length) : DP.freeCount[L](opened.length, locked.length)}
+            {mode === "full" ? DP.openCount[L](all.length) : DP.freeCount[L](sectionOpen, sectionTotal - sectionOpen)}
           </span>
         </div>
         <div className={styles.sections}>
@@ -497,6 +708,7 @@ export default function PairReport(props: PairReportProps) {
               <ChakraReadingView reading={chakraReading} locale={L} printing={printing} linkHref={href} />
             </details>
           ) : null}
+          {mode === "full" ? extraSections : null}
           {mode === "free" ? (
             <>
               <div className={styles.locks} id="buy" data-testid="pair-locks" data-locked="true">
@@ -505,6 +717,7 @@ export default function PairReport(props: PairReportProps) {
                 {lockedBlock("chakras", DP.chakras.title[L], DP.chakras.lockedLead[L],
                   <ChakraReadingView reading={lockedPairChakraReading(L, dates)} locale={L} printing={printing} linkHref={href}
                     unlock={buying ? (className, label) => <BuyLink className={className} href={props.buyHref!} analytics={{ tariff: "pair", place: "pair-chakra", section: "chakras" }}>{label}</BuyLink> : undefined} />)}
+                {extraLocks}
               </div>
               {bizSection}
               {props.open || props.buyHref ? (

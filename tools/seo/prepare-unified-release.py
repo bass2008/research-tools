@@ -57,8 +57,6 @@ STATIC_INDEXED = {
     "/encyclopedia/karmic-tail": "tail_hub", "/encyclopedia/year": "year_hub",
     "/contacts": "legal", "/terms": "legal", "/privacy": "legal", "/refund": "legal",
 }
-# Публичная страница вне индекса — не то же, что личная.
-STATIC_PUBLIC_NOINDEX = {"/encyclopedia/combination": "combination_hub"}
 STATIC_NOINDEX = {
     "/account", "/admin", "/forgot", "/login", "/register", "/reset", "/report",
     "/matrices", "/pay", "/pay/done", "/pay/fail", "/print/report",
@@ -329,8 +327,6 @@ def url_registry(tails: list[dict]) -> list[dict]:
         add(hub_path(item["key"]), entity, "keep", True, "статья первого уровня из hubs.json")
         if item["key"] != "child-matrix":
             add(f"/{item['key']}", "redirect", "redirect", False, MOVED, canonical=hub_path(item["key"]))
-    for url, entity in sorted(STATIC_PUBLIC_NOINDEX.items()):
-        add(url, entity, "noindex", False, "публичная страница вне индекса: спроса на список нет")
     for url in sorted(STATIC_NOINDEX):
         add(url, "private_or_transactional", "noindex", False,
             "личный, служебный или транзакционный адрес")
@@ -351,9 +347,6 @@ def url_registry(tails: list[dict]) -> list[dict]:
     for item in item_list("chakras.json"):
         add(f"/encyclopedia/chakra/{item['key']}", "chakra", "keep", True,
             "канонический уровень карты энергий")
-    for item in item_list("combinations.json"):
-        add(f"/encyclopedia/combination/{item['key']}", "combination", "noindex", False,
-            "закрыто от обхода 05.10.2026: трафика нет, намерение запроса не совпадает")
     for item in tails:
         add(f"/encyclopedia/karmic-tail/{item['key']}", "karmic_tail",
             "keep" if item["publication"]["index"] else "noindex",
@@ -384,7 +377,7 @@ def review_cards(tails: list[dict], urls: list[dict]) -> list[dict]:
     cards: list[dict] = []
     categories = (
         ("arcana.json", "arcanum", "n"), ("positions.json", "position", "key"),
-        ("chakras.json", "chakra", "key"), ("combinations.json", "combination", "key"),
+        ("chakras.json", "chakra", "key"),
         ("year-arcana.json", "year", "n"), ("category-hubs.json", "category_hub", "key"),
         ("hubs.json", "hub", "key"),
     )
@@ -396,7 +389,7 @@ def review_cards(tails: list[dict], urls: list[dict]) -> list[dict]:
                 "entity": f"{entity}:{key}", "source": f"web/content/ru/{filename}",
                 "primary_query": (seo.get("queries") or [None])[0],
                 "search_intent": entity, "formula_verified": entity in {"position", "chakra"},
-                "position_context_verified": entity in {"position", "chakra", "combination"},
+                "position_context_verified": entity in {"position", "chakra"},
                 "claims_reviewed": "automated contract/safety audit",
                 "unique_value": "content validator + category invariants",
                 "paid_report_overlap": "checked" if entity in {"position", "arcanum", "chakra"} else "n/a",

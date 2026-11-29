@@ -8,7 +8,7 @@ import pytest
 from playwright.sync_api import Page
 
 import flows
-from conftest import BASE
+from conftest import ADMIN, BASE
 
 pytestmark = pytest.mark.bug
 
@@ -54,18 +54,21 @@ def test_sex_buttons_announce_the_choice(page: Page):
     assert page.get_by_test_id("sex-m").get_attribute("aria-pressed") == "false"
 
 
+# The arcanum page lost its tabs with the combinations (Decision 40); the shared Tabs widget lives on in the admin.
 def test_tabs_move_with_arrow_keys(page: Page):
     """role=tab обещал клавиатурное поведение, которого не было: стрелки не работали."""
-    page.goto(f"{BASE}/encyclopedia/arcanum/7", wait_until="domcontentloaded")
-    page.wait_for_selector(".tab")
-    first = page.locator(".tab").first
-    first.focus()
+    flows.login(page, *ADMIN)
+    page.goto(f"{BASE}/admin", wait_until="domcontentloaded")
+    tabs = page.locator(".cabinet-tabs [role=tab]")
+    tabs.first.wait_for()
+    first = tabs.first.inner_text().strip()
+    tabs.first.focus()
     page.keyboard.press("ArrowRight")
     page.wait_for_timeout(800)
-    active = page.evaluate("() => document.querySelector('.tab.on')?.textContent?.trim()")
-    assert active and "Значение" not in active, f"после стрелки активна вкладка «{active}»"
-    panels = page.locator("[role=tabpanel]").count()
-    assert panels >= 2, f"панелей вкладок: {panels}"
+    active = page.evaluate("() => document.querySelector('.cabinet-tabs [aria-selected=true]')?.textContent?.trim()")
+    assert active and active != first, f"после стрелки активна вкладка «{active}»"
+    focused = page.evaluate("() => document.activeElement?.getAttribute('aria-selected')")
+    assert focused == "true", "фокус не перешёл на выбранную вкладку"
 
 
 def test_form_errors_are_announced(page: Page):

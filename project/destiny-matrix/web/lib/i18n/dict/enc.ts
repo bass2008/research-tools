@@ -12,10 +12,10 @@ export const enc = {
     en: "Destiny matrix encyclopedia: arcana, positions, chakras",
   } satisfies Phrase,
   description: {
-    ru: "Справочник по матрице судьбы: значения 22 арканов, 22 раздела отчёта, 18 позиций карты, "
-      + "7 чакр и 231 сочетание арканов. Все страницы с перекрёстными ссылками.",
+    ru: "Справочник по матрице судьбы: значения 22 арканов, 22 раздела отчёта, 18 позиций карты "
+      + "и 7 чакр. Все страницы с перекрёстными ссылками.",
     en: "A reference on the destiny matrix: the meanings of 22 arcana, 22 sections of the reading, "
-      + "18 positions of the chart, 7 chakras and 231 combinations. Every page is cross-linked.",
+      + "18 positions of the chart and 7 chakras. Every page is cross-linked.",
   } satisfies Phrase,
   sectionsName: { ru: "Разделы справочника", en: "Sections of the encyclopedia" } satisfies Phrase,
   articles: { ru: "Статьи", en: "Articles" } satisfies Phrase,
@@ -45,32 +45,12 @@ export const enc = {
     en: "The chakra table is calculated together with the chart from a date of birth — free and "
       + "with no sign-up.",
   } satisfies Phrase,
-  allCombinations: { ru: "Все сочетания", en: "All combinations" } satisfies Phrase,
-  combinationsLead: {
-    ru: "Выберите в строке и столбце два аркана из связанных точек своей карты — порядок не важен: "
-      + "на странице пары разобраны оба.",
-    en: "Pick two arcana from linked points of your chart in the row and the column — the order "
-      + "does not matter: the page of the pair covers both.",
-  } satisfies Phrase,
-  promoCombinationTitle: { ru: "Узнать числа своей карты", en: "Find the numbers in your chart" } satisfies Phrase,
-  promoCombinationLead: {
-    ru: "Карта по дате рождения строится бесплатно. Найдите в ней два аркана в связанных точках и "
-      + "откройте их пару в таблице.",
-    en: "The chart is built from a date of birth for free. Find two arcana in linked points of it "
-      + "and open their pair in the table.",
-  } satisfies Phrase,
-  tailsAnalysed: { ru: "Разобранные тройки", en: "Triples with a reading" } satisfies Phrase,
   tailSearchLabel: { ru: "Найти хвост по трём числам", en: "Find a tail by its three numbers" } satisfies Phrase,
   tailSearchPlaceholder: { ru: "например, 18-9-9", en: "for example, 18-9-9" } satisfies Phrase,
   tailSearchMissing: {
     ru: (key: string) => `Хвоста ${key} в личной матрице нет. Порядок чисел важен: первым идёт начало хвоста M, последним — конец D.`,
     en: (key: string) => `There is no tail ${key} in a personal matrix. The order matters: the entry M comes first and the end D last.`,
   } satisfies PhraseFn<[string]>,
-  tailsOne: { ru: "Пока одна тройка", en: "One triple so far" } satisfies Phrase,
-  tailsMany: {
-    ru: (n: number) => `${n} троек с разбором`,
-    en: (n: number) => `${n} triples with a reading`,
-  } satisfies PhraseFn<[number]>,
   promoTailTitle: { ru: "Построить свою карту", en: "Build your own chart" } satisfies Phrase,
   promoTailLead: {
     ru: "Карта по дате рождения строится бесплатно и без регистрации. Свою тройку с толкованием "
@@ -93,15 +73,6 @@ export const enc = {
 };
 
 export const encArcanum = {
-  positionsHint: {
-    ru: "Один и тот же аркан в разных позициях говорит о разном.",
-    en: "The same arcanum says different things in different positions.",
-  } satisfies Phrase,
-  allPositionsLink: { ru: "Все позиции карты", en: "Every position of the chart" } satisfies Phrase,
-  combosHint: {
-    ru: "21 пара: аркан рядом с каждым из остальных",
-    en: "21 pairs: this arcanum next to each of the others",
-  } satisfies Phrase,
   and: { ru: "и", en: "and" } satisfies Phrase,
   crossingsTitle: {
     ru: "Этот аркан на конкретных позициях",
@@ -120,23 +91,6 @@ export const encArcanum = {
     en: (n: number) => `Triples of the lower corner of the chart that include arcanum ${n}`,
   } satisfies PhraseFn<[number]>,
   allTails: { ru: "Все хвосты", en: "All the tails" } satisfies Phrase,
-  h1: {
-    ru: (n: number, title: string) => `${n} в матрице судьбы: ${title}`,
-    en: (n: number, title: string) => `${n} in the destiny matrix: ${title}`,
-  } satisfies PhraseFn<[number, string]>,
-  strengthAndShadow: {
-    ru: "Сильная сторона и изнанка аркана",
-    en: "The strength and the shadow of the arcanum",
-  } satisfies Phrase,
-  strength: { ru: "Сильная сторона", en: "Strength" } satisfies Phrase,
-  strengthHint: { ru: "Что этот аркан даёт", en: "What this arcanum gives" } satisfies Phrase,
-  shadow: { ru: "Изнанка", en: "Shadow" } satisfies Phrase,
-  shadowHint: {
-    ru: "Как тот же аркан работает против",
-    en: "How the same arcanum works against you",
-  } satisfies Phrase,
-  tabMeaning: { ru: "Значение", en: "Meaning" } satisfies Phrase,
-  tabCombos: { ru: "Сочетания с другими арканами", en: "Combinations with other arcana" } satisfies Phrase,
   tabWhere: { ru: "Позиции и хвосты", en: "Positions and tails" } satisfies Phrase,
   relatedTitle: {
     ru: "Где ещё разбирается этот аркан",
@@ -147,14 +101,6 @@ export const encArcanum = {
     en: "Articles that link to this page",
   } satisfies Phrase,
   whereInYourChart: { ru: "Где этот аркан в вашей карте", en: "Where this arcanum sits in your chart" } satisfies Phrase,
-  whereInYourChartText: {
-    ru: (n: number, title: string) => `Аркан ${n} (${title}) может стоять в центре, в линии рода `
-      + "или в денежном канале — от позиции зависит всё. Постройте свою октаграмму: расчёт "
-      + "бесплатный и идёт в браузере.",
-    en: (n: number, title: string) => `Arcanum ${n} (${title}) can stand in the centre, in the `
-      + "family line or in the money channel — the position changes everything. Build your own "
-      + "octagram: the calculation is free and runs in the browser.",
-  } satisfies PhraseFn<[number, string]>,
   fullReadingAll: { ru: "Полный разбор всех 22 разделов —", en: "The full reading of all 22 sections —" } satisfies Phrase,
   eyebrow: {
     ru: (n: number) => `${n} аркан · Старший аркан`,
@@ -270,74 +216,6 @@ export const encChakra = {
   fullMapPaid: {
     ru: "Полная расшифровка карты энергий входит в разбор за",
     en: "The full reading of the energy map comes with the reading for",
-  } satisfies Phrase,
-};
-
-export const encCombination = {
-  pairInYourChart: {
-    ru: "Есть ли эта пара в вашей карте",
-    en: "Is this pair in your chart",
-  } satisfies Phrase,
-
-  pairCrumb: {
-    ru: (a: number, b: number) => `${a} и ${b}`,
-    en: (a: number, b: number) => `${a} and ${b}`,
-  } satisfies PhraseFn<[number, number]>,
-  keywords: {
-    ru: (a: number, b: number) => [`${a} и ${b} в матрице судьбы`, `сочетание ${a} и ${b} аркана`],
-    en: (a: number, b: number) => [`${a} and ${b} in the destiny matrix`, `combination of arcana ${a} and ${b}`],
-  } satisfies Record<"ru" | "en", (a: number, b: number) => string[]>,
-  cardPair: {
-    ru: (a: number, x: string, b: number, y: string) => `${a} · ${x} и ${b} · ${y}`,
-    en: (a: number, x: string, b: number, y: string) => `${a} · ${x} and ${b} · ${y}`,
-  } satisfies PhraseFn<[number, string, number, string]>,
-  h1: {
-    ru: (a: number, b: number, title: string) => `${a} и ${b}: ${title}`,
-    en: (a: number, b: number, title: string) => `${a} and ${b}: ${title}`,
-  } satisfies PhraseFn<[number, number, string]>,
-  givesAndStumbles: {
-    ru: "Что даёт пара и где спотыкается",
-    en: "What the pair gives and where it stumbles",
-  } satisfies Phrase,
-  gives: { ru: "Что даёт пара", en: "What the pair gives" } satisfies Phrase,
-  givesHint: { ru: "Сильные стороны обоих арканов", en: "The strengths of both arcana" } satisfies Phrase,
-  stumbles: { ru: "Где спотыкается", en: "Where it stumbles" } satisfies Phrase,
-  stumblesHint: {
-    ru: "Тени, которые усиливают друг друга",
-    en: "The shadows that reinforce each other",
-  } satisfies Phrase,
-  groupTitle: {
-    ru: (group: string, a: number, b: number) => `${group}: ${a} и ${b}`,
-    en: (group: string, a: number, b: number) => `${group}: ${a} and ${b}`,
-  } satisfies PhraseFn<[string, number, number]>,
-  variantOrder: {
-    ru: (order: string) => `Порядок точек ${order}`,
-    en: (order: string) => `Order of the points: ${order}`,
-  } satisfies PhraseFn<[string]>,
-  howToCheck: {
-    ru: "Как проверить сочетание на практике",
-    en: "How to check the combination in practice",
-  } satisfies Phrase,
-  howToCheckHint: {
-    ru: "Сначала позиции, затем реальная ситуация",
-    en: "First the positions, then a real situation",
-  } satisfies Phrase,
-  neighbours: { ru: "Соседние сочетания", en: "Neighbouring combinations" } satisfies Phrase,
-  neighboursHint: {
-    ru: "Пары, которые стоят рядом в таблице",
-    en: "Pairs that stand next to this one in the table",
-  } satisfies Phrase,
-  fullReading: { ru: "Полный разбор —", en: "The full reading —" } satisfies Phrase,
-  allCombosOf: {
-    ru: (n: number) => `Все сочетания ${n} аркана`,
-    en: (n: number) => `Every combination of arcanum ${n}`,
-  } satisfies PhraseFn<[number]>,
-  calcLead: {
-    ru: "Сочетание работает по-разному в зависимости от позиций: в центре, в линии рода или в "
-      + "денежном канале. Постройте октаграмму по своей дате — расчёт бесплатный, дата остаётся в браузере.",
-    en: "A combination works differently depending on the positions: in the centre, in the family "
-      + "line or in the money channel. Build the octagram from your own date — the calculation is "
-      + "free and the date stays in the browser.",
   } satisfies Phrase,
 };
 

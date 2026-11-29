@@ -30,7 +30,10 @@ HAWK_TOKEN_VAR=HAWK_TOKEN_RUSTORE
 EXPO_PUBLIC_ERRORS_DSN=$(scripts/hawk-dsn.sh "$HAWK_TOKEN_VAR")
 EXPO_PUBLIC_APPMETRICA_KEY=$([ "$PRE" = 1 ] || (set -a; . ~/.config/arcana/appmetrica.env; printf %s "$APPMETRICA_API_KEY"))
 [ "$PRE" = 1 ] || [ -n "$EXPO_PUBLIC_APPMETRICA_KEY" ] || { echo "нет ключа AppMetrica в ~/.config/arcana/appmetrica.env" >&2; exit 1; }
-export EXPO_PUBLIC_ERRORS_DSN EXPO_PUBLIC_APPMETRICA_KEY
+# RuStore Push of the release key's project: the pre-release and the release share it (docs/mobile-builds.md «Пуши»)
+ARCANA_RUSTORE_PUSH_PROJECT=$( (set -a; . ~/.config/arcana/rustore-push.env 2>/dev/null; printf %s "${RUSTORE_PUSH_PROJECT_STORE:-}") )
+[ "$PRE" = 1 ] || [ -n "$ARCANA_RUSTORE_PUSH_PROJECT" ] || { echo "нет проекта RuStore Push в ~/.config/arcana/rustore-push.env" >&2; exit 1; }
+export EXPO_PUBLIC_ERRORS_DSN EXPO_PUBLIC_APPMETRICA_KEY ARCANA_RUSTORE_PUSH_PROJECT
 CI=1 npx expo prebuild --platform android --no-install
 (cd android && SENTRY_DISABLE_AUTO_UPLOAD=true CI=1 NODE_ENV=production CMAKE_BUILD_PARALLEL_LEVEL=2 \
   ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a --max-workers=2 --console=plain)

@@ -5,6 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ActivityIndicator, Animated, StyleSheet, Text, View } from 'react-native';
 import { AppProvider, useApp } from '../state/AppState';
 import { AppVisit } from '../state/AppVisit';
+import { PushRegistration } from '../state/Push';
 import { UpdatesWatcher } from '../state/UpdatesWatcher';
 import { VersionGate } from '../state/VersionGate';
 import { BillingProvider } from '../state/Billing';
@@ -24,6 +25,10 @@ import { applyScheme, onSchemeChange } from '../theme/schemeSwitch';
 import { listenForPerfCommands } from '../perf/PerformanceLogger';
 import { overTabs } from '../native/tabs';
 import { screenName, startAnalytics, track } from '../native/analytics';
+
+// A start by a link (a push, a letter, the widget) built only its screen: the logo then drew all five tabs in one
+// 230 ms frame. With the tabs under every screen they are drawn and warmed behind it while the app starts.
+export const unstable_settings = { initialRouteName: '(tabs)' };
 
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   useEffect(() => reportError(error), [error]);
@@ -104,7 +109,7 @@ function Navigation() {
     if (category[0] === 'position' && group === 'tochki') return t('Позиции карты', 'Positions of the chart');
     const names: Record<string, string> = {
       arcanum: t('Арканы', 'Arcana'), position: t('Позиции карты', 'Positions of the chart'),
-      chakra: t('Чакры', 'Chakras'), combination: t('Сочетания', 'Combinations'),
+      chakra: t('Чакры', 'Chakras'),
       'karmic-tail': t('Кармический хвост', 'Karmic tail'), compatibility: t('Совместимость', 'Compatibility'),
       year: t('Аркан года', 'Year arcanum'), support: t('Поддержка', 'Support'),
       contacts: t('Контакты', 'Contact'), privacy: t('Конфиденциальность', 'Privacy'),
@@ -136,7 +141,7 @@ function Navigation() {
 }
 export default function Layout() {
   useEffect(() => { startAnalytics(); return listenForPerfCommands(); }, []);
-  return <SafeAreaProvider><AppProvider><PeopleSync /><AppVisit /><Prefetch /><MeProvider><DailyProvider><ReminderProvider>
+  return <SafeAreaProvider><AppProvider><PeopleSync /><AppVisit /><PushRegistration /><Prefetch /><MeProvider><DailyProvider><ReminderProvider>
     <BillingProvider><Navigation /><VersionGate /><UpdatesWatcher /></BillingProvider>
   </ReminderProvider></DailyProvider></MeProvider></AppProvider></SafeAreaProvider>;
 }

@@ -15,7 +15,6 @@ pytestmark = pytest.mark.bug
 @pytest.mark.parametrize(
     "width,path",
     (
-        (320, "/encyclopedia/combination/1-2"),
         (320, "/encyclopedia/karmic-tail/6-14-8"),
         (320, "/encyclopedia/year/2026"),
         (360, "/encyclopedia/year/11"),

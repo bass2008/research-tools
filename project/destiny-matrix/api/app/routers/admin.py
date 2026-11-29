@@ -19,7 +19,7 @@ from ..deps import current_user
 from ..i18n import current_locale, using_locale, say
 from ..http_errors import LocalizedHTTPException
 from ..models import (Payment, PaymentSweep, Purchase, Reading, ReportJob, SecurityAudit,
-                      User, MetrikaClient, AppClient, AppStoreVersion, AppUpdate, iso, utcnow)
+                      User, MetrikaClient, AppStoreVersion, AppUpdate, AppVisit, iso, utcnow)
 from ..schemas import BirthIn, ReadingIn
 from ..security import create_token
 
@@ -413,7 +413,7 @@ def user_details(user_id: int, _: User = Depends(admin_user), db: Session = Depe
         AccountOperation.user_id == user.id, AccountOperation.completed_at.is_(None),
         AccountOperation.canceled_at.is_(None), AccountOperation.expires_at > utcnow())).all()
     clients = db.scalars(select(MetrikaClient).where(MetrikaClient.user_id == user.id)).all()
-    apps = db.scalars(select(AppClient).where(AppClient.user_id == user.id)).all()
+    apps = db.execute(select(AppVisit.app_version, AppVisit.country).where(AppVisit.user_id == user.id).distinct()).all()
     return {
         "account": {
             "email_verified_at": iso(user.email_verified_at), "has_password": user.has_password,
@@ -445,27 +445,60 @@ def user_details(user_id: int, _: User = Depends(admin_user), db: Session = Depe
     }
 
 
+USER_LAUNCHES = 200
+# a group of launches: one set of account, install, version, SDK ids, country and source, as the old app_clients row
+APP_VISIT_SET = (AppVisit.user_id, AppVisit.install_id, AppVisit.app_version, AppVisit.appmetrica_id,
+                 AppVisit.firebase_id, AppVisit.country, AppVisit.source)
+
+
+def app_visit_groups(where=None):
+    first, last = func.min(AppVisit.seen_at).label("first_seen_at"), func.max(AppVisit.seen_at).label("last_seen_at")
+    query = select(*APP_VISIT_SET, first, last, func.sum(AppVisit.duration_seconds).label("duration_seconds"),
+                   func.max(AppVisit.id).label("newest")).group_by(*APP_VISIT_SET)
+    return query.where(where) if where is not None else query
+
+
+def app_visit_group(row) -> dict:
+    return {"install_id": row.install_id, "app_version": row.app_version, "appmetrica_id": row.appmetrica_id,
+            "firebase_id": row.firebase_id, "country": row.country, "source": row.source,
+            "first_seen_at": iso(row.first_seen_at), "last_seen_at": iso(row.last_seen_at),
+            "duration_seconds": row.duration_seconds}
+
+
 @router.get("/users/{user_id}/visits")
 def user_visits(user_id: int, _: User = Depends(admin_user), db: Session = Depends(get_db)) -> dict:
     if db.get(User, user_id) is None:
         raise LocalizedHTTPException(404, detail=lambda: say("admin.not_found"))
     rows = db.scalars(select(MetrikaClient).where(MetrikaClient.user_id == user_id)
                       .order_by(MetrikaClient.last_seen_at.desc(), MetrikaClient.client_id)).all()
-    apps = db.scalars(select(AppClient).where(AppClient.user_id == user_id)
-                      .order_by(AppClient.last_seen_at.desc(), AppClient.app_version)).all()
-    return {"items": [row.item() for row in rows], "apps": [row.item() for row in apps]}
+    groups = app_visit_groups(AppVisit.user_id == user_id).subquery()
+    apps = db.execute(select(groups).order_by(groups.c.last_seen_at.desc(), groups.c.app_version)).all()
+    launches = db.scalars(select(AppVisit).where(AppVisit.user_id == user_id)
+                          .order_by(AppVisit.seen_at.desc(), AppVisit.id.desc()).limit(USER_LAUNCHES)).all()
+    launches_total = int(db.scalar(select(func.count()).select_from(AppVisit).where(AppVisit.user_id == user_id)) or 0)
+    return {"items": [row.item() for row in rows], "apps": [app_visit_group(row) for row in apps],
+            "launches": [row.item() for row in launches], "launches_total": launches_total}
 
 
 @router.get("/app-visits")
-def app_visits(page: int = Query(1, ge=1), page_size: int = Query(50, ge=1, le=200),
+def app_visits(page: int = Query(1, ge=1), page_size: int = Query(50, ge=1, le=200), grouped: bool = True,
                _: User = Depends(admin_user), db: Session = Depends(get_db)) -> dict:
     # the «Мобильное» tab: the same rows as a person's visits, of every account and of launches without one, newest first
-    total = int(db.scalar(select(func.count()).select_from(AppClient)) or 0)
-    rows = db.execute(select(AppClient, User.email).outerjoin(User, User.id == AppClient.user_id)
-                      .order_by(AppClient.last_seen_at.desc(), AppClient.id.desc())
+    if not grouped:
+        total = int(db.scalar(select(func.count()).select_from(AppVisit)) or 0)
+        launches = db.execute(select(AppVisit, User.email).outerjoin(User, User.id == AppVisit.user_id)
+                              .order_by(AppVisit.seen_at.desc(), AppVisit.id.desc())
+                              .offset((page - 1) * page_size).limit(page_size)).all()
+        return {"items": [{**row.item(), "user": {"id": row.user_id, "email": email} if row.user_id else None}
+                          for row, email in launches],
+                "total": total, "page": page, "page_size": page_size}
+    groups = app_visit_groups().subquery()
+    total = int(db.scalar(select(func.count()).select_from(groups)) or 0)
+    rows = db.execute(select(groups, User.email).outerjoin(User, User.id == groups.c.user_id)
+                      .order_by(groups.c.last_seen_at.desc(), groups.c.newest.desc())
                       .offset((page - 1) * page_size).limit(page_size)).all()
-    return {"items": [{**row.item(), "user": {"id": row.user_id, "email": email} if row.user_id else None}
-                      for row, email in rows],
+    return {"items": [{**app_visit_group(row), "user": {"id": row.user_id, "email": row.email} if row.user_id else None}
+                      for row in rows],
             "total": total, "page": page, "page_size": page_size}
 
 

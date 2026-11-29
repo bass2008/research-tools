@@ -67,7 +67,7 @@ export default function AdminAppDevices() {
       : <DeviceTable items={marked} onChange={load} />}
   </section>
   <section className="panel section-gap" data-testid="admin-app-devices-all">
-    <h3>{t("Все устройства")}</h3>
+    <h3>{t("Установки приложения")}</h3>
     <div className="cap">{t("Каждая установка приложения, которая проверяла обновления, свежие сверху. Здесь устройство помечают.")}</div>
     {all === null ? <p role="status">{t("Загрузка…")}</p> : all.items.length === 0 ? <p>{t("Устройства появятся после первой проверки обновлений.")}</p>
       : <DeviceTable items={all.items} tag onChange={load} />}

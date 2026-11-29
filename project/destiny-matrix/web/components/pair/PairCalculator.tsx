@@ -17,6 +17,7 @@ import { DP } from "@/lib/i18n/dict/pair";
 import { forLocale as localizedMatrix, MatrixError } from "@/lib/matrix";
 import { BUSINESS_FREE, businessMatrix, businessPoints, businessUnitKeys } from "@/lib/pair/business";
 import { pairChakraKeys } from "@/lib/pair/chakraReading";
+import { extraKeys, yearKeys } from "@/lib/pair/extras";
 import { computePair, personalPoints, type PairResult } from "@/lib/pair/engine";
 import { unitKeys, visible, type PairUnit } from "@/lib/pair/spheres";
 import { pairTitle } from "@/lib/pair/title";
@@ -137,6 +138,8 @@ export default function PairCalculator({ example, mine = null, top, lead, sells 
       ...visible(result.a, result.b).flatMap((s) => unitKeys(s, result.a, result.b, result.p)),
       ...businessUnitKeys(biz),
       ...pairChakraKeys(L, { a: pair.a.birth, b: pair.b.birth }),
+      ...extraKeys(result.a, result.b, result.p),
+      ...yearKeys({ a: pair.a.birth, b: pair.b.birth }),
     ])].join(",")
     : "";
   const [full, setFull] = useState<{ keys: string; units: Record<string, PairUnit | null> } | null>(null);

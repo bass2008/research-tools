@@ -491,6 +491,19 @@ def google_email(cur: sqlite3.Cursor) -> dict:
     return {"google_identities.email": "added"}
 
 
+# the grouped table as 029 left it; 031 folds it into app_visits and drops it, so it has no model any more
+APP_CLIENTS_029 = ("CREATE TABLE new_app_clients (id INTEGER NOT NULL, user_id INTEGER, install_id VARCHAR(64), "
+                   "app_version VARCHAR(32) NOT NULL, appmetrica_id VARCHAR(64), firebase_id VARCHAR(128), "
+                   "country VARCHAR(7), source VARCHAR(16) NOT NULL, first_seen_at DATETIME NOT NULL, "
+                   "last_seen_at DATETIME NOT NULL, PRIMARY KEY (id), "
+                   "FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE)")
+APP_CLIENTS_029_INDEXES = (
+    "CREATE INDEX ix_app_clients_install_id ON app_clients (install_id)",
+    "CREATE INDEX ix_app_clients_user_id ON app_clients (user_id)",
+    "CREATE UNIQUE INDEX ux_app_clients_visit ON app_clients (ifnull(user_id, 0), ifnull(install_id, ''), app_version, "
+    "ifnull(appmetrica_id, ''), ifnull(firebase_id, ''), ifnull(country, ''))")
+
+
 def app_install(cur: sqlite3.Cursor) -> dict:
     # a launch without an account is recorded too: user_id becomes optional and the install joins the key
     if "app_clients" not in _tables(cur):
@@ -498,17 +511,43 @@ def app_install(cur: sqlite3.Cursor) -> dict:
     if "install_id" in {r[1] for r in cur.execute("PRAGMA table_info(app_clients)")}:
         return {}
     before = _count(cur, "app_clients")
-    cur.execute(_table_ddl("app_clients", "new_app_clients"))
+    cur.execute(APP_CLIENTS_029)
     columns = ("id, user_id, app_version, appmetrica_id, firebase_id, country, source, first_seen_at, last_seen_at")
     cur.execute(f"INSERT INTO new_app_clients ({columns}) SELECT {columns} FROM app_clients")
     cur.execute("DROP TABLE app_clients")
     cur.execute("ALTER TABLE new_app_clients RENAME TO app_clients")
-    for ddl in _index_ddl("app_clients"):
+    for ddl in APP_CLIENTS_029_INDEXES:
         cur.execute(ddl)
     after = _count(cur, "app_clients")
     if after != before:
         raise RuntimeError(f"app_clients: {before} строк до, {after} после")
     return {"app_clients": f"{after} строк, установка в ключе, аккаунт необязателен"}
+
+
+def app_visits(cur: sqlite3.Cursor) -> dict:
+    # every launch is a row now and the groups are counted from them: a group's first and last launch are real
+    # launches, so they become its rows; a launch app_visits already holds (written beside the group) is not doubled
+    if "app_clients" not in _tables(cur):
+        return {}
+    if "app_visits" not in _tables(cur):
+        _create(cur, "app_visits")
+    groups = _count(cur, "app_clients")
+    before = _count(cur, "app_visits")
+    columns = "user_id, install_id, app_version, appmetrica_id, firebase_id, country, source"
+    for stamp, only in (("first_seen_at", ""), ("last_seen_at", "AND c.last_seen_at != c.first_seen_at")):
+        cur.execute(f"INSERT INTO app_visits ({columns}, seen_at) SELECT {columns}, c.{stamp} FROM app_clients c "
+                    f"WHERE NOT EXISTS (SELECT 1 FROM app_visits v WHERE v.seen_at = c.{stamp} "
+                    f"AND ifnull(v.install_id, '') = ifnull(c.install_id, '')) {only}")
+    cur.execute("DROP TABLE app_clients")
+    return {"app_visits": f"{_count(cur, 'app_visits') - before} запусков из {groups} групп", "app_clients": "снята"}
+
+
+def visit_duration(cur: sqlite3.Cursor) -> dict:
+    if ("app_visits" not in _tables(cur)
+            or "duration_seconds" in {r[1] for r in cur.execute("PRAGMA table_info(app_visits)")}):
+        return {}
+    cur.execute("ALTER TABLE app_visits ADD COLUMN duration_seconds INTEGER")
+    return {"app_visits.duration_seconds": "added"}
 
 
 def app_build(cur: sqlite3.Cursor) -> dict:
@@ -548,6 +587,8 @@ MIGRATIONS: list[tuple[str, Callable[[sqlite3.Cursor], dict]]] = [
     ("028_google_email", google_email),
     ("029_app_install", app_install),
     ("030_app_build", app_build),
+    ("031_app_visits", app_visits),
+    ("032_visit_duration", visit_duration),
 ]
 
 

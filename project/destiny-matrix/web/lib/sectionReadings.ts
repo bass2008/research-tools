@@ -20,6 +20,7 @@ import type {
   ReadingRole,
   ReadingRoleTemplate,
 } from "./readingTypes";
+import { distinctCubes, summaryCubes } from "./readingTypes";
 import { forLocale as localizedRoleContent } from "./roleContent";
 import {
   forLocale as localizedSectionReadingShared,
@@ -521,8 +522,9 @@ export const forLocale = localized((L: Locale) => {
           if (!combinationContent(key)) throw new Error(`[section-reading] нет сочетания ${key}`);
           return buildCombinationContext(edgeLeft.arcanum, edgeRight.arcanum, edge.context).paragraphs;
         }
-        const [leftStrength, rightStrength] = pairCubes(edgeLeft.strength, edgeRight.strength);
-        const [leftRisk, rightRisk] = pairCubes(edgeLeft.risk, edgeRight.risk);
+        const [cubeLeft, cubeRight] = distinctCubes([edgeLeft, edgeRight]);
+        const [leftStrength, rightStrength] = pairCubes(cubeLeft.strength, cubeRight.strength);
+        const [leftRisk, rightRisk] = pairCubes(cubeLeft.risk, cubeRight.risk);
         return [
           DR.readingBody.edgeAgreed[L](
             edge.question, edgeLeft.label, edgeRight.label, leftStrength, rightStrength,
@@ -545,12 +547,6 @@ export const forLocale = localized((L: Locale) => {
             : []),
           ...contextual,
         ],
-        ...(first.context
-          ? {
-            href: `/encyclopedia/combination/${key}`,
-            linkLabel: DR.readingBody.pairLink[L](key.replace("-", ` ${D.encArcanum.and[L]} `)),
-          }
-          : {}),
       };
     });
 
@@ -558,9 +554,18 @@ export const forLocale = localized((L: Locale) => {
       const sources = synthesis.sources.map((key) => byRole.get(key)!);
       const target = byRole.get(synthesis.target)!;
       const sourceLabels = sources.map((role) => `${readingRoleReference(role)} — ${role.title}`).join("; ");
-      const sourceStrengths = sources.map((role) => `${readingRoleReference(role)} — ${cubeClause(role.strength)}`).join("; ");
-      const sourceRisks = sources.map((role) => `${readingRoleReference(role)} — ${cubeClause(role.risk)}`).join("; ");
-      const sourceActions = sources.map((role) => `${readingRoleReference(role)}: ${role.action}`).join(" ");
+      const cubes = distinctCubes([...sources, target]);
+      const targetCubes = cubes[sources.length];
+      const sourceStrengths = sources.map((role, index) => `${readingRoleReference(role)} — ${cubeClause(cubes[index].strength)}`).join("; ");
+      const sourceRisks = sources.map((role, index) => `${readingRoleReference(role)} — ${cubeClause(cubes[index].risk)}`).join("; ");
+      // A `sameAs` twin reads the same text: its action is named once, under both roles.
+      const sourceActions = sources
+        .filter((role) => !role.sameAs || !sources.some((other) => other.key === role.sameAs!.key))
+        .map((role) => {
+          const refs = [role, ...sources.filter((other) => other.sameAs?.key === role.key)].map(readingRoleReference);
+          return `${refs.join(` ${D.encArcanum.and[L]} `)}: ${role.action}`;
+        })
+        .join(" ");
       return {
         key: `synthesis:${synthesis.sources.join("+")}=>${synthesis.target}`,
         title: synthesis.title,
@@ -568,9 +573,9 @@ export const forLocale = localized((L: Locale) => {
         paragraphs: [
           DR.readingBody.synthesisIntro[L](synthesis.question, sourceLabels, target.label),
           DR.readingBody.synthesisAgreed[L](
-            sourceStrengths, readingRoleReference(target), cubeClause(target.strength),
+            sourceStrengths, readingRoleReference(target), cubeClause(targetCubes.strength),
           ),
-          DR.readingBody.synthesisGap[L](sourceRisks, cubeClause(target.risk)),
+          DR.readingBody.synthesisGap[L](sourceRisks, cubeClause(targetCubes.risk)),
           DR.readingBody.synthesisPractice[L](sourceActions, readingRoleReference(target), target.action),
         ],
       } satisfies ReadingInteraction;
@@ -830,12 +835,12 @@ export const forLocale = localized((L: Locale) => {
         strength: !known
           ? DR.chakraYears.yearsStrengthUnknown[L]
           : currentAge < 80
-            ? sentence(current.strength)
+            ? sentence(summaryCubes(roleItems[currentIndex]).strength)
             : DR.chakraYears.yearsStrengthBeyond[L],
         tension: !known
           ? DR.chakraYears.yearsTensionUnknown[L]
           : currentAge < 80
-            ? DR.chakraYears.yearsTensionCurrent[L](sentence(current.risk))
+            ? DR.chakraYears.yearsTensionCurrent[L](sentence(summaryCubes(roleItems[currentIndex]).risk))
             : DR.chakraYears.yearsTensionBeyond[L],
         practice: !known
           ? DR.chakraYears.yearsPracticeUnknown[L]

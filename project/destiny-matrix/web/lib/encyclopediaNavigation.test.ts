@@ -17,7 +17,7 @@ describe("единый реестр навигации энциклопедии"
   const keys = ENCYCLOPEDIA_SECTIONS.map((section) => section.key);
 
   it("содержит восемь уникальных разделов", () => {
-    expect(keys).toEqual(["arc", "pts", "sec", "chk", "cmb", "tls", "ptl", "cmp", "yer", "art"]);
+    expect(keys).toEqual(["arc", "pts", "sec", "chk", "tls", "ptl", "cmp", "yer", "art"]);
     expect(new Set(keys).size).toBe(keys.length);
   });
 
@@ -31,7 +31,6 @@ describe("единый реестр навигации энциклопедии"
   it("кладёт шапку на префикс своих листьев", () => {
     expect(encyclopediaSectionHub("arc")).toBe("/encyclopedia/arcanum");
     expect(encyclopediaSectionHub("chk")).toBe("/encyclopedia/chakra");
-    expect(encyclopediaSectionHub("cmb")).toBe("/encyclopedia/combination");
     expect(encyclopediaSectionHub("tls")).toBe("/encyclopedia/karmic-tail");
     expect(encyclopediaSectionHub("yer")).toBe("/encyclopedia/year");
     expect(encyclopediaSectionHub("ptl")).toBe("/encyclopedia/compatibility/tails");
@@ -51,7 +50,7 @@ describe("единый реестр навигации энциклопедии"
   });
 
   it("не ставит якорь там, где раздел занимает страницу целиком", () => {
-    for (const key of ["arc", "chk", "cmb", "tls", "yer"] as const) {
+    for (const key of ["arc", "chk", "tls", "yer"] as const) {
       expect(encyclopediaSectionHref(key)).toBe(encyclopediaSectionHub(key));
     }
   });
@@ -68,13 +67,12 @@ describe("единый реестр навигации энциклопедии"
   it("ведёт крошку статей на якорь оглавления", () => {
     expect(encyclopediaSectionCrumb("art"))
       .toEqual({ name: D.enc.articles[L], path: "/encyclopedia#stati" });
-    expect(encyclopediaSectionCrumb("cmb").path).toBe("/encyclopedia/combination");
   });
 
   it("сопоставляет вложенные сегменты с тем же реестром", () => {
     expect(encyclopediaSectionFromSegment("arcanum")).toBe("arc");
     expect(encyclopediaSectionFromSegment("chakra")).toBe("chk");
-    expect(encyclopediaSectionFromSegment("combination")).toBe("cmb");
+    expect(encyclopediaSectionFromSegment("combination")).toBeNull();
     expect(encyclopediaSectionFromSegment("karmic-tail")).toBe("tls");
     expect(encyclopediaSectionFromSegment("unknown")).toBeNull();
     expect(encyclopediaSectionFromSegment("year")).toBe("yer");
@@ -100,7 +98,6 @@ describe("единый реестр навигации энциклопедии"
     // Шапки новых разделов подсвечивают свой раздел, а не «Статьи».
     expect(encyclopediaSectionFromPath("/encyclopedia/arcanum", positions, articles)).toBe("arc");
     expect(encyclopediaSectionFromPath("/encyclopedia/chakra", positions, articles)).toBe("chk");
-    expect(encyclopediaSectionFromPath("/encyclopedia/combination", positions, articles)).toBe("cmb");
     expect(encyclopediaSectionFromPath("/encyclopedia/position", positions, articles)).toBe("pts");
     expect(encyclopediaSectionFromPath("/encyclopedia/year/2026", positions, articles)).toBe("yer");
     expect(encyclopediaSectionFromPath("/encyclopedia/year", positions, articles)).toBe("yer");

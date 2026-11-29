@@ -7,10 +7,7 @@ import {
   ENCYCLOPEDIA_PAGE_COUNT,
   POSITIONS,
   POSITION_KEYS,
-  allCombinationSlugs,
-  combinationHref,
   encyclopediaIndex,
-  parseCombinationSlug,
   positionByKey,
 } from "./encyclopedia";
 import { arcanumContent, chakraContent, combinationContent, positionContent } from "./content";
@@ -45,35 +42,13 @@ describe("состав энциклопедии", () => {
     expect(m.love).toEqual(expect.arrayContaining([expect.any(Number)]));
   });
 
-  it("231 сочетание, a < b", () => {
-    const slugs = allCombinationSlugs();
-    expect(slugs).toHaveLength(231);
-    expect(new Set(slugs).size).toBe(231);
-    for (const s of slugs) {
-      const pair = parseCombinationSlug(s);
-      expect(pair, s).not.toBeNull();
-      expect(pair![0]).toBeLessThan(pair![1]);
-    }
-  });
-
-  it("порядок в ссылке на сочетание нормализуется", () => {
-    expect(combinationHref(14, 3)).toBe("/encyclopedia/combination/3-14");
-    expect(combinationHref(3, 14)).toBe("/encyclopedia/combination/3-14");
-  });
-
-  it("мусорные слаги сочетаний отклонены", () => {
-    for (const bad of ["0-5", "5-5", "7-3", "1-23", "abc", "1-", "1-2-3", "01-2x"]) {
-      expect(parseCombinationSlug(bad), bad).toBeNull();
-    }
-  });
-
   it("7 чакр", () => {
     expect(CHAKRA_PAGES).toHaveLength(7);
     expect(CHAKRA_PAGES.map((c) => c.index)).toEqual([7, 6, 5, 4, 3, 2, 1]);
   });
 
-  it("итого 301 статическая страница", () => {
-    expect(ENCYCLOPEDIA_PAGE_COUNT).toBe(301);
+  it("итого 70 статических страниц", () => {
+    expect(ENCYCLOPEDIA_PAGE_COUNT).toBe(70);
   });
 });
 
@@ -90,25 +65,16 @@ describe("канонический контент по контракту", () =
       expect(e.meaning.join(" ").length).toBeGreaterThan(500);
       expect(e.plus.length).toBeGreaterThanOrEqual(3);
       expect(e.minus.length).toBeGreaterThanOrEqual(3);
-      expect(e.combinations).toHaveLength(21);
       expect(Object.keys(e.inPositions)).toHaveLength(40);
       expect(e.seo.title).toContain(String(n));
       expect(e.seo.description.length).toBeGreaterThan(60);
     }
   });
 
-  it("сочетания аркана ведут на существующие страницы", () => {
-    const known = new Set(allCombinationSlugs().map((s) => `/encyclopedia/combination/${s}`));
-    for (let n = 1; n <= 22; n++) {
-      for (const c of arcanumContent(n)!.combinations) {
-        expect(known.has(c.href), c.href).toBe(true);
-        expect(c.with).not.toBe(n);
-      }
-    }
-  });
-
-  it("страница сочетания текстово различается для разных пар", () => {
-    const texts = allCombinationSlugs().map((s) => {
+  it("тексты сочетаний для разбора различаются для разных пар", () => {
+    const slugs = Array.from({ length: 22 }, (_, i) => i + 1).flatMap((a) =>
+      Array.from({ length: 22 - a }, (_, j) => `${a}-${a + j + 1}`));
+    const texts = slugs.map((s) => {
       return combinationContent(s)!.meaning.join(" ");
     });
     expect(new Set(texts).size).toBe(231);
@@ -122,7 +88,6 @@ describe("перелинковка без тупиков", () => {
     expect(idx.arcana).toHaveLength(22);
     expect(idx.positions).toHaveLength(40);
     expect(idx.chakras).toHaveLength(7);
-    expect(idx.combinations_count).toBe(231);
     for (const a of idx.arcana) expect(a.href).toBe(`/encyclopedia/arcanum/${a.n}`);
     for (const p of idx.positions) expect(p.href).toBe(`/encyclopedia/position/${p.key}`);
     for (const c of idx.chakras) expect(c.href).toBe(`/encyclopedia/chakra/${c.key}`);

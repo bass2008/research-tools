@@ -38,8 +38,9 @@ _report_locks: dict[tuple[int, int, str], tuple[threading.Lock, int]] = {}
 # v7: no access label in the file; v8: full couple corpus, couple links to the document's language;
 # v10: material karma — point Q on the chart and its own section;
 # v11: the parent-child line A–O–J as its own section, the role of O on the chart;
-# v12: A4 pages instead of one long sheet, each section from a new page.
-PDF_REVISION = "v12"
+# v12: A4 pages instead of one long sheet, each section from a new page;
+# v13: four-part position texts, distinct arcanum phrases in summaries, the couple's own sections.
+PDF_REVISION = "v13"
 
 
 @contextmanager

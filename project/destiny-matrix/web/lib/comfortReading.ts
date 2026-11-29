@@ -2,7 +2,7 @@ import { DR } from "./i18n";
 import { SITE_LANG as defaultLocale, type Lang as Locale } from "./i18n/lang";
 import { localized } from "./i18n/localized";
 import type { Matrix } from "./matrix";
-import type { ReadingConclusion, ReadingRole } from "./readingTypes";
+import { distinctCubes, type ReadingConclusion, type ReadingRole } from "./readingTypes";
 import { forLocale as localizedText } from "./text";
 
 export type ComfortPositionKey = "center" | "comfort_south" | "comfort_north";
@@ -50,9 +50,12 @@ export const forLocale = localized((L: Locale) => {
     if (unique.size < items.length) {
       const counts = new Map<number, number>();
       for (const item of items) counts.set(item.arcanum, (counts.get(item.arcanum) ?? 0) + 1);
-      const [number, count] = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
+      const [[number, count], second] = [...counts.entries()].sort((a, b) => b[1] - a[1]);
       const repeated = items.find((role) => role.arcanum === number)!;
-      const contrast = items.find((role) => role.arcanum !== number);
+      if (second && second[1] > 1) {
+        return DR.comfort.repeatedTwo[L](slug, repeated.title, items.find((role) => role.arcanum === second[0])!.title);
+      }
+      const contrast = items.find((role) => counts.get(role.arcanum) === 1);
       return DR.comfort.repeated[L](
         slug,
         repeated.title,
@@ -66,6 +69,7 @@ export const forLocale = localized((L: Locale) => {
   function buildComfortConclusion(items: ReadingRole[]): ReadingConclusion {
     const [first, middle, last] = items;
     if (!first || !middle || !last) throw new Error("[comfort-reading] нужны три роли");
+    const [cf, cm, cl] = distinctCubes([first, middle, last]);
     return {
       summary: withRepeat(
         DR.comfort.summary[L](
@@ -74,9 +78,9 @@ export const forLocale = localized((L: Locale) => {
         repeatedSummary(items),
       ),
       strength:
-        DR.comfort.strength[L](cubeClause(first.strength), middle.strength, last.strength),
+        DR.comfort.strength[L](cubeClause(cf.strength), cm.strength, cl.strength),
       tension:
-        DR.comfort.tension[L](cubeClause(first.risk), middle.risk, last.risk),
+        DR.comfort.tension[L](cubeClause(cf.risk), cm.risk, cl.risk),
       practice:
         DR.comfort.practice[L](last.action),
     };

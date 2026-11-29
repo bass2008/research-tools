@@ -133,11 +133,6 @@ export const DP = {
   ],
   // Под примером пары — вопросы и ответы: пример уже показывает карту, сферы и что под замком.
   seo: {
-    combination: {
-      ru: "Сочетания арканов одной личной карты разобраны в справочнике —",
-      en: "Combinations of arcana within one personal chart are explained in the reference —",
-    } satisfies Phrase,
-    combinationLink: { ru: "сочетания арканов", en: "arcana combinations" } satisfies Phrase,
     arcanaLine: {
       ru: "Что значит каждый аркан в матрице пары, по точкам, —",
       en: "What each arcanum means in a couple's matrix, point by point, —",
@@ -248,6 +243,48 @@ export const DP = {
   mergeTitle: { ru: "Из чего сложилась пара", en: "How the couple adds up" } satisfies Phrase,
   mergeLead: { ru: "Две личные матрицы и их сумма", en: "Two personal matrices and their sum" } satisfies Phrase,
   allTitle: { ru: "Все сферы пары", en: "All spheres of the couple" } satisfies Phrase,
+  extra: {
+    arrival: {
+      title: { ru: "Как каждый приходит в союз", en: "What each of you brings into the union" } satisfies Phrase,
+      lead: {
+        ru: "Личный кармический хвост каждого из вас — по собственной матрице, а не по матрице пары. Это то, что человек приносит из прошлого в любые близкие отношения, а значит и в ваши.",
+        en: "Each partner's own karmic tail, from their personal matrix rather than the couple's. It is what a person carries from the past into any close relationship, and so into yours.",
+      } satisfies Phrase,
+    },
+    energies: {
+      title: { ru: "Энергии вашей пары", en: "Your couple's energies" } satisfies Phrase,
+      lead: {
+        ru: "Энергии точек, которые читает разбор, и где каждая из них стоит у вас. Энергия, которая занимает несколько таких точек, звучит в паре громче остальных — о ней здесь подробно; энергия одной точки прочитана в своём разделе выше.",
+        en: "The energies of the points this reading covers and where each one stands for you. An energy that holds several of these points sounds louder than the rest, so it is read here in full; an energy of one point is read in its own section above.",
+      } satisfies Phrase,
+    },
+    year: {
+      title: { ru: "Год пары", en: "The couple's year" } satisfies Phrase,
+      lead: {
+        ru: "Аркан года каждого из вас считается по личной матрице, как в «Годе» личного разбора. Год пары — сумма двух арканов года, свёрнутая до 22, так же как складываются точки матрицы пары. Как два года звучат в союзе — синтез Arcana Sense: годового прогноза пары в книге о совместимости нет.",
+        en: "Each partner's year arcanum comes from their personal matrix, as in the personal reading's “Year”. The couple's year is the sum of the two year arcana folded down to 22, the way the points of the couple's matrix are added. How two years sound in one union is Arcana Sense's synthesis: the book on compatibility has no yearly forecast for a couple.",
+      } satisfies Phrase,
+    },
+    yearHead: { ru: (y: number) => `${y} год`, en: (y: number) => `${y}` } satisfies PhraseFn<[number]>,
+    yearLink: { ru: (n: number) => `«${n} на год»`, en: (n: number) => `“${n} for the year”` } satisfies PhraseFn<[number]>,
+    yearSame: {
+      ru: (y: number, who: string) => `Этот год прочитан выше: ${y} год · ${who}.`,
+      en: (y: number, who: string) => `This year is read above: ${y} · ${who}.`,
+    } satisfies PhraseFn<[number, string]>,
+    partnerLabel: { ru: "Второму.", en: "For the other." } satisfies Phrase,
+    bothLabel: { ru: "У обоих.", en: "For both." } satisfies Phrase,
+    both: { ru: "У вас обоих", en: "Both of you" } satisfies Phrase,
+    tail: { ru: (t: string) => `Хвост ${t}`, en: (t: string) => `Tail ${t}` } satisfies PhraseFn<[string]>,
+    tailLink: { ru: (t: string) => `Полный разбор хвоста ${t}`, en: (t: string) => `The full reading of tail ${t}` } satisfies PhraseFn<[string]>,
+    points: {
+      ru: (n: number) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? "точка" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "точки" : "точек"}`,
+      en: (n: number) => `${n} ${n === 1 ? "point" : "points"}`,
+    } satisfies PhraseFn<[number]>,
+    brings: { ru: "Что приносит каждый", en: "What each partner adds" } satisfies Phrase,
+    commonYear: { ru: "Год пары", en: "The couple's year" } satisfies Phrase,
+    repeatLabel: { ru: "В нескольких точках.", en: "At several points." } satisfies Phrase,
+    onePoint: { ru: "Энергии одной точки разбора — прочитаны в своих разделах выше", en: "Energies of one reading point, each read in its own section above" } satisfies Phrase,
+  },
   chakras: {
     title: { ru: "Чакры пары", en: "The couple's chakras" } satisfies Phrase,
     lockedRow: {

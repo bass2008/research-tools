@@ -48,7 +48,7 @@ def _duplicate_text(payload: dict) -> dict:
 
 
 def _break_href(payload: dict) -> dict:
-    payload["items"][0]["combinations"][0]["href"] = "/encyclopedia/combination/1-99"
+    payload["items"][0]["position_links"][0]["href"] = "/encyclopedia/position/no-such-position"
     return payload
 
 
@@ -87,6 +87,7 @@ def main() -> int:
         with tempfile.TemporaryDirectory() as tmp:
             copy = Path(tmp) / "content"
             shutil.copytree(CONTENT, copy)
+            shutil.copy(CONTENT.parent / "matrices.json", Path(tmp) / "matrices.json")
             _patch(copy, name, breaker)
             code, out = _run(copy)
             errors = [line.strip() for line in out.splitlines() if line.strip().startswith("✗")]

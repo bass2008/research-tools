@@ -279,7 +279,8 @@ export default function AccountView({ locale: requestedLocale }: { locale?: Loca
   };
   return <div className="cabinet">
     <header className="cabinet-heading"><div><h1>{D.pages.accountTitle[L]}</h1><p>{en ? "Your readings and discoveries" : "Ваши разборы и открытия"}</p>
-      <div className="cabinet-session" data-testid="cabinet-session"><SessionBadge locale={L} /></div>
+      {session.email && <p className="cabinet-email">{en ? "Signed in as" : "Вы вошли как"} <b data-testid="account-email">{session.email}</b></p>}
+      <div className="cabinet-session" data-testid="cabinet-session"><SessionBadge locale={L} email={false} /></div>
       {session.admin && <Link className="btn ghost sm" style={{ marginTop: 12 }} href="/admin">{en ? "Go to administration" : "Перейти в админку"} →</Link>}</div>
       <div className="cabinet-subscription" data-testid="account-access">
         {mode === "free" ? <><strong>{en ? "All readings available" : "Все разборы доступны"}</strong><p>{D.account.allFreeAccess[L]}</p></> : subscription.length ? <>

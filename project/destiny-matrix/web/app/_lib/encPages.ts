@@ -29,12 +29,11 @@ const byTriple = (a: string, b: string) => {
   return 0;
 };
 
-export function hubList(L: Locale, family: "arcanum" | "chakra" | "combination"): ListHead {
+export function hubList(L: Locale, family: "arcanum" | "chakra"): ListHead {
   const { encyclopediaSection } = localizedEncyclopediaNavigation(L);
-  const { CHAKRA_PAGES, allCombinationSlugs } = localizedEncyclopedia(L);
+  const { CHAKRA_PAGES } = localizedEncyclopedia(L);
   if (family === "arcanum") return { title: D.enc.allArcana[L], hint: `${encyclopediaSection("arc").hint} · 22` };
-  if (family === "chakra") return { title: D.enc.sevenLevels[L], hint: `${encyclopediaSection("chk").hint} · ${CHAKRA_PAGES.length}` };
-  return { title: D.enc.allCombinations[L], hint: `${encyclopediaSection("cmb").hint} · ${allCombinationSlugs().length}. ${D.enc.combinationsLead[L]}` };
+  return { title: D.enc.sevenLevels[L], hint: `${encyclopediaSection("chk").hint} · ${CHAKRA_PAGES.length}` };
 }
 
 export function chakraPanels(L: Locale, key: string): { others: LinkPanel; arcana: LinkPanel } {
@@ -43,28 +42,6 @@ export function chakraPanels(L: Locale, key: string): { others: LinkPanel; arcan
     others: { title: D.encChakra.otherLevels[L], hint: D.encChakra.otherLevelsHint[L],
       links: CHAKRA_PAGES.filter((o) => o.key !== key).map((o) => ({ href: chakraHref(o.key), title: `${o.index}. ${o.title}` })) },
     arcana: { title: D.encChakra.whichArcanum[L], hint: D.encChakra.whichArcanumHint[L], links: arcanumLinks(L) },
-  };
-}
-
-export function combinationPage(L: Locale, a: number, b: number) {
-  const { arcanum } = localizedArcana(L);
-  const { arcanumHref, combinationHref } = localizedEncyclopedia(L);
-  const { arcanumContent } = localizedContent(L);
-  const x = arcanumContent(a), y = arcanumContent(b);
-  if (!x || !y) throw new Error(`нет канонических материалов арканов ${a} и ${b}`);
-  const pairName = (p: number, q: number) => D.encCombination.cardPair[L](p, arcanum(p).title, q, arcanum(q).title);
-  const neighbours = [a > 1 ? [a - 1, b] : null, b < 22 ? [a, b + 1] : null, a + 1 < b ? [a + 1, b] : null, b > a + 1 ? [a, b - 1] : null]
-    .filter((p): p is number[] => Boolean(p));
-  return {
-    title: D.encCombination.givesAndStumbles[L],
-    gives: { title: D.encCombination.gives[L], hint: D.encCombination.givesHint[L], items: [...x.plus.slice(0, 3), ...y.plus.slice(0, 3)] },
-    stumbles: { title: D.encCombination.stumbles[L], hint: D.encCombination.stumblesHint[L], items: [...x.minus.slice(0, 3), ...y.minus.slice(0, 3)] },
-    neighbours: { title: D.encCombination.neighbours[L], hint: D.encCombination.neighboursHint[L], links: [
-      ...neighbours.map(([p, q]) => ({ href: combinationHref(p, q), title: pairName(p, q) })),
-      // the caption promises the list of combinations, so the link opens that tab
-      { href: `${arcanumHref(a)}?tab=combos`, title: D.encCombination.allCombosOf[L](a) },
-      { href: `${arcanumHref(b)}?tab=combos`, title: D.encCombination.allCombosOf[L](b) },
-    ] } as LinkPanel,
   };
 }
 

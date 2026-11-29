@@ -23,11 +23,6 @@ const PRIVATE = ["/account", "/admin", "/report", "/today", "/matrices", "/matri
 // прочитать мету, и идёт по её ссылкам дальше. Норму обхода экономит только `Disallow`.
 const COMPUTED = [...PERSONAL_SECTION_KEYS, "character"].map((section) => `/encyclopedia/${section}/`);
 
-// Сочетания закрыты 05.10.2026: трафика нет, а пара двух арканов в одной карте не отвечает
-// на то, что ищут под этим запросом. Страницы остаются для людей. Яндекс выводит закрытое
-// `Disallow` из поиска сам, Google — нет: ему обход открыт, чтобы он прочитал `noindex`.
-const CLOSED = ["/encyclopedia/combination"];
-
 export function robotsForSite(site: SiteProfile = DEFAULT_SITE): MetadataRoute.Robots {
   if (!site.indexable) return { rules: [{ userAgent: "*", disallow: "/" }] };
   // Old indexable pages remain crawlable; previously blocked calculations stay blocked.
@@ -45,7 +40,7 @@ export function robotsForSite(site: SiteProfile = DEFAULT_SITE): MetadataRoute.R
       // строку как «всё открыто» и считали результаты расчёта разрешёнными.
       {
         userAgent: "*",
-        disallow: [...new Set([...privatePaths, ...COMPUTED, ...CLOSED, ...scoped(COMPUTED), ...scoped(CLOSED)])],
+        disallow: [...new Set([...privatePaths, ...COMPUTED, ...scoped(COMPUTED)])],
         // Директива Яндекса: адреса с этими параметрами робот не скачивает вовсе. `canonical`
         // на них стоит верно, но он читается только после загрузки страницы — а норма обхода
         // у молодого домена тратится на каждой. `?tab=` — вкладки страницы аркана,

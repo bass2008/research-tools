@@ -133,10 +133,6 @@ export const characterLinks = {
     en: (a: number, b: number) => `One and the same pair ${a}–${b} links several roles at once. `
       + "The shared storyline is read once, and the positional variants below show each transition separately.",
   } satisfies PhraseFn<[number, number]>,
-  pairLink: {
-    ru: (key: string) => `Подробнее про сочетание ${key} аркана в энциклопедии →`,
-    en: (key: string) => `More about the combination ${key} in the encyclopedia →`,
-  } satisfies PhraseFn<[string]>,
   title: {
     ru: (slug: string, a: string, b: string, c: string) => `Характер ${slug}: ${a}, ${b} и ${c}`,
     en: (slug: string, a: string, b: string, c: string) => `Character ${slug}: ${a}, ${b} and ${c}`,
@@ -196,6 +192,14 @@ export const comfort = {
       `In the sequence ${slug} the theme of ${title} sounds ${count} times and becomes the usual `
       + `way of going through the section. ${contrast}`,
   } satisfies PhraseFn<[string, string, number, string]>,
+  repeatedTwo: {
+    ru: (slug: string, first: string, second: string) =>
+      `В последовательности ${slug} темы ${first} и ${second} звучат по два раза: у раздела два `
+      + "привычных способа, и роли делятся между ними.",
+    en: (slug: string, first: string, second: string) =>
+      `In the sequence ${slug} the themes of ${first} and ${second} each sound twice: the section `
+      + "has two usual ways, and the roles split between them.",
+  } satisfies PhraseFn<[string, string, string]>,
   contrastWith: {
     ru: (title: string) => `${title} показывает место, где этот способ нужно дополнить другим `
       + "качеством, а не повторить ещё раз.",

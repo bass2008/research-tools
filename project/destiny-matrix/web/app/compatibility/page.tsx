@@ -83,9 +83,6 @@ export default async function CompatibilityPage() {
               ))}.
             </p>
           ) : null}
-          <p>
-            {DP.seo.combination[L]} <Link href="/encyclopedia/combination">{DP.seo.combinationLink[L]}</Link>.
-          </p>
         </section>
       </div>
     </main>

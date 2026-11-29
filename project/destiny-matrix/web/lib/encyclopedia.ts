@@ -97,27 +97,6 @@ export const forLocale = localized((L: Locale) => {
     return `/encyclopedia/chakra/${key}`;
   }
 
-  function combinationHref(a: number, b: number): string {
-    const [low, high] = a <= b ? [a, b] : [b, a];
-    return `/encyclopedia/combination/${low}-${high}`;
-  }
-
-  function allCombinationSlugs(): string[] {
-    const result: string[] = [];
-    for (let a = 1; a <= 22; a++) {
-      for (let b = a + 1; b <= 22; b++) result.push(`${a}-${b}`);
-    }
-    return result;
-  }
-
-  function parseCombinationSlug(slug: string): [number, number] | null {
-    const match = /^(\d{1,2})-(\d{1,2})$/.exec(slug);
-    if (!match) return null;
-    const a = Number(match[1]);
-    const b = Number(match[2]);
-    return a >= 1 && a < b && b <= 22 ? [a, b] : null;
-  }
-
   const KARMIC_TAIL_HUB = "/encyclopedia/karmic-tail";
 
   const YEAR_HUB = "/encyclopedia/year";
@@ -126,14 +105,11 @@ export const forLocale = localized((L: Locale) => {
   const PAIR_TAIL_HUB = `${COMPATIBILITY_HUB}/tails`;
 
   // Шапка каждого типа страниц справочника. Хаб обязан лежать на префиксе своих листьев:
-  // `/encyclopedia/combination` над `/encyclopedia/combination/8-11`. Так адрес совпадает с
-  // заявленным в крошке родителем, и уровень «Сочетания арканов» перестаёт быть фильтром
-  // `?sec=cmb`, которого как страницы не существует.
+  // `/encyclopedia/chakra` над `/encyclopedia/chakra/ajna`. Так адрес совпадает с заявленным в
+  // крошке родителем.
   const ARCANUM_HUB = "/encyclopedia/arcanum";
 
   const CHAKRA_HUB = "/encyclopedia/chakra";
-
-  const COMBINATION_HUB = "/encyclopedia/combination";
 
   const POSITION_HUB = "/encyclopedia/position";
 
@@ -220,14 +196,13 @@ export const forLocale = localized((L: Locale) => {
         ...chakra,
         href: chakraHref(chakra.key),
       })),
-      combinations_count: allCombinationSlugs().length,
     };
   }
 
   const ENCYCLOPEDIA_PAGE_COUNT =
-    1 + ARCANA.length + POSITIONS.length + allCombinationSlugs().length + CHAKRA_PAGES.length;
-  return { POSITIONS, POSITION_KEYS, CHAKRA_PAGES, positionByKey, chakraByKey, arcanumHref, positionHref, chakraHref, combinationHref, allCombinationSlugs, parseCombinationSlug, KARMIC_TAIL_HUB, YEAR_HUB, ARCANUM_HUB, CHAKRA_HUB, COMBINATION_HUB, POSITION_HUB, COMPATIBILITY_HUB, PAIR_TAIL_HUB, karmicTailHref, yearHref, compatibilityHref, pairTailHref, ROOT_HUBS, hubCrumb, hubHref, hasHubRoute, parseTail, tailShape, tailByFormula, encyclopediaIndex, ENCYCLOPEDIA_PAGE_COUNT };
+    1 + ARCANA.length + POSITIONS.length + CHAKRA_PAGES.length;
+  return { POSITIONS, POSITION_KEYS, CHAKRA_PAGES, positionByKey, chakraByKey, arcanumHref, positionHref, chakraHref, KARMIC_TAIL_HUB, YEAR_HUB, ARCANUM_HUB, CHAKRA_HUB, POSITION_HUB, COMPATIBILITY_HUB, PAIR_TAIL_HUB, karmicTailHref, yearHref, compatibilityHref, pairTailHref, ROOT_HUBS, hubCrumb, hubHref, hasHubRoute, parseTail, tailShape, tailByFormula, encyclopediaIndex, ENCYCLOPEDIA_PAGE_COUNT };
 });
 
 // Compatibility for callers that explicitly use the deployment default.
-export const { POSITIONS, POSITION_KEYS, CHAKRA_PAGES, positionByKey, chakraByKey, arcanumHref, positionHref, chakraHref, combinationHref, allCombinationSlugs, parseCombinationSlug, KARMIC_TAIL_HUB, YEAR_HUB, ARCANUM_HUB, CHAKRA_HUB, COMBINATION_HUB, POSITION_HUB, COMPATIBILITY_HUB, PAIR_TAIL_HUB, karmicTailHref, yearHref, compatibilityHref, pairTailHref, ROOT_HUBS, hubCrumb, hubHref, hasHubRoute, parseTail, tailShape, tailByFormula, encyclopediaIndex, ENCYCLOPEDIA_PAGE_COUNT } = forLocale(defaultLocale);
+export const { POSITIONS, POSITION_KEYS, CHAKRA_PAGES, positionByKey, chakraByKey, arcanumHref, positionHref, chakraHref, KARMIC_TAIL_HUB, YEAR_HUB, ARCANUM_HUB, CHAKRA_HUB, POSITION_HUB, COMPATIBILITY_HUB, PAIR_TAIL_HUB, karmicTailHref, yearHref, compatibilityHref, pairTailHref, ROOT_HUBS, hubCrumb, hubHref, hasHubRoute, parseTail, tailShape, tailByFormula, encyclopediaIndex, ENCYCLOPEDIA_PAGE_COUNT } = forLocale(defaultLocale);

@@ -1,5 +1,5 @@
 import { expect, it, jest } from '@jest/globals';
-import { buildKind, buildLabel } from '../build';
+import { buildKind, buildLabel, pushLabel } from '../build';
 
 const mockConfig = { local: false, prerelease: false, store: 'rustore' };
 jest.mock('../config', () => ({ get config() { return mockConfig; } }));
@@ -17,4 +17,14 @@ it('names the build in the developer panel as in the admin', () => {
   expect(buildLabel('dev', t)).toBe('дев');
   expect(buildLabel('rustore-prerelease', t)).toBe('RuStore пре-релиз');
   expect(buildLabel('rustore-release', t)).toBe('RuStore релиз');
+});
+
+it('names the push channel and, for RuStore, the dev or the store project by the build', () => {
+  const t = (ru: string) => ru;
+  expect(pushLabel('', '', t)).toBe('нет');
+  expect(pushLabel('fcm', 'arcana-sense', t)).toBe('FCM · arcana-sense');
+  mockConfig.local = true;
+  expect(pushLabel('rustore', 'devProject123', t)).toBe('RuStore · дев · devPro…');
+  mockConfig.local = false;
+  expect(pushLabel('rustore', 'storeProject1', t)).toBe('RuStore · прод · storeP…');
 });

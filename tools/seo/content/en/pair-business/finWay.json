@@ -1,0 +1,125 @@
+{
+ "family": "finWay",
+ "items": [
+  {
+   "n": 3,
+   "strength": "Every quarter you put part of the profit into a shared growth fund, so when the shop next door goes up for sale, the money to buy it is already in the account.",
+   "risk": "You spoil clients with free delivery, gifts with orders and discounts for regulars, until each new sale brings in less than the last, even as turnover grows.",
+   "action": "Take your last ten orders and work out how much of each went on delivery, gifts and discounts; keep only the perks without which a client would really leave."
+  },
+  {
+   "n": 4,
+   "strength": "The bank offers a tempting credit line, yet you grow on your own funds: in the year loan repayments swallow your competitors' revenue, your business owes nobody a penny.",
+   "risk": "Whoever runs the budget wants a receipt for every tenner, and the other partner stops ordering even printer ink: any small purchase waits three days for a signature.",
+   "action": "Set an amount below which each of you spends the business's money without asking, and put it in your house rules; review smaller spending monthly from the shared report, not receipt by receipt."
+  },
+  {
+   "n": 5,
+   "strength": "Your evening course for young specialists earns almost nothing, but a couple of years on its graduates are running teams and are the first to call you in on contracts.",
+   "risk": "Colleagues from your professional association expect “mates' rates”, and half the year's orders go out at a discount you can't withdraw without losing face in a small circle.",
+   "action": "Decide together what discount the business gives fellow professionals and on what volume, and list it as a separate line in the price list: from then on, quote it as a rule, not a personal favour."
+  },
+  {
+   "n": 6,
+   "strength": "Your first sales staff are former customers who loved the product so much they came to work for you; on the shop floor they talk about it so well that people leave with two items instead of one.",
+   "risk": "A whole month goes on choosing between two premises: you visit one, then the other, ask friends what they think, and meanwhile both are let to other tenants.",
+   "action": "Set a deadline for any choice that drags on longer than two weeks: by that date each of you brings three arguments in figures, and the decision is made the same day."
+  },
+  {
+   "n": 7,
+   "strength": "Stock never sits around: the lorry is unloaded in the morning, by lunch the batch is split across orders, and the money is back in the account before the supplier's invoice arrives.",
+   "risk": "No one adds travel, fuel and rush deliveries into a single line, and a region that looks profitable on revenue actually runs at a loss: the road eats what the sales bring in.",
+   "action": "By the end of the month, set each line's revenue against travel, delivery and time on the road, and decide which route to keep and which to hand to a local agent."
+  },
+  {
+   "n": 8,
+   "strength": "At tenders your paperwork passes every check first time, and clients tired of chasing corrections from other bidders send you invitations to the next rounds themselves.",
+   "risk": "You proofread every contract for weeks and run it past two lawyers, and while you fix the commas, the client signs the same job with a less meticulous contractor.",
+   "action": "Draw up a standard contract for routine orders and agree that below a set sum it is signed within a day without a lawyer; keep the long review for big deals."
+  },
+  {
+   "n": 9,
+   "strength": "A client forwards your report on one tricky job to industry colleagues, and the next three arrive asking not “how much?” but “when are you free?”",
+   "risk": "All the craft rests on one pair of hands: only one of you can set up the machine, and when that partner is away for two weeks, orders stall and clients wait or go elsewhere.",
+   "action": "Over the month, let the partner who holds the craft write down step by step the three most common jobs, and let the other try one from the notes while its author stands by."
+  },
+  {
+   "n": 10,
+   "strength": "In summer you sell tents and in winter snow tubes, to the same buyers through the same shop, so revenue doesn't dip when the dead season hits your neighbours.",
+   "risk": "In a good quarter you hire three people and move to a bigger office, the next brings in half as much, and the newcomers' salaries have to come out of the stock budget.",
+   "action": "Take two years of revenue month by month and find the weakest month: keep fixed costs — rent, salaries, subscriptions — at a level that month can carry."
+  },
+  {
+   "n": 11,
+   "strength": "A client's production line goes down at night, and the two of you drive out to fix it yourselves, though the contract gave you a day; by morning it runs, and the client renews for three years.",
+   "risk": "You take a hard order at the usual price to prove you can manage it, and spend six months solving someone else's problem for money that barely covers materials.",
+   "action": "On the quote for your next hard order, add a difficulty surcharge as a separate line and keep it even when the client haggles: the difficulty is why they came to you."
+  },
+  {
+   "n": 12,
+   "strength": "You bundle together the small clients big contractors ignore, and within a couple of years this small fry brings in steady revenue with no seasonal dips.",
+   "risk": "You run a pilot for a large chain free of charge to prove yourselves; the second month turns into the fifth, and the payment contract is still going round for approval.",
+   "action": "Before starting the next trial job, write down with the client how long it lasts, what counts as a result and from which day payment begins."
+  },
+  {
+   "n": 13,
+   "strength": "You drop three loss-making products out of twenty from the catalogue in a single day, with no long regrets, and a month later the warehouse has more room and the rest earn more.",
+   "risk": "Cutting costs across the board, you also let go of the manager who held three major clients, and two months later those clients follow the manager out of the door.",
+   "action": "Before any cuts, each of you marks on the list of staff and contractors the people who hold clients and revenue; start cutting costs with everyone else."
+  },
+  {
+   "n": 14,
+   "strength": "You split purchasing evenly between two suppliers: when one misses a delivery, the other fills the gap, and the shelves in the shop are never empty.",
+   "risk": "Afraid of imbalance, you spread your efforts evenly across a dozen small lines, and none grows into real profit: each demands its own accounts, suppliers and attention.",
+   "action": "List every line with its profit for the last six months and pick two to get most of your time and money; sell off the remaining stock of the rest or close them."
+  },
+  {
+   "n": 15,
+   "strength": "You negotiate to the very end: when the buyer is ready to sign, you also win an advance, and with that deal the business runs without a cash gap for the first time.",
+   "risk": "The richest client brings half the revenue and slowly starts dictating — urgent edits at night, backdated discounts — and saying no is frightening, since without that client the budget won't add up.",
+   "action": "Write into the contract with your big client a price for urgent edits and a ban on backdated discounts, and offer these terms at the next renewal."
+  },
+  {
+   "n": 16,
+   "strength": "When your main client suddenly leaves, you rewrite your offer for small businesses over a weekend, and six months later a hundred small clients bring in more than the big one did.",
+   "risk": "After one disastrous week you close in anger a line you had invested in for a year, and a month later a competitor launches the same thing and takes your customers.",
+   "action": "Agree that no line is closed on the day of bad news: the decision moves to a meeting a week later, and each of you brings the quarter's figures to it."
+  },
+  {
+   "n": 17,
+   "strength": "You help first-time authors bring out a first print run for a small share, and a couple of years later those who made a name bring their new books only to you.",
+   "risk": "Tens of thousands read your free newsletter about your craft, but there's no paid product for them: the audience grows while revenue rests on three old clients.",
+   "action": "By the end of the month, come up with one paid thing for your readers — a breakdown, a course, a set of templates — price it and offer it in the next issue without waiting for perfection."
+  },
+  {
+   "n": 18,
+   "strength": "You invite just thirty people by personal invitation to a private showing of the new collection, and half the batch sells before the goods reach the catalogue.",
+   "risk": "One of you keeps quiet for a month about a big client paying late, hoping it will sort itself out, and the other finds the hole in the budget on the day there's nothing to pay the rent with.",
+   "action": "Make it a rule: bad news about money — a late payment, a shortfall, a complaint — reaches the partner the same day, by message, even if there's no solution yet."
+  },
+  {
+   "n": 19,
+   "strength": "You openly show the team how much the business earned and share a good year with them, so people stay for years and sell as if the firm were their own.",
+   "risk": "Riding a good year, you promise the team a pay rise and clients the old prices two years ahead, and when purchase prices go up, there's nothing left to keep both promises.",
+   "action": "Before promising anything a year ahead — prices, salaries, bonuses — check together whether the promise would survive a quarter twice as bad as this one."
+  },
+  {
+   "n": 20,
+   "strength": "Three years after a finished job, the site's former caretaker rings: now in charge of another building, they invite you in without a tender, on the strength of that work.",
+   "risk": "A client who wrecked your deadlines five years ago returns with a lucrative offer, but one of you still holds a grudge, and the order goes to competitors.",
+   "action": "Write down what has changed since the old conflict, and decide on what terms — prepayment, a short contract — you would try working with this client again."
+  },
+  {
+   "n": 21,
+   "strength": "Your first order from abroad comes through a foreign-language version of your site you made half as a joke, and a year later such orders pay the warehouse rent.",
+   "risk": "You open sales in five countries at once without reaching the first hundred customers in any, and a year later you have five small cost lines instead of one market.",
+   "action": "Of all the markets that tempt you, choose one, and don't open the next until this one has its first hundred regular customers."
+  },
+  {
+   "n": 22,
+   "strength": "You build the first version of the product over a weekend from ready-made services, show it to ten clients on Monday, and by Friday you know what they will pay for.",
+   "risk": "You make up the price on the spot each time, looking at the client: one gets it almost free, another is quoted three times more, and regulars who compare invoices stop trusting you.",
+   "action": "Together, draw up a price list for at least the five most common jobs and quote only from it for the next month; discuss exceptions with each other, not in front of the client."
+  }
+ ]
+}

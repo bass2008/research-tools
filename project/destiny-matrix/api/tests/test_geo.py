@@ -175,9 +175,9 @@ def test_a_visit_is_a_browser_and_a_country_even_without_metrika(client, auth, d
     assert summary.json()["visits"]["clients"] == 2, "строки страны посчитаны как отдельные браузеры"
     assert summary.json()["visits"]["countries"] == ["KZ", "US"]
     # the app's visits count too (audit 24.11 T5)
-    from app.models import AppClient
-    db.add(AppClient(user_id=uid, app_version="1.0.0 (1)", country="DE", source="local",
-                     first_seen_at=dt.datetime.now(dt.timezone.utc), last_seen_at=dt.datetime.now(dt.timezone.utc)))
+    from app.models import AppVisit
+    db.add(AppVisit(user_id=uid, app_version="1.0.0 (1)", country="DE", source="local",
+                    seen_at=dt.datetime.now(dt.timezone.utc)))
     db.commit()
     assert client.get(f"/api/admin/users/{uid}/details", headers=admin).json()["visits"]["countries"] == ["DE", "KZ", "US"]
 

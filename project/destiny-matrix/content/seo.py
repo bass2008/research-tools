@@ -12,7 +12,6 @@
 from __future__ import annotations
 
 import json
-import re
 from functools import lru_cache
 
 from .labels import DEFAULT_LANG, SPEC_DIR
@@ -72,16 +71,6 @@ def _ends_well(text: str, lang: str = DEFAULT_LANG) -> bool:
     return bool(words) and words[-1].strip('.,;:—-«»"').lower() not in stop_tail(lang)
 
 
-def first_sentence(text: str, limit: int = DESC_LIMIT, lang: str = DEFAULT_LANG) -> str:
-    parts = re.split(r"(?<=[.!?])\s+", text.strip())
-    out = parts[0].strip()
-    for nxt in parts[1:]:
-        if len(out) >= 110:
-            break
-        out = f"{out} {nxt.strip()}"
-    return clamp(out, limit, lang)
-
-
 def _dedup(items: list[str]) -> list[str]:
     seen: dict[str, None] = {}
     for it in items:
@@ -101,22 +90,6 @@ def arcanum(entry: dict, lang: str = DEFAULT_LANG) -> dict:
         "title": tpl["arcanum_title"].format(n=n, title=title, low=low),
         "description": clamp(entry["seo_description"], DESC_LIMIT, lang),
         "queries": _dedup(queries),
-    }
-
-
-def combination(a: dict, b: dict, pair: dict, lang: str = DEFAULT_LANG) -> dict:
-    tpl = _seo_of(lang)
-    values = {
-        "a": a["n"], "b": b["n"],
-        "a_title": a["title"], "b_title": b["title"],
-        "a_low": a["title"].lower(), "b_low": b["title"].lower(),
-    }
-    return {
-        "title": tpl["combination_title"].format(**values),
-        # первый абзац бывает одним коротким предложением: описание короче 60 знаков
-        # приёмка отбрасывает, и на странице встаёт шаблон вместо написанного текста
-        "description": first_sentence(" ".join(pair["paragraphs"]), DESC_LIMIT, lang),
-        "queries": _dedup([q.format(**values) for q in tpl["combination_queries"]]),
     }
 
 

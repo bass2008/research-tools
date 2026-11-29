@@ -1,0 +1,68 @@
+{
+ "n": 5,
+ "roles": [
+  {
+   "role": "meet.image",
+   "point": "A",
+   "caption": "Making one family out of two sets of rules",
+   "essence": "Each of you arrived with your own code: how to celebrate, how to fight, how to spend, why anyone bothers getting married at all. You met to agree on a law of your own, where one set of views doesn't flatten the other but lives alongside it. The trial sits in the same place: decisions about the wedding, children and a home are easily handed to relatives, or to whoever knows loudest how things ought to be done.",
+   "strength": "You sign the register on a weekday, just the two of you, and throw the family party separately and your own way. Neither family is hurt: each can see the decision was yours, not a move against them.",
+   "risk": "It's worse when one mother sets the wedding date, the other picks the surname, and a grandmother's “in our family we always…” closes the question of children. You live inside a decision you never made.",
+   "action": "Before asking relatives what they think, talk through between yourselves one question you usually settle “the way it's done”: where to spend the holidays, whose surname to take, when to have children."
+  },
+  {
+   "role": "meet.create",
+   "point": "B",
+   "caption": "A home where knowledge passes from hand to hand",
+   "essence": "Together you create something that can be taught: a home people visit to learn, a shared craft with apprentices, a family where the young grow up among talk of what matters. What gathers the couple is passing on experience — to your own children, to other people's, to junior colleagues. Everything each of you knows alone adds up, between two, to a teaching that carries on.",
+   "strength": "On Thursdays the neighbours' schoolchildren sit at your table: one of you explains fractions, the other teaches essay writing. A year later the parents ask you to take two more, and you're already arguing about the syllabus.",
+   "risk": "Without such a project, what each knows stays locked up: diplomas in a drawer, experience without students, not one younger person to pass anything on to. Years go by, and nothing of your shared life crosses the threshold.",
+   "action": "This weekend, teach someone together — a nephew, a neighbour, a newcomer at work — a skill you both know well: paddling a kayak, baking bread, making sense of taxes."
+  },
+  {
+   "role": "money.moneyIn",
+   "point": "L",
+   "caption": "Knowledge stockpiled but never sold",
+   "essence": "Your income keeps tripping over endless preparation: one more course, one more certificate, and only then can you ask for real money. Where the money line begins, The Hierophant values knowledge above earnings, and the couple studies for years without daring to call themselves masters. What gets you past this pit is a deadline after which what you've stored up has to start paying its way.",
+   "strength": "After a third round of professional courses, one of you finally applies to a place they thought they weren't “ready for yet” and gets the job, and the other, after a year of it, stops recounting the savings.",
+   "risk": "One is studying for a second degree, the other carries every bill and quietly wonders when it will end. There's less money than you'd like, but both of you have a fine explanation for why it's too early.",
+   "action": "Set a date by which the knowledge you're stockpiling starts bringing in money, and write down the first step towards it: a CV, a first paid job, a talk with the boss about a new post."
+  },
+  {
+   "role": "money.moneyPath",
+   "point": "R2",
+   "caption": "Money by contract and for a shared goal",
+   "essence": "Your road to prosperity is a long run by the rules: everything above board, one profession for years, clients who come back because you've never missed a deadline. What leads the couple to money is a reputation as honest people and a goal you both call the family's. When it's clear whom you're saving for, putting money aside comes easier than spending it.",
+   "strength": "Your small joinery workshop works only with contracts and receipts, and within a few years lawyers and architects recommend it to each other: nobody has ever had to take you to court.",
+   "risk": "The road veers off when rules matter more than the work: a profitable job is turned down because it came from someone “not our sort”, and a new line of business is dismissed as not respectable.",
+   "action": "Give your shared goal a name — “house deposit”, “the children's education”, “our own workshop” — and open a separate account for it, where part of every income goes first."
+  },
+  {
+   "role": "money.moneyLeak",
+   "point": "R",
+   "caption": "Help for relatives you never agreed on",
+   "essence": "Your money leaks into family — not your shared one, but your parents' homes: a brother tided over until payday, a mother's roof, a godchild's school fees. The Hierophant ranks duty to relatives high, and the hole opens when the help flows silently and out of habit. Each such transfer echoes at home as a question: whose family comes first for you.",
+   "strength": "Help for relatives is discussed like a big purchase: together, out loud, with a sum and a time limit. Nobody feels their earnings have gone off “to your lot”.",
+   "risk": "The partner whose relatives they are sends money quietly; the other finds it on the statement and starts counting how much of their own work went into another household. The resentment builds more quietly than any row.",
+   "action": "Add up everything that went to relatives on both sides over the last year, and decide together how much you're willing to give from now on and who tells the family “no” when it runs out."
+  },
+  {
+   "role": "relations.success",
+   "point": "R",
+   "caption": "Each with a guild and a measure of success",
+   "essence": "The union gains strength when each of you is respected as an expert in your own field: a trade, a school, a circle of colleagues. Here love intertwines with recognition by the rules — titles, grades, the word of the profession's elders. The difficulty is that the same rules easily start measuring the other too: whose work is more serious and who gets the first word at the family table.",
+   "strength": "One of you tunes antique pianos and is known to every pianist in town, the other runs a robotics club with a waiting list from spring. At home nobody competes over whose recognition weighs more.",
+   "risk": "One partner's success is declared “real” because it comes with a title and an office, while the other's business is called a hobby shop. Soon whoever runs the shop stops mentioning it to the family.",
+   "action": "Tell each other what each wants to achieve at work this year by your own measure, not the family's, and agree how the other will help with exactly that."
+  },
+  {
+   "role": "relations.connects",
+   "point": "R1",
+   "caption": "A shared cause for kindred spirits",
+   "essence": "What brings you closer is something you both believe in and can do with your hands: a residents' meeting, a school board, a parish, a collection for a shelter. It isn't talk that joins the couple but a shared cause grounded in conviction, where you stand shoulder to shoulder. Each such act reminds you that you're not just a couple but allies in what you both think is right.",
+   "strength": "When the council plans to fell the trees in the square, one writes letters to the town hall, the other goes door to door with a petition, and in the evening at the kitchen table you're on the same side again, as in your first year.",
+   "risk": "The bond weakens when your views part: one has gone over to a new faith or a new idea, the other has stayed as before, and talk of what matters gives way to politely skirting the subject.",
+   "action": "Choose one cause where your shared convictions can be put to work by both of you — a building meeting, a charity run, the parents' committee — and go to the first meeting together."
+  }
+ ]
+}

@@ -254,16 +254,6 @@
    "arcanum {n} strengths and weaknesses",
    "what does arcanum {n} mean"
   ],
-  "combination_title": "Arcana {a} and {b} together — {a_title} and {b_title}",
-  "combination_queries": [
-   "combination of arcana {a} and {b}",
-   "{a} and {b} arcanum",
-   "arcana {a} and {b} destiny matrix",
-   "{a} {b} arcanum compatibility",
-   "arcana {a} and {b} together",
-   "{a_low} and {b_low} in the destiny matrix",
-   "arcanum {a} with arcanum {b}"
-  ],
   "chakra_title": "The {title} chakra in the destiny matrix — {hint}",
   "chakra_queries": [
    "{low} in the destiny matrix",

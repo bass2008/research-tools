@@ -1,0 +1,125 @@
+{
+ "family": "finTotal",
+ "items": [
+  {
+   "n": 3,
+   "strength": "By the third year the profit lets each of you buy what you used to save up for over years, and the business still keeps a reserve for the next season.",
+   "risk": "Revenue comes in waves: in autumn there's money for everything, in spring the till is empty, and every spring you argue over who pushed for the big purchase in autumn.",
+   "action": "Work out what the business spends in its emptiest month, and from the next good takings set aside enough to cover all the lean months before discussing any purchases."
+  },
+  {
+   "n": 4,
+   "strength": "You close every year with a report that makes sense without an accountant, and a buyer eyeing your business offers above market price: there's nothing in the figures to pick at.",
+   "risk": "A bargain premises at the old rent takes three meetings in a row as you weigh every line of the estimate, and while you make up your minds, a competitor takes it.",
+   "action": "For decisions that can't wait — a lease, a good bulk purchase, a hire — set a deadline of no more than a week, after which whoever owns that area decides."
+  },
+  {
+   "n": 5,
+   "strength": "A few years in, your name joins the industry association's list of recommended contractors, and big clients choose you without even asking for other quotes.",
+   "risk": "You keep the books the old-fashioned way, in a paper ledger, because it feels safer, and at year-end you spend a week hunting for the money from two orders.",
+   "action": "By the end of the month, move your bookkeeping to a simple app or a shared spreadsheet both of you can open, and let each enter last month's own spending."
+  },
+  {
+   "n": 6,
+   "strength": "In a tough month you both cut your own payouts without waiting for the other to ask, and the business rides out the dip with no loans and not a single grudge.",
+   "risk": "From day one you've split the profit down the middle, though one of you brought in almost all the new clients last year; nobody says so aloud, but meetings grow cooler.",
+   "action": "Set out together what each of you brought to the business this year — clients, revenue, hours — and if the imbalance is clear, agree a new profit-sharing rule by the end of the month."
+  },
+  {
+   "n": 7,
+   "strength": "You close the year on the figure you agreed in January: every month you check plan against actuals and make up any shortfall before it turns into a hole.",
+   "risk": "Five projects run at once, each half-done: money is sunk in all of them, clients pay only for finished work, and by the end of the quarter you're waiting on five payments.",
+   "action": "List every project in progress with the sum it will bring on delivery, and see the one nearest the finish through to payment before taking on a new one."
+  },
+  {
+   "n": 8,
+   "strength": "A tax inspection takes two days without a single remark, and the bank, seeing the result, lowers the rate on your credit line.",
+   "risk": "Every quarter you reconcile who put in how many hours and how much money, down to a taxi ride, and the year-end meeting turns into a trial where each defends their own line.",
+   "action": "Reconcile contributions once a year by rules written down in advance — what counts as a contribution, how overtime is paid — and don't recount small things in between."
+  },
+  {
+   "n": 9,
+   "strength": "In a crisis year, when your market neighbours slash prices, your regular clients renew without haggling: nobody else in town can replace your work.",
+   "risk": "You deliver late because you polish the work to a perfection the client won't even notice, and get paid a month later than you could have.",
+   "action": "For each order, write down in advance what the client considers a finished result, and deliver as soon as you reach that level; offer improvements beyond it as a separate service."
+  },
+  {
+   "n": 10,
+   "strength": "A chance conversation in a customs queue leads you to a wholesaler from a neighbouring country, and within a quarter that wholesaler's orders cover the whole annual plan.",
+   "risk": "After a lucky deal each of you is sure they pulled it off, you spend half an evening dividing the bonus, and miss the next chance while working out whose credit it was.",
+   "action": "Settle in advance how the bonus from an unexpectedly big deal is split — equally or by role — so the next lucky order is discussed on its merits, not on who deserves what."
+  },
+  {
+   "n": 11,
+   "strength": "In March the year's profit target looks out of reach, but you keep the pace and make no allowances for tiredness, and by December the figure is hit and a reserve is in the bank.",
+   "risk": "The project has been losing money for ages, but neither of you will be first to say “enough”: every month you top it up so as not to admit that persistence didn't pay off this time.",
+   "action": "Give every big project a checkpoint — a sum and a date — and write down in advance: if by then the investment hasn't started coming back, you decide together whether to close it."
+  },
+  {
+   "n": 12,
+   "strength": "When a client's warehouse burned down, you gave six months' grace with no penalty, and once the client was back on their feet, all the new orders came to you.",
+   "risk": "An unsold batch has sat in the warehouse for three years: selling cheaper hurts, nobody buys at the higher price, and the money in it hangs as dead weight while you wait for a buyer.",
+   "action": "By the end of the month, decide what price you'll let the old stock go for — wholesale, at a discount, in exchange for services — and put the proceeds straight into what sells."
+  },
+  {
+   "n": 13,
+   "strength": "Selling a workshop you no longer need, you pay off all the business's debts for the first time in years, and from that day every sum you earn stays with you, not the bank.",
+   "risk": "After the model changes, one of you keeps comparing every month with the best year of the old business, and even the new model's growing revenue looks like failure to that partner.",
+   "action": "Choose new yardsticks together for the renewed business — number of clients, average order, quarterly turnover — and compare months with them, not with the past."
+  },
+  {
+   "n": 14,
+   "strength": "You settle an argument over a big purchase in one evening: each names a sum, you meet in the middle, and by morning nobody goes back to it.",
+   "risk": "You don't chase clients who are slow to pay so as not to spoil relations, and by year-end what clients owe the business is more than its annual profit.",
+   "action": "Set a day each month when one of you rings everyone who is overdue, and write down the deadline after which a debt goes to a lawyer without more persuasion."
+  },
+  {
+   "n": 15,
+   "strength": "A deal with a national chain brings in more in a year than all the earlier ones together, and for the first time you buy a stake in someone else's business, not just invest in your own.",
+   "risk": "With the first big profit you both move up a level of living — expensive cars, mortgaged flats — and now the business must earn as much every year, or there's nothing to pay with.",
+   "action": "Agree what part of a big profit each takes for personal spending and what part sits in reserve for a year, and take on no personal commitments that depend on a record year."
+  },
+  {
+   "n": 16,
+   "strength": "A flooded basement forces you to move the warehouse, and in the new place you set up shelving and stock control properly for the first time: six months later orders are picked twice as fast.",
+   "risk": "When a month goes badly, pride keeps you both silent before the team and the bank, and once it can no longer be hidden, the help you could have had in time costs three times as much.",
+   "action": "Draw up a list of who you'll tell about trouble in the very first week — the accountant, the bank, key staff, a major supplier — and exactly what you'll say to each."
+  },
+  {
+   "n": 17,
+   "strength": "Your exhibition draws a queue, the city press writes about it, and a week after it closes two collectors offer to buy works at your price.",
+   "risk": "For the sake of a beautiful new project you go over budget again and again — one more shoot, pricier paper — and everyone praises it, while the profit goes on covering the overspend.",
+   "action": "Before starting the next project, write down a budget with a ceiling and agree that any overrun of more than a tenth is discussed by both of you first."
+  },
+  {
+   "n": 18,
+   "strength": "An odd idea at first glance — night tours of old factories — unexpectedly sells out a month ahead and in one season brings in more than all your daytime programmes.",
+   "risk": "You both keep running a pet project, though for three years it has lived off the rest: its costs are scattered across shared report lines, and no one sees it on its own.",
+   "action": "Give the pet project its own line in the report with its income and costs, and after a quarter decide together how much more you are willing to put into it."
+  },
+  {
+   "n": 19,
+   "strength": "The business earns enough for each of you to launch your own line within it, and a year later both bring in income while the shared brand only grows stronger.",
+   "risk": "Success adds confidence, and you stop returning small clients' calls — you've got a queue — and a year later those small clients work with a competitor and bring their friends along.",
+   "action": "Let each of you ring two smaller clients a month in person — for no reason, just to ask whether everything suits them — and note down what you hear."
+  },
+  {
+   "n": 20,
+   "strength": "Ten years on, the business is worth several times what you put in, and when a buyout offer arrives you negotiate calmly: the income keeps coming without the sale.",
+   "risk": "For years you tell clients about a project from a decade ago, with no fresh examples, and new clients choose those whose portfolio is younger.",
+   "action": "Within the month, gather three fresh case studies from the past year — with figures and the clients' permission — and swap them in for the old examples on your site and in your proposal."
+  },
+  {
+   "n": 21,
+   "strength": "Premises bought in the early years from shared profit are now let out, and the rent covers all the business's fixed costs before the month's first sale.",
+   "risk": "The business is almost ready to run without you, but the last step — handing management to a hired director — you put off for years, and both of you still spend every evening on it.",
+   "action": "Over the month, describe exactly what a manager should do, find a person for the role and let them run the business for a week while you both stay reachable but don't step in."
+  },
+  {
+   "n": 22,
+   "strength": "A clip shot on a phone in one evening unexpectedly goes viral, and within a week you sell off all the stock that wouldn't budge for six months.",
+   "risk": "You lend a friend money from the business for a new venture without writing down a date, it's awkward to remind them for six months, and then you stop mentioning it altogether.",
+   "action": "Decide together that business money is lent to no one; if you want to help a friend, each does it from their own share of the profit and is responsible for getting it back."
+  }
+ ]
+}

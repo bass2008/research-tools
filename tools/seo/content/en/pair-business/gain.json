@@ -1,0 +1,125 @@
+{
+ "family": "gain",
+ "items": [
+  {
+   "n": 3,
+   "strength": "By the end of the second year each of you buys what you'd put off for years — one a flat, the other a workshop — and you both know the shared business paid for it.",
+   "risk": "Prosperity makes you soft: you both get used to a high income, personal spending adjusts to the best year, and the first downturn hits your household budgets harder than the business.",
+   "action": "Agree to take a fixed sum from the business based on an average year, and to split the rest of the profit every six months by joint decision. Recalculate the sum at your next meeting."
+  },
+  {
+   "n": 4,
+   "strength": "Every year part of the profit goes into premises the business lets out, and over time each of you has an income that doesn't depend on how sales are going.",
+   "risk": "You count money so cautiously that you underpay your own people: the lead technologist earns for years what they earned in year one, and leaves for a competitor for a rise.",
+   "action": "Once a year, review the pay of key people against the market together, without waiting for them to come with a resignation letter. Schedule the first such review within the month."
+  },
+  {
+   "n": 5,
+   "strength": "You both draw exactly what was agreed, on schedule and with tax paid, and when one of you needs a mortgage, the bank approves it on the official income statement within a week.",
+   "risk": "One of you is caught in a personal lawsuit — with a former landlord or an ex-associate — now in its second year, and in hearing months joint income dips because that partner disappears into lawyers' offices.",
+   "action": "Discuss now, with cool heads, who covers for a partner during their personal legal battles and how profit is split in those months."
+  },
+  {
+   "n": 6,
+   "strength": "Each year you take turns spending part of the profit on one of you — a course, an exhibition abroad, a new tool — and the gain comes back as skills competitors don't have.",
+   "risk": "Business and personal money get mixed: one pays for a holiday with the company card, the other moves takings to their own account “till Monday”, and by year end nobody knows what the business earned.",
+   "action": "Separate business and personal cards, and from this week pay yourselves only once a month, on one date, as one properly recorded payment."
+  },
+  {
+   "n": 7,
+   "strength": "You sell worn-out equipment without regret while it still fetches a price and buy new with the proceeds, so your kit is always fresh and repairs cost next to nothing.",
+   "risk": "Each of you develops your own line, and when one slumps, its owner starts living off the other line's profit without asking, and the other partner finds out from an empty account.",
+   "action": "Keep separate books for each line and agree that money moves from one to another only by joint decision and with a repayment date."
+  },
+  {
+   "n": 8,
+   "strength": "You give your lead manager a share of profit under a clear formula written into the contract, and they start guarding the business's money just as you two do.",
+   "risk": "Money lies in the account as dead weight: any investment feels to you like a breach of order, and over five years the reserve that could have bought a second workshop melts away with inflation.",
+   "action": "Decide together how many months of expenses should sit in reserve, and invest everything above that each quarter in equipment or staff training."
+  },
+  {
+   "n": 9,
+   "strength": "Your hourly rate is double the market's, and clients don't haggle: they come for skill you've honed for years while competitors went for volume.",
+   "risk": "One of you thinks the other isn't qualified enough for their share and pays themselves more “for expertise”, although you both bring in revenue.",
+   "action": "Write down the formula for splitting income — for money invested, for hours, for clients — and recalculate last quarter by it together. Diplomas don't go into the formula."
+  },
+  {
+   "n": 10,
+   "strength": "Moving the business to another city, which you both dreaded, turns out well: rent there is half the price, and local clients pay as much as in the capital.",
+   "risk": "Your budget is kept for show: the spreadsheet exists but gets opened every six months, and you learn from the bank that the business has been spending more than it earns for three months running.",
+   "action": "Set aside one day a month when the two of you check the budget spreadsheet against the bank statement, and don't leave until the figures match."
+  },
+  {
+   "n": 11,
+   "strength": "You save for your own warehouse for a year and a half, forgoing bonuses, and buy it out sooner than the bank expected. Since then rent no longer eats your profit.",
+   "risk": "After a hard year one of you buys the business an expensive 4x4 “for meetings” on impulse, and the gain built up through persistence goes into a car parked outside the office.",
+   "action": "Agree that any purchase costing more than a month's profit is made no sooner than two weeks after it's first mentioned. Apply it to the next such urge."
+  },
+  {
+   "n": 12,
+   "strength": "You know how to say no to those who ask for a loan “until better times”, and in all these years the business hasn't lost a penny on other people's promises.",
+   "risk": "One of you puts all their money into the business, the other only time, and after a few years the one who put in money considers the business more theirs, though the shares are recorded as equal.",
+   "action": "Put each person's invested money in writing — as a loan to the business with a repayment schedule or as a contribution to a share. Settle it at the next meeting while the sums are visible in the statements."
+  },
+  {
+   "n": 13,
+   "strength": "You clear the business's old debts in the first year of the relaunch, and from then on every sum earned goes to the two of you rather than the bank.",
+   "risk": "While relaunching, you sign new lease and leasing agreements without reading the small print, and a year later find the attractive rate applied only for the first six months.",
+   "action": "Before signing the next financial contract, one of you lists every payment over the full term and the other checks them against the text. Sign only once the numbers agree."
+  },
+  {
+   "n": 14,
+   "strength": "When a supplier once helps you out with deferred payment, you pay the debt back early, and ever since you get their best prices, which save you noticeable money every quarter.",
+   "risk": "Watching an acquaintance double turnover in a year on credit, one of you starts seeing your steady profit as money left on the table and talks more and more often of a loan for a big push.",
+   "action": "Before discussing a loan, take the acquaintance's story apart to the end: debts, rates, what happens if sales fall. Decide after that analysis, not after their account."
+  },
+  {
+   "n": 15,
+   "strength": "Every year you give part of the profit to bursaries for students at a trade college, and a couple of years later the best graduates come to work for you of their own accord.",
+   "risk": "However much you earn, the bar rises at once: a new office, a new loan for growth — and the gain goes on servicing ever larger obligations.",
+   "action": "Write down the sum at which each of you would call the year a success, and take on no new obligations until it's reached with a margin. Check against it at your next meeting."
+  },
+  {
+   "n": 16,
+   "strength": "When the market crashes, you're left with what hasn't lost value: your own premises and machines to start again on, while competitors hunt for somewhere to rent.",
+   "risk": "Everything spare is sunk into construction, and when the main client suddenly leaves you have an unfinished workshop, a debt to the builder and not a penny for wages.",
+   "action": "Split every big investment into stages, each leaving something usable, and don't start the next until there's three months of operating money in the account."
+  },
+  {
+   "n": 17,
+   "strength": "Money spent on a stand at an international trade fair doesn't come back at once, but it brings an order that feeds the business all of the following year.",
+   "risk": "Your main talent lies idle: one of you could take signature commissions at three times the rate but spends days on bookkeeping and purchasing that could be handed off for little money.",
+   "action": "List the routine tasks that eat the most hours for each of you, and by the end of the month hand one of them to a hired person, giving the freed time to well-paid commissions."
+  },
+  {
+   "n": 18,
+   "strength": "A window-dressing job for one coffee shop leads to a contract with a chain of twenty outlets, and for the first time you see a creative venture can support you both.",
+   "risk": "One failed delivery breeds rumours, and clients who haven't seen your work yet decline to meet: the gain that had only begun to grow runs into other people's retellings.",
+   "action": "Prepare a short profile of the business — deadlines, reviews, company details, how you handle problems — and send it to every new client before meeting. Make the first version this week."
+  },
+  {
+   "n": 19,
+   "strength": "The weight of the business opens doors: the bank offers a credit line on better terms unprompted, and suppliers give wholesale prices even on medium batches.",
+   "risk": "Success breeds a taste for easy money: salaries rise without any review of duties, the office fills up with extra people, and in the first weak year costs exceed revenue.",
+   "action": "Every six months, go through the business's expenses together and ask of each line whether it would exist if you were starting today. Cut what's surplus straight away."
+  },
+  {
+   "n": 20,
+   "strength": "Each year you draw up a financial plan together, with the worst case on a separate page, and when the worst does arrive, you both know exactly which costs get cut first.",
+   "risk": "The reserve built up over years is spent by one of you rescuing an old family project that hasn't made money in ages, and the shared business is left with nothing but promises of repayment.",
+   "action": "Set down on paper what the shared reserve may be spent on, and keep it in a separate account that money leaves only with both your approvals. Do this by the end of the month."
+  },
+  {
+   "n": 21,
+   "strength": "The switch to returnable packaging, made on principle, cuts packaging costs within a year and brings in buyers who choose careful production.",
+   "risk": "Money becomes the only topic: every meeting covers nothing but revenue and costs, and no one remembers any more why the business was started at all.",
+   "action": "Once a year, go away together for a day without laptops and write down what you want the business to be in five years, beyond the figures. Set the date right now."
+  },
+  {
+   "n": 22,
+   "strength": "You don't cling to things: idle equipment is rented to neighbours at the market, the spare van sold, and money that cautious owners would keep tied up in metal works for new ventures.",
+   "risk": "Each of you runs side ventures under the shared sign without telling the other, and at year end it turns out one made money while three others quietly ate it from the shared account.",
+   "action": "Once a month, lay out all current ventures to each other with figures: how much went in, how much came back. Close any that's been in the red three months running without long debates."
+  }
+ ]
+}

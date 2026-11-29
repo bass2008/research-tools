@@ -1,0 +1,77 @@
+{
+ "n": 12,
+ "roles": [
+  {
+   "role": "meet.image",
+   "point": "A",
+   "caption": "Seeing your old life from a new angle",
+   "essence": "Together, each of you starts to see their old life from outside, and much of it turns upside down: what looked like a loss proves a find, and a familiar goal turns out to belong to someone else. This new way of seeing is your couple's main experience. The same gift has a shadow: The Hanged Man can hang between two decisions for years, and the couple easily gets stuck in “let's think about it” until someone outside makes the choice.",
+   "strength": "One of you spent ten years saving for a car they didn't need; after a single “what for?” from the other, the money goes on a year of the course they had dreamed of since school.",
+   "risk": "You discuss moving cities, changing jobs, a joint renovation for years, and then it is decided for you: the landlord announces the flat is being sold, and in two weeks you have to choose what you could have chosen calmly long before.",
+   "action": "Together, write down the decisions that have been hanging for over six months, and for one of them set a date by which you will make it yourselves, before circumstances make it for you."
+  },
+  {
+   "role": "meet.create",
+   "point": "B",
+   "caption": "A long-haul project that can't be rushed",
+   "essence": "Your lot is to grow something that can't be hurried: a long-haul project where results show in years, not a month. With The Hanged Man you can invest without quick returns and notice small growth where others see stagnation. Your shared patience here isn't waiting but work: every year adds to what you have built something you can't buy or make in a hurry.",
+   "strength": "For three years of Saturdays you coach a teenager from the next block in maths: one explains, the other checks the work and feeds them lunch. In June they get into university, and their mother cries in your hallway.",
+   "risk": "Without such a project, patience drains into empty waiting: years pass in “later, when there's time”, and one day it turns out there is nothing that grew precisely because of the two of you.",
+   "action": "Take on something that won't show results for at least a year — a pupil, a new language, a shared goal — and give it a fixed slot in the week that is never cancelled for something urgent."
+  },
+  {
+   "role": "money.moneyIn",
+   "point": "L",
+   "caption": "Money promised but never paid",
+   "essence": "Your money gets stuck on the way in: a bonus promised for the quarter, a client who pays six months late, a raise “after New Year”, and you wait without reminding anyone. This is where The Hanged Man trips you up: the patience that keeps the peace at home turns at work into a habit of never asking for what's yours. Your own discipline helps you step round this pit.",
+   "strength": "Even when payment is delayed, your bills go out on time: you have set money aside for such months, and you don't borrow — neither from the bank nor from relatives.",
+   "risk": "For the third month the employer promises to pay the bonus, and neither of you chases it so as not to seem pushy. Meanwhile irritation piles up at home and spills onto whoever is nearest.",
+   "action": "This week, each ask an employer or client one direct question about money — when the promised sum will arrive, when the salary will be reviewed — and write down the answer with the date."
+  },
+  {
+   "role": "money.moneyPath",
+   "point": "R2",
+   "caption": "Prosperity from work others look down on",
+   "essence": "Prosperity reaches you through work others look down on: a craft, a service, a business where you get your hands dirty or have to dig in for a long time. Thanks to The Hanged Man you respect any kind of labour, and where friends see an unglamorous job, you see demand nobody is meeting. Income grows slowly and quietly, but it rests on customers who stay.",
+   "strength": "One of you swaps the office for a watch-repair workshop: relatives sigh over the lost career, but three years later clients book a month ahead, and the other runs the bookings and the accounts.",
+   "risk": "Envy throws you off course: friends make a fortune in a year on reselling and risky bets, and you abandon your slow business halfway, though it was only a few months from breaking even.",
+   "action": "Decide together which numbers you measure your business by — regular clients, average order — and once a quarter compare yourselves with your past selves, not with other people's success."
+  },
+  {
+   "role": "money.moneyLeak",
+   "point": "R",
+   "caption": "Loans to whoever plays on your pity",
+   "essence": "Your money leaks out through pity: to a brother who's gone bust again, to a friend with yet another crisis, to a relative it feels awkward to refuse. The Hanged Man knows how to sympathise, and the hole opens when sympathy becomes a wallet for anyone who knows how to ask. Every such loan later hits the couple: one gives in secret, the other finds out last and feels passed over.",
+   "strength": "You share one rule: you lend only a sum you're ready never to see again, and only when you've decided together. You know how to say no politely and without guilt.",
+   "risk": "Someone quietly sends a brother money for yet another “last time”, and the other spots it on the statement when the holiday fund falls short. The row stops being about money and becomes about whose side each of you is on.",
+   "action": "Say out loud everyone who owes you right now, and decide together whom you won't lend to again until the old debt is repaid. Come up with a shared phrase for saying no."
+  },
+  {
+   "role": "relations.success",
+   "point": "R",
+   "caption": "Taking turns to grow without expecting miracles",
+   "essence": "Your successes come in turns: while one studies or climbs, the other takes on the home and backs them up. Stepping aside comes naturally to you under The Hanged Man, and each person's growth rests on someone's temporary sacrifice. The difficulty is expectations: it's easy to expect more from a partner's success than it can give, and then one person's recognition becomes a disappointment for both.",
+   "strength": "The year one opens a business and stays there till late, the other holds the home and the family budget together without presenting a bill. Two years later you swap, and both remember whose turn it is.",
+   "risk": "“Once the promotion comes, life will be different” — then it comes, and life barely changes: longer hours, a little more money. The disappointment lands on the one who earned it, though nothing of the kind was ever promised.",
+   "action": "Say honestly what each of you really expects from the other's success, and cross out what was never promised. Split the rest evenly instead of loading it onto whoever is growing right now."
+  },
+  {
+   "role": "relations.connects",
+   "point": "R1",
+   "caption": "A shared sacrifice, freely chosen",
+   "essence": "You are connected by what you give up together and of your own free will: a month without shopping, a summer without the car, evenings without screens. At its best The Hanged Man is a sacrifice nobody demanded that two people carry equally, and such a renunciation brings you closer than gifts. Limiting yourselves together, you see each other afresh and find time for things you never got round to.",
+   "strength": "You keep up a month without food delivery and box sets together, though alone each of you would have cracked in the first week. By the end you're cooking five new dishes and arguing about a book you both read instead of a series.",
+   "risk": "The bond weakens when shared renunciation becomes a contest: who held out longer, who keeps the rule more strictly. One slips, the other keeps a tally, and a small vow turns into surveillance.",
+   "action": "Give up one habit together for a month — taxis, new clothes, phones after ten at night — and decide in advance where the freed money or time will go."
+  },
+  {
+   "role": "relations.language",
+   "point": "M",
+   "caption": "Wanting to be everything to each other",
+   "essence": "Your shared wish is to be everything to each other at once: friend, adviser, comfort, the first to hear the news. You agree on things gently, tuning in to the other's mood, and everything important is first discussed between the two of you. But on the line of tasks this wish quickly turns into resistance: closeness that covers everything leaves little room for other people, and any step without your partner starts to feel like leaving.",
+   "strength": "After a job interview the first call goes to the other, ahead of a parent or best friend. Any news, good or bad, becomes shared first and only then belongs to one of you.",
+   "risk": "The resistance shows in small things: choosing a jacket alone feels daunting, a night out without your partner feels like betrayal, and when one goes away for a week, the other is lost in the evenings and calls every two hours.",
+   "action": "Work out whom, besides your partner, each of you can turn to with trouble or joy, and before the weekend call that person just to talk."
+  }
+ ]
+}

@@ -26,13 +26,16 @@ const KEYS: Record<string, (item: Record<string, unknown>) => string> = {
   "compatibility-karmic-tails.json": (x) => String(x.key),
 };
 
+// corpora keyed by an object of items: pair card blocks, the couple's years, own tails, work parts
+const KEYED = ["pair-roles.json", "pair-years.json", "pair-common-years.json", "pair-own-tails.json", "pair-energies.json", "pair-business.json", "pair-single.json"];
+
 const keysOf = (L: string, file: string) =>
   (read(L, file).items as Array<Record<string, unknown>>).map(KEYS[file]).sort();
 
 describe("корпуса на всех языках", () => {
   it("у каждого корпуса из content/ru есть правило ключа", () => {
     const files = fs.readdirSync(path.join(ROOT, "ru")).filter((f) => !["text-policy.json", "pair-units.json", "chakra-personal.json", "material-karma.json", "parent-child-line.json"].includes(f));
-    expect(files.filter((f) => !KEYS[f])).toEqual([]);
+    expect(files.filter((f) => !KEYS[f] && !KEYED.includes(f))).toEqual([]);
   });
 
   for (const L of LANGS.filter((x) => x !== "ru")) {
@@ -40,6 +43,13 @@ describe("корпуса на всех языках", () => {
       it(`${L}: ${file} — те же ключи, что в ru`, () => {
         expect(fs.existsSync(path.join(ROOT, L, file)), `нет ${L}/${file}`).toBe(true);
         expect(keysOf(L, file)).toEqual(keysOf("ru", file));
+      });
+    }
+
+    for (const file of KEYED) {
+      it(`${L}: ${file} — те же ключи, что в ru`, () => {
+        expect(fs.existsSync(path.join(ROOT, L, file)), `нет ${L}/${file}`).toBe(true);
+        expect(Object.keys(read(L, file).items).sort()).toEqual(Object.keys(read("ru", file).items).sort());
       });
     }
 

@@ -1,0 +1,68 @@
+{
+ "n": 4,
+ "roles": [
+  {
+   "role": "meet.image",
+   "point": "A",
+   "caption": "Two strong people learning to lean on each other",
+   "essence": "You need this meeting so that two people used to hauling everything alone can learn to carry one load between them. The couple's lesson is trust: letting the other steer part of the way without stepping back from the big decisions. The trial hides in the same point: support easily turns one-way, with one deciding for both and the other slowly settling into yes.",
+   "strength": "The one who spent ten years changing the tyres, fixing the taps and filing the tax returns alone hands the other the folder of documents and goes off to friends for the weekend without leaving a single instruction.",
+   "risk": "At the family meeting about moving, the other shrugs — “whatever you think” — and then lives inside someone else's decision for six months, resenting it, though they had a vote.",
+   "action": "Make this month's big decision — a holiday, a renovation, a job change — like this: each puts their view in writing first, you read both, and only then talk it over."
+  },
+  {
+   "role": "meet.create",
+   "point": "B",
+   "caption": "A way of life that will outlast the hard years",
+   "essence": "You need to build a stable way of life together: a family or a business where each has a place, a clear order and traditions that hold in the lean years as well as the good ones. Here The Emperor teaches you to divide roles, keep your word and respect the other's territory — and gentleness too: only what is firm without wounding your own people lasts. The clearer your order, the calmer you both feel inside it.",
+   "strength": "Every first Saturday in June you gather the family in the same meadow by the river, and ten years on three generations turn up without a single call or reminder.",
+   "risk": "Without an order of your own you live by someone else's: holidays the way your parents did them, money however it goes, and every year you argue afresh about what could have been settled once and for all.",
+   "action": "Invent a tradition that is yours alone — a hike on your anniversary, a Sunday breakfast without phones, a family council once a quarter — and give it a first date."
+  },
+  {
+   "role": "money.moneyIn",
+   "point": "L",
+   "caption": "One steady salary and a narrow view of income",
+   "essence": "Your income troubles start with a habit of clinging to the safe option: one job, one salary, “that's how people do it”. The Emperor guards against wild schemes, but the narrow view also shuts out sensible chances — a side job, a move with a promotion, a small business of your own. What gets you round that pit is income from several sources, built as solidly as everything else in your life.",
+   "strength": "Without leaving your main work, you spend two years doing the books for three small firms in the evenings, and when the office cuts bonuses, you already have a second reliable source.",
+   "risk": "One of you spends twelve years on the same pay grade because “it's stable here”, and when the department closes, it turns out there's no CV and nothing to show but length of service.",
+   "action": "Update both your CVs this week and agree to check your market value every six months — by applying, going to an interview, talking to someone who hires."
+  },
+  {
+   "role": "money.moneyPath",
+   "point": "R2",
+   "caption": "Prosperity through knowing money and a shared plan",
+   "essence": "You reach prosperity as strategists: you learn how money, taxes and contracts work and build your income to a plan, not by chance. Here The Emperor joins the strength of two: the couple that grows rich is the one where both understand finances and decisions are made as equals. The slow road suits you better than the fast one — investments you understand bring more than fashionable ones.",
+   "strength": "You take an investment course together, start a spreadsheet and every month, as if at a board meeting, go over what your investments have earned; five years later they pay for your holiday.",
+   "risk": "The path goes wrong when the strategy is forced through — “either we move everything into gold or you sort it out yourself” — and the other gives in to avoid a fight, then quietly wrecks the plan with small spending.",
+   "action": "Pick one money topic where you're both at sea — tax relief, savings accounts, insurance — and work through it together over a weekend, so that from now on two people who know are deciding."
+  },
+  {
+   "role": "money.moneyLeak",
+   "point": "R",
+   "caption": "Old decisions you keep paying for",
+   "essence": "Your money leaks not into trifles but into stubbornness: a decision made long ago gets paid for year after year, because revisiting it would mean admitting a mistake. The Emperor dislikes retreat, and each such cost settles between you as a weight: one defends a past decision, the other silently counts what it costs the family.",
+   "strength": "Once a year you hold an audit of what you've bought and paid for: what still works for you and what is kept out of habit — and you sell the surplus without regret, even if you once insisted on it yourselves.",
+   "risk": "The country cottage bought to plan ten years ago is kept though nobody goes there: fees, security, a new fence — paying is easier than saying out loud that the plan is out of date.",
+   "action": "Name together one regular expense you keep up because of an old decision — a gym membership, unneeded insurance, a parking space — and decide before the month is out whether to keep or cancel it."
+  },
+  {
+   "role": "relations.success",
+   "point": "R",
+   "caption": "Respecting the other's success, leaving rank at the door",
+   "essence": "Your union rests on mutual respect for what each has achieved: the other's job title, business or professional name is a source of pride for you, not of rivalry. At this point The Emperor ties status to power: success outside the home easily brings home a habit of giving orders. The higher either of you rises, the more it matters to leave the epaulettes in the hall.",
+   "strength": "When a department is offered to one of you, the other doesn't compare titles but sits down to go through the staffing chart together and rehearse the first speech to the team.",
+   "risk": "Whoever is used to giving orders at work uses the same tone at home — “report where the money went”, “have it ready by eight” — and the other ends up feeling managed rather than loved.",
+   "action": "Agree on a phrase that can stop a conversation — “you're talking to me like your subordinate” — and that once it's said, the tone changes without argument."
+  },
+  {
+   "role": "relations.connects",
+   "point": "R1",
+   "caption": "Big occasions you run as one team",
+   "essence": "What connects you is the big occasions you take on together: a friend's wedding, a family anniversary, the parents' house move — with a budget, a list and roles assigned. In this kind of project you are the best of teams: each knows their patch and trusts the other to deliver. The weak spot of this point lies in the gaps between events: without a shared task, simply being together feels strange.",
+   "strength": "You prepare a younger sister's wedding over three months: one handles the budget and the venue, the other the guests and the programme, and on the night it all runs so smoothly that nobody notices how much work went into it.",
+   "risk": "The bond rests on tasks alone: on a holiday with no plan, after two days you're irritated with each other and invent jobs for yourselves — sorting the kit, reworking the route.",
+   "action": "Spend one day off together with no plan and no task: leave the house and at every crossroads take turns deciding which way to go."
+  }
+ ]
+}

@@ -1,0 +1,68 @@
+{
+ "n": 13,
+ "roles": [
+  {
+   "role": "meet.image",
+   "point": "A",
+   "caption": "Learning to end things like a grown-up",
+   "essence": "This union teaches each of you to finish properly: not to break off mid-sentence or vanish, but to see an ending through, honestly and with an explanation. Through Death the couple learns how things end — jobs, habits, old ties — and each one closed well clears room for something new. The trial is immaturity: the urge to drop what you started, walk out of a conversation without a word and leave the other guessing what has ended.",
+   "strength": "The one who used to vanish from jobs overnight works the full notice period this time and leaves a detailed handover for the successor. Former colleagues invite them to their parties for years afterwards.",
+   "risk": "After a row, one of you packs a bag and goes to stay at a friend's with the phone switched off, or answers in monosyllables for a week. The other can't tell what exactly has ended: the argument, the evening or something bigger.",
+   "action": "Each of you recall one thing you left unfinished — a repair, a debt to a friend, a promised call — and before the month is out see at least one through or close it honestly."
+  },
+  {
+   "role": "meet.create",
+   "point": "B",
+   "caption": "A way of life that's yours and no one else's",
+   "essence": "Your task as a pair is to set up your own way of life: holidays, rules and habits that existed in neither of your parents' homes. Death gives the couple the nerve to clear out what was inherited and start on a blank page — not to spite the family, but because the old ways no longer fit you. The more of your home's habits the pair of you started, the fewer borrowed scripts you follow and the plainer it is that this life is yours.",
+   "strength": "On the anniversary of your first meeting you cook a dish from a country you haven't been to and argue about where you'll go to taste the original. Five years on you have a map full of pins and a notebook of recipes no grandmother ever had.",
+   "risk": "Without customs of your own, the couple lives by two borrowed sets: holidays taken in turns at each set of parents, a renovation “like at my folks'”, a budget “the way it's done”, and the new life you came together for never begins.",
+   "action": "Pick one habit from either of your parents' homes that neither of you likes, and replace it with one of your own this very weekend."
+  },
+  {
+   "role": "money.moneyIn",
+   "point": "L",
+   "caption": "Entering new money with your eyes open",
+   "essence": "You change jobs, cities and plans easily, but you often walk into new money blind: you don't ask about tax, don't read the contract, don't compare prices, and the first months somewhere new eat up what the change brought. At the source of income Death shows where the couple skids: courage outruns preparation. Your knack for getting your bearings fast helps you avoid the pit — if you switch it on before the move.",
+   "strength": "Before moving to another city, one of you spends a week finding out what the same work pays there and where rent is cheaper, and the other walks into the interview with a price already in mind.",
+   "risk": "The first pay packet is a joy until it turns out the bonus comes only at year's end, and the commute takes two hours a day and a noticeable slice of income.",
+   "action": "Before the next change — a job, a flat, a loan — let each write down three questions about money, and sign nothing until every one has an answer."
+  },
+  {
+   "role": "money.moneyPath",
+   "point": "R2",
+   "caption": "A second life for what others shut down",
+   "essence": "You find money in the second life of things and businesses: what has ended for others starts again for you. With Death you have an eye for value in what's closing — equipment, premises, customers, a skill — and the nerve to start something of your own in its place. The more carefully you close earlier stages, the more you carry into the next: contacts, things, experience, money.",
+   "strength": "You buy the equipment of a café that's closing down at half price, and six months later open your own in the next neighbourhood, and half the old regulars follow you.",
+   "risk": "The path breaks off when you close your own things in a hurry: kit sold off for next to nothing, customers not warned because you can't wait to start the next thing, and each new start poorer than the last.",
+   "action": "Before you wind up a job, a side gig or a project, work out together what can be carried into the new one — clients, things, skills, references — and only then call it done."
+  },
+  {
+   "role": "money.moneyLeak",
+   "point": "R",
+   "caption": "Debts that follow you from a past life",
+   "essence": "Your money leaks into what trails from the past: a loan taken before you met, instalments on an old car, obligations to a former family. Death closes chapters but not accounts, and the hole opens when old debts quietly become shared. The effect on the union outweighs the sum: a debt the other found out about by chance hits trust harder than the budget.",
+   "strength": "Early on you laid out all your debts and obligations to each other, wrote down who pays off what and by when, and have planned the joint budget with that in mind ever since.",
+   "risk": "Someone pays off an old credit card from the joint account, reasoning that family means shared debts. The other finds out from the bank's arrears letter and starts double-checking every purchase.",
+   "action": "Sit down with statements and make a joint list of each person's debts — loans, instalments, money borrowed from friends — with the date each will be cleared and whose money pays it."
+  },
+  {
+   "role": "relations.success",
+   "point": "R",
+   "caption": "Restarting a career without losing respect",
+   "essence": "Your careers seldom go straight up: one of you changes profession in mid-life, starts again on the bottom rung and loses the usual status. Death makes the union a support for such restarts: the other is proud not of a title but of the courage to begin again. It's harder when status grips tighter than desire and one stays for years in a role long outgrown, because leaving is frightening.",
+   "strength": "A head of department becomes a carpenter's apprentice at forty, and when friends ask “so what does your other half do now?”, the other proudly tells them about the first finished stool.",
+   "risk": "One clings to a post long outgrown, because leaving means losing the title and the business card. Irritation from work comes home every evening and spills onto the other over trifles.",
+   "action": "Ask each other: if you could restart your working life without losing money, where would each of you go? Choose one step a month: a trial job, a conversation, a day of study."
+  },
+  {
+   "role": "relations.connects",
+   "point": "R1",
+   "caption": "Milestones you mark together",
+   "essence": "You are connected by stages you've passed together — if you mark them: the last loan payment, quitting a job you hated, the first year somewhere new. At this point Death gives the couple a memory of endings that became beginnings, and keepsakes hold you together better than any words. Shared history is made not of what happened but of what the two of you named and kept.",
+   "strength": "In your hallway hangs a bunch of keys from every flat you've moved out of together, and guests who ask about it get a story for each key.",
+   "risk": "The bond fades when milestones fly by unmarked: a debt cleared, a degree done, and you're already rushing at the next goal, and a year later can't recall what you actually got through together.",
+   "action": "Make a place at home for keepsakes — a shelf, a box, a wall — and put the first one there: something from the last stage you finished together."
+  }
+ ]
+}

@@ -17,14 +17,14 @@ import type { ReactNode } from "react";
 
 export const forLocale = localized((L: Locale) => {
   const { ARCANA } = localizedArcana(L);
-  const { CHAKRA_PAGES, KARMIC_TAIL_HUB, POSITIONS, YEAR_HUB, allCombinationSlugs, hubCrumb, hubHref } = localizedEncyclopedia(L);
+  const { CHAKRA_PAGES, KARMIC_TAIL_HUB, POSITIONS, YEAR_HUB, hubCrumb, hubHref } = localizedEncyclopedia(L);
   const { categoryHub, compatibilityKeys, hub, hubKeys, karmicTails, pairTailKeys, yearKeys } = localizedContent(L);
   const { ENCYCLOPEDIA_SLIDES } = localizedHeroSlides(L);
   const { ENCYCLOPEDIA_SECTIONS } = localizedEncyclopediaNavigation(L);
 
   const { encSections, articleList, articlePaths } = localizedIndex(L);
 
-  return { ARCANA, CHAKRA_PAGES, KARMIC_TAIL_HUB, POSITIONS, YEAR_HUB, allCombinationSlugs, hubCrumb, hubHref, categoryHub, hub, hubKeys, karmicTails, yearKeys, ENCYCLOPEDIA_SLIDES, ENCYCLOPEDIA_SECTIONS, encSections, articleList, articlePaths };
+  return { ARCANA, CHAKRA_PAGES, KARMIC_TAIL_HUB, POSITIONS, YEAR_HUB, hubCrumb, hubHref, categoryHub, hub, hubKeys, karmicTails, yearKeys, ENCYCLOPEDIA_SLIDES, ENCYCLOPEDIA_SECTIONS, encSections, articleList, articlePaths };
 });
 
 export const { encSections, articleList, articlePaths } = forLocale(defaultLocale);

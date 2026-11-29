@@ -20,9 +20,10 @@ from .db import begin_write, get_db
 from .deps import bearer
 from .http_errors import error
 from .i18n import current_locale
-from .models import (AccountOperation, AppClient, AppUpdateClient, AppUpdateEvent, Entitlement, GoogleAuthChallenge, GoogleIdentity, IndividualReading, MetrikaClient, Notification,
-                     NotificationDelivery, Payment, PaymentSweep, PlayOrder, PlayPurchase,
-                     Purchase, Reading, ReportJob, SecurityAudit, TodayChoice, TodayPerson, User, VkIdentity, LetterWait, as_utc, iso, utcnow)
+from .models import (AccountOperation, AppUpdateClient, AppVisit, AppUpdateEvent, Entitlement, GoogleAuthChallenge, GoogleIdentity, IndividualReading, MetrikaClient, Notification,
+                     NotificationDelivery, Payment, PaymentSweep, PlayOrder, PlayPurchase, PushToken,
+                     Purchase, Reading, ReportJob, SecurityAudit, TodayChoice, TodayPerson, User, VkAuthChallenge, VkIdentity,
+                     LetterWait, as_utc, iso, utcnow)
 from .security import (create_mail_login_token, create_restore_token, create_token, password_fingerprint,
                        read_restore_token)
 from .store import store
@@ -114,6 +115,16 @@ def restore(db: Session, user: User) -> dict:
     return {"token": create_token(uid, user.password_hash, auth_version=user.auth_version), "user": user.public()}
 
 
+# Every table that names an account is decided here; tests/test_account_deletion_registry.py keeps a new one from
+# slipping through. PURGED rows go with the account; CLEARED are deleted or unlinked in purge() itself; KEPT is the
+# money ledger that keeps its buyer; TRANSIENT rows expire within minutes and are pruned on their own.
+PURGED = (ReportJob, Entitlement, IndividualReading, Reading, AccountOperation, MetrikaClient, AppVisit, PushToken,
+          GoogleAuthChallenge, GoogleIdentity, VkIdentity, LetterWait, TodayPerson, TodayChoice)
+CLEARED = (NotificationDelivery, AppUpdateClient, AppUpdateEvent)
+KEPT = (Purchase, Payment, PlayOrder)
+TRANSIENT = (VkAuthChallenge,)
+
+
 def purge(db: Session, user_id: int) -> bool:
     begin_write(db)
     user = db.get(User, user_id, populate_existing=True)
@@ -164,8 +175,7 @@ def purge(db: Session, user_id: int) -> bool:
             "id", "name", "price", "amount_confirmed", "scope", "products", "per_reading", "store_unlimited",
             "period_days", "currency", "channel", "locale", "site_origin", "auto_renewing"}})
     db.flush()
-    for model in (ReportJob, Entitlement, IndividualReading, Reading, AccountOperation, MetrikaClient, AppClient,
-                  GoogleAuthChallenge, GoogleIdentity, VkIdentity, LetterWait, TodayPerson, TodayChoice):
+    for model in PURGED:
         db.execute(delete(model).where(model.user_id == uid))
     db.execute(update(AppUpdateClient).where(AppUpdateClient.account_id == uid).values(account_id=None))
     db.execute(update(AppUpdateEvent).where(AppUpdateEvent.account_id == uid).values(account_id=None))

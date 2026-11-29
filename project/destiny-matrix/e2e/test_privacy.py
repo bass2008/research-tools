@@ -1,6 +1,8 @@
 """Чужое не видно: прямые ссылки на чужие матрицы, служебные страницы и админку."""
 from __future__ import annotations
 
+import re
+
 import uuid
 
 import flows
@@ -134,4 +136,5 @@ def test_pages_promise_only_what_they_give(page):
     assert "298 страниц" not in body and "297 страниц" not in body, \
         "итоговое число страниц вернулось в текст — его нечему держать в согласии с данными"
     # перечисление ушло из лида: масштаб теперь показывают счётчики в меню разделов
-    assert "231" in body and "22 аркана" in body, "масштаб справочника перестал быть виден"
+    low = body.lower()
+    assert "22 аркана" in low and re.search(r"\d+ позиций карты", low), "масштаб справочника перестал быть виден"

@@ -218,7 +218,7 @@ it('reads one couple chapter on its own screen: its number, a closed chapter on 
   expect(screen.getByTestId('chapter-pair-chakras')).toHaveTextContent(/Section \d{2} · of \d+/);
   expect(screen.getByText('The full text is in the full couple reading.')).toBeTruthy();
   await fireEvent.press(screen.getByTestId('chapter-next'));
-  expect(router.setParams).toHaveBeenLastCalledWith({ chapter: 'business-map' });
+  expect(router.setParams).toHaveBeenLastCalledWith({ chapter: 'pair-arrival' });
 });
 
 it('restores the selected chapter after reopening, waits for layout, and stores no text', async () => {

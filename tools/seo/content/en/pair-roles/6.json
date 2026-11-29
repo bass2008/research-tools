@@ -1,0 +1,77 @@
+{
+ "n": 6,
+ "roles": [
+  {
+   "role": "meet.image",
+   "point": "A",
+   "caption": "A love that makes you both braver and lovelier",
+   "essence": "Together, each of you turns bolder and better-looking: you stop hiding what you disliked in yourselves and start wanting things out loud. The experience you were brought together for is a love in which a person learns to please themselves, not only their partner. The trial grows from the same root: the other's gaze easily becomes the only mirror, and without their approval any step starts to feel frightening.",
+   "strength": "The one who wore grey for years buys a yellow coat after a single “that suits you”. The one who kept drawings hidden in a desk drawer hangs them on the wall.",
+   "risk": "The mirror clouds when one of you can't leave the house without a “you look lovely” or change jobs without the other's say-so. Whoever is asked about everything grows tired of carrying the confidence of two.",
+   "action": "This week, each of you does one thing just for yourself — signs up for a course, changes hairstyle, buys something to your own taste — and mentions it afterwards, without asking permission."
+  },
+  {
+   "role": "meet.create",
+   "point": "B",
+   "caption": "Making something beautiful with four hands",
+   "essence": "You need to create together something that can be touched and shown to others: a home, a garden, a workshop, a shared craft — a thing that bears the mark of each of your hands. This is the creativity of two and a harmony of tastes: in the shared work neither taste drowns the other; they weave together. The more of your life is made rather than bought, the firmer the sense that “this is ours”.",
+   "strength": "One draws, the other saws, and by the end of summer an overgrown plot has a veranda where every board was debated. Guests praise the view, while you know which corner was redone three times and who insisted on it.",
+   "risk": "Without such a project, love drifts into consumption: restaurants, shopping, trips along other people's routes. It looks lovely, but a few years on it's hard to recall a single thing the two of you actually made.",
+   "action": "Choose one thing this month to make with your own hands together — repaint an old chest of drawers, sew chair covers, knock up a bookshelf — and see it through to the end."
+  },
+  {
+   "role": "money.moneyIn",
+   "point": "L",
+   "caption": "Income for love that comes in waves",
+   "essence": "Money comes to you in waves: plenty some months, nothing in others, because you choose work by heart rather than by salary. Where the money line begins, The Lovers show where the couple stumbles: the decision about earning is made on a rush of feeling, and the arithmetic catches up later. You can get round this pit if love for the work is backed by a cushion.",
+   "strength": "One of you leaves the office to bake cakes to order, and the other, rather than panic, sits down alongside to work out how many months the savings will last. A choice of the heart, made with numbers, starts to pay.",
+   "risk": "In a fat month, restaurants and presents; in a lean one, the jab “your beloved work doesn't feed us”. Discontent with income hums in the background, and new plans get dropped before they have time to pay off.",
+   "action": "Work out your average income over the past year and live on that, not on your best month: whatever comes in above it goes straight into savings for the empty weeks."
+  },
+  {
+   "role": "money.moneyPath",
+   "point": "R2",
+   "caption": "Prosperity through people who enjoy your company",
+   "essence": "Your path to prosperity runs through people: clients and employers pick you not for your CV but because you're a pleasure to deal with. Charm, taste and the gift of being liked pay off best where beauty, conversation and trust matter. Connections are capital for you, and it grows as long as you treat it as business and not only as friendship.",
+   "strength": "A client you once helped beyond what the contract asked brings you into a new project a year later, along with three more acquaintances.",
+   "risk": "The path wanders when work is taken on out of liking: it feels awkward to name a price to acquaintances, friends get things done “as a favour” for next to nothing, and an unpleasant but generous client is let go.",
+   "action": "Write down your prices and show them to each other: this week, name your fee to acquaintances as calmly as to strangers, and give a discount only after discussing it together."
+  },
+  {
+   "role": "money.moneyLeak",
+   "point": "R",
+   "caption": "Showy generosity and gifts with strings",
+   "essence": "What leaks is money spent on appearances: the bill for the whole table, a present pricier than everyone else's, a party bigger than the month allows. The Lovers love a beautiful gesture, and the hole opens when it's made for other people's eyes or in hope of a concession in return. Each such outlay later comes back into the couple as resentment: who spent how much, and for whom.",
+   "strength": "Your generosity is built into the budget in advance: you know how much you're ready to spend on a party for friends, pay without a second thought, and never keep score afterwards of who treated whom.",
+   "risk": "The sneakiest leak is a gift with strings: “the holiday's on me, so Christmas is at my parents'”. The present becomes an advance payment, and the other grows wary of the partner's generosity.",
+   "action": "Set a sum each of you can spend without checking with the other, and talk over anything pricier — presents, treats, parties — beforehand, not after it's bought."
+  },
+  {
+   "role": "relations.success",
+   "point": "R",
+   "caption": "Admiring the one you chose",
+   "essence": "You need to be proud of each other: of a job title, a performance, a project worth boasting about to anyone who'll listen. For The Lovers admiration is a way of loving, so the partner's recognition and status feed the union more than any money. The hard stretch comes when there's a lull in reasons for pride: a love used to applause doesn't always know how to carry itself in the silence.",
+   "strength": "An award goes to one partner, and the loudest clapping in the hall comes from the other, who then spends a week telling everyone how it went. When one is recognised, two celebrate.",
+   "risk": "If one grows while the other stalls, at dinners the one who stalls gets introduced as the successful one's “other half”, and the pride turns bitter. Worse still is hiding a partner's setback from friends as if it were a shared disgrace.",
+   "action": "Ask each other today: which of your successes are you proud of, even though nobody noticed? Whoever is in the shadow right now should hear the admiration first."
+  },
+  {
+   "role": "relations.connects",
+   "point": "R1",
+   "caption": "Beauty you take in together",
+   "essence": "What connects you is experiences lived side by side: a concert after which you spend half the night discussing one song, a play, a foreign city, a book you race each other to finish. A shared taste for beauty puts you on the same side even when you think differently. Such events keep you together as long as your life leaves room for them, and not only for business.",
+   "strength": "You drive a hundred kilometres for one painter's exhibition and argue about the work so hotly on the way that you miss the turning. Later you remember that turning more often than the paintings.",
+   "risk": "The bond weakens when experiences get shelved for some better day — deadlines, renovation, no money — and evenings shrink to box sets on separate phones. There's nothing left to talk about but the bills.",
+   "action": "Buy tickets to something neither of you has been to — jazz, the opera, a match or a lecture — and agree that the other chooses the next outing."
+  },
+  {
+   "role": "relations.language",
+   "point": "M",
+   "caption": "Wanting a beautiful love, not a perfect one",
+   "essence": "You want the same thing: open love and a life lived with taste, beautiful not for guests but for yourselves. You reach agreement not through arguments but through feeling: the question “how does this sit with you?” settles more than any list of pros and cons. But the point lies on the line of tasks, and the shared wish easily becomes resistance: the dream of a beautiful love turns into a script that a living person can't keep up with.",
+   "strength": "Any disputed question, from a kitten to a loan, you settle by picturing out loud what your ordinary morning will look like afterwards, and you choose whatever leaves you both warmer.",
+   "risk": "Resistance begins with the word “should”: a holiday should be perfect, so one bad hotel ruins the whole trip, and the partner's tiredness is read as cooling off.",
+   "action": "Put three wishes for the coming year into words together, and add to each what would count as “good enough”, so you measure life by that line and not by someone else's lovely story."
+  }
+ ]
+}

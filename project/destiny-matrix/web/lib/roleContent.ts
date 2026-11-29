@@ -84,6 +84,7 @@ export const forLocale = localized((L: Locale) => {
       strength: parts.strength ?? clause(content.plus[0]),
       risk: parts.risk ?? clause(content.minus[0]),
       action: parts.action,
+      canon: { strength: content.plus.map(clause), risk: content.minus.map(clause) },
     };
   }
 
@@ -242,6 +243,10 @@ export const forLocale = localized((L: Locale) => {
       // у парных ролей снимает `sameAs`, а не рамка.
       strength: parts.strength ?? `${frame.strength} ${clause(content.plus[0])}`,
       risk: parts.risk ?? `${frame.risk} ${clause(content.minus[0])}`,
+      canon: {
+        strength: content.plus.map((item) => `${frame.strength} ${clause(item)}`),
+        risk: content.minus.map((item) => `${frame.risk} ${clause(item)}`),
+      },
       // Действие идёт без рамки: роль уже названа в сути, а «…помогает действие: Выпишите…»
       // давало на связях второй родительный подряд — «проверьте действие 0–10: Подготовить
       // переход к следующему этапу помогает действие: Выпишите…».

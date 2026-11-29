@@ -10,12 +10,14 @@ import { useBilling } from '../state/Billing';
 import { useRemote } from '../state/useRemote';
 import { isSession, isUser } from '../native/contracts';
 import { isRecord } from '../native/http';
+import { refreshUnread } from '../state/unread';
 import { config } from '../native/config';
 import { versionLabel } from '../native/updates';
 import { STANDS, basicFor, ping, toggleDevPanel, useDevPanel, type Stand } from '../native/stands';
 import { perfAvailable, profilerAvailable, setRenderLog, startProfiling, stopProfiling, useRenderLog } from '../perf/PerformanceLogger';
 import { sendCppCrashProbe, sendErrorProbe, sendNativeCrashProbe } from '../native/errors';
-import { buildKind, buildLabel } from '../native/build';
+import { buildKind, buildLabel, pushLabel } from '../native/build';
+import { pushProject, pushProvider } from '../native/push';
 import { canClearAppData, clearAppData } from '../native/device';
 import { AppLink } from '../components/AppLink';
 import { ReminderSetting } from '../components/ReminderSetting';
@@ -29,6 +31,16 @@ import { CARD } from '../components/cardSize';
 
 const deleteOn = (iso: string, lang: 'ru' | 'en') => { const date = new Date(iso); return `${todayPhrases(lang).dayMonth(date)} ${date.getFullYear()}`; };
 
+// «Изменить» beside a value: opens its form under it, as the password does
+function ChangeToggle({ testID, onPress, label }: { testID: string; onPress: () => void; label?: string }) {
+  const palette = usePalette();
+  const { t } = useApp();
+  return <Pressable accessibilityRole="button" testID={testID} onPress={onPress}
+    style={({ pressed }) => ({ minWidth: 44, minHeight: 44, justifyContent: 'center', opacity: pressed ? 0.55 : 1 })}>
+    <Text style={[styles.link, { color: palette.accent }]}>{label ?? t('Изменить', 'Change')}</Text>
+  </Pressable>;
+}
+
 export default function Settings() {
   const { me: myDate, forgetOnSignOut } = useMe();
   const app = useApp(); const { session, t, api, locale, setLocale } = app;
@@ -36,11 +48,12 @@ export default function Settings() {
   const scheme = useScheme();
   const [current, setCurrent] = useState(''), [password, setPassword] = useState(''), [email, setEmail] = useState('');
   const [emailCurrent, setEmailCurrent] = useState(''), [deleteCurrent, setDeleteCurrent] = useState('');
-  const [notice, setNotice] = useState(''), [passwordOpen, setPasswordOpen] = useState(false);
-  const palette = usePalette();
+  const [notice, setNotice] = useState(''), [passwordOpen, setPasswordOpen] = useState(false), [emailOpen, setEmailOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const dev = useDevPanel();
   const renderLog = useRenderLog();
   const [profile, setProfile] = useState('');
+  const [testNotice, setTestNotice] = useState('');
   const taps = useRef<number[]>([]);
   const scrollRef = useRef<ScrollViewInstance>(null);
   // the panel opens under the last line of the page: the page goes down to it at once
@@ -89,8 +102,10 @@ export default function Settings() {
     </NightSurface>
     <ReminderSetting settings />
     <Reveal><LuxCard><GoldText style={s.heading}>{t('Моя дата', 'My birth date')}</GoldText>
-      {myDate && <Body>{myDate.birth.split('-').reverse().join('.')}</Body>}
-      <AppLink href="/my-date" label={t('Изменить', 'Edit')} />
+      <View style={s.row}>
+        <View style={s.value}>{myDate && <Body>{myDate.birth.split('-').reverse().join('.')}</Body>}</View>
+        <AppLink href="/my-date" testID="change-my-date" label={t('Изменить', 'Edit')} />
+      </View>
     </LuxCard></Reveal>
     <Reveal><LuxCard><GoldText style={s.heading}>{t('Язык', 'Language')}</GoldText>
     <Segments value={locale} onChange={setLocale} options={[{ value: 'ru', label: 'Русский', testID: 'language-ru' }, { value: 'en', label: 'English', testID: 'language-en' }]} />
@@ -113,18 +128,21 @@ export default function Settings() {
       }} />
     </LuxCard></Reveal> : session ? <>
       <Reveal><LuxCard><GoldText style={s.heading}>{t('Почта', 'Email')}</GoldText>
-        <Body>{session.user.email}</Body>
+        <View style={s.row}>
+          <View style={s.value}><Body>{session.user.email}</Body></View>
+          {hasPassword && <ChangeToggle testID="open-email" onPress={() => setEmailOpen(v => !v)} />}
+        </View>
         <RemoteStatus {...me} />
         {me.data && <Body muted>{me.data.user.email_verified_at ? t('Подтверждена', 'Verified') : t('Не подтверждена', 'Not verified')}</Body>}
         {me.data && !me.data.user.email_verified_at && <Action secondary title={t('Подтвердить почту', 'Verify email')} onPress={async () => {
           await api('/auth/email/verification/request', isRecord, { method: 'POST', body: {} }); setNotice(t('Письмо отправлено. Перейдите по ссылке в письме.', 'Email sent. Follow the confirmation link.'));
         }} />}
-        {hasPassword && <>
+        {hasPassword && emailOpen && <>
           <Field label={t('Новая почта', 'New email')} testID="new-email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
           <Field label={t('Текущий пароль', 'Current password')} testID="email-current-password" value={emailCurrent} onChangeText={setEmailCurrent} secureTextEntry autoCapitalize="none" />
           <Action secondary testID="change-email" title={t('Изменить почту', 'Change email')} onPress={async () => {
             await api('/auth/email/change/request', isRecord, { method: 'POST', body: { current_password: emailCurrent, new_email: email } });
-            setEmailCurrent('');
+            setEmailCurrent(''); setEmail(''); setEmailOpen(false);
             setNotice(t('Письма с подтверждением отправлены. Адрес изменится после необходимых подтверждений.', 'Confirmation emails sent. Your address changes after the required confirmations.'));
           }} />
         </>}
@@ -142,10 +160,7 @@ export default function Settings() {
         </>}
         {hasPassword && <View style={s.row}>
           <Body>{t('Пароль', 'Password')}</Body>
-          <Pressable accessibilityRole="button" testID="open-password" onPress={() => setPasswordOpen(v => !v)}
-            style={({ pressed }) => ({ minWidth: 44, minHeight: 44, justifyContent: 'center', opacity: pressed ? 0.55 : 1 })}>
-            <Text style={[styles.link, { color: palette.accent }]}>{t('Изменить', 'Change')}</Text>
-          </Pressable>
+          <ChangeToggle testID="open-password" onPress={() => setPasswordOpen(v => !v)} />
         </View>}
         {hasPassword && passwordOpen && <>
           <Field label={t('Текущий пароль', 'Current password')} testID="current-password" value={current} onChangeText={setCurrent} secureTextEntry autoCapitalize="none" />
@@ -163,7 +178,12 @@ export default function Settings() {
           const { deepLinkToSubscriptions } = await import('expo-iap'); await deepLinkToSubscriptions({ skuAndroid: 'month', packageNameAndroid: 'com.arcanasense.app' });
         }} />}
       </LuxCard></Reveal>
-      <Reveal><LuxCard><GoldText style={s.heading}>{t('Удаление аккаунта', 'Delete account')}</GoldText>
+      <Reveal><LuxCard><View style={s.row}>
+          <View style={s.value}><GoldText style={s.heading}>{t('Удаление аккаунта', 'Delete account')}</GoldText></View>
+          <ChangeToggle testID="open-delete" onPress={() => setDeleteOpen(v => !v)}
+            label={deleteOpen ? t('Свернуть', 'Collapse') : t('Развернуть', 'Expand')} />
+        </View>
+        {deleteOpen && <>
         <Body>{`${D.account.deleteShared[locale]}. ${D.account.deleteTerms[locale]}`}</Body>
         {hasPassword ? <Field label={t('Текущий пароль', 'Current password')} testID="delete-current-password" value={deleteCurrent} onChangeText={setDeleteCurrent} secureTextEntry autoCapitalize="none" />
           : <Body muted>{t('Сначала задайте пароль в блоке «Вход и безопасность», затем подтвердите им удаление.', 'First set a password in “Sign-in and security”, then use it to confirm deletion.')}</Body>}
@@ -175,6 +195,7 @@ export default function Settings() {
             } },
           ]);
         }} />
+        </>}
       </LuxCard></Reveal>
     </> : <Reveal><LuxCard><GoldText style={s.heading}>{t('Аккаунт', 'Account')}</GoldText><AppLink href="/login" label={t('Войти', 'Sign in')} /></LuxCard></Reveal>}
     {session && <Action secondary testID="logout" title={t('Выйти', 'Sign out')} onPress={async () => { await app.logout(); await forgetOnSignOut(); router.replace('/account'); }} />}
@@ -184,6 +205,7 @@ export default function Settings() {
     {dev && <View testID="dev-panel" collapsable={false}><LuxCard><GoldText style={s.heading}>{t('Разработка', 'Development')}</GoldText>
       <View testID="dev-base"><Body>{`${t('Сервер', 'Server')}: ${app.base}`}</Body></View>
       <View testID="dev-build"><Body>{`${t('Сборка', 'Build')}: ${buildLabel(buildKind(), t)}`}</Body></View>
+      <View testID="dev-push"><Body>{`${t('Пуши', 'Pushes')}: ${pushLabel(pushProvider(), pushProject(), t)}`}</Body></View>
       <Body muted>{t('Переключение стенда выходит из аккаунта.', 'Switching the stand signs you out.')}</Body>
       {STANDS.map(stand => <View key={stand.id} style={{ gap: 4 }}>
         <View style={s.stand}>
@@ -208,6 +230,15 @@ export default function Settings() {
         </View>}
         {!!profile && <Body muted>{profile}</Body>}
       </>}
+      <Action secondary testID="test-notification" title={t('Тестовое уведомление', 'Test notification')} onPress={async () => {
+        if (!session) return setTestNotice(t('Войдите в аккаунт: уведомление приходит в кабинет.', 'Sign in: the notification goes to your account.'));
+        try {
+          await api('/notifications/test', isRecord, { method: 'POST', body: {} });
+          refreshUnread();
+          setTestNotice(t('Отправлено: смотрите уведомления в кабинете приложения и на сайте.', 'Sent: see the notifications in the app’s account and on the website.'));
+        } catch (e) { setTestNotice(e instanceof Error ? e.message : String(e)); }
+      }} />
+      {!!testNotice && <View testID="test-notification-status"><Body muted>{testNotice}</Body></View>}
       {!!config.errorsDsn && <Action secondary testID="error-probe" title={t('Проверить доставку ошибки', 'Test error delivery')} onPress={async () => { await sendErrorProbe(); setNotice(t('Тестовая ошибка отправлена.', 'Test error sent.')); }} />}
       {!!config.errorsDsn && <Action secondary testID="native-error-probe" title={t('Проверить падение Java · приложение закроется', 'Test Java crash · app will close')} onPress={() => {
         Alert.alert(t('Проверка сбоя Android', 'Android crash test'), t('Приложение закроется. Откройте его снова для отправки отчёта о тестовом сбое.', 'The app will close. Reopen it to send the test crash report.'), [
@@ -236,5 +267,6 @@ export default function Settings() {
 const s = StyleSheet.create({
   heading: { fontSize: 27, lineHeight: 33 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  value: { flex: 1, flexShrink: 1 },
   stand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
 });

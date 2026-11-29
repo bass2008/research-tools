@@ -3,7 +3,7 @@ import { authHref, safeAuthReturn } from '../authReturn';
 import { internalTarget } from '../navigation';
 
 it.each([
-  '/account', '/year', '/report', '/compatibility', '/purchase', '/purchase?product=month',
+  '/account', '/year', '/report', '/compatibility', '/purchase', '/purchase?product=month', '/purchase?product=single', '/purchase?product=pair',
   '/report?id=42', '/reading/42', '/report?slug=12-8-21',
   '/report?birth=1992-08-12&sex=f', '/report?birth=1987-06-14&sex=m',
   '/compatibility?a=1987-06-14&b=1999-05-27',

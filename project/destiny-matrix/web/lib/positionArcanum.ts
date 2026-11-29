@@ -340,8 +340,12 @@ export const forLocale = localized((L: Locale) => {
    *  фразе короткое описание аркана, которое на странице уже сказано выше. */
   function fragment(text: string, inside: string, short: string): string | null {
     let value = text.replace(CORPUS_PREFIX, "").trim().split(/(?<=[.!?…])\s+/)[0] ?? "";
-    const head = inside.toLowerCase();
-    if (value.toLowerCase().startsWith(head)) value = value.slice(inside.length);
+    // The sentence may name the position itself, with another preposition or as «X stands at the centre…»:
+    // the list already names it, so that part goes.
+    const place = inside.replace(/^\S+\s+/, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    value = value
+      .replace(new RegExp(`^(?:в|на|in|at|on)\\s+${place}\\s*(?:(?:stands|lies|is|стоит|лежит|находится)\\s+)?`, "i"), "")
+      .replace(new RegExp(`\\s+(?:stands|lies|is)\\s+(?:in|at|on)\\s+${place}`, "i"), "");
     const needle = inline(short).split(/[.;:]/)[0]!.trim();
     if (needle.length > 20) {
       const at = value.toLowerCase().indexOf(needle.toLowerCase());
@@ -351,7 +355,8 @@ export const forLocale = localized((L: Locale) => {
       if (at >= 0) return null;
     }
     value = inline(value.replace(/^[\s:,—-]+/, "").replace(/[\s:,—-]+$/, ""));
-    return value.length > 25 ? clip(value, 130) : null;
+    // A clipped sentence reads as a broken thought: a long one skips the sibling instead.
+    return value.length > 25 && value.length <= 180 ? value : null;
   }
 
   /** Цепочки в три слова: по ним видно, что пункт списка уже сказан рядом другими словами. */

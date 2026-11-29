@@ -172,7 +172,7 @@ export interface AdminVisit {
   last_seen_at: string;
 }
 
-export interface AdminAppVisit {
+interface AdminAppVisitSet {
   /** EAS-Client-ID установки; null — строка записана до того, как приложение стало его присылать */
   install_id: string | null;
   app_version: string;
@@ -182,12 +182,18 @@ export interface AdminAppVisit {
   country: string | null;
   /** откуда сборка: rustore, google или local (сборка разработчика) */
   source: string;
-  first_seen_at: string;
-  last_seen_at: string;
+  /** время на экране, кратно 10 с (у группы — сумма); null — запуск записан до того, как его стали считать */
+  duration_seconds: number | null;
 }
 
+/** группа: одно сочетание и его первый и последний запуск */
+export interface AdminAppVisit extends AdminAppVisitSet { first_seen_at: string; last_seen_at: string }
+
+/** один запуск */
+export interface AdminAppLaunch extends AdminAppVisitSet { id: number; seen_at: string }
+
 /** user null — запуск без входа */
-export interface AdminAppVisitRow extends AdminAppVisit { user: { id: number; email: string } | null }
+export type AdminAppVisitRow = (AdminAppVisit | AdminAppLaunch) & { user: { id: number; email: string } | null };
 
 export interface AdminStoreVersion { store: "rustore" | "google"; min_version: string; latest_version: string; url: string; updated_at: string | null }
 
@@ -665,9 +671,10 @@ export const forLocale = localized((L: Locale) => {
         );
       },
       payments: () => request<{ items: AdminPayment[] }>("/admin/payments"),
-      visits: (id: number) => request<{ items: AdminVisit[]; apps: AdminAppVisit[] }>(`/admin/users/${id}/visits`),
-      appVisits: (page = 1, pageSize = 50) => request<{ items: AdminAppVisitRow[]; total: number; page: number; page_size: number }>(
-        `/admin/app-visits?page=${page}&page_size=${pageSize}`),
+      visits: (id: number) => request<{ items: AdminVisit[]; apps: AdminAppVisit[]; launches: AdminAppLaunch[]; launches_total: number }>(
+        `/admin/users/${id}/visits`),
+      appVisits: (page = 1, pageSize = 50, grouped = true) => request<{ items: AdminAppVisitRow[]; total: number; page: number; page_size: number }>(
+        `/admin/app-visits?page=${page}&page_size=${pageSize}&grouped=${grouped}`),
       storeVersions: () => request<{ items: AdminStoreVersion[] }>("/admin/app-versions"),
       setStoreVersion: (store: string, body: { min_version: string; latest_version: string; url: string }) =>
         request<{ ok: boolean }>(`/admin/app-versions/${store}`, { method: "PUT", body: JSON.stringify(body) }),

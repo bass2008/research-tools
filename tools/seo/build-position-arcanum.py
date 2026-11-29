@@ -99,7 +99,7 @@ VARIANT_LIMIT = 8
 ENDING = re.compile(r"(ами|ями|ого|ему|ому|ах|ях|ам|ям|ов|ей|ой|ом|ем|ые|ый|ых|ым|ий|ь|[аеиоуыэюя])$")
 FILLER = {"в", "во", "и"}
 CONTENT = PROJECT / "web/content/ru"
-OWNED_FILES = ("arcana", "positions", "year-arcana", "karmic-tails", "combinations", "chakras", "hubs",
+OWNED_FILES = ("arcana", "positions", "year-arcana", "karmic-tails", "chakras", "hubs",
                "category-hubs")
 
 

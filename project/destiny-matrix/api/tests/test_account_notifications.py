@@ -403,3 +403,16 @@ def test_daily_check_covers_recent_window_and_runs_at_moscow_noon(client, auth, 
     assert notifications.check_expirations(db)['created'] == 0
     assert notifications.seconds_to_next_check(dt.datetime(2026, 11, 1, 8, 59, tzinfo=dt.timezone.utc)) == 60
     assert notifications.seconds_to_next_check(dt.datetime(2026, 11, 1, 9, 0, tzinfo=dt.timezone.utc)) == 86400
+
+def test_test_notification_lands_in_own_inbox_each_time_and_sends_no_letter(client, auth, db, transport):
+    own, other = auth(), auth('other@example.ru'); letters = len(transport)
+    for _ in range(2):
+        r = client.post('/api/notifications/test', headers=own)
+        assert r.status_code == 200, r.text
+    items = client.get('/api/notifications', headers=own).json()['items']
+    assert [(i['type'], i['title'], i['action']['href']) for i in items] == [('test', 'Тестовое уведомление', '/account')] * 2
+    assert client.get('/api/notifications', headers=other).json()['total'] == 0
+    assert client.post('/api/notifications/test').status_code == 401
+    assert len(transport) == letters
+    u = user(db); ghost = {'Authorization': 'Bearer '+create_token(u.id, u.password_hash, ghost=True)}
+    assert client.post('/api/notifications/test', headers=ghost).status_code == 403

@@ -93,7 +93,7 @@ def test_c1_admin_agrees_number_with_noun(page, mail):
 
 
 def test_c2_public_pages_agree_number_with_noun(page):
-    """C2. «22 арканов, 37 позиций карты, 7 чакр и 231 сочетаний» на публичных страницах."""
+    """C2. «22 арканов, 37 позиций карты, 7 чакр» на публичных страницах."""
     bad: list[str] = []
     for path in ("/encyclopedia", "/"):
         page.goto(f"{BASE}{path}", wait_until="domcontentloaded")

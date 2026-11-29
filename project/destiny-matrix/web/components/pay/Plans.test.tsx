@@ -4,6 +4,8 @@ import Plans from "./Plans";
 
 vi.mock("@/components/ui/LocaleProvider", () => ({ useLocale: () => "ru" }));
 vi.mock("./useOfferMode", () => ({ useOfferMode: () => "sell" }));
+let appGuest = false;
+vi.mock("./AppSignIn", async (actual) => ({ ...(await actual<object>()), useAppGuest: () => appGuest }));
 vi.mock("./TariffsProvider", () => ({
   usePaymentProviders: () => [{ id: "mock", provider: "mock" }],
   // the order /api/tariffs answers with (Offer.sort): the subscription in the middle
@@ -14,7 +16,7 @@ vi.mock("./TariffsProvider", () => ({
   ],
 }));
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { vi.unstubAllGlobals(); appGuest = false; });
 
 function find(node: ReactNode, testId: string): { href: string; onClick: () => void } | undefined {
   let found: ReturnType<typeof find>;
@@ -52,4 +54,10 @@ function testIds(node: ReactNode, out: string[] = []): string[] {
 // After a client navigation between /pay variants the list comes from the API, not the server page.
 it("one-off purchases come first and the subscription last, whatever order the list arrives in", () => {
   expect(testIds(Plans({ locale: "ru", place: "buy" }))).toEqual(["plan-single", "plan-pair", "plan-month"]);
+});
+
+it.each(["single", "pair", "month"])("a guest in the app's window goes from the %s card to the app's sign-in, then to its form", (tariff) => {
+  appGuest = true;
+  const link = find(Plans({ locale: "ru", place: "pay", carry: { m: "7", r: "8" } }), `plan-${tariff}`)!;
+  expect(link.href).toBe(`/ru/login?returnTo=${encodeURIComponent(`/purchase?product=${tariff}`)}`);
 });

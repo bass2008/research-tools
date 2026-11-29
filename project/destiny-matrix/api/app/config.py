@@ -40,6 +40,10 @@ class Settings(BaseSettings):
     jwt_ttl_days: int = 30
     notification_check_secret: str = ""
     notification_check_since: str = ""
+    # RuStore Push: {"<project id>": "<service token>"}, one project per signing key of the app (docs/mobile-builds.md)
+    rustore_push_projects: dict[str, str] = {}
+    # FCM: the Firebase service account's key, the JSON itself; its project_id is the project of the app's tokens
+    fcm_service_account: str = ""
 
     # Выключено по умолчанию: включённая мок-оплата открывает платный разбор любому, кто
     # знает адрес /api/payments/mock. Стенды включают её явно.
@@ -258,6 +262,8 @@ SENSITIVE_SETTINGS = frozenset({
     "database_url",
     "jwt_secret",
     "notification_check_secret",
+    "rustore_push_projects",
+    "fcm_service_account",
     "smtp_user",
     "smtp_password",
     "postbox_key_id",

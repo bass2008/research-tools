@@ -1,0 +1,68 @@
+{
+ "n": 20,
+ "roles": [
+  {
+   "role": "meet.image",
+   "point": "A",
+   "caption": "Love across age, faith and family ways",
+   "essence": "You came together though plenty should have kept you apart: age, income, faith, the habits of two very different families. The experience you met for is becoming a family without waiting for the differences to wear off, and without asking the other to give up what is theirs. The test grows from the same root: again and again love has to withstand other people's “that never works” and your own urge to remake the partner in your family's image.",
+   "strength": "One partner's friends are old enough to be the other's parents, and two summers later they are at a barbecue with your relatives, arguing about fishing and forgetting who is whose age.",
+   "risk": "It gets hard when the difference becomes ammunition: over money it is “your family always lived like that”, over holidays “you wouldn't get it, you're another generation”, and two ways of life are now arguing, not two people.",
+   "action": "Each name one family habit you want to keep and one you will drop for the sake of your shared home. Write all four down and put the list up where you will both see it daily."
+  },
+  {
+   "role": "meet.create",
+   "point": "B",
+   "caption": "A family custom you invent yourselves",
+   "essence": "Your joint task is to build a family with ways of its own: not copied from either set of parents but made up by you both. Here Judgement is about continuity — what can be handed on: customs, skills, house rules, stories that one day will be told about you. The more of your home you started yourselves, the surer you feel as a family rather than a branch office of your parents'.",
+   "strength": "On the first night of the year each of you writes a letter to yourself a year ahead, and the next winter you open last year's envelopes and read them aloud. Ten years on, your nieces and nephews ask for a pen and an envelope to join in.",
+   "risk": "Without ways of your own you go on living as guests: holidays follow the elders' script, the home is furnished by someone else's rules, and there is nothing to pass on except what you were once handed yourselves.",
+   "action": "This weekend invent one custom that exists in neither of your families — breakfast on the day of the first snow, a toast on the anniversary of your move — and hold it for the first time this month."
+  },
+  {
+   "role": "money.moneyIn",
+   "point": "L",
+   "caption": "Income missed while you weigh it up",
+   "essence": "Your money trips over long deliberation: every decision about a job, a side gig or an investment is discussed so thoroughly that the good moment passes before you agree. At this point Judgement demands an assessment, and you get stuck again and again in an endless meeting. The way round is a risk calculation that has a deadline.",
+   "strength": "Before taking on a mortgage you sit down one evening and play out the worst case: half a year with one of you out of work. You build a cushion for that before signing anything.",
+   "risk": "One of you is invited into a project with a good share; you spend three weeks consulting, calculating and postponing, and the place goes to someone who answered the same day. Afterwards each silently thinks the other dragged it out.",
+   "action": "Write down a money decision you have put off for more than a month, talk it through the very next evening and settle it by Sunday, even if there is no perfect option."
+  },
+  {
+   "role": "money.moneyPath",
+   "point": "R2",
+   "caption": "Two families as one support",
+   "essence": "Prosperity comes into your home because you became a family: a wedding joins not just two people but two circles of relatives, contacts and opportunities. Your money grows not in leaps but up the steps of family life — the wedding, a shared home, a child's birth — and plans made years ahead work best. Help from the older generation is a resource here, as long as it is taken as an agreement rather than a gift with strings.",
+   "strength": "One partner's parents lend you the deposit, and you pay it back on a schedule jotted on a single page and signed by both sides. Five years later the debt is cleared, and nobody brings anything up at the holiday table.",
+   "risk": "The path wanders when help becomes a leash: whoever paid towards the flat decides where you spend your holidays and when to have children, and turning the advice down is awkward — you owe them, after all.",
+   "action": "If you are taking or have taken help from relatives, talk through its terms out loud this week and write them down: the sum, the deadline, what is expected in return — and what definitely isn't."
+  },
+  {
+   "role": "money.moneyLeak",
+   "point": "R",
+   "caption": "Savings that melt away on “urgent” things",
+   "essence": "What leaks away is your savings: a cushion built over years goes not on one big purchase but on dozens of small emergencies — helping relatives here, plugging a budget gap there. The hole is dangerous because it hits trust: there is less money, nobody remembers who spent it, and each is sure it certainly wasn't them. An honest review saves you, not a hunt for the culprit.",
+   "strength": "Once a quarter you sit down with the statements and go through where the money went, without a single “you again”. The recurring costs jump out at once, and the cushion stops melting unnoticed.",
+   "risk": "In spring it turns out only a third of the savings is left, and the talk becomes an accusation: one brings up the transfers to a brother, the other fires back with the new phone, and all evening neither owns a single expense.",
+   "action": "Agree that the savings are touched only by both of you: any sum from them is discussed before the transfer, not after. This week count how much is really left."
+  },
+  {
+   "role": "relations.success",
+   "point": "R",
+   "caption": "Proud of each other in front of all the family",
+   "essence": "Each one's successes are judged by two people and two families: relatives know who works where, who got promoted, who is “still finding themselves”. Judgement here makes recognition a shared affair: when your people respect the partner, the union grows stronger; when they measure the partner, it cracks. Backing the other's ambitions means not only believing in them at home but speaking up for them wherever the partner is being judged.",
+   "strength": "When an uncle asks at dinner for the third time when there will be “a proper job”, the other describes the partner's workshop so vividly that the uncle asks for the address and places an order.",
+   "risk": "A crack opens when relatives compare: one has a career, the other is “still finding themselves” — and one partner's recognition sounds like a verdict on the other, who stops talking about work even at home.",
+   "action": "Agree on how you answer relatives' questions about each one's work, and at the next family gathering be the first to mention one of the partner's successes without waiting to be asked."
+  },
+  {
+   "role": "relations.connects",
+   "point": "R1",
+   "caption": "The places where each of you grew up",
+   "essence": "What connects you is knowing where each of you comes from: the yard, the school, the kitchen where the parents argued, words one family used and the other never did. The more the other understands about your roots, the fewer of your reactions are a puzzle. Shared questions about the future — where to live, what to keep, what to leave behind — get easier the better you hear each other's story.",
+   "strength": "You travel to the small town of one partner's childhood, and the other sees for the first time the garages, the river and the front door from dozens of stories. After that trip much about the partner makes sense without explanation.",
+   "risk": "The connection weakens when each one's past stays a locked room: only the funny bits of family get told, and the other learns about the partner's parents' divorce from an aunt at someone else's wedding.",
+   "action": "This week open a map or old photos, and let each guide the other through their childhood: the house, the way to school, the spot where you could hide from the grown-ups."
+  }
+ ]
+}

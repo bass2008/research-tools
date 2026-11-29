@@ -27,7 +27,6 @@ PAGES = (
     "/encyclopedia/arcanum/7",
     "/encyclopedia/position/money",
     "/encyclopedia/chakra/anahata",
-    "/encyclopedia/combination/7-18",
     "/encyclopedia/karmic-tail/18-9-9",
     "/encyclopedia/year",
     "/encyclopedia/year/7",

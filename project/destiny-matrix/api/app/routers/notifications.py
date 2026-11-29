@@ -84,6 +84,16 @@ def read_one(delivery_id: int, user: User = Depends(current_user),
     return {"read_at": iso(row.read_at)}
 
 
+@router.post("/notifications/test")
+def send_test(user: User = Depends(current_user), ghost: bool = Depends(ghost_session), db: Session = Depends(get_db)):
+    if ghost:
+        raise error(403, "В чужом кабинете тестовое уведомление не отправляется.", "Cannot send a test notification while impersonating.")
+    begin_write(db)
+    ids = service.emit(db, service.TEST_TYPE, f"{user.id}:{secrets.token_hex(8)}", service.context(), [user.id])
+    db.commit()
+    return {"delivery_id": ids[0]}
+
+
 @router.get("/admin/notifications")
 def admin_notifications(page: int = Query(1, ge=1), page_size: int = Query(20, ge=1, le=100),
                         user_id: int | None = None, type: str | None = None, read: bool | None = None,

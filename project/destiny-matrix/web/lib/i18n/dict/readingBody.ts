@@ -68,10 +68,6 @@ export const readingBody = {
     en: (a: number, b: number) => `The pair ${a}–${b} joins several roles. The shared meaning is `
       + "read once, and the positional transitions show the different tasks of this link.",
   } satisfies PhraseFn<[number, number]>,
-  pairLink: {
-    ru: (key: string) => `Подробнее про сочетание ${key} аркана в энциклопедии →`,
-    en: (key: string) => `More about the combination ${key} in the encyclopedia →`,
-  } satisfies PhraseFn<[string]>,
   synthesisIntro: {
     ru: (question: string, labels: string, target: string) => `${question} Исходные роли читаются `
       + `вместе: ${labels}. Итог «${target}» не заменяет их, а показывает результат их совместной работы.`,

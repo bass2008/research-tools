@@ -154,9 +154,8 @@ def extra_urls() -> list[str]:
 def build_queue(sitemap: str, seen_file: Path) -> list[tuple[str, str, int]]:
     freqs, seen = demand(), crawled(seen_file)
     rows = [(priority(u, freqs.get(u, 0), seen), u, freqs.get(u, 0)) for u in sitemap_urls(sitemap)]
-    # Внутри приоритета — по спросу, а при равном спросе сочетания уходят в конец: их 231, и без
-    # этого они вытеснили бы всё остальное из первых суток.
-    rows.sort(key=lambda r: (r[0], -r[2], r[1].startswith("/encyclopedia/combination/"), r[1]))
+    # Внутри приоритета — по спросу.
+    rows.sort(key=lambda r: (r[0], -r[2], r[1]))
     # Ручной список идёт первым и своим приоритетом: его адреса либо только что открыли, либо
     # они отдают `301` и в карте их нет вовсе — спрос по ним не посчитать.
     known = {r[1] for r in rows}

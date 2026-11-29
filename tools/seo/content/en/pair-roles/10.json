@@ -1,0 +1,68 @@
+{
+ "n": 10,
+ "roles": [
+  {
+   "role": "meet.image",
+   "point": "A",
+   "caption": "Meeting at a sharp bend and taking it together",
+   "essence": "You met just as life for one of you was taking a sharp turn: a move, a resignation, the end of an earlier story. What your couple carries is the experience of getting through a break together and coming out of it beside the person who was there on the steepest stretch. The trial hides in the same place: the roles of rescuer and rescued set easily, and in calm times the union has no idea how to fill its days.",
+   "strength": "A month after you meet, one helps the other hand back the keys to the old flat, move the boxes and apply for a new job. A year on, you remember that week as a beginning, not a rescue.",
+   "risk": "Once the trouble is over, the rescuer has nothing to do and half-consciously goes looking for a new fire: rushing the other's decisions, waiting for mistakes. The one who was rescued feels in debt for years.",
+   "action": "Swap roles this week: the one who usually comes to the rescue asks for help — with repairs, a negotiation, a phone call put off for ages — and accepts it without joking it away."
+  },
+  {
+   "role": "meet.create",
+   "point": "B",
+   "caption": "A circle where chances change hands",
+   "essence": "What you are here to create is a living circle of people through which news, work, housing and help travel: a crowd of friends, a courtyard, a club, a group chat of people from your hometown. Here The Wheel of Fortune stands for movement, and movement is born between people: the more generously you pass a chance on, the more often it comes back round to you. Your home is a crossroads where people find each other.",
+   "strength": "Once a season you invite everyone who is changing jobs or hunting for a tradesperson or a flat. One leaves with a vacancy, another with a flatmate, a third with a kitten, and six months later one of them brings you work.",
+   "risk": "Without such a circle the couple closes in: at a turning point there is no one to ask, you haul every upheaval on your own, and the only people around are relatives and colleagues too busy for you. Luck simply has no way in.",
+   "action": "This week, introduce two people who ought to know each other: someone looking for work and someone hiring, or someone moving and someone with a room to let."
+  },
+  {
+   "role": "money.moneyIn",
+   "point": "L",
+   "caption": "Never gamble both incomes at once",
+   "essence": "Your money troubles start where you both trust luck at the same time: going freelance, changing jobs, putting money into a venture in the same season. At the threshold of income The Wheel brings sudden earnings, but it can't bear a couple with no fixed point at all. Avoiding the pit is simple: while one tries something new, the other keeps a steady income.",
+   "strength": "One sits in a dull salaried job while the other tries a third venture in two years, and nobody counts who supports whom, because in a couple of years you swap places.",
+   "risk": "You both quit on a high, each for a project of their own, and six months later the rent goes on a credit card and every money talk opens with “your bright idea”.",
+   "action": "Agree out loud that you never put both incomes at risk at once. While one changes jobs or launches a business, the other stays put and takes on no big commitments."
+  },
+  {
+   "role": "money.moneyPath",
+   "point": "R2",
+   "caption": "A well-timed bet, not betting everything",
+   "essence": "You reach prosperity through well-timed decisions: buying when others sell, taking the order someone else turned down, opening where business is only starting to grow. You have a feel for the moment, and it pays best when the bet is thought through: you know your loss limit in advance and never touch what the household stands on.",
+   "strength": "You rent an empty kiosk by the station that the other stallholders laugh at, having worked out beforehand how many months you can last with no takings. A year later a bus route opens to the station, and the spot pays its way.",
+   "risk": "The path goes off course when a hunch is taken for knowledge: the whole reserve goes into one venture because “this time we'll be lucky”, and a losing bet sets the couple back by years.",
+   "action": "Split your reserve in two: an untouchable part and a part you can put on a chance. Before any bet, write down the outcome at which you get out."
+  },
+  {
+   "role": "money.moneyLeak",
+   "point": "R",
+   "caption": "Late fees, fines and forgotten subscriptions",
+   "essence": "Your money leaks not through purchases but through inattention: late fees on a forgotten tax bill, a fine that doubled, auto-renewals for subscriptions nobody needs, a refund never claimed. The Wheel teaches you to hope it will all sort itself out, and small payments pile up behind your back. When the full sum comes to light, the blow lands on trust: each thinks keeping track was the other's job.",
+   "strength": "Whoever spots an odd charge mentions it that same evening, and you work out together where it came from, without an interrogation. A forgotten subscription lives a week, not a year.",
+   "risk": "Letters from the tax office lie unopened under a pile of flyers until a debt notice arrives with penalties. The evening goes not on how to pay but on arguing whose job it was.",
+   "action": "Download three months of card statements and go through them together with a highlighter: cancel everything you don't use and pay whatever is outstanding."
+  },
+  {
+   "role": "relations.success",
+   "point": "R",
+   "caption": "Starting over without losing respect",
+   "essence": "Each of your careers zigzags: one changes profession, starts from scratch in a new city, gives up a title to run their own show. At the point of success The Wheel makes each person's status changeable, and the union is tested by how you talk about the other's fresh start. When a partner is proud of the courage rather than the job title, the switch becomes a shared victory, not a temporary embarrassment.",
+   "strength": "At forty, one of you leaves accounting to become a tour guide, and at the school reunion the other tells everyone about it first, and proudly, instead of apologising for the pay cut.",
+   "risk": "People your age already run departments, and you are on probation again. In a row it slips out — “when will you finally settle on something” — and the one starting over stops sharing plans.",
+   "action": "Let each describe how they see their work in five years while the other only listens and asks questions. Agree that “when will you settle on something” is never said again."
+  },
+  {
+   "role": "relations.connects",
+   "point": "R1",
+   "caption": "Pastimes where chance decides the outcome",
+   "essence": "You are connected by pastimes where chance has the final say: foraging for mushrooms, fishing, dice games, flat hunting in an unfamiliar city. At the heart of the couple The Wheel loves shared anticipation — nobody knows what the day will bring, and sharing that uncertainty with a partner is more fun than sharing certainty. Those hours stay with you longer than quiet weekends.",
+   "strength": "In the woods you split up within shouting distance, and whoever finds a cep yells so loudly the other comes running across the gully. In the evening you argue over whose basket is heavier and fry the mushrooms in one pan.",
+   "risk": "The bond weakens when chance gets replaced by keeping score: a weeks-long tally of board-game wins, the loser sulking till morning, and the shared thrill turning into a contest between two.",
+   "action": "Spend this weekend on something where luck, not skill, decides the result — fishing, foraging, a dice game — and agree in advance that any catch counts as shared."
+  }
+ ]
+}

@@ -90,16 +90,8 @@ def position_href(key: str) -> str:
     return f"/encyclopedia/position/{key}"
 
 
-def combination_href(a: int, b: int) -> str:
-    return f"/encyclopedia/combination/{min(a, b)}-{max(a, b)}"
-
-
 def chakra_href(key: str) -> str:
     return f"/encyclopedia/chakra/{key}"
-
-
-def _pair(ctx: Ctx, a: int, b: int) -> tuple | None:
-    return ctx.src.pairs.get((min(a, b), max(a, b)))
 
 
 def _arcanum_refs(ctx: Ctx) -> list[dict]:
@@ -109,24 +101,10 @@ def _arcanum_refs(ctx: Ctx) -> list[dict]:
 
 def build_arcana(ctx: Ctx) -> list[dict]:
     out = []
-    arcanum_by_n = ctx.arcanum_by_n
     keys = ctx.in_position_keys
     for a in sorted(ctx.src.arcana, key=lambda x: x["n"]):
         n = a["n"]
         texts = ctx.src.in_positions.get(n, {})
-        combos = []
-        for other in range(1, 23):
-            if other == n:
-                continue
-            pair = _pair(ctx, n, other)
-            if not pair:
-                continue
-            combos.append({
-                "with": other,
-                "title": arcanum_by_n[other]["title"],
-                "href": combination_href(n, other),
-                "short": pair[0],
-            })
         out.append({
             "n": n,
             "slug": a["slug"],
@@ -144,7 +122,6 @@ def build_arcana(ctx: Ctx) -> list[dict]:
             "plus": list(a["plus"]),
             "minus": list(a["minus"]),
             "repeat": a["repeat"],
-            "combinations": combos,
             "seo": seo.arcanum(a, ctx.lang),
         })
     return out
@@ -155,22 +132,14 @@ def build_combinations(ctx: Ctx) -> list[dict]:
     arcanum_by_n = ctx.arcanum_by_n
     joiner = " и " if ctx.lang == "ru" else " and "
     for (a, b), value in sorted(ctx.src.pairs.items()):
-        short, *paragraphs = value
-        entry = {
+        _short, *paragraphs = value
+        out.append({
             "a": a,
             "b": b,
             "key": f"{a}-{b}",
-            "href": combination_href(a, b),
             "title": f"{arcanum_by_n[a]['title']}{joiner}{arcanum_by_n[b]['title']}",
-            "short": short,
             "paragraphs": list(paragraphs),
-            "arcana": [
-                {"n": a, "title": arcanum_by_n[a]["title"], "href": arcanum_href(a)},
-                {"n": b, "title": arcanum_by_n[b]["title"], "href": arcanum_href(b)},
-            ],
-        }
-        entry["seo"] = seo.combination(arcanum_by_n[a], arcanum_by_n[b], entry, ctx.lang)
-        out.append(entry)
+        })
     return out
 
 
@@ -357,7 +326,7 @@ def build_all(lang: str = DEFAULT_LANG) -> dict[str, list[dict]]:
     for name in LINE_CORPORA.values():
         corpus = Path(__file__).parent / "data" / lang / name
         write_raw(lang, name, json.loads(corpus.read_text(encoding="utf-8")))
-    pages = sum(len(items) for items in parts.values()) + 1
+    pages = sum(len(items) for name, items in parts.items() if name != "combinations.json") + 1
     print(f"[{lang}] страниц энциклопедии: {pages}")
     return parts
 

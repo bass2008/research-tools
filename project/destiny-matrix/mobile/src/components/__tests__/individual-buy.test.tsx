@@ -125,13 +125,12 @@ it('sends «Купить» of the «Для вас» tab to everything, the gold 
   expect(mockPush).toHaveBeenLastCalledWith('/buy');
 });
 
-it('a guest signs in to the app before the site’s /pay opens, and comes back to «Купить»', async () => {
+it('a guest sees the site’s /pay with its prices: the form there asks to sign in, not this screen', async () => {
   mockChannel = 'tbank';
   mockParams = { for: 'all' };
   await render(<Buy />);
-  expect(screen.queryByTestId('web-window')).toBeNull();
-  await fireEvent.press(screen.getByTestId('buy-sign-in'));
-  expect(mockPush).toHaveBeenLastCalledWith(`/login?returnTo=${encodeURIComponent('/buy?for=all')}`);
+  expect(screen.getByTestId('web-window')).toHaveTextContent(`${BASE}/api/mobile/web-session?next=${encodeURIComponent('/ru/pay?for=all')}`);
+  expect(screen.queryByTestId('buy-sign-in')).toBeNull();
 });
 
 it('opens the site’s /pay?for=all for T-Bank when asked for everything, plain /pay otherwise', async () => {

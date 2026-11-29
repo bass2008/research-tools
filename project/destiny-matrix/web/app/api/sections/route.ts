@@ -2,11 +2,14 @@ import { pickMatrix, readAccess, readMatrixUnlocked, readSavedMatrices } from "@
 import { ALL_FREE } from "@/lib/access";
 import { forLocale as contentForLocale } from "@/lib/content";
 import { requestLocale } from "@/lib/i18n/request";
-import { forLocale as matrixForLocale } from "@/lib/matrix";
+import { forLocale as matrixForLocale, type Matrix } from "@/lib/matrix";
 import { forLocale as sectionsForLocale } from "@/lib/sections";
 import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
+
+// A slug's stored matrix carries a stand-in birth date; reading it would print a stranger's age in «Years».
+const undated = (matrix: Matrix): Matrix => ({ ...matrix, birth: "" });
 
 /**
  * Полный разбор карты для браузера: по слагу — на витрине без оплаты, по `m=<id>` — владельцу
@@ -30,11 +33,11 @@ export async function GET(request: Request) {
   const only = params.get("section");
   const id = params.get("m");
   if (params.get("preview") === "locked" || params.get("preview") === "free") {
-    const slug = params.get("slug") ?? "";
-    const item = matrixItem(slug);
+    const item = matrixItem(params.get("slug") ?? "");
     if (!item) return new NextResponse("Not found", { status: 404 });
+    const matrix = undated(item.matrix);
     return NextResponse.json(
-      { schemaVersion: 1, sections: withPositionArticles(item.matrix, withLockedPreview(item.matrix, build(item.matrix, false)))
+      { schemaVersion: 1, sections: withPositionArticles(matrix, withLockedPreview(matrix, build(matrix, false)))
         .filter((s) => params.get("preview") === "free" || s.locked) },
       { headers: { "Cache-Control": "private, no-store", "Content-Language": locale } },
     );
@@ -56,7 +59,7 @@ export async function GET(request: Request) {
   const slug = params.get("slug") ?? "";
   const item = matrixItem(slug);
   if (!item) return new NextResponse("Not found", { status: 404 });
-  const matrix = item.matrix;
+  const matrix = undated(item.matrix);
   return NextResponse.json(
     { schemaVersion: 1, sections: withPositionArticles(matrix, build(matrix, true)) },
     { headers: { "Cache-Control": "private, no-store", "Content-Language": locale } },

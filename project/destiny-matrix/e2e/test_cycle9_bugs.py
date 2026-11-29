@@ -69,22 +69,6 @@ def test_unknown_tail_gives_a_readable_404(page: Page):
     assert title and "не найдена" in title.group(1)
 
 
-def test_all_combinations_link_opens_the_combinations_tab(page: Page):
-    """Ссылка «Все сочетания N аркана» открывала вкладку «Значение», где списка сочетаний нет."""
-    page.goto(f"{BASE}/encyclopedia/combination/1-6", wait_until="domcontentloaded")
-    page.wait_for_timeout(600)
-    page.get_by_role("link", name=re.compile(r"Все сочетания 6 аркана")).first.click()
-    page.wait_for_url("**/encyclopedia/arcanum/**")
-    page.wait_for_timeout(900)
-    active = page.evaluate(
-        """() => {
-          const on = document.querySelector('.tab.on, .tabbar .on');
-          return on ? on.textContent.trim() : null;
-        }"""
-    )
-    assert active and "очетани" in active, f"открыта вкладка «{active}»"
-
-
 def test_free_report_does_not_repeat_the_same_paragraph(page: Page):
     """Две позиции с одним арканом печатали один и тот же абзац дословно."""
     flows.calculate(page, 14, 5, 1970, sex="f")

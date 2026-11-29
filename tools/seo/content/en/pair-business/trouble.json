@@ -1,0 +1,125 @@
+{
+ "family": "trouble",
+ "items": [
+  {
+   "n": 3,
+   "strength": "Arguing about growth works like an engine for you: seeing the partner's line pull ahead, the other doesn't sulk but comes to ask how it was done, and catches up within a quarter.",
+   "risk": "One of you keeps dipping into the shared till before the month is out, and a debt nobody writes down becomes the excuse for barbs at every meeting.",
+   "action": "Record any money taken from the till for personal use in a shared spreadsheet with a repayment date, and go over it together on the last day of every month."
+  },
+  {
+   "n": 4,
+   "strength": "Your arguments are short and businesslike: each comes with calculations, whoever has the more convincing figures gets the decision, and the other carries it out without sabotage.",
+   "risk": "Rules invented in the heat of an argument stay forever — a ban on remote work, a cap on business trips — and a year later nobody remembers why, but nobody dares scrap them either.",
+   "action": "Introduce every new rule in the business for three months, with an end date, and extend it only if you're both in favour; otherwise it lapses on its own."
+  },
+  {
+   "n": 5,
+   "strength": "You settle arguments about method with a test: each runs one project their own way, and a month later you compare time and money and keep the better approach.",
+   "risk": "Out of concern, one of you starts managing the money of the other's line — trimming a purchase, postponing a bonus — and the other finds out from the bank statement.",
+   "action": "Give each line of work its own quarterly budget and agree that it can be changed only after a conversation with whoever is in charge of it."
+  },
+  {
+   "n": 6,
+   "strength": "After a clash one of you always makes the first move — brings coffee, praises the partner's smart call in front of a client — and peace returns without long post-mortems.",
+   "risk": "Decisions get made on a wave of feeling: after a good meeting one promises a client a discount, after a row the other angrily cuts ties with a supplier, and you both have to clean up.",
+   "action": "Agree that a promise to a client or a break with a supplier made in the heat of the moment takes effect only the next day, after a short call between the two of you."
+  },
+  {
+   "n": 7,
+   "strength": "Rivalry spurs you on: each wants to hit their target first, and quarterly plans are met ahead of schedule, without reminders or prodding.",
+   "risk": "Each takes out a setback in their own area at joint meetings: one's botched delivery turns into nit-picking at the other's advertising, though the two have nothing to do with each other.",
+   "action": "Go through setbacks area by area in turn: first each talks about their own slip-up, and only then, if a question remains, move on to the partner's work."
+  },
+  {
+   "n": 8,
+   "strength": "You frame a complaint against each other as a work task — what happened, which agreement it touched, what we change — and the dispute is closed in one meeting.",
+   "risk": "One takes control of every detail — rereads the other's emails to clients, redoes their estimates — and the other stops deciding anything without sign-off.",
+   "action": "Write down which decisions each makes alone, without the other's check, and for a month stay out of those areas even if you would have done it differently."
+  },
+  {
+   "n": 9,
+   "strength": "Disagreements are settled quietly and in writing: each sets out a position on one page, the other reads it in the evening, and by morning you arrive with a decision.",
+   "risk": "Each keeps the accounts in their own file, and by year-end the business has two different profit figures, while the argument over which is right drags on longer than closing the year.",
+   "action": "Merge the accounts into one shared file with shared formulas, and by the end of the month reconcile last quarter's profit with it together, at one table."
+  },
+  {
+   "n": 10,
+   "strength": "In a bad month you don't argue about whose mistake it was but sit down to look for a new source of money, and the dip often ends with an order you hadn't thought of before.",
+   "risk": "Envy of the neighbours' success pushes you into a race: one takes out a loan for equipment because a competitor already has it, and the other learns of the debt from a bank letter.",
+   "action": "Write into the partnership agreement a sum above which loans and leasing need both signatures, and pass that rule to the accountant this week."
+  },
+  {
+   "n": 11,
+   "strength": "A clash of two strong characters produces the best decisions: each defends their option to the last argument, and the idea left standing has passed a real test.",
+   "risk": "Envy of the partner's results hides behind nit-picking: the other's good quarter is met not with congratulations but with the question of why they didn't get even more.",
+   "action": "Start the review of a successful project with what worked in it, and only then, as a separate item, move on to what to improve next time."
+  },
+  {
+   "n": 12,
+   "strength": "In an argument you can both step into the other's shoes for a minute — “how does this look from where you sit?” — and half the disagreements vanish before they start.",
+   "risk": "Pity becomes a way to win the argument: “I've got it hardest of all” comes back to any proposal, and the decision goes not by the figures but by who is more worn out.",
+   "action": "Keep two conversations apart: who is struggling right now, held separately and with sympathy, and the business decision, with figures and deadlines; never mix them in one meeting."
+  },
+  {
+   "n": 13,
+   "strength": "You end a drawn-out argument with a decision, not a truce: a project you've fought over for a month is either launched or buried, and you never come back to it.",
+   "risk": "One partner's growth becomes a threat to the other: having grown in a year into someone who negotiates with retail chains, the partner hears not congratulations but carping about old duties.",
+   "action": "At the next meeting, reassign roles by what each can do now, not a year ago, and hand the one who has grown at least one new area."
+  },
+  {
+   "n": 14,
+   "strength": "Even at the height of an argument you don't raise your voices: one suggests a pause till tomorrow, the other agrees, and by morning both find an option where each gets something.",
+   "risk": "Haste breaks a fragile balance: a decision usually discussed for a week is taken by one of you in an evening, and the other sees it not as a slip but as mistrust.",
+   "action": "Agree on a deadline: decisions above an agreed sum wait no more than three days for the other's answer, and if there is silence, the first may act alone."
+  },
+  {
+   "n": 15,
+   "strength": "You speak openly about what you want from the business — money, weight, freedom — and strategy debates are honest because you've long known each other's wishes.",
+   "risk": "Dissatisfaction with the partner's earnings becomes constant background noise: every meeting opens with why their line brings in less, though nobody ever set it a target.",
+   "action": "Give each line its own quarterly goal, with a figure you both agree on, and measure the result against that, not against the neighbouring line's revenue."
+  },
+  {
+   "n": 16,
+   "strength": "In real trouble you stop arguing: when a batch falls through or the main client leaves, you silently divide up the tasks and save the row for later, once the fire is out.",
+   "risk": "The picture of the partner formed at the start collapses in a single project: the one taken for a reliable negotiator blows a deal, and the disappointment comes out as jibes at every chance.",
+   "action": "Let each say honestly where they are weak and which tasks are better not given to them, and redistribute the next two projects based on those answers."
+  },
+  {
+   "n": 17,
+   "strength": "You tell each other straight what you like and what you don't, and criticism comes without venom — “this bit is weak, this bit is strong” — so a revision takes a day, not a week.",
+   "risk": "One looks down on the other's area: calls the partner's sales “just trading” and their own work “the real business”, and irritation builds up for years.",
+   "action": "Once a month, let each walk the other through their working day from start to finish — meetings, calls, calculations — so the other's area stops looking easy."
+  },
+  {
+   "n": 18,
+   "strength": "You sense each other's tension before it breaks through: one notices the other has been answering in monosyllables for three days and starts the conversation.",
+   "risk": "Things said in confidence surface in an argument as ammunition: an admission of an old mistake is turned against the one who made it, and candour between you ends.",
+   "action": "Agree out loud that what you tell each other about your own slips and doubts is never brought up in arguments, and whoever breaks the rule apologises first."
+  },
+  {
+   "n": 19,
+   "strength": "You bring disagreement into the open at once: put the figures for both options on the table and decide in front of the team, so people see why this path was chosen.",
+   "risk": "One partner's workaholism sets an impossible bar for the other: the one who goes home at six hears reproaches for not caring about the business, though their area meets its plan.",
+   "action": "Agree on which figures you use to judge each other's contribution — revenue, deadlines, satisfied clients — and take hours spent in the office out of your arguments."
+  },
+  {
+   "n": 20,
+   "strength": "You review a serious slip as a case, not a trial: what happened, where the process failed — and the mistake becomes a line in the manual, not a stain on a person.",
+   "risk": "Neither says straight out what's wrong: discontent shows as refusing help — “I'll manage without you” — and as tasks that quietly stall.",
+   "action": "Once a month, let each finish the sentence “what's getting in my way right now is…” out loud, and pick one such obstacle each to remove before the next meeting."
+  },
+  {
+   "n": 21,
+   "strength": "Different backgrounds add up to a wide view: one brings the habits of a big company, the other the resourcefulness of a small workshop, and the clash gives you moves competitors never think of.",
+   "risk": "One demands a report on every expense and meeting from the other, and trust gives way to checks: the spreadsheets grow, and time for actual selling shrinks.",
+   "action": "Cut mutual reporting to one page a week with three figures agreed in advance, and don't ask each other about anything else."
+  },
+  {
+   "n": 22,
+   "strength": "Even a hard argument leaves no hidden grudge: the next morning you both start with a clean slate, as if yesterday's spat never happened, and work doesn't stall.",
+   "risk": "One holds the other strictly to account for missed deadlines while moving their own without explanation, and the double standard rankles more than any slip.",
+   "action": "Set up a shared task board where every task has an owner and a deadline, and a deadline can be moved only with a short reason visible to both."
+  }
+ ]
+}

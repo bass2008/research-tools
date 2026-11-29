@@ -27,6 +27,13 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   const store = process.env.ARCANA_MOBILE_STORE === 'rustore' ? 'rustore' : 'google';
   const release = process.env.ARCANA_MOBILE_RELEASE ?? `mobile@${version}`;
   // VK ID Android application: VK returns the code to vk<id>://vk.ru/blank.html (api/app/vk_id.py)
+  // docs/mobile-builds.md «Пуши»: one channel per build — RuStore's RuStore Push, the rest FCM; without the channel's
+  // config (a RuStore project per signing key, Firebase's google-services.json) the build has no pushes
+  const pushWanted = process.env.ARCANA_PUSH_PROVIDER ?? (store === 'rustore' ? 'rustore' : 'fcm');
+  if (!['rustore', 'fcm', 'none'].includes(pushWanted)) throw new Error('ARCANA_PUSH_PROVIDER is rustore, fcm or none');
+  const rustoreProject = process.env.ARCANA_RUSTORE_PUSH_PROJECT ?? '';
+  const fcmConfig = process.env.ARCANA_FCM_CONFIG ?? '';
+  const push = (pushWanted === 'rustore' && rustoreProject) || (pushWanted === 'fcm' && fcmConfig) ? pushWanted : 'none';
   const vkApp = process.env.ARCANA_VK_ID_ANDROID ?? '54915115';
   if (!/^[1-9]\d{0,19}$/.test(vkApp)) throw new Error('ARCANA_VK_ID_ANDROID must be a VK ID application id');
   if (!local && !prerelease && !base.startsWith('https://')) throw new Error('Release API requires HTTPS');
@@ -38,7 +45,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       fallbackToCacheTimeout: 0, codeSigningCertificate: './certs/certificate.pem',
       codeSigningMetadata: { keyid: 'main', alg: 'rsa-v1_5-sha256' }, requestHeaders: { 'expo-channel-name': channel } },
     android: {
-      ...config.android, allowBackup: false, versionCode,
+      ...config.android, allowBackup: false, versionCode, ...(push === 'fcm' ? { googleServicesFile: fcmConfig } : {}),
       // docs/mobile-rustore.md «Разрешения»: Expo's template and AppMetrica add these, the app needs none of them
       // (no advertising id); RuStore's build has no Google Play: neither its billing nor its install referrer
       blockedPermissions: ['android.permission.SYSTEM_ALERT_WINDOW', 'android.permission.READ_EXTERNAL_STORAGE',
@@ -61,6 +68,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       : plugin), 'expo-web-browser', ...(store === 'rustore' ? [] : ['expo-iap']), ['@sentry/react-native', { disableAutoUpload: true }],
       ['./plugins/withNativeErrors', { dsn: errorsDsn, release, local }], './plugins/withBrandFonts',
       '@react-native-community/datetimepicker', './plugins/withDailyScheduler', './plugins/withFontScale', './plugins/withLaunchLink',
+      ['./plugins/withPush', { provider: push, rustoreProject }],
       ['react-native-android-widget', { widgets: [{
         name: 'DailyTheme', label: 'Arcana Sense', description: 'Мой день · My day',
         minWidth: '250dp', minHeight: '140dp', targetCellWidth: 4, targetCellHeight: 2,

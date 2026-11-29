@@ -120,8 +120,6 @@ def roots():
     CATEGORY_ROOTS = {
         "arcanum": "arcana", "chakra": "chakras", "karmic-tail": "karmic tail",
         "position": "positions", "year": "year",
-        # совместимость — чужой продукт; корень категории всё равно спрашиваем, чтобы видеть поле
-        "combination": "combinations",
     }
     for key, short in CATEGORY_ROOTS.items():
         out[f"{BRAND} {short}"] = {"kind": "category", "id": key}

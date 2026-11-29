@@ -11,7 +11,7 @@ import { DAY_HREF, MONTH_HREF } from "./readingTypes";
 // library both read it, so the two cannot drift apart.
 export const forLocale = localized((L: Locale) => {
   const { ARCANA } = localizedArcana(L);
-  const { CHAKRA_PAGES, POSITIONS, allCombinationSlugs, hubCrumb, hubHref } = localizedEncyclopedia(L);
+  const { CHAKRA_PAGES, POSITIONS, hubCrumb, hubHref } = localizedEncyclopedia(L);
   const { categoryHub, compatibilityKeys, hub, hubKeys, karmicTails, pairTailKeys, yearKeys } = localizedContent(L);
   const { ENCYCLOPEDIA_SECTIONS } = localizedEncyclopediaNavigation(L);
 
@@ -27,7 +27,6 @@ export const forLocale = localized((L: Locale) => {
       yer: yearKeys().length,
       cmp: compatibilityKeys().length,
       ptl: pairTailKeys().length,
-      cmb: allCombinationSlugs().length,
       art: articlePaths().length,
     };
     return ENCYCLOPEDIA_SECTIONS.map((section) => ({ ...section, count: counts[section.key] }));

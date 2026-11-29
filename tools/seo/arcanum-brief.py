@@ -52,7 +52,6 @@ def owners(n: int, named: re.Pattern) -> list[tuple[frozenset, str, str]]:
     pages = [
         ("year-arcana", lambda it: f"/year/{it['n']}"),
         ("karmic-tails", lambda it: f"/encyclopedia/karmic-tail/{it['key']}"),
-        ("combinations", lambda it: f"/encyclopedia/combination/{it['key']}"),
         ("positions", lambda it: f"/encyclopedia/position/{it['key']}"),
     ]
     out = []
@@ -133,7 +132,7 @@ def brief(n: int, shares: dict[int, dict[str, float]], anywhere: dict[int, float
               "О них в статье — коротко и ссылкой; не спорь с этими страницами и не бери их главный запрос в заголовок раздела.", ""]
     seen = set()
     for _, href, primary in sorted(pages, key=lambda x: x[1]):
-        if href in seen or "/combination/" in href:
+        if href in seen:
             continue
         seen.add(href)
         lines.append(f"- {href} — «{primary}»")
@@ -142,7 +141,6 @@ def brief(n: int, shares: dict[int, dict[str, float]], anywhere: dict[int, float
         if href not in seen and (n in it["arcana"] or named.search(norm(it["title"]))):
             seen.add(href)
             lines.append(f"- {href} — «{it['title']}»")
-    lines.append(f"- /encyclopedia/combination/{n}-… — сочетания с другими арканами, по странице на пару")
 
     method = json.load(open(SITE / "spec/method.json", encoding="utf-8"))
     known = set(method["reachable_arcana"])

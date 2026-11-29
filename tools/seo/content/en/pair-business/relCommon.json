@@ -1,0 +1,47 @@
+{
+ "family": "relCommon",
+ "items": [
+  {
+   "n": 3,
+   "strength": "Every meeting opens with what grew this week — a new client, a smooth delivery, an employee who sorted out a tricky issue alone — and only then do you move on to problems.",
+   "risk": "You both turn care for the team into coddling: missed deadlines are forgiven because someone is having a hard time, and a year later the business is quietly run by those allowed everything.",
+   "action": "Write down together three work requirements that hold whatever happens — deadlines, quality, replies to clients — and on Monday tell the whole team about them."
+  },
+  {
+   "n": 6,
+   "strength": "You sign off the catalogue for a new range in one evening: you both reject the same samples at once, and the only argument is over the colour of the cover.",
+   "risk": "You hire people you both like, and a couple of years on the team is full of people like you: pleasant and familiar, but nobody argues with the plan or sees what you yourselves miss.",
+   "action": "At the next hiring round, put at least one candidate in the final who is unlike you and didn't win you over in the first minute, and hear out their view of your plan."
+  },
+  {
+   "n": 9,
+   "strength": "On a complex order you each spend two hours silently sketching your own diagram, then in ten minutes merge them into one without a single unnecessary node.",
+   "risk": "You both gladly sit over a hard problem and both put off calls: sales, negotiations and reminders about debts wait for months until someone forces themselves to pick up the phone.",
+   "action": "Split the outside work by day: one of you calls clients on Monday, the other on Thursday, and every call goes on a shared list so nothing is left hanging."
+  },
+  {
+   "n": 12,
+   "strength": "Once a week the two of you give free advice to older people at the local library, and it's from there that their grown-up children come with large paid orders.",
+   "risk": "A client who has demanded free revisions for years weighs on you both, yet neither dares raise the price: you put up with it together as if it were part of serving, and lose money on it monthly.",
+   "action": "Pick your most difficult client, set a new price from next month and write the letter together; if they refuse, give the freed-up hours to those who pay in full."
+  },
+  {
+   "n": 15,
+   "strength": "You both name aloud, without embarrassment, the sum you want to earn this year; it hangs on the office board, and every hiring and purchasing decision is checked against it.",
+   "risk": "The two of you are so absorbed in counting margin that you cut everything eating into it — bonuses, training, decent chairs for the team — and your best people leave for those who pay better.",
+   "action": "Decide together which team costs are never cut, even for a big deal — salaries on time, the bonus for hitting the plan, training — and put them on a separate line of the budget."
+  },
+  {
+   "n": 18,
+   "strength": "You both think best late at night: good ad ideas are born in messages after midnight, and by morning the other replies with a finished mock-up.",
+   "risk": "As soon as one of you is slow to reply in the chat, the other imagines talks going on behind their back, and the next meeting starts with checks instead of work.",
+   "action": "Agree that before any meeting with investors, competitors or major clients, each sends the other one line — who, why, when — even if the meeting commits you to nothing."
+  },
+  {
+   "n": 21,
+   "strength": "A 7 a.m. call with a supplier in one country and an 11 p.m. call with a client in another — you split them without arguing whose turn it is, and neither complains about time zones.",
+   "risk": "You're both so taken with future markets that an intern runs the current orders: you discuss a warehouse abroad while local clients wait three days for a reply.",
+   "action": "Until the end of the quarter, let just one of you handle current clients, and move talk of new markets to one meeting a week with a hard finishing time."
+  }
+ ]
+}

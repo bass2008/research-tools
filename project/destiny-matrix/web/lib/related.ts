@@ -27,7 +27,7 @@ interface Source {
 /** A locale-bound view; safe to use alongside other languages. */
 export const forLocale = localized((L: Locale) => {
   const { arcanumTitle } = localizedArcana(L);
-  const { KARMIC_TAIL_HUB, PAIR_TAIL_HUB, ROOT_HUBS, YEAR_HUB, ARCANUM_HUB, CHAKRA_HUB, COMBINATION_HUB, POSITION_HUB, arcanumHref, chakraByKey, chakraHref, combinationHref, hubHref, karmicTailHref, positionByKey, positionHref, yearHref } = localizedEncyclopedia(L);
+  const { KARMIC_TAIL_HUB, PAIR_TAIL_HUB, ROOT_HUBS, YEAR_HUB, ARCANUM_HUB, CHAKRA_HUB, POSITION_HUB, arcanumHref, chakraByKey, chakraHref, hubHref, karmicTailHref, positionByKey, positionHref, yearHref } = localizedEncyclopedia(L);
   const { categoryHub, hub, karmicTail, karmicTails, yearArcanum, yearKeys } = localizedContent(L);
   const { positionArcanumHref, positionArcanumLabel, registryItem } = localizedPositionArcanum(L);
 
@@ -47,7 +47,6 @@ export const forLocale = localized((L: Locale) => {
   const SECTION_HUBS: Record<string, string> = {
     arcanum: ARCANUM_HUB,
     chakra: CHAKRA_HUB,
-    combination: COMBINATION_HUB,
     position: POSITION_HUB,
     "compatibility-tails": PAIR_TAIL_HUB,
   };
@@ -84,16 +83,6 @@ export const forLocale = localized((L: Locale) => {
       return item
         ? { href: positionArcanumHref(item.position, item.arcanum), title: positionArcanumLabel(item) }
         : null;
-    }
-
-    if (kind === "combination") {
-      const pair = rest.split("-").map(Number);
-      if (pair.length !== 2 || pair.some((n) => !Number.isInteger(n) || n < 1 || n > 22)) return null;
-      const [a, b] = pair as [number, number];
-      return {
-        href: combinationHref(a, b),
-        title: D.relatedLinks.combination[L](a, b, arcanumTitle(a), arcanumTitle(b)),
-      };
     }
 
     if (kind === "arcanum") {

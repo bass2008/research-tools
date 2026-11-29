@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { router, type Href } from 'expo-router';
-import { StyleSheet, View, Text } from 'react-native';
+import { Pressable, StyleSheet, View, Text } from 'react-native';
 import { DP } from '@/lib/i18n/dict/pair';
 import { forLocale as matrixForLocale } from '@/lib/matrix';
 import { computePair, pointsOf } from '@/lib/pair/engine';
 import { businessMatrix, businessPoints, BUSINESS_SPHERES, BUSINESS_FREE, businessUnitKey, businessUnitKeys } from '@/lib/pair/business';
-import { blocks, characters, sphereCards, visible, unitKeys, FREE, SUMMARY, type PairUnit, type Sphere, type SphereId } from '@/lib/pair/spheres';
+import { blocks, characters, singleCard, sphereCards, visible, unitKeys, FREE, SUMMARY, type OwnPart, type PairUnit, type RoleBlock, type RoleId, type Sphere, type SphereId } from '@/lib/pair/spheres';
+import { arrivalKey, arrivals, brings, energyKey, extraCards, extraKeys, pairEnergies, partLines, yearKeys, yearRows, EXTRAS, type ExtraId, type PartLabel, type YearWho } from '@/lib/pair/extras';
+import { D } from '@/lib/i18n';
 import { forLocale as arcanaForLocale } from '@/lib/arcana';
-import type { PairResult } from '@/lib/pair/engine';
+import type { PairResult, PointKey } from '@/lib/pair/engine';
 import { pairChakraMap, pairChakraReading, pairChakraKeys } from '@/lib/pair/chakraReading';
 import { useApp } from '../state/AppState';
 import { useBilling } from '../state/Billing';
@@ -15,10 +17,10 @@ import { useRemote } from '../state/useRemote';
 import { useProductAccess } from '../state/useProductAccess';
 import { isReading, isReadingList } from '../native/contracts';
 import { record } from '../native/http';
-import { AppLink } from './AppLink';
+import { AppLink, useNavigate } from './AppLink';
 import { MatrixMap } from './MatrixMap';
 import { ChartCover } from './ChartCover';
-import { CorpusParagraph, Longform } from './ReadingSections';
+import { CorpusParagraph, LabeledParts, Longform, RoleCard, RoleParts } from './ReadingSections';
 import { ReadingActions } from './ReadingActions';
 import { Action, Body, Heading, RemoteStatus, RichText, colors, fonts, styles } from './ui';
 import { Icon } from './BrandArt';
@@ -38,7 +40,9 @@ import { useWhyRender } from '../perf/PerformanceLogger';
 
 export const isUnits = (v: unknown): v is { units: Record<string, PairUnit | null> } => record(v) && record(v.units) && Object.values(v.units).every(x => x === null || record(x) && typeof x.unit === 'string' &&
   (x.text === undefined || x.text === null || typeof x.text === 'string' || Array.isArray(x.text) && x.text.every(t => typeof t === 'string')));
-function Unit({ unit }: { unit: PairUnit | null | undefined }) {
+// what each partner brings to a card of the couple, under its block
+type BringsCtx = { a: Points; b: Points; units?: Record<string, PairUnit | null>; names: { a: string; b: string } };
+function Unit({ unit, ctx }: { unit: PairUnit | null | undefined; ctx?: BringsCtx }) {
   if (!unit) return null;
   return <View style={{ gap: 10 }}>{unit.title && <Heading>{unit.title}</Heading>}
     {unit.meaning && <RichText text={unit.meaning} />}
@@ -46,8 +50,108 @@ function Unit({ unit }: { unit: PairUnit | null | undefined }) {
     {unit.captions && Object.entries(unit.captions).map(([key, text]) => <Body key={key} muted>{text}</Body>)}
     {unit.report?.map((p, i) => <CorpusParagraph key={i} paragraph={p} />)}
     {unit.article && <AppLink href={unit.article} label={unit.title ?? unit.article} />}
+    {unit.work && <WorkParts work={unit.work} />}
+    {unit.parts && <WorkParts work={unit.parts} />}
+    {unit.parts && ctx && singleCard(unit.unit) && <Brings role={singleCard(unit.unit)![1]} point={singleCard(unit.unit)![0]} ctx={ctx} />}
+    {Array.isArray(unit.blocks) && unit.blocks.length > 0 && <PairRoles blocks={unit.blocks} ctx={ctx} />}
   </View>;
 }
+function WorkParts({ work }: { work: NonNullable<PairUnit['work']> }) {
+  const { locale } = useApp();
+  return <LabeledParts parts={[[D.sheet.strength[locale], work.strength], [D.sheet.risk[locale], work.risk], [D.sheet.action[locale], work.action]]} />;
+}
+function Brings({ role, point, ctx }: { role: RoleId; point: PointKey; ctx: BringsCtx }) {
+  const { locale } = useApp();
+  const title = arcanaForLocale(locale).arcanumTitle;
+  const list = brings(role, point, ctx.a, ctx.b).flatMap(y => {
+    const text = ctx.units?.[y.key]?.text;
+    return typeof text === 'string' ? [{ ...y, text }] : [];
+  });
+  if (!list.length) return null;
+  return <View testID="pair-brings" style={roles.brings}>
+    <Text style={styles.label}>{DP.extra.brings[locale]}</Text>
+    <LabeledParts parts={list.map(y => [`${y.who === 'both' ? DP.extra.both[locale] : ctx.names[y.who]} · ${y.n} ${title(y.n)}.`, y.text] as [string, string])} />
+  </View>;
+}
+function PairRoles({ blocks, ctx }: { blocks: RoleBlock[]; ctx?: BringsCtx }) {
+  const { locale } = useApp();
+  const title = arcanaForLocale(locale).arcanumTitle;
+  return <View testID="pair-roles" style={roles.list}>{blocks.map(block => <View key={block.role} testID={`pair-role-${block.role}`} style={roles.item}>
+    <RoleCard label={DP.role[block.role][locale]} arcanum={block.n} title={title(block.n)} href={`/encyclopedia/compatibility/${block.n}`} />
+    <Text style={roles.caption}>{block.caption}</Text>
+    <RoleParts role={block} />
+    {ctx && <Brings role={block.role} point={block.point} ctx={ctx} />}
+  </View>)}</View>;
+}
+type Who = 'a' | 'b' | 'both';
+// The sections past the spheres, as on the site: each partner's own tail, the energies of the pair, each partner's year.
+function PairExtra({ id, result, dates, units, names }: { id: ExtraId; result: PairResult; dates: { a: string; b: string };
+  units?: Record<string, PairUnit | null>; names: { a: string; b: string } }) {
+  const { locale } = useApp();
+  const navigate = useNavigate();
+  const title = arcanaForLocale(locale).arcanumTitle;
+  const who = (w: Who) => (w === 'both' ? DP.extra.both[locale] : names[w]);
+  const big = (n: number, label: string, href: string) => <RoleCard label={label} arcanum={n} title={title(n)} href={href} />;
+  const head = (n: number, label: string, href: string) => <Pressable accessibilityRole="link" onPress={() => void navigate(href)} style={roles.head}>
+    <ArcanumImage n={n} width={CARD.s} decorative />
+    <View style={{ flex: 1, gap: 2 }}>
+      <Text style={[styles.eyebrow, { color: colors.gold }]}>{label}</Text>
+      <Text style={roles.name}>{`${n} · ${title(n)}`}</Text>
+    </View>
+  </Pressable>;
+  const partLabel: Record<PartLabel, string> = {
+    essence: D.sheet.essence[locale], strength: D.sheet.strength[locale], partner: DP.extra.partnerLabel[locale],
+    risk: D.sheet.risk[locale], action: D.sheet.action[locale], both: DP.extra.bothLabel[locale],
+  };
+  const parts = (part: OwnPart, kind: 'one' | 'both' | 'short') =>
+    <LabeledParts parts={partLines(part, kind).map(([label, text]): [string, string] => [partLabel[label], text])} />;
+  if (id === 'arrival') return <View testID="pair-arrival" style={roles.list}>{arrivals(result.a, result.b).map(x => {
+    const u = units?.[arrivalKey(x.tail)];
+    return <View key={x.who} style={roles.item}>
+      <Text style={[styles.eyebrow, { color: colors.gold }]}>{who(x.who)}</Text>
+      <Text style={roles.name}>{DP.extra.tail[locale](x.tail)}</Text>
+      <ArcanumCards columns={3} cards={x.cards.map(n => ({ arcanum: n, label: title(n), href: `/encyclopedia/arcanum/${n}` }))} />
+      {u?.part && <><Text style={roles.caption}>{u.part.caption}</Text>{parts(u.part, x.who === 'both' ? 'both' : 'one')}</>}
+      {u?.article && <AppLink href={u.article} label={DP.extra.tailLink[locale](x.tail)} />}
+    </View>;
+  })}</View>;
+  if (id === 'energies') return <View testID="pair-energies" style={roles.list}>{pairEnergies(result.p).map(x => {
+    const u = units?.[energyKey(x.n)];
+    return <View key={x.n} style={roles.item}>
+      {(x.points.length > 1 ? big : head)(x.n, DP.extra.points[locale](x.points.length), `/encyclopedia/compatibility/${x.n}`)}
+      <Text style={styles.label}>{x.roles.map(r => DP.role[r][locale]).join(' · ')}</Text>
+      {x.points.length > 1 && u?.part ? <>
+        <Text style={roles.caption}>{u.part.caption}</Text>
+        <LabeledParts parts={[[D.sheet.essence[locale], u.part.essence],
+          ...(u.part.repeat ? [[DP.extra.repeatLabel[locale], u.part.repeat] as [string, string]] : []),
+          ...(u.part.strength ? [[D.sheet.strength[locale], u.part.strength] as [string, string]] : []),
+          [D.sheet.risk[locale], u.part.risk], [D.sheet.action[locale], u.part.action]]} />
+      </> : x.points.length > 1 && !!u?.meaning && <RichText text={u.meaning} />}
+      {u?.article && <AppLink href={u.article} label={DP.inCompatibility[locale](title(x.n))} />}
+    </View>;
+  })}</View>;
+  const yearLabel = (w: YearWho) => (w === 'common' ? DP.extra.commonYear[locale] : who(w));
+  return <View testID="pair-year" style={roles.list}>{yearRows(dates).map(y => <View key={y.year} style={{ gap: 14 }}>
+    <Heading>{DP.extra.yearHead[locale](y.year)}</Heading>
+    {y.rows.map(r => {
+      const u = units?.[r.key];
+      return <View key={r.who} testID={`pair-year-${r.who}`} style={roles.item}>
+        {big(r.n, yearLabel(r.who), `/encyclopedia/year/${r.n}`)}
+        {u?.part && <><Text style={roles.caption}>{u.part.caption}</Text>
+          {r.readIn ? <View testID="pair-year-same"><Body muted>{DP.extra.yearSame[locale](r.readIn.year, yearLabel(r.readIn.who))}</Body></View> : parts(u.part, r.mode)}</>}
+        <AppLink href={`/encyclopedia/year/${r.n}`} label={DP.extra.yearLink[locale](r.n)} />
+      </View>;
+    })}
+  </View>)}</View>;
+}
+const roles = themed(() => StyleSheet.create({
+  list: { gap: 22, marginTop: 8 },
+  item: { gap: 12, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 18 },
+  head: { flexDirection: 'row', gap: 12, alignItems: 'center' },
+  name: { fontFamily: fonts.display, fontVariant: ['lining-nums'], fontSize: 18, lineHeight: 23, color: lux.ink },
+  caption: { fontFamily: fonts.display, fontSize: 19, lineHeight: 25, color: lux.goldDark },
+  brings: { gap: 8, borderTopWidth: 1, borderTopColor: colors.border, borderStyle: 'dashed', paddingTop: 12 },
+}));
 type Points = ReturnType<typeof computePair>['a'];
 const MERGE_KEYS = ['E', 'A', 'B', 'D', 'N', 'M'] as const;
 
@@ -106,10 +210,11 @@ export interface PairChapter { key: string; title: string; locked: boolean; posi
 
 // Everything the couple's reading shows, chapter by chapter: the main page lists the chapters, the pair chapter screen
 // (app/pair-chapter.tsx) reads one of them, as the personal reading does.
-export function usePairReading({ dates, id, savedUnlocked = false, savedUntil = null }: {
-  dates: { a: string; b: string }; id?: number; savedUnlocked?: boolean; savedUntil?: string | null;
+export function usePairReading({ dates, id, savedUnlocked = false, savedUntil = null, names: typed }: {
+  dates: { a: string; b: string }; id?: number; savedUnlocked?: boolean; savedUntil?: string | null; names?: { a?: string; b?: string };
 }) {
   const { locale, session, t } = useApp();
+  const names = { a: typed?.a || DP.partnerA[locale], b: typed?.b || DP.partnerB[locale] };
   const rights = useProductAccess('pair');
   const unlocked = savedUnlocked || rights.unlimited;
   const until = savedUnlocked ? savedUntil : rights.until;
@@ -119,7 +224,8 @@ export function usePairReading({ dates, id, savedUnlocked = false, savedUntil = 
   const bp = businessPoints(business);
   const query = new URLSearchParams(Object.fromEntries(['A', 'B', 'E', 'M', 'N', 'D', 'spiritual'].map(k => [k, String(result.p[k as keyof typeof result.p])])));
   query.set('base', String(bp.base)); query.set('plus', String(bp.plus));
-  const allKeys = [...spheres.flatMap(s => unitKeys(s, result.a, result.b, result.p)), ...businessUnitKeys(bp), ...pairChakraKeys(locale, dates)];
+  const allKeys = [...spheres.flatMap(s => unitKeys(s, result.a, result.b, result.p)), ...businessUnitKeys(bp), ...pairChakraKeys(locale, dates),
+    ...extraKeys(result.a, result.b, result.p), ...yearKeys(dates)];
   const units = useRemote(id && unlocked ? `/pair/reading-units?id=${id}` : rights.unlimited ? `/pair/units?keys=${encodeURIComponent(allKeys.join(','))}` : `/pair/preview?${query}`, isUnits, {
     private: unlocked, grant: () => unlocked && session ? { userId: session.user.id, until, readingId: id } : undefined,
   });
@@ -129,7 +235,7 @@ export function usePairReading({ dates, id, savedUnlocked = false, savedUntil = 
   }, [unlocked, units.data, locale, dates]);
   const positions = (numbers: number[]) => numbers.map(arcanum => ({ arcanum }));
   const chakraTotals = pairChakraMap(locale, dates).totals;
-  const unit = (key: string) => <Unit key={key} unit={units.data?.units[key]} />;
+  const unit = (key: string) => <Unit key={key} unit={units.data?.units[key]} ctx={{ a: result.a, b: result.b, units: units.data?.units, names }} />;
   const chapters: PairChapter[] = [
     { key: 'pair-summary', title: DP.summaryTitle[locale], locked: false, intro: true, lead: '', numbers: '',
       positions: positions([...new Set(summaryRows(result, units.data?.units).flatMap(row => row.cards))].slice(0, 3)),
@@ -147,6 +253,10 @@ export function usePairReading({ dates, id, savedUnlocked = false, savedUntil = 
         {pairChakraMap(locale, dates).rows.map(row => <Text key={row.key} testID="locked-pair-chakra" style={{ fontFamily: fonts.body, fontSize: 15, lineHeight: 22, color: lux.ink }}>
           {`${row.title}: ${row.physics} / ${row.energy} / ${row.emotions}`}</Text>)}
       </View> },
+    ...EXTRAS.map(x => ({ key: `pair-${x}`, title: DP.extra[x].title[locale], locked: !unlocked, lead: DP.extra[x].lead[locale], numbers: '',
+      positions: positions(extraCards(x, result.a, result.b, result.p, dates)),
+      cards: extraCards(x, result.a, result.b, result.p, dates).map(n => ({ n, role: DP.extra[x].title[locale] })),
+      body: <PairExtra id={x} result={result} dates={dates} units={units.data?.units} names={names} /> })),
     { key: 'business-map', title: DP.business.title[locale], locked: false, positions: positions([pointsOf(business).E]), lead: DP.business.lead[locale], numbers: '',
       body: <MatrixMap points={pointsOf(business)} /> },
     ...BUSINESS_SPHERES.map(s => ({ key: `business-${s.id}`, title: DP.business.sphere[s.id].title[locale],
@@ -172,7 +282,7 @@ export function PairChapterBody({ chapter }: { chapter: PairChapter }) {
   // the introduction shows each sphere's own cards beside its text
   const cards = chapter.intro ? [] : chapter.positions.filter(p => p.arcanum > 0 && p.arcanum <= 22);
   return <View style={{ gap: 18 }}>
-    {cards.length > 0 && <ArcanumCards maxWidth={92} columns={cards.length >= 4 ? 4 : undefined}
+    {cards.length > 0 && <ArcanumCards columns={cards.length >= 4 ? 4 : undefined}
       cards={cards.map(p => ({ arcanum: p.arcanum, label: arcanaForLocale(locale).arcanumTitle(p.arcanum), href: `/encyclopedia/arcanum/${p.arcanum}` }))} />}
     {!!chapter.numbers && <Body muted>{chapter.numbers}</Body>}
     {!!chapter.lead && <Body>{chapter.lead}</Body>}
@@ -232,7 +342,8 @@ export function PairReading({ dates, partnerName, firstName, saveNames, sample =
   });
   // the couple already in the account is the one shown here: its access and actions, with no detour to «open» it
   const here = id ? { id, unlocked: savedUnlocked, until: savedUntil } : known ? { id: known.id, unlocked: !!known.unlocked, until: known.access_until } : null;
-  const { result, units, unlocked, until, chapters, readerKey } = usePairReading({ dates, id: here?.id, savedUnlocked: here?.unlocked ?? false, savedUntil: here?.until ?? null });
+  const { result, units, unlocked, until, chapters, readerKey } = usePairReading({ dates, id: here?.id, savedUnlocked: here?.unlocked ?? false, savedUntil: here?.until ?? null,
+    names: { a: firstName, b: partnerName } });
   const { readKeys } = useReadingProgress(readerKey);
   const save = async (title = '') => {
     const typed = saveNames ?? { a: firstName, b: partnerName };
@@ -271,7 +382,8 @@ export function PairChapterReader({ dates, id, chapter, firstName, partnerName }
 }) {
   const { locale } = useApp();
   const row = useRemote(id ? `/readings/${id}` : null, isReading, { private: true });
-  const { chapters, readerKey, units } = usePairReading({ dates, id, savedUnlocked: !!row.data?.unlocked, savedUntil: row.data?.access_until ?? null });
+  const { chapters, readerKey, units } = usePairReading({ dates, id, savedUnlocked: !!row.data?.unlocked, savedUntil: row.data?.access_until ?? null,
+    names: { a: firstName, b: partnerName } });
   const names = [firstName, partnerName].filter(Boolean).join(' и ');
   const label = `${matrixForLocale(locale).birthLabel(dates.a)} · ${matrixForLocale(locale).birthLabel(dates.b)}`;
   return <ChapterPager items={chapters} chapterKey={chapter} readerKey={readerKey} remote={units} subtitle={names ? `${names} · ${label}` : label}

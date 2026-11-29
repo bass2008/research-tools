@@ -9,6 +9,7 @@ import { D } from "@/lib/i18n";
 import { type Lang as Locale } from "@/lib/i18n/lang";
 import { shelfOrder, type Tariff } from "@/lib/tariffs";
 import Link from "@/components/ui/LocalizedLink";
+import { appSignInHref, useAppGuest } from "./AppSignIn";
 
 import { forLocale } from "@/lib/payPlans";
 
@@ -16,6 +17,9 @@ export { forLocale };
 
 /** Номер сохранённой записи, которую откроет разовая покупка своего продукта. */
 export type PlanCarry = { m?: string; r?: string };
+
+// the products whose form the app's /purchase opens after sign-in (mobile/src/native/authReturn.ts)
+const APP_CHECKOUTS = ["single", "pair", "month"];
 
 function aimOf(t: Tariff, carry: PlanCarry | undefined): string {
   if (t.per_reading === false || !carry) return "";
@@ -33,6 +37,7 @@ export default function Plans({ locale: requestedLocale, ...localeProps }: ({ pl
   // after a client navigation the list comes from /api/tariffs in its own order
   const tariffs = shelfOrder(useTariffs());
   const providers = usePaymentProviders();
+  const appGuest = useAppGuest();
   // на витрине без оплаты и подписчику предлагать нечего: всё и так открыто
   if (useOfferMode() !== "sell") return null;
   if (providers?.length === 0) return <div className="panel" id="plans">{D.pay.regionUnavailable[L]}</div>;
@@ -63,17 +68,21 @@ export default function Plans({ locale: requestedLocale, ...localeProps }: ({ pl
                 <li key={f}>{f}</li>
               ))}
             </ul>
-            <Link
-              className="btn wide"
-              data-testid={`plan-${t.id}`}
-              href={`/pay/${t.id}${aimOf(t, carry)}`}
-              onClick={() => {
-                track("buy_click", { tariff: t.id, place });
-                track("tariff_select", { tariff: t.id, place });
-              }}
-            >
-              <NyPhrase phrase={D.pay.buyFor[L]} t={t} />
-            </Link>
+            {(() => {
+              const props = {
+                className: "btn wide",
+                "data-testid": `plan-${t.id}`,
+                onClick: () => {
+                  track("buy_click", { tariff: t.id, place });
+                  track("tariff_select", { tariff: t.id, place });
+                },
+                children: <NyPhrase phrase={D.pay.buyFor[L]} t={t} />,
+              };
+              // a guest in the app's window signs in to the app first and comes back to this tariff's form
+              return appGuest && APP_CHECKOUTS.includes(t.id)
+                ? <a {...props} href={appSignInHref(L, `/purchase?product=${t.id}`)} />
+                : <Link {...props} href={`/pay/${t.id}${aimOf(t, carry)}`} />;
+            })()}
           </div>
         </div>
       ))}

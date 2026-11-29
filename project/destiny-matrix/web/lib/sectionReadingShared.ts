@@ -3,7 +3,7 @@ import { D, DR } from "./i18n";
 import { SITE_LANG as defaultLocale, type Lang as Locale } from "./i18n/lang";
 import { localized } from "./i18n/localized";
 import type { Matrix } from "./matrix";
-import type { ReadingConclusion, ReadingRole } from "./readingTypes";
+import { distinctCubes, type ReadingConclusion, type ReadingRole } from "./readingTypes";
 import { readingRoleReference } from "./readingRoleLabel";
 import { forLocale as localizedText } from "./text";
 
@@ -224,6 +224,7 @@ export const forLocale = localized((L: Locale) => {
     const last = items.filter((item) => !item.sameAs).at(-1) ?? items.at(-1);
     if (!first || !middle || !last) throw new Error(`[section-reading] для ${section} нужны хотя бы две роли`);
     const repeated = repeatedSummary(items);
+    const [cf, cm, cl] = distinctCubes([first, middle, last]);
     if (section === "comfort") {
       return buildComfortConclusion(items);
     }
@@ -236,11 +237,11 @@ export const forLocale = localized((L: Locale) => {
       ),
       strength:
         DR.professionLine.strength[L](
-          cubeClause(first.strength), middle.strength, cubeClause(last.strength),
+          cubeClause(cf.strength), cm.strength, cubeClause(cl.strength),
         ),
       tension:
         DR.professionLine.tension[L](
-          cubeClause(first.risk), cubeClause(middle.risk), cubeClause(last.risk),
+          cubeClause(cf.risk), cubeClause(cm.risk), cubeClause(cl.risk),
         ),
       practice:
         DR.professionLine.practice[L](middle.action),
@@ -259,8 +260,14 @@ export const forLocale = localized((L: Locale) => {
         ),
         strength: carried.length
           ? DR.purposeLadder.carried[L](
-            carried[0].title,
-            carried.map((item) => D.common.quoted[L](item.label.toLowerCase())).join(` ${D.encArcanum.and[L]} `),
+            [...new Set(carried.map((item) => item.arcanum))]
+              .map((arcanum) => carried.filter((item) => item.arcanum === arcanum))
+              .map((group) => DR.purposeLadder.carriedItem[L](
+                group[0].title,
+                group.map((item) => D.common.quoted[L](item.label.toLowerCase())).join(` ${D.encArcanum.and[L]} `),
+              ))
+              .join("; "),
+            new Set(carried.map((item) => item.arcanum)).size > 1,
           )
           : DR.purposeLadder.noCarried[L](items[0].label.toLowerCase(), items[0].title),
         tension: gap
@@ -281,8 +288,9 @@ export const forLocale = localized((L: Locale) => {
     }
 
     const labels = items.map((item) => `${readingRoleReference(item)} — ${item.title}`).join(", ");
-    const strength = unique.map((item) => `${item.label.toLowerCase()} — ${cubeClause(item.strength)}`).join("; ");
-    const risks = unique.map((item) => `${item.label.toLowerCase()} — ${cubeClause(item.risk)}`).join("; ");
+    const cubes = distinctCubes(unique);
+    const strength = unique.map((item, index) => `${item.label.toLowerCase()} — ${cubeClause(cubes[index].strength)}`).join("; ");
+    const risks = unique.map((item, index) => `${item.label.toLowerCase()} — ${cubeClause(cubes[index].risk)}`).join("; ");
     const summaries: Partial<Record<PersonalSectionKey, (labels: string) => string>> = {
       realisation: DR.sectionSummaries.summary.realisation[L],
       karma40: DR.sectionSummaries.summary.karma40[L],
@@ -341,7 +349,7 @@ export const forLocale = localized((L: Locale) => {
   function sectionReadingHref(section: PersonalSectionKey, matrix: Matrix): string {
     if (section === "comfort") return comfortHref(matrix);
     const path = `/encyclopedia/${section}/${sectionReadingSlug(section, matrix)}`;
-    if (section === "years") return `${path}?birth=${matrix.birth}`;
+    if (section === "years" && matrix.birth) return `${path}?birth=${matrix.birth}`;
     return path;
   }
   return { PERSONAL_SECTION_KEYS, SECTION_ROLES, sectionRoleMeta, buildSectionConclusion, sectionReadingSlug, sectionReadingHref };

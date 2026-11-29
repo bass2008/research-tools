@@ -1,0 +1,68 @@
+{
+ "n": 8,
+ "roles": [
+  {
+   "role": "meet.image",
+   "point": "A",
+   "caption": "Owning your part instead of hunting for who's wrong",
+   "essence": "You were brought together so that each of you learns to own your part: a word spoken, a mistake, your share of the joint work, without shifting it onto circumstances or onto the other. This is the experience of a grown-up union, where being right isn't the point. The trial comes from the same side: two people who value fairness this much can easily start dissecting every slip until they find who's wrong.",
+   "strength": "Water from a forgotten hose seeps through to the neighbours below. You go down to them together, and the one who forgot says “that was me” unprompted, while the other is already ringing a plumber.",
+   "risk": "You miss the train — and spend twenty minutes on the platform establishing who took ages to get ready and who got the time wrong, until the next one leaves too. Picking over the mistake matters more than dealing with it.",
+   "action": "Before the weekend, each of you owns up to one recent slip you kept quiet about and says “that was me” without a single “because”. The other answers only: “Thanks for being honest.”"
+  },
+  {
+   "role": "meet.create",
+   "point": "B",
+   "caption": "A union where both families have an equal voice",
+   "essence": "You need to build a union in which no side is in charge: not your families, not your habits, not your incomes. Justice calls you to make the relationship clear to both of you and to everyone around: a recognised status, respect for the customs of each home, rights acknowledged by relatives and the law alike. The more definitely you call each other your own, the easier you both breathe.",
+   "strength": "At the party where your families meet, everyone brings something: pies from one grandmother's recipe, pickles from the other's. The relatives sit mixed together, and nobody is seated as a guest.",
+   "risk": "Without this, the union lives on probation for years: each keeps a fallback flat, the future gets a “we'll see”, and relatives don't know what the other is to you and invite them round only every other time.",
+   "action": "Decide together what in your union becomes official this year — a joint account, the families meeting, registering the marriage, both names on the lease — and set a date for the first step."
+  },
+  {
+   "role": "money.moneyIn",
+   "point": "L",
+   "caption": "Not waiting for honest work to be paid unasked",
+   "essence": "Your money gets stuck on a naive belief that honest work will sooner or later be paid fairly, without your having to ask. Where money first enters the couple's life, this energy makes you reliable workers but weak negotiators of your own price. What gets you past the pit is what you already do best: gathering the facts and calmly laying them on the table.",
+   "strength": "You go for a pay rise not with a complaint but with a list of the year's work and market figures. The talk takes ten minutes, and the new rate starts next month.",
+   "risk": "For years, one of you covers two jobs for one salary, hoping the management will notice. At home every evening brings indignation at the bosses, but nobody goes to ask for a rise, and the resentment settles into the family budget.",
+   "action": "Find out what other companies or clients currently pay for the work each of you does, and within the month book a conversation about your rate with whoever pays you."
+  },
+  {
+   "role": "money.moneyPath",
+   "point": "R2",
+   "caption": "Prosperity where impartiality is paid for",
+   "essence": "Your road to prosperity runs through work that values impartiality and a signature someone has to stand behind: expert assessment, inspection, audit, valuation, dispute resolution. That kind of income comes to those who can weigh things without favour and won't nudge a figure to keep someone sweet. The longer your name stays clean, the more each of your “checked” is worth.",
+   "strength": "One of you refuses to sign off on a job with defects despite the pressure. Six months later the same client asks for that very person to lead its inspections and pays twice as much.",
+   "risk": "Income stalls when impartiality hardens into rigidity: “that's not how we work” is heard even by regulars asking to move a deadline by a week. They go to people who know how to make a deal.",
+   "action": "Find out which post in each of your fields requires a signature you answer for and pays more — expert, auditor, chief engineer — and what it takes to apply for it."
+  },
+  {
+   "role": "money.moneyLeak",
+   "point": "R",
+   "caption": "Help for relatives balanced to the penny",
+   "essence": "What leaks is money spent for the sake of equality: if one family was helped, the other is due the same, even when it doesn't need it. At this point every outlay on relatives lands on a scale, and the other pan demands its share. The leak hits the relationship too: help stops being kindness and becomes an account between “yours” and “mine”.",
+   "strength": "Help for relatives comes out of one sum, set a year in advance. Whoever is struggling more gets it, and nobody checks whose family has had more or when the other's turn will come.",
+   "risk": "One partner's brother got a loan for a car, so the other's sister must get the same for a wedding. Presents for both mothers are balanced to the penny, and by January the budget has gone on making sure nobody feels hard done by.",
+   "action": "Set a yearly sum for helping relatives — shared, not split by sides — and agree ahead of time on your answer to requests beyond it: politely, together, and without promising “next time”."
+  },
+  {
+   "role": "relations.success",
+   "point": "R",
+   "caption": "Recognising the other's success by their own yardstick",
+   "essence": "You're used to measuring your partner's success with your own ruler: what one counts as an achievement may look to the other like a trifle or even an indulgence. Justice makes you honest judges of others' merits, only you judge by your own rules. The union grows stronger when each learns what the other measures luck by and recognises it in exactly those units.",
+   "strength": "One of you has won a grant for research the other can't follow a line of. Rather than pretend, the other asks why it matters and then tells the parents about the win in their own words.",
+   "risk": "If one believes only salaried work is real, the other's success — paintings sold, a thousand subscribers, a first client of their own — looks like a hobby. Over dinner it comes out as “well, that's not serious”.",
+   "action": "Explain to each other how each of you knows when something at work has come off. The other memorises that yardstick and next time praises by it, not by their own."
+  },
+  {
+   "role": "relations.connects",
+   "point": "R1",
+   "caption": "Standing up together for what is fair",
+   "essence": "What connects you is the stories in which the two of you fought for fairness, for yourselves or for others: getting your money back for a faulty product, defending the courtyard from outside parking, winning a heating refund for the whole building. In such matters you're of one mind without wasted words: one writes the complaint, the other collects signatures. Each victory gets retold between you for months, and you feel like one team.",
+   "strength": "The developer hands over the building with cracked walls, and for six months you go to residents' meetings, write complaints, tally the damage. You celebrate the repairs at the developer's expense louder than your anniversary.",
+   "risk": "The team falls apart when there are no outside battles left but the habit remains: evenings go on picking over who cheated you in a shop today, and a conversation about the two of you never begins at all.",
+   "action": "Find a case where you can stand up together for someone else — get an elderly aunt's money back for a faulty kettle, draft a letter for a colleague — and see it through to a result."
+  }
+ ]
+}

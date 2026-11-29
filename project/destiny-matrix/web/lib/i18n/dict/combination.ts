@@ -83,44 +83,6 @@ export const combination = {
     left: { ru: "исходный дар", en: "original gift" } satisfies Phrase,
     right: { ru: "внутренний результат", en: "inner result" } satisfies Phrase,
   },
-  groups: {
-    character: {
-      title: { ru: "Как пара работает в характере", en: "How the pair works in character" } satisfies Phrase,
-      lead: {
-        ru: "Допустимые порядки пары для трёх связей раздела «Характер и личные качества».",
-        en: "The possible orders of the pair for the three links of the “Character and personal qualities” section.",
-      } satisfies Phrase,
-      link: {
-        ru: "Как читается раздел «Характер и личные качества» →",
-        en: "How the “Character and personal qualities” section is read →",
-      } satisfies Phrase,
-    },
-    comfort: {
-      title: {
-        ru: "Как пара работает в центре и внутренних точках",
-        en: "How the pair works in the centre and the inner points",
-      } satisfies Phrase,
-      lead: {
-        ru: "Допустимые порядки пары для связей внутреннего центра E, реакции M и возвращающего таланта K.",
-        en: "The possible orders of the pair for the links of the inner centre E, the reaction M and the talent K that gives control back.",
-      } satisfies Phrase,
-      link: {
-        ru: "Как читается раздел «Центр и внутренние точки» →",
-        en: "How the “The centre and the inner points” section is read →",
-      } satisfies Phrase,
-    },
-    profession: {
-      title: { ru: "Как пара работает в линии таланта", en: "How the pair works in the talent line" } satisfies Phrase,
-      lead: {
-        ru: "Допустимые порядки пары для перехода от исходного дара B через форму работы P к результату K.",
-        en: "The possible orders of the pair for the move from the original gift B through the shape of the work P to the result K.",
-      } satisfies Phrase,
-      link: {
-        ru: "Как читается раздел «Профессия и дело по душе» →",
-        en: "How the “Profession and work you love” section is read →",
-      } satisfies Phrase,
-    },
-  },
   heading: {
     ru: (ln: number, lt: string, lr: string, rn: number, rt: string, rr: string) =>
       `${ln} ${lt} в ${lr}, ${rn} ${rt} в ${rr}`,
@@ -156,27 +118,5 @@ export const combination = {
       `Tension appears when at position ${lr} ${lrisk}, and at position ${rr} — ${rrisk}. This `
       + "link is best checked as a sequence: what was shown or intended first, and which action "
       + "the situation ended with.",
-  } satisfies PhraseFn<[string, string, string, string]>,
-  practiceFirst: {
-    ru: (a: number, lt: string, b: number, rt: string) =>
-      "Сначала определите позиции пары в своей карте: смысл сочетания меняется в зависимости от "
-      + "того, читается ли оно в характере, во внутренних точках или в линии таланта. Для "
-      + `${a} ${lt} и ${b} ${rt} важно не менять арканы местами автоматически, а выбрать вариант `
-      + "с точным порядком ролей.",
-    en: (a: number, lt: string, b: number, rt: string) =>
-      "First find the positions of the pair in your own chart: the meaning of a combination "
-      + "changes depending on whether it is read in character, in the inner points or in the "
-      + `talent line. For ${a} ${lt} and ${b} ${rt} it matters not to swap the arcana `
-      + "automatically but to pick the variant with the exact order of roles.",
-  } satisfies PhraseFn<[number, string, number, string]>,
-  practiceSecond: {
-    ru: (lplus: string, rplus: string, lminus: string, rminus: string) =>
-      "Затем сравните один реальный эпизод с двумя сторонами пары. Отметьте, где человек "
-      + `${lplus} и где ${rplus}; отдельно проверьте моменты, когда он ${lminus} или ${rminus}. `
-      + "Такое наблюдение показывает, какое качество стоит включать первым, а каким завершать действие.",
-    en: (lplus: string, rplus: string, lminus: string, rminus: string) =>
-      "Then compare one real episode against both sides of the pair. Note where the person "
-      + `${lplus} and where ${rplus}; check separately the moments when they ${lminus} or ${rminus}. `
-      + "Such an observation shows which quality to switch on first and which one to finish the action with.",
   } satisfies PhraseFn<[string, string, string, string]>,
 };

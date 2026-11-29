@@ -14,7 +14,7 @@ import { report, reportSheet } from "./report";
 import { account, auth } from "./account";
 import { calc } from "./calc";
 import { combination } from "./combination";
-import { enc, encArcanum, encChakra, encCombination, encLinks, encPosition } from "./enc";
+import { enc, encArcanum, encChakra, encLinks, encPosition } from "./enc";
 import { encCharacter, encTail, encYear } from "./encYear";
 import { pay, payForm, payResult } from "./pay";
 import { individualLanding } from "./individualLanding";
@@ -36,7 +36,6 @@ export const D = {
   enc,
   encArcanum,
   encChakra,
-  encCombination,
   encLinks,
   encPosition,
   encTail,

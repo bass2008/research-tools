@@ -1,0 +1,68 @@
+{
+ "n": 19,
+ "roles": [
+  {
+   "role": "meet.image",
+   "point": "A",
+   "caption": "Rise together and remember where you started",
+   "essence": "Your road often runs from the bottom up: rented rooms, first wages, moves for work — and a standing you build together rather than bring into the couple ready-made. The great discovery of your union is how much two people who believe in each other can pull off. The test waits at the top: height changes the view, and it is easy to start looking down on those still on the old rung.",
+   "strength": "You started in a room with a camp bed and someone else's fridge, and ten years later, with your own front door, you still go to birthday parties at your old neighbours' and remember their children's names.",
+   "risk": "Height changes the tone: old friends are asked round less and less, former colleagues come up with a hint of condescension, and one day you notice the only guests at your table are people who have made it.",
+   "action": "This week call someone who was around when you had nothing — an old neighbour, a first boss, a classmate — and invite them over for no reason at all."
+  },
+  {
+   "role": "meet.create",
+   "point": "B",
+   "caption": "Raise people who will go further than you",
+   "essence": "Together you grow what lifts others: students, a team, junior colleagues, a venture where a newcomer gets a first chance. You have more confidence and warmth than two people need, and your task is to pass them on rather than hoard them. When someone grows up beside you, your own success stops being a race and gains a meaning that money can't measure.",
+   "strength": "Every Saturday you host a free chess club for the kids from the next blocks, and five years later one of your first pupils brings you a new rating before even telling the parents.",
+   "risk": "Without such a cause, success shrinks to a circle of two: income grows while the joy of it fades, and wins get measured against each other rather than by how many people you have helped up.",
+   "action": "Choose one person the two of you can help rise — find them an internship, teach them a craft, write a reference — and take the first step by Sunday."
+  },
+  {
+   "role": "money.moneyIn",
+   "point": "L",
+   "caption": "Income that rests on one person",
+   "essence": "Your money troubles start with an imbalance: one earns for two and carries everything, while the other, under that shelter, slowly loses the habit of earning. While all goes well the setup seems convenient, but the whole family stands on a single pillar. A simple rule gets you round it: each of you has a separate source of money, even if the sums are very different.",
+   "strength": "When one partner's firm suddenly closes, the other already has a job and regular clients, and you calmly ride out six months of searching with no debts and no panic.",
+   "risk": "One works twelve-hour days so the family wants for nothing and is barely seen at home. Income grows, while conversation shrinks to what to spend the next bonus on.",
+   "action": "Work out what would happen to your budget if one income vanished for three months, and decide which second source of money you will start building this year."
+  },
+  {
+   "role": "money.moneyPath",
+   "point": "R2",
+   "caption": "Prosperity for those who step forward",
+   "essence": "You reach prosperity when you stop hiding behind others: you take the lead, put your name on the sign, quote your price without a modesty discount. One partner's confidence is propped up by the other's reliability, and together you dare what each alone would turn down. Money here follows responsibility: the more you are willing to answer for the result, the higher the ceiling.",
+   "strength": "One of you agrees to head a department nobody else wanted, the other takes on the home and the move for six months, and two years later it is your biggest jump in income.",
+   "risk": "Prosperity stalls when confidence turns into show: you put money into a friend's project so as not to look timid, and pride stops you admitting the mistake and pulling out in time.",
+   "action": "Own up to the work or project each of you is underpaid for because asking for more feels awkward, and before the month is out have at least one conversation about price."
+  },
+  {
+   "role": "money.moneyLeak",
+   "point": "R",
+   "caption": "Expensive presents instead of hard conversations",
+   "essence": "What leaks away is money spent on a grand gesture in place of words: a present after a row, a trip instead of a talk, an expensive thing as proof of love. The Sun likes to show feeling lavishly, and the hole opens when that generosity starts papering over what needs discussing. The money goes, the unresolved stays, and it comes back as the next row and the next receipt.",
+   "strength": "Your presents are expensive but planned: for an anniversary you save from spring and choose together, so the joy is never soured by the card statement afterwards.",
+   "risk": "After every falling-out one of you apologises with a purchase: earrings, a new phone, a weekend in a hotel. The rows are never unpacked, the card empties, and the other learns to wait for a gift rather than a sorry.",
+   "action": "Agree that the next tiff ends in a conversation that evening rather than a purchase, and put the money an apology gift would have cost towards a trip together."
+  },
+  {
+   "role": "relations.success",
+   "point": "R",
+   "caption": "Each with work and a light of their own",
+   "essence": "Your union needs both of you in view: each with your own work, your own name, your own people who value you for yourself. While that holds, one partner's status doesn't weigh on the other, and dinner talk runs as between equals. It breaks quietly: one day one of you shelves their work for the partner's career or the household, and years later the unlived part turns into a dull resentment.",
+   "strength": "Asked who is boss at home, you both look genuinely puzzled: one runs a workshop, the other a university department, and you consult each other like two specialists.",
+   "risk": "One once gave up a job to follow the other's move, and ten years later is introduced at receptions only by the partner's name and recalls their own plans as if they belonged to someone else.",
+   "action": "Ask whichever of you is less visible now: what work of your own did you set aside for our shared life? Agree together on the weekly hours it gets, starting on Monday."
+  },
+  {
+   "role": "relations.connects",
+   "point": "R1",
+   "caption": "Friends you find as a pair",
+   "essence": "What connects you is the people you meet together: chance travelling companions who became friends, couples you get to know on holiday, neighbours you drop in on for dinner. New acquaintances are no threat to you but a shared event: discovering a person together, then talking them over on the way home. Every such friendship adds one more story you both own.",
+   "strength": "On holiday you get talking to the couple in the next room, and three years later the four of you rent a house for New Year and collect their relatives from the station as if they were family.",
+   "risk": "The bond blurs when acquaintances outnumber time alone: every weekend is booked with get-togethers, and the only chance to talk to each other is in the taxi home.",
+   "action": "Open next month's calendar, keep two weekends clear of guests and plans, for nobody but yourselves, and don't give them up for any invitation."
+  }
+ ]
+}

@@ -1,0 +1,68 @@
+{
+ "n": 7,
+ "roles": [
+  {
+   "role": "meet.image",
+   "point": "A",
+   "caption": "From teammates to a couple who know what they are",
+   "essence": "Together you get everything done fast — work, trips, decisions — which is exactly why it's easy to go years without noticing the main question: what are you to each other? Your shared lesson is to travel from “we're great at working and travelling together” to a union where both know their status and roles. The trial is what goes unsaid: it's comfortable to live on “we'll see” until one of you gets tired of waiting.",
+   "strength": "After a good season, one of you says it straight: “I want us to be a family, not just teammates.” The other answers just as straight, and both suddenly realise they've been waiting for this for a long time.",
+   "risk": "A shared flat, a shared business, shared friends — and when relatives ask “are you two together?”, you both shrug. Whoever needs clarity stays silent rather than look weak.",
+   "action": "Name out loud who you are to one another and what each of you expects from the coming year: marriage, a joint venture, a move, children. This time “we'll see” doesn't count as an answer."
+  },
+  {
+   "role": "meet.create",
+   "point": "B",
+   "caption": "Building a crew the two of you lead",
+   "essence": "Your shared task is to put a team together: a business, a club or a crew that you recruit people into and lead towards a goal. Two strong, decisive people show their best when they answer not only for each other but for those who believed in your course. Together you can do what a single leader rarely manages: one fires people up, the other keeps order, and people stay with you for years.",
+   "strength": "You start a small delivery service: one plans the routes, the other hires the couriers. A year later twelve people work for you, and you know each by name and by what they dream of.",
+   "risk": "Without such a project, the drive splits into two separate races: each pushes their own project and gets there, and together you've built nothing. Energy enough for ten people goes on bustle.",
+   "action": "Name one goal neither of you could manage alone — starting a business, leading a group along a trail, building a house — and set out who takes which part in the first month."
+  },
+  {
+   "role": "money.moneyIn",
+   "point": "L",
+   "caption": "Income that breaks on clashes with the boss",
+   "essence": "Your money trips over temperament: neither of you takes well to anyone else's authority, and income jumps from one resignation to the next after yet another row with management. The Chariot shows here where the couple loses earnings: where drive outruns calculation. What gets you round that pit is a rule: no money decisions on the day of a clash.",
+   "strength": "After a row with the boss, one of you doesn't storm out, but spends six months preparing a business and leaves with the first clients already lined up and three months of savings.",
+   "risk": "A walkout into nothing after yet another fight at work; the other carries all the costs alone, and in the evening whoever lost the battle at the office takes it out on whoever happens to be nearby.",
+   "action": "Agree: nobody quits on the spot — first a night's sleep, then a talk together and a plan for what you live on for the next three months. Test the rule at the very next clash."
+  },
+  {
+   "role": "money.moneyPath",
+   "point": "R2",
+   "caption": "Prosperity through discipline over the long haul",
+   "essence": "What brings you to prosperity isn't a sprint but stamina: a yearly plan, a record of every project, work where those who hold the pace for months are valued. You don't lack for hard work, and money comes when you add the habit of counting. The duller your income spreadsheet looks, the more steadily its bottom line grows.",
+   "strength": "On the first of every month you sit down for half an hour to go through the month: what each project brought in, what ate time, what should be wound up. A year later you have half the projects and more income.",
+   "risk": "Hard work becomes a race: you've both worked without days off for three years, there's money but no time to spend it on yourselves, and the holiday is postponed “until the next project”.",
+   "action": "Put not only income into the annual plan but two weeks off with exact dates, and buy the tickets now, before the next project takes those days too."
+  },
+  {
+   "role": "money.moneyLeak",
+   "point": "R",
+   "caption": "Gear for hobbies you've dropped",
+   "essence": "Your money leaks into gear: a mountain bike, a wetsuit, a tent that costs as much as a used car — all for hobbies that burned for one season. Each such purchase is made on a high and then sits in the storeroom as a reproach. This leak returns to the couple as an argument over whose schemes cost the shared budget more.",
+   "strength": "Your new hobbies pay for themselves: gear is hired until the first season is over, and you buy your own only when you both see the spark hasn't gone out.",
+   "risk": "A snowboard, scuba gear and a climbing set gather dust in the storeroom, each one “for life”, and every new purchase turns into a count of who has thrown how much money away.",
+   "action": "Bring in a one-season rule: new gear is rented first and bought only if the hobby is still alive three months on. Start with what's sitting in your online basket right now."
+  },
+  {
+   "role": "relations.success",
+   "point": "R",
+   "caption": "Driving one career without stalling the other",
+   "essence": "Success for either of you becomes a joint project: the other coaches, cheers on, checks the route and pushes towards the goal. One partner's recognition adds strength to the union as long as the other has a road of their own too. Trouble starts when one's growth requires the other to give up theirs, and that gets called a shared goal.",
+   "strength": "Before an important interview the other grills the candidate with questions until midnight, and after the win asks first thing what the next goal is — and sits down to draw up the plan.",
+   "risk": "One gets a promotion that means relocating, the other gives up work “for a year”, and three years later family gatherings discuss only one career, and nobody asks about the other any more.",
+   "action": "Before any work decision that changes both your lives, each says out loud what the other loses, and you decide together how to make up for it."
+  },
+  {
+   "role": "relations.connects",
+   "point": "R1",
+   "caption": "Emergencies in which you move as one",
+   "essence": "What connects you is the hours when something has happened: an accident, an urgent move, friends in trouble. At such moments you act in step and without wasted words, and each knows the other is already there, covering. After every shared emergency the sense grows stronger that you're one team that won't let anyone down.",
+   "strength": "A pipe bursts in the night: one shuts off the water at the main, the other calls the emergency plumber and carries out the books, and at three in the morning you're both laughing at your soaked slippers.",
+   "risk": "The bond weakens if, in a hard hour, one is left alone: the other is at a meeting, phone off, and that evening is remembered for years, though nobody mentions it aloud.",
+   "action": "Agree which calls from each other you always take, even in a meeting or at the gym, and come up with a short word that means “drop everything, I need you”."
+  }
+ ]
+}

@@ -28,7 +28,6 @@ REFRESH_ROUTES = [
     "/encyclopedia?sec=arc",
     "/encyclopedia/arcanum/1",
     "/encyclopedia/chakra/sahasrara",
-    "/encyclopedia/combination/1-2",
     "/encyclopedia/karmic-tail",
     "/encyclopedia/karmic-tail/10-11-10",
     "/encyclopedia/position/character",

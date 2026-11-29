@@ -40,6 +40,88 @@ ENRICH = {"arcana": ("arcana.json", "n"), "positions": ("positions.json", "key")
           "chakras": ("chakras.json", "key")}
 CHAKRA_ARTICLE = ("title", "short", "seo", "intro", "sections", "faq")
 KEY_FIELD = {"year-arcana": "n", "compatibility-arcana": "n"}
+PAIR_ROLE_FIELDS = ("point", "caption", "essence", "strength", "risk", "action")
+PAIR_SINGLE_FIELDS = ("title", "caption", "meaning", "text", "strength", "risk", "action")
+# «Год пары» per year arcanum and «Как каждый приходит в союз» per personal tail: a file each, one corpus
+PAIR_FLAT = {"pair-years": ("n", ("caption", "essence", "partner", "both", "risk", "action")),
+             "pair-common-years": ("n", ("caption", "essence", "strength", "risk", "action")),
+             "pair-own-tails": ("key", ("caption", "essence", "strength", "risk", "action", "both")),
+             "pair-energies": ("n", ("caption", "essence", "repeat", "strength", "risk", "action"))}
+# Personal position texts rewritten by position: they replace
+# `in_positions` of arcana.json; the «Аркан «…» · A ·» marker the site strips stays as it was.
+POSITION_MARK = re.compile(r"^(Аркан «[^»]+»|Arcanum “[^”]+”) · [^·]+ ·\s*")
+
+
+# Article texts that send the reader to a section the site no longer has (Decision 40: combinations).
+STALE_REFS = re.compile(
+    r"во вкладке под статьёй|собраны под статьёй|страниц\w* сочетани|каталог\w* сочетаний|"
+    r"в разбор\w* [А-ЯЁ][а-яё]+ и [А-ЯЁ]|tab below the article|collected below the article|combination pages?\b|"
+    r"combinations catalogue|in the readings? (?:The )?[A-Z][a-z]+ and ")
+REPEAT_STOP = {"тот", "того", "кого", "этот", "этого", "year", "the", "one", "with", "this", "that", "when", "who",
+               "whose", "which", "their", "they", "them", "your", "yours", "второй", "второму", "второго", "other",
+               "своё", "свой", "своей", "своего", "обоих", "both"}
+
+
+def stale_refs(value: object, where: str, problems: list[str]) -> None:
+    if isinstance(value, str):
+        found = STALE_REFS.search(value)
+        if found:
+            fail(problems, where, f"отсылка к удалённому разделу: «{found.group(0)}»")
+    elif isinstance(value, list):
+        for item in value:
+            stale_refs(item, where, problems)
+    elif isinstance(value, dict):
+        for item in value.values():
+            stale_refs(item, where, problems)
+
+
+def shingles(text: str, n: int = 4) -> set[str]:
+    words = re.findall(r"[a-zа-яё’'-]+", text.lower())
+    return {" ".join(words[i:i + n]) for i in range(len(words) - n + 1)
+            if sum(1 for w in words[i:i + n] if len(w) >= 4 and w not in REPEAT_STOP) >= 2}
+
+
+# Same example twice where one reading shows both: inside one block, and in «both» of two years.
+def repeat_notes(src: Path) -> list[str]:
+    notes = []
+    for corpus in ("pair-energies", "pair-years", "pair-common-years", "pair-own-tails"):
+        for path in sorted((src / corpus).glob("*.json")):
+            item = json.loads(path.read_text())
+            fields = {k: v for k, v in item.items() if isinstance(v, str) and k != "caption" and len(v) > 40}
+            names = sorted(fields)
+            for i, a in enumerate(names):
+                for b in names[i + 1:]:
+                    common = shingles(fields[a]) & shingles(fields[b])
+                    if common:
+                        notes.append(f"{corpus}/{path.name}: {a} и {b} — «{sorted(common)[0]}»")
+    years = {p.name: json.loads(p.read_text()).get("both", "") for p in sorted((src / "pair-years").glob("*.json"))}
+    names = sorted(years)
+    for i, a in enumerate(names):
+        for b in names[i + 1:]:
+            common = shingles(years[a]) & shingles(years[b])
+            if common:
+                notes.append(f"pair-years: both {a} и {b} — «{sorted(common)[0]}»")
+    return notes
+
+
+# Generic «you» in a descriptive sentence of an English position text shown under a partner in the couple's
+# reading (BRINGS in web/lib/pair/extras.ts): that text speaks of the person, not to the reader.
+def you_notes(arcana: Path) -> list[str]:
+    extras = (ROOT / "project/destiny-matrix/web/lib/pair/extras.ts").read_text()
+    brings = set(re.findall(r'\w+: "(\w+)"', extras.split("export const BRINGS", 1)[1].split("};", 1)[0]))
+    notes = []
+    for item in json.loads(arcana.read_text())["items"]:
+        for position, text in item.get("in_positions", {}).items():
+            if position not in brings:
+                continue
+            body = POSITION_MARK.sub("", text)
+            sentences = re.split(r"(?<=[.!?])\s+", body.strip())
+            for i, sentence in enumerate(sentences):
+                bare = re.sub(r"“[^”]*”|\"[^\"]*\"", "", sentence)
+                action = i == len(sentences) - 1 and len(sentences) >= 4
+                if not action and re.search(r"\b(you|your|yourself)\b", bare, re.I):
+                    notes.append(f"{position}:{item['n']} — {sentence[:90]}")
+    return notes
 
 
 def hub_path(key: str) -> str:
@@ -403,14 +485,13 @@ def check_chakra_article(item: dict, where: str, base_keys: set, key: str, probl
 
 def known_paths(lang: str) -> set[str]:
     dst = DST_ROOT / lang
-    paths = {"/encyclopedia", "/encyclopedia/arcanum", "/encyclopedia/karmic-tail", "/encyclopedia/combination",
+    paths = {"/encyclopedia", "/encyclopedia/arcanum", "/encyclopedia/karmic-tail",
              "/encyclopedia/position", "/encyclopedia/chakra", "/encyclopedia/chakra/energy-field", "/encyclopedia/month", "/encyclopedia/day", "/encyclopedia/year",
              "/encyclopedia/compatibility", "/compatibility"}
     paths |= {f"/encyclopedia/compatibility/{x['n']}" for x in base_items(dst, "compatibility-arcana.json")}
     paths |= {f"/encyclopedia/arcanum/{x['n']}" for x in base_items(dst, "arcana.json")}
     paths |= {f"/encyclopedia/year/{x['n']}" for x in base_items(dst, "year-arcana.json")}
     paths |= {f"/encyclopedia/karmic-tail/{x['key']}" for x in base_items(dst, "karmic-tails.json")}
-    paths |= {f"/encyclopedia/combination/{x['key']}" for x in base_items(dst, "combinations.json")}
     paths |= {f"/encyclopedia/position/{x['key']}" for x in base_items(dst, "positions.json")}
     paths |= {f"/encyclopedia/position/{x['position']}/{x['arcanum']}" for x in base_items(dst, "position-arcanum.json")}
     paths |= {f"/encyclopedia/chakra/{x['key']}" for x in base_items(dst, "chakras.json")}
@@ -520,6 +601,103 @@ def main() -> int:
                  f"набор хвостов не равен реестру: нет {sorted(allowed_tails - set(seen))}, "
                  f"лишние {sorted(set(seen) - allowed_tails)}")
 
+    # One-card spheres of a pair: the sphere text and its card block merged into one, a file per energy,
+    # keyed «sphere:energy» like the sphere units they replace.
+    single: dict[str, dict] = {}
+    for path in sorted((src / "pair-single").glob("*.json")):
+        item = load(path, problems)
+        if item is None:
+            continue
+        for row in item.get("items", []):
+            where = f"pair-single/{path.name}"
+            missing = [f for f in PAIR_SINGLE_FIELDS if not row.get(f)]
+            if missing or not isinstance(row.get("text"), list):
+                fail(problems, where, f"{row.get('sphere')}: нет {missing or 'text'}")
+                continue
+            hygiene(row, where, row["sphere"], warnings, args.lang)
+            single[f"{row['sphere']}:{item['n']}"] = {f: row[f] for f in PAIR_SINGLE_FIELDS}
+    if single:
+        target = dst / "pair-single.json"
+        payload = {"items": dict(sorted(single.items()))}
+        if args.check:
+            if not target.exists() or load(target, problems) != payload:
+                fail(problems, target.name, "собранный артефакт устарел — выполните tools/seo/build-content.py")
+        else:
+            target.write_text(json.dumps(payload, ensure_ascii=False, indent=1) + "\n")
+        written.append(f"{target.name}: {len(single)}")
+
+    # Pair card blocks: a file per energy
+    # become one corpus keyed «sphere.role:energy», read by web/lib/pair/corpus.ts on the server.
+    blocks: dict[str, dict] = {}
+    for path in sorted((src / "pair-roles").glob("*.json")):
+        item = load(path, problems)
+        if item is None:
+            continue
+        for block in item.get("roles", []):
+            where = f"pair-roles/{path.name}"
+            missing = [f for f in PAIR_ROLE_FIELDS if not str(block.get(f) or "").strip()]
+            if missing or not block.get("role"):
+                fail(problems, where, f"{block.get('role')}: нет {missing}")
+                continue
+            hygiene(block, where, block["role"], warnings, args.lang)
+            blocks[f"{block['role']}:{item['n']}"] = {f: block[f] for f in PAIR_ROLE_FIELDS}
+    if blocks:
+        target = dst / "pair-roles.json"
+        payload = {"items": dict(sorted(blocks.items()))}
+        if args.check:
+            if not target.exists() or load(target, problems) != payload:
+                fail(problems, target.name, "собранный артефакт устарел — выполните tools/seo/build-content.py")
+        else:
+            target.write_text(json.dumps(payload, ensure_ascii=False, indent=1) + "\n")
+        written.append(f"{target.name}: {len(blocks)}")
+
+    for folder_name, (key_field, fields) in PAIR_FLAT.items():
+        flat: dict[str, dict] = {}
+        for path in sorted((src / folder_name).glob("*.json")):
+            item = load(path, problems)
+            if item is None:
+                continue
+            where = f"{folder_name}/{path.name}"
+            missing = [f for f in fields if not str(item.get(f) or "").strip()]
+            if missing or not item.get(key_field):
+                fail(problems, where, f"нет {missing or key_field}")
+                continue
+            hygiene(item, where, str(item[key_field]), warnings, args.lang)
+            flat[str(item[key_field])] = {f: item[f] for f in fields}
+        if flat:
+            target = dst / f"{folder_name}.json"
+            payload = {"items": dict(sorted(flat.items()))}
+            if args.check:
+                if not target.exists() or load(target, problems) != payload:
+                    fail(problems, target.name, "собранный артефакт устарел — выполните tools/seo/build-content.py")
+            else:
+                target.write_text(json.dumps(payload, ensure_ascii=False, indent=1) + "\n")
+            written.append(f"{target.name}: {len(flat)}")
+
+    # Work compatibility goes on in scenes: a file per point, one corpus keyed «family:energy».
+    work: dict[str, dict] = {}
+    for path in sorted((src / "pair-business").glob("*.json")):
+        item = load(path, problems)
+        if item is None:
+            continue
+        for part in item.get("items", []):
+            where = f"pair-business/{path.name}"
+            missing = [f for f in ("strength", "risk", "action") if not str(part.get(f) or "").strip()]
+            if missing or not part.get("n"):
+                fail(problems, where, f"{part.get('n')}: нет {missing}")
+                continue
+            hygiene(part, where, str(part["n"]), warnings, args.lang)
+            work[f"{item['family']}:{part['n']}"] = {f: part[f] for f in ("strength", "risk", "action")}
+    if work:
+        target = dst / "pair-business.json"
+        payload = {"items": dict(sorted(work.items()))}
+        if args.check:
+            if not target.exists() or load(target, problems) != payload:
+                fail(problems, target.name, "собранный артефакт устарел — выполните tools/seo/build-content.py")
+        else:
+            target.write_text(json.dumps(payload, ensure_ascii=False, indent=1) + "\n")
+        written.append(f"{target.name}: {len(work)}")
+
     for category, (base_name, key_field) in ENRICH.items():
         folder = src / category
         files = sorted(folder.glob("*.json")) if folder.exists() else []
@@ -563,6 +741,21 @@ def main() -> int:
                 if field in item:
                     entry[field] = item[field]
             touched += 1
+        if category == "arcana":
+            for path in sorted((src / "arcana-positions").glob("*.json")):
+                item = load(path, problems)
+                if item is None:
+                    continue
+                pos = item.get("position")
+                for row in item.get("items", []):
+                    entry = index.get(str(row.get("n")))
+                    old_text = (entry or {}).get("in_positions", {}).get(pos)
+                    if old_text is None or not str(row.get("text") or "").strip():
+                        fail(problems, f"arcana-positions/{path.name}", f"нет позиции {pos} у аркана {row.get('n')}")
+                        continue
+                    mark = POSITION_MARK.match(old_text)
+                    entry["in_positions"][pos] = (mark.group(0) if mark else "") + row["text"].strip()
+                written.append(f"{base_name}: позиция {pos} — {len(item.get('items', []))}")
         expected_payload = {"count": len(base), "items": base}
         if args.check:
             if not (dst / base_name).exists() or load(dst / base_name, problems) != expected_payload:
@@ -573,6 +766,10 @@ def main() -> int:
                 json.dumps(expected_payload, ensure_ascii=False, indent=1) + "\n"
             )
         written.append(f"{base_name}: обогащено {touched} из {len(base)}")
+
+    for path in sorted(src.rglob("*.json")):
+        stale_refs(json.loads(path.read_text()), str(path.relative_to(src)), problems)
+    notes = repeat_notes(src) + (you_notes(dst / "arcana.json") if args.lang == "en" else [])
 
     if problems:
         print(f"\nне сходится, {len(problems)} проблем — ничего не записано:" if args.check
@@ -590,6 +787,11 @@ def main() -> int:
     if warnings:
         print(f"\nслова из text-policy.json ({len(warnings)}): сайт выведет их как есть, проверьте смысл:")
         for line in warnings:
+            print(f"  ! {line}")
+
+    if notes:
+        print(f"\nповторы и обращение на «you» ({len(notes)}): читатель увидит их как есть, проверьте:")
+        for line in notes:
             print(f"  ! {line}")
 
     print("\nсобрано:" if not args.check else "\nпроверка прошла, к записи готово:")

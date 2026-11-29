@@ -4,10 +4,11 @@ import base64
 import json
 import re
 from typing import Literal
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import APIRouter, Depends, Header, Query, Request, Response
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -15,7 +16,7 @@ from .. import account_deletion, account_operations, app_updates, audit, geo, pl
 from ..db import begin_write, get_db
 from ..deps import current_user, ghost_session, optional_user, writable_user
 from ..http_errors import LocalizedHTTPException, error
-from ..models import APP_CLIENT_KEY, AppClient, AppStoreVersion, PlayNotification, PlayOrder, PlayPurchase, User, utcnow
+from ..models import AppStoreVersion, AppVisit, as_utc, PlayNotification, PlayOrder, PlayPurchase, PushToken, User, utcnow
 from ..payments import google_play as google
 from ..config import settings
 
@@ -178,10 +179,13 @@ def restore_account(user: User = Depends(account_deletion.restoring_user), db: S
     return reply
 
 
+INSTALL_ID = r"^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$"
+
+
 class AppVisitIn(BaseModel):
     app_version: str = Field(min_length=1, max_length=32, pattern=r"^[0-9A-Za-z.+_-]+(?: \([0-9]{1,10}\))?$")
     # EAS-Client-ID of the install (expo-eas-client), the same id its update checks send
-    install_id: str | None = Field(default=None, pattern=r"^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$")
+    install_id: str | None = Field(default=None, pattern=INSTALL_ID)
     appmetrica_id: str | None = Field(default=None, pattern=r"^[0-9A-Za-z-]{1,64}$")
     firebase_id: str | None = Field(default=None, pattern=r"^[0-9A-Za-z_-]{1,128}$")
     source: Literal["rustore", "google", "local"]
@@ -189,19 +193,7 @@ class AppVisitIn(BaseModel):
 
 def _claim(db: Session, user_id: int, install_id: str) -> None:
     # signed in on this install: its launches before the sign-in become the account's
-    for row in db.scalars(select(AppClient).where(AppClient.user_id.is_(None), AppClient.install_id == install_id)).all():
-        twin = db.scalar(select(AppClient).where(
-            AppClient.user_id == user_id, AppClient.install_id == install_id, AppClient.app_version == row.app_version,
-            func.ifnull(AppClient.appmetrica_id, "") == (row.appmetrica_id or ""),
-            func.ifnull(AppClient.firebase_id, "") == (row.firebase_id or ""),
-            func.ifnull(AppClient.country, "") == (row.country or "")))
-        if twin is None:
-            row.user_id = user_id
-            continue
-        twin.first_seen_at = min(twin.first_seen_at, row.first_seen_at)
-        twin.last_seen_at = max(twin.last_seen_at, row.last_seen_at)
-        db.delete(row)
-    db.flush()
+    db.execute(update(AppVisit).where(AppVisit.user_id.is_(None), AppVisit.install_id == install_id).values(user_id=user_id))
 
 
 @router.post("/visit")
@@ -212,19 +204,74 @@ def app_visit(payload: AppVisitIn, request: Request, user: User | None = Depends
     country = geo.country(request)
     if ghost or (user is None and not payload.install_id):
         return {"ok": True}
-    from sqlalchemy.dialects.sqlite import insert
     if user is not None and payload.install_id:
         _claim(db, user.id, payload.install_id)
-    stamp = utcnow()
-    row = insert(AppClient).values(
-        user_id=user.id if user else None, install_id=payload.install_id, app_version=payload.app_version,
-        appmetrica_id=payload.appmetrica_id, firebase_id=payload.firebase_id, country=country, source=payload.source,
-        first_seen_at=stamp, last_seen_at=stamp,
-    )
-    db.execute(row.on_conflict_do_update(
-        index_elements=list(APP_CLIENT_KEY),
-        set_={"last_seen_at": func.max(AppClient.last_seen_at, row.excluded.last_seen_at), "source": row.excluded.source},
-    ))
+    visit = AppVisit(user_id=user.id if user else None, install_id=payload.install_id, app_version=payload.app_version,
+                     appmetrica_id=payload.appmetrica_id, firebase_id=payload.firebase_id, country=country,
+                     source=payload.source, seen_at=utcnow(), duration_seconds=0)
+    db.add(visit)
+    db.commit()
+    return {"ok": True, "visit_id": visit.id}
+
+
+class VisitTimeIn(BaseModel):
+    seconds: int = Field(ge=0, le=86400, multiple_of=10)
+    install_id: str | None = Field(default=None, pattern=INSTALL_ID)
+
+
+@router.post("/visit/{visit_id}/time")
+def app_visit_time(visit_id: int, payload: VisitTimeIn, user: User | None = Depends(optional_user),
+                   ghost: bool = Depends(ghost_session), db: Session = Depends(get_db)) -> dict:
+    # the visit's time on screen so far: the larger count wins, so a repeat or a late request changes nothing;
+    # a visit is its install's, or its account's when it has no install
+    visit = None if ghost else db.get(AppVisit, visit_id)
+    if visit is None or not (visit.install_id and visit.install_id == payload.install_id
+                             or not visit.install_id and user is not None and visit.user_id == user.id):
+        raise error(404, "Визит не найден.", "Visit not found.")
+    # no more than the time since the visit began, a tick of slack for the clocks
+    elapsed = int((utcnow() - as_utc(visit.seen_at)).total_seconds()) // 10 * 10 + 10
+    visit.duration_seconds = max(visit.duration_seconds or 0, min(payload.seconds, elapsed))
+    db.commit()
+    return {"ok": True, "duration_seconds": visit.duration_seconds}
+
+
+class PushTokenIn(BaseModel):
+    provider: Literal["rustore", "fcm"]
+    project: str = Field(pattern=r"^[A-Za-z0-9_-]{6,64}$")
+    token: str = Field(min_length=8, max_length=512, pattern=r"^\S+$")
+    locale: Literal["ru", "en"] = "ru"
+    time_zone: str = Field(default="Europe/Moscow", max_length=64)
+
+
+class PushTokenDrop(BaseModel):
+    token: str = Field(min_length=8, max_length=512)
+
+
+def _zone(name: str) -> str:
+    try:
+        ZoneInfo(name)
+        return name
+    except (ZoneInfoNotFoundError, ValueError):
+        return "Europe/Moscow"
+
+
+# the phone's token goes to whoever signs in on it: one phone, one account at a time
+@router.post("/push-token", dependencies=[Depends(no_ghost)])
+def push_token(payload: PushTokenIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    row = db.scalar(select(PushToken).where(PushToken.token == payload.token))
+    if row is None:
+        row = PushToken(token=payload.token)
+        db.add(row)
+    row.user_id, row.provider, row.project = user.id, payload.provider, payload.project
+    row.locale, row.time_zone, row.updated_at = payload.locale, _zone(payload.time_zone), utcnow()
+    db.commit()
+    return {"ok": True}
+
+
+# signing out: the session may already be gone, the token itself is the proof of the phone
+@router.post("/push-token/delete")
+def push_token_delete(payload: PushTokenDrop, db: Session = Depends(get_db)):
+    db.execute(delete(PushToken).where(PushToken.token == payload.token))
     db.commit()
     return {"ok": True}
 

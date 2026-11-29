@@ -1,0 +1,68 @@
+{
+ "n": 11,
+ "roles": [
+  {
+   "role": "meet.image",
+   "point": "A",
+   "caption": "A long haul you carry between you",
+   "essence": "You were brought together to learn long endurance: some stretches will demand reserves that last for months — a house build, evening classes, life split between two cities. Strength teaches you to carry the load together and not snap at the person beside you. The trial is the reverse: worn out, you're tempted to settle everything in one go — slam the door, quit, buy a ticket — and then live for years with a snap decision.",
+   "strength": "The year one studies at night while the other runs the house and the earning, you live by a timetable taped inside a cupboard door, with one free evening each. When the diploma comes, you celebrate it as a joint one.",
+   "risk": "At two in the morning, at the end of a gruelling week, someone types a resignation letter or lists the flat for sale, and by breakfast the other faces a done deal — and both of you are left to clear up the fallout.",
+   "action": "Bring in a twenty-four-hour rule: any big decision made while wound up — quitting, an expensive purchase, a sharp talk with relatives — waits until the next evening and is discussed with a clear head."
+  },
+  {
+   "role": "meet.create",
+   "point": "B",
+   "caption": "Bringing back what others gave up on",
+   "essence": "Your shared work is bringing back to life what others have given up on: a neglected house, an overgrown garden, a skittish rescue dog, an abandoned courtyard. Strength here doesn't break things, it tames them — with patience and gentle persistence, and in such work each of you has a voice. You met so that the couple's combined power goes into what would be lost without you.",
+   "strength": "The rescue dog, returned three times, spends the first months growling from under the table. You take turns sitting beside it on the floor with a book, and six months later it sleeps by the door and greets you both.",
+   "risk": "Without such a project the couple's strength goes on trifles: arguments over the right way to slice bread, contests over who's more tired. Drive needs an object, or it finds one in each other.",
+   "action": "Make a list together of what around you has long been crying out for hands and patience — a relative's neglected country cottage, the courtyard, an old motorbike — pick one and set a date for the first trip."
+  },
+  {
+   "role": "money.moneyIn",
+   "point": "L",
+   "caption": "Iron thrift, then one big splurge",
+   "essence": "Your money trips over extremes: for months you save with iron discipline, denying yourselves even small things, and then in one evening spend the savings on a whim. Where money comes in, Strength gives you staying power, but staying power with no outlet builds up pressure, and it bursts out as a purchase. What helps is not strictness but measure.",
+   "strength": "Saving for a house deposit, you allow yourselves one evening a month with no counting — a restaurant, a concert, a sauna — and the saving holds for two years without a single lapse.",
+   "risk": "After six months of “nothing extra”, someone walks in with an expensive camera or tickets to the seaside, and the deposit fund is gone in one evening.",
+   "action": "Work out how much each of you needs a month for small pleasures and set that money aside first, before savings: let each have a pocket of their own, no questions asked."
+  },
+  {
+   "role": "money.moneyPath",
+   "point": "R2",
+   "caption": "Seeing what people will pay for in a nuisance",
+   "essence": "What leads you to prosperity is the knack of looking deeper: where others see a nuisance, you notice what people would pay to be rid of. Strength on this point is not force but a tenacious mind — working out why something doesn't work and finding a way round it. It feeds you best when you take a find all the way to a business instead of dropping it at the idea stage.",
+   "strength": "Tired of hunting for someone to repair old garden machinery, you learned to fix it yourselves; a year later the neighbours on the allotments are queuing up for you, and in spring you open a workshop.",
+   "risk": "The path jams when looking deeper turns into an argument about whose idea is better: instead of one business you have three half-started ones, and each defends their own.",
+   "action": "Put every money-making idea from the past year on one list, choose one together and give it three months: a first order, first money, an honest look at what worked."
+  },
+  {
+   "role": "money.moneyLeak",
+   "point": "R",
+   "caption": "Every hobby starts with the best kit",
+   "essence": "Your money leaks into hobbies: whatever you take up, you take up seriously — with the best kit, a year's membership, a personal coach. Strength can't do anything by halves, so each new hobby starts with a big purchase and is dropped before it has paid for itself in joy. In the relationship it shows up as an argument: your own hobby feels like an investment, the other's like a whim.",
+   "strength": "Before sinking money into a new hobby, you rent the kit for three months. A bike that costs half as much as a car gets bought only by whoever hasn't missed a single ride in that time.",
+   "risk": "A year's pool membership used twice, a guitar in its case, a new tent with the tag still on. When the other brings up a new hobby of their own, the answer is: “More money down the drain.”",
+   "action": "Add up together what went on hobbies over the year and sort them into alive and abandoned. Sell what's abandoned and put the proceeds aside for the next venture."
+  },
+  {
+   "role": "relations.success",
+   "point": "R",
+   "caption": "A coach for your partner, not a judge",
+   "essence": "Each partner's success becomes a joint project: before an interview, an exam or a talk, the other drills the questions, listens to the practice speech, sets the alarm early. Strength turns partners into coaches for each other, and one person's recognition feeds the union because the other has a share in it. The danger is that a coach easily starts demanding the result they want for themselves.",
+   "strength": "You spend the night before the project defence at the kitchen table: one plays the most nit-picking panel, the other answers until the stumbling stops. In the morning both leave short of sleep and pleased.",
+   "risk": "Second place is met with “why not first?”, a new job title with “they could have given you more”. The one being pushed like this starts hiding failures and celebrating without witnesses.",
+   "action": "After the next success for either of you — a report handed in, an argument won, praise from the boss — the other only congratulates, without a single “but you could have”."
+  },
+  {
+   "role": "relations.connects",
+   "point": "R1",
+   "caption": "Where each of you holds the other's weight",
+   "essence": "You are connected by things where one literally holds the other: belaying on a rock face, partner dancing, a double kayak, a wardrobe you turn together on a narrow staircase. In such moments Strength works as wordless trust: you feel your partner's weight and know they won't let go. Afterwards it's easier to agree on things that words couldn't settle.",
+   "strength": "At your first tango class you tread on each other's feet and argue about who leads; six months later you take turns leading, and at a friends' wedding the whole room turns to watch.",
+   "risk": "The bond weakens when one decides for both in a shared activity: on the river they dictate how to paddle, on the dance floor they pull by force, and the other stops trusting their own weight and instinct.",
+   "action": "Book one trial session where you can't do without a partner — partner dancing, a climbing wall with belaying, a river trip — and swap the lead at least once in the evening."
+  }
+ ]
+}

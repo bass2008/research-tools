@@ -21,6 +21,41 @@ export interface PairUnit {
   // хвост пары, у которого есть статья: короткая версия вместо текста и адрес полной статьи
   report?: Paragraph[] | null;
   article?: string | null;
+  /** a block per card of the sphere: one energy on one point, the same for every pair with it there */
+  blocks?: RoleBlock[] | null;
+  /** a block of its own, not tied to a sphere's card: a partner's year, a partner's own tail */
+  part?: OwnPart | null;
+  /** the work compatibility text goes on in scenes: «Сила», «Риск», «Действие» */
+  work?: WorkParts | null;
+  /** a one-card sphere reads its card in one text: «Сила», «Риск», «Действие» follow it */
+  parts?: WorkParts | null;
+}
+
+export interface WorkParts { strength: string; risk: string; action: string }
+
+export interface OwnPart {
+  caption: string;
+  essence: string;
+  strength?: string;
+  risk: string;
+  action: string;
+  /** what the other partner sees: «Год пары» */
+  partner?: string;
+  /** both partners share it */
+  both?: string;
+  /** «Энергии вашей пары»: the energy stands at two points or more */
+  repeat?: string;
+}
+
+export interface RoleBlock {
+  role: RoleId;
+  point: PointKey;
+  n: number;
+  caption: string;
+  essence: string;
+  strength: string;
+  risk: string;
+  action: string;
 }
 
 export interface Sphere {
@@ -53,6 +88,12 @@ export const SPHERES: Sphere[] = [
   { id: "values", kind: "cards", cards: [["spiritual", "values"]],
     key: (p) => `values:${p.spiritual}`, nums: (p) => `${p.spiritual}` },
 ];
+
+/** The one card a sphere reads alone, for a unit key like «atmosphere:20». */
+export function singleCard(key: string): [PointKey, RoleId] | null {
+  const sphere = SPHERES.find((s) => s.id === key.split(":")[0]);
+  return sphere?.kind === "cards" && sphere.cards?.length === 1 ? sphere.cards[0] : null;
+}
 
 /** Открыто без покупки: так согласовано в прототипе. */
 export const FREE: SphereId[] = ["meet", "atmosphere"];

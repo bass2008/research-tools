@@ -12,7 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.orm import Session
 
-from . import mail, sites
+from . import mail, push, sites
 from .config import settings
 from .i18n import current_locale, using_locale
 from .db import SessionLocal, begin_write
@@ -23,6 +23,7 @@ log = logging.getLogger("arcana.notifications")
 ADMIN_TYPE = "admin_payment_succeeded"
 # admin-only notes: no sign-in link in the letter, never delivered to a non-admin
 ADMIN_TYPES = {ADMIN_TYPE, "admin_app_update_failing"}
+TEST_TYPE = "test"
 
 
 def emit(db: Session, kind: str, key: str, data: dict, recipients: list[int]) -> list[int]:
@@ -39,6 +40,7 @@ def emit(db: Session, kind: str, key: str, data: dict, recipients: list[int]) ->
             .returning(NotificationDelivery.id))
         if did is not None:
             ids.append(did)
+    push.queue(db, ids)
     return ids
 
 
@@ -141,6 +143,11 @@ def render(notification: Notification, locale: str, *, email: bool = False,
                 "Пришлём письмо, как только он будет готов. Автоматические разборы тех же дат уже открыты.")
         href = account if admin and user_id else "/account?filter=individual"
         action = "My readings" if en else "Мои разборы"
+    elif kind == TEST_TYPE:
+        title = "Test notification" if en else "Тестовое уведомление"
+        body = ("Sent from the app's developer panel: notifications reach this account." if en else
+                "Отправлено из панели разработки приложения: уведомления доходят до этого аккаунта.")
+        href, action = account, "My account" if en else "В кабинет"
     elif kind == ADMIN_TYPE:
         title = "New successful payment" if en else "Новая успешная оплата"
         amount = f"{d.get('amount', 0)/100:.2f} {d.get('currency', 'RUB')}"

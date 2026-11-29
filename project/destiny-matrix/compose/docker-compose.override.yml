@@ -17,6 +17,12 @@ services:
         required: false
       - path: ${HOME}/.config/arcana/tbank.env
         required: false
+      # RUSTORE_PUSH_PROJECTS — ключи проектов RuStore Push (docs/mobile-builds.md «Пуши»)
+      - path: ${HOME}/.config/arcana/rustore-push.env
+        required: false
+      # FCM_SERVICE_ACCOUNT — ключ сервисного аккаунта Firebase
+      - path: ${HOME}/.config/arcana/fcm.env
+        required: false
     environment:
       APP_ENV: ${APP_ENV:-dev}
       # локальная разработка платит игрушечными деньгами
@@ -75,4 +81,6 @@ services:
       - ../web:/app
       - /app/node_modules
       - /app/.next
-    command: !override ["npm", "run", "dev", "--", "--hostname", "0.0.0.0"]
+    # The anonymous .next volume survives `docker restart` and the auto-start after a reboot; next dev on a
+    # stale cache reloads the page in a loop, so every start begins with an empty cache, as run.sh does.
+    command: !override ["sh", "-c", "find /app/.next -mindepth 1 -delete 2>/dev/null; exec npm run dev -- --hostname 0.0.0.0"]

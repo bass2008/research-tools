@@ -1,9 +1,8 @@
 /** Server-only assembly. Native clients import mobileContentContract, never this module. */
 import { forLocale as contentForLocale } from "@/lib/content";
-import type { ArticleContent, ArcanumContent, ChakraContent, CombinationContent, PositionContent } from "@/lib/contentReader";
+import type { ArticleContent, ArcanumContent, ChakraContent, PositionContent } from "@/lib/contentReader";
 import { forLocale as arcanaForLocale } from "@/lib/arcana";
 import { forLocale as encyclopediaForLocale } from "@/lib/encyclopedia";
-import type { CombinationArticleReading } from "@/lib/combinationReading";
 import type { PositionArcanumReading } from "@/lib/positionArcanum";
 import type { Lang } from "@/lib/i18n/hosts";
 import { D } from "@/lib/i18n";
@@ -19,7 +18,6 @@ type SourceMap = {
   position: PositionContent;
   intersection: PositionArcanumReading;
   chakra: ChakraContent;
-  combination: { entry: CombinationContent; reading: CombinationArticleReading };
   text: ArticleContent;
   reading: LongformReading;
   legal: LegalDoc;
@@ -81,7 +79,6 @@ export function articleContentForLocale(locale: Lang) {
     arcanumContent: (n: number) => articleSource(`/encyclopedia/arcanum/${n}`, { locale }, "arcanum"),
     positionContent: (key: string) => articleSource(`/encyclopedia/position/${key}`, { locale }, "position"),
     chakraContent: (key: string) => articleSource(`/encyclopedia/chakra/${key}`, { locale }, "chakra"),
-    combinationContent: (key: string) => articleSource(`/encyclopedia/combination/${key}`, { locale }, "combination")?.entry ?? null,
     karmicTail: (key: string) => articleSource(`/encyclopedia/karmic-tail/${key}`, { locale }, "text"),
     pairTail: (key: string) => articleSource(`/encyclopedia/compatibility/tails/${key}`, { locale }, "text"),
     compatibilityArcanum: (key: string | number) => articleSource(`/encyclopedia/compatibility/${key}`, { locale }, "text"),

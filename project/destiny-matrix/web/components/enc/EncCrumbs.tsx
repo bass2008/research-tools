@@ -76,8 +76,6 @@ export default function EncCrumbs({ locale: requestedLocale, ...localeProps }: (
       if (parts[1] === "arcanum") {
         const n = Number(slug);
         trail.push({ name: `${n} · ${arcana[n - 1] ?? ""}`.trim() });
-      } else if (parts[1] === "combination") {
-        trail.push({ name: slug.replace("-", ` ${D.encArcanum.and[L]} `) });
       } else if (parts[1] === "chakra") {
         trail.push({ name: chakras[slug] ?? slug });
       } else if (parts[1] === "compatibility" && slug === "tails") {

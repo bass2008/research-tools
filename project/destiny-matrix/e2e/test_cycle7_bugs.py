@@ -35,7 +35,6 @@ def _wait_section(page: Page, title: str, why: str) -> None:
 @pytest.mark.parametrize(
     "path,expected",
     (
-        ("/encyclopedia/combination", "Сочетания арканов"),
         ("/encyclopedia/karmic-tail", "Кармические хвосты"),
         ("/encyclopedia/arcanum", "22 аркана"),
         ("/encyclopedia/chakra", "Семь чакр"),

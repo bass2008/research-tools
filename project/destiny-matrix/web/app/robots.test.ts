@@ -54,15 +54,9 @@ describe("robots.txt", () => {
     expect(groupFor("*")?.other?.["Clean-param"]).toBe("tab&sec&lang");
   });
 
-  it("закрывает от обхода сочетания", () => {
-    expect([groupFor("*")?.disallow].flat()).toContain("/encyclopedia/combination");
-  });
-
-  // Google не выводит из индекса закрытое `Disallow`: сочетания ему открыты, чтобы он прочитал
-  // их `noindex`. Своя группа отменяет общую, поэтому остальные запреты обязаны совпадать.
-  it("открывает Googlebot только сочетания", () => {
-    const common = [groupFor("*")?.disallow].flat().filter((path) => path !== "/encyclopedia/combination");
-    expect([groupFor("Googlebot")?.disallow].flat()).toEqual(common);
+  // Своя группа отменяет общую, поэтому запреты Googlebot обязаны совпадать с общими.
+  it("повторяет для Googlebot общие запреты", () => {
+    expect([groupFor("Googlebot")?.disallow].flat()).toEqual([groupFor("*")?.disallow].flat());
   });
 
   it("на тестовом контуре закрывает сайт целиком", async () => {

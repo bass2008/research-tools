@@ -2,7 +2,7 @@ import { D, DR, L } from "./i18n";
 import { arcanumTitle } from "./arcana";
 import { describe, expect, it } from "vitest";
 
-import { matrixItem, matrixSlugs } from "./content";
+import { arcanumContent, matrixItem, matrixSlugs } from "./content";
 import { warnPolicy } from "./warnPolicy";
 import { buildCharacterReading, characterRoleTemplate } from "./character";
 import { characterHref } from "./characterTypes";
@@ -20,10 +20,7 @@ describe("персональный разбор характера", () => {
     ]);
     expect(reading.interactions).toHaveLength(3);
     expect(reading.interactions.map((item) => item.key)).toEqual(["3-4", "3-22", "4-22"]);
-    expect(reading.interactions[0]).toMatchObject({
-      href: "/encyclopedia/combination/3-4",
-      linkLabel: DR.characterLinks.pairLink[L](`3 ${D.encArcanum.and[L]} 4`),
-    });
+    expect(reading.interactions[0].href).toBeUndefined();
     expect(characterHref(matrix)).toBe("/encyclopedia/character/4-3-22");
     expect(
       [
@@ -51,6 +48,17 @@ describe("персональный разбор характера", () => {
     const triple = buildCharacterReading(matrixItem("4-4-4")!.matrix);
     expect(triple.interactions).toHaveLength(1);
     expect(triple.interactions[0].roles).toEqual(["A", "B", "C"]);
+  });
+
+  it("аркан в нескольких ролях итога берёт следующую свою фразу, а не повторяет первую", () => {
+    for (const slug of ["1-1-19", "4-4-4"]) {
+      const reading = buildCharacterReading(matrixItem(slug)!.matrix);
+      const content = arcanumContent(Number(slug.split("-")[0]))!;
+      const text = `${reading.strength} ${reading.tension}`;
+      for (const phrase of [...content.plus, ...content.minus]) {
+        expect(text.split(phrase).length - 1, `${slug}: ${phrase}`).toBeLessThanOrEqual(1);
+      }
+    }
   });
 
   it("разделяет все 66 вариантов A, B и C на суть, силу, риск и действие", () => {

@@ -1,0 +1,146 @@
+from __future__ import annotations
+
+import json
+import logging
+import threading
+import urllib.error
+import urllib.request
+
+from sqlalchemy import event, select
+from sqlalchemy.orm import Session
+
+from .config import settings
+from .db import SessionLocal
+from .models import NotificationDelivery, PushToken
+
+log = logging.getLogger("arcana.push")
+RUSTORE_URL = "https://vkpns.rustore.ru/v1/projects/{project}/messages:send"
+FCM_URL = "https://fcm.googleapis.com/v1/projects/{project}/messages:send"
+FCM_SCOPE = "https://www.googleapis.com/auth/firebase.messaging"
+KEY = "arcana_push"
+SENT, GONE, FAILED = "sent", "gone", "failed"
+
+
+def configured() -> bool:
+    return bool(settings.rustore_push_projects or settings.fcm_service_account)
+
+
+# notifications.emit calls it inside the event's transaction: the pushes leave after its commit
+def queue(db: Session, ids: list[int]) -> None:
+    if ids and configured():
+        db.info.setdefault(KEY, []).extend(ids)
+
+
+@event.listens_for(Session, "after_commit")
+def _committed(db: Session) -> None:
+    ids = db.info.pop(KEY, None)
+    if ids:
+        start(ids)
+
+
+@event.listens_for(Session, "after_rollback")
+def _rolled_back(db: Session) -> None:
+    db.info.pop(KEY, None)
+
+
+def start(ids: list[int]) -> None:
+    threading.Thread(target=deliver, args=(ids,), daemon=True, name="push").start()
+
+
+def _post(url: str, bearer: str, message: dict) -> tuple[int, str]:
+    body = json.dumps({"message": message}, ensure_ascii=False).encode()
+    req = urllib.request.Request(url, data=body, method="POST",
+                                 headers={"Authorization": f"Bearer {bearer}", "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=10) as res:
+            return res.status, ""
+    except urllib.error.HTTPError as e:
+        return e.code, e.read()[:1000].decode(errors="replace")
+    except (urllib.error.URLError, TimeoutError) as e:
+        return 0, str(e)
+
+
+def rustore(project: str, key: str, token: str, title: str, text: str, link: str) -> str:
+    notification = {"title": title, "body": text}
+    android = {**notification, "click_action": link, "click_action_type": 1}
+    status, detail = _post(RUSTORE_URL.format(project=project), key,
+                           {"token": token, "notification": notification, "android": {"notification": android}})
+    if status == 200:
+        return SENT
+    # NOT_FOUND: the token expired or was deleted on the phone; INVALID_ARGUMENT about the token: never valid
+    if status == 404 or status == 400 and "token" in detail.lower():
+        return GONE
+    log.warning("RuStore Push %s: %s", status, detail[:300])
+    return FAILED
+
+
+_fcm_lock = threading.Lock()
+_fcm_credentials = None
+
+
+def fcm_project() -> str:
+    try:
+        return json.loads(settings.fcm_service_account).get("project_id", "") if settings.fcm_service_account else ""
+    except (ValueError, AttributeError):
+        return ""
+
+
+def _fcm_bearer() -> str:
+    global _fcm_credentials
+    from google.auth.transport.requests import Request
+    from google.oauth2 import service_account
+    with _fcm_lock:
+        if _fcm_credentials is None:
+            _fcm_credentials = service_account.Credentials.from_service_account_info(
+                json.loads(settings.fcm_service_account), scopes=[FCM_SCOPE])
+        if not _fcm_credentials.valid:
+            _fcm_credentials.refresh(Request())
+        return _fcm_credentials.token
+
+
+def fcm(project: str, token: str, delivery_id: int, title: str, text: str, link: str) -> str:
+    try:
+        bearer = _fcm_bearer()
+    except Exception as e:
+        log.warning("FCM: нет доступа по сервисному аккаунту: %s", e)
+        return FAILED
+    # data only: the app draws the notification and its tap (modules/arcana-push, src/fcm/.../ArcanaPushService.kt)
+    status, detail = _post(FCM_URL.format(project=project), bearer, {
+        "token": token, "data": {"id": str(delivery_id), "title": title, "body": text, "link": link},
+        "android": {"priority": "high", "ttl": "86400s"}})
+    if status == 200:
+        return SENT
+    # UNREGISTERED: the app was removed or the token deleted; SENDER_ID_MISMATCH: another project's token;
+    # INVALID_ARGUMENT about the token: never valid
+    if ("UNREGISTERED" in detail or "SENDER_ID_MISMATCH" in detail
+            or status == 400 and "registration token" in detail.lower()):
+        return GONE
+    log.warning("FCM %s: %s", status, detail[:300])
+    return FAILED
+
+
+def deliver(ids: list[int]) -> int:
+    from .notifications import ADMIN_TYPE, render
+    sent = 0
+    with SessionLocal() as db:
+        rows = db.execute(select(NotificationDelivery, PushToken)
+                          .join(PushToken, PushToken.user_id == NotificationDelivery.user_id)
+                          .where(NotificationDelivery.id.in_(ids))).all()
+        for delivery, token in rows:
+            key = settings.rustore_push_projects.get(token.project) if token.provider == "rustore" else None
+            ours = key or token.provider == "fcm" and token.project == fcm_project()
+            # the bell never shows the admin's payment note (routers/notifications.allowed): neither does the phone
+            if not ours or delivery.notification.type == ADMIN_TYPE:
+                continue
+            shown = render(delivery.notification, token.locale, user_id=delivery.user_id, time_zone=token.time_zone)
+            title, text = shown["title"], shown["text"][:1000]
+            # the tap opens the cabinet's notifications, as the bell does (mobile/src/app/+native-intent.tsx)
+            link = f"arcanasense:///{token.locale}/account?tab=notifications"
+            result = (rustore(token.project, key, token.token, title, text, link) if key
+                      else fcm(token.project, token.token, delivery.id, title, text, link))
+            if result == SENT:
+                sent += 1
+            elif result == GONE:
+                db.delete(token)
+        db.commit()
+    return sent

@@ -91,7 +91,7 @@ describe("Release 1 public URL migration", () => {
     const common = [robotsForSite(site).rules].flat().find((r) => r.userAgent === "*")!;
     expect(common.disallow).toContain(`/${site.defaultLocale}/encyclopedia/character/`);
     expect(common.disallow).toContain("/encyclopedia/character/");
-    expect(common.disallow).toContain("/encyclopedia/combination");
+    expect(common.disallow).not.toContain("/encyclopedia/combination");
     expect(common.disallow).not.toContain("/encyclopedia/arcanum/");
     const google = [robotsForSite(site).rules].flat().find((r) => r.userAgent === "Googlebot")!;
     expect(google.disallow).toContain("/encyclopedia/character/");

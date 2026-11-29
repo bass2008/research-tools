@@ -1,0 +1,68 @@
+{
+ "n": 14,
+ "roles": [
+  {
+   "role": "meet.image",
+   "point": "A",
+   "caption": "Learning to value what has already worked out",
+   "essence": "You were brought together so that both of you learn to notice that life has already turned out well, without waiting for an upgraded version. This couple's experience is gratitude for the ordinary: soup made for no reason, an evening that passed peacefully. The trial grows right next to it: the habit of measuring your partner and your home against an imagined ideal where everything could be a bit better, a bit straighter, a bit more correct.",
+   "strength": "Nobody rehangs the slightly crooked shelf. A year later your favourite books stand on it, guests ask first thing where you got it, and only the one who drilled the holes remembers the tilt.",
+   "risk": "The trial kicks in when every “there, done” is met with “you could have…”: the dinner's too salty, the present's the wrong colour, the holiday's in the wrong place. The other stops trying, since the bar can't be reached anyway.",
+   "action": "All this week, before sleep, name one thing the other did well, and don't add a single “but” to the praise."
+  },
+  {
+   "role": "meet.create",
+   "point": "B",
+   "caption": "A long project that grows a little at a time",
+   "essence": "What you're meant to create together can't be done in a sprint: a garden, a house you finish with your own hands, a family craft, a library gathered over years. Temperance has given the two of you a rare store of patience, and it works best where each day adds a little and results show only over seasons. In such work you stop living in segments and start seeing your shared life whole.",
+   "strength": "In spring you plant three apple trees, knowing the first apples are about five years off. Every autumn you whitewash the trunks and argue about pruning, and one August you pick the first bucketful and hand it round the neighbours.",
+   "risk": "Without a long project your patience goes on other people's things: queues, bosses, relatives' whims. Life runs in chunks from one holiday to the next, and ten years on there's nothing to point to and say: we grew this.",
+   "action": "Start one thing whose fruit you won't see for at least a year — planting trees, a family album, learning a language together — and give it a fixed day of the week."
+  },
+  {
+   "role": "money.moneyIn",
+   "point": "L",
+   "caption": "Money decisions you let cool down",
+   "essence": "The couple's money trips over haste: decisions about work and earnings get made on emotion — after a row with the boss, after someone else's success story, after a sleepless night. Where money comes into the home, Temperance shows the way round this pit: let a decision settle, and keep a reserve so you never have to grab the first thing going.",
+   "strength": "One of you gets an offer with a pay rise and doesn't answer that day. Together you count the commute, the overtime and the lunches out, and it turns out the real rise is half the promised one — now there's something to negotiate.",
+   "risk": "The pit opens when a resignation is written the same evening as the row, and savings go into a venture a friend talked up over a barbecue. For months afterwards you patch up what was decided in five minutes.",
+   "action": "Open a separate “transition” account and keep topping it up until it holds three months of your usual spending: with it, no decision about work ever has to be made in a panic."
+  },
+  {
+   "role": "money.moneyPath",
+   "point": "R2",
+   "caption": "Prosperity where nobody is jostling",
+   "essence": "You come to prosperity not by overtaking but by staying where there's little bustle: in useful but unfashionable work, with no crowding and no price wars. Temperance leads the couple along a path without competition: steady work, an honest price, clients who come back for years. Money arrives without spikes, but it doesn't vanish all at once either.",
+   "strength": "While friends move into trendy professions, one of you keeps tuning old pianos. A few years later there are two such tuners in the city, bookings are a month ahead, and you set the price.",
+   "risk": "The path wanders when calm becomes timidity: a client offers twice as much work, and you refuse so as not to disturb your usual rhythm, and money is still just barely enough.",
+   "action": "Write down together which of your skills people already pay for with no advertising, and decide which friends or former clients you'll offer them to in the next two weeks."
+  },
+  {
+   "role": "money.moneyLeak",
+   "point": "R",
+   "caption": "Helping family with no limit and no say-so",
+   "essence": "Your leak isn't luxury but help: to a brother until payday, to parents for a roof, to a friend for a rental deposit. Temperance teaches giving and paying back what you've taken, and the leak opens when giving loses its measure or bypasses the other. Such spending hits the couple harder than any purchase: an argument about money quickly becomes an argument about whose family matters more.",
+   "strength": "Helping family is built into your budget: you both know how much can go out this month, and saying no to a sister sounds calm, without excuses or secret transfers.",
+   "risk": "A brother asks for a loan till payday for the fifth time, and the partner whose brother it is pays up silently. The other finds out from the statement, and what stings isn't the money but being left out of the decision.",
+   "action": "Add up together how much went to family as loans and gifts over the past year, and set a monthly sum of help each of you can give without checking in first."
+  },
+  {
+   "role": "relations.success",
+   "point": "R",
+   "caption": "Taking turns to rise, not measuring by others",
+   "essence": "Your careers take turns: while one climbs, the other keeps the home running, and then the roles switch. Temperance makes one person's recognition a support for the other, because you are close in standing and know the price of each other's wins from inside. What knocks this rhythm off isn't rivalry between you but glancing at other people's opinions: what parents, old classmates, the neighbours on the stairs will say.",
+   "strength": "While one of you finishes a dissertation, the other takes over the evenings and doesn't hurry them. Two years later the other goes off to retrain, and the first takes over the kitchen and the child's homework without being asked.",
+   "risk": "At a class reunion one is shy about naming their job, and the other spends the rest of the evening pushing them to “move up” so as not to be embarrassed in front of family. Success starts being measured with someone else's ruler.",
+   "action": "Agree for a month not to bring home news of which friend got promoted or who bought what, and see how much discontent with your own work is left without those stories."
+  },
+  {
+   "role": "relations.connects",
+   "point": "R1",
+   "caption": "A shared rhythm found on the move",
+   "essence": "You're brought closer by activities that only work in time with each other: rowing one boat, dancing, sawing with a two-handled saw, singing in two parts. Temperance connects the couple through attunement, and every event where you found a shared rhythm is remembered longer than any conversation. What matters is that both look for the rhythm, not one chasing the other.",
+   "strength": "On a kayak trip you spend the first two hours arguing about who's breaking the stroke, and by evening you paddle silently and in time. That minute on still water stays with you all year, especially when you quarrel.",
+   "risk": "The bond weakens when shared plans are cut to fit one: you go camping because one loves it, the other puts up with mosquitoes for the company, and a shared event quietly turns into a concession.",
+   "action": "This month, sign up for something where neither of you has a head start — beginners' partner dancing, tennis, a choir — and go to the first session."
+  }
+ ]
+}

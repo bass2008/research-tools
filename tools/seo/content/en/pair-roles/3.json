@@ -1,0 +1,77 @@
+{
+ "n": 3,
+ "roles": [
+  {
+   "role": "meet.image",
+   "point": "A",
+   "caption": "Thawing out together without forgetting how to cope alone",
+   "essence": "You were brought together so that one of you, or both, could thaw out: after relationships where attention had to be begged for, here is someone who cares without keeping count. This couple's experience is learning to accept care and grow from it instead of hiding exhaustion behind “I'll manage”. The trial sits in the same place: being looked after can turn an adult into someone who no longer remembers how they coped alone.",
+   "strength": "The one who spent a year after a break-up sleeping on a mattress on the floor and eating over the sink finally buys a proper table and, after years of skipping it, throws a birthday party for friends.",
+   "risk": "A couple of years on, the one being cared for rings from the shop to ask which bread to buy, has no idea where the flat's papers are kept, and is at sea when the other leaves on a three-day work trip.",
+   "action": "Each of you takes back one job long since handed over — paying the bills, ringing the building management, booking the car's MOT — and does it yourself this week."
+  },
+  {
+   "role": "meet.create",
+   "point": "B",
+   "caption": "Growing something of your own from small to big",
+   "essence": "You need to grow something together from scratch: a business, a smallholding, a life in a new place — the kind of thing that barely pays its way in the first year and keeps the family by the fifth. The Empress speaks here of growth and prospects: learning to see years ahead and to handle money not as two separate people but as one household. The more you have both put into the shared venture, the more firmly you stand on the ground.",
+   "strength": "You leave the city and open a three-room guesthouse by a lake: the first summer only friends of friends come, and by the third, August is booked solid in February.",
+   "risk": "Without a venture of your own, the urge to grow feeds others: one spends years building up the boss's firm, the other the parents' household, and a decade later you have plenty of experience and nothing you can call your own.",
+   "action": "Decide together what you'd like to grow as your own — a business, a move, a plot for beehives — and this week talk to someone who already lives that way: how much they put in and when it paid off."
+  },
+  {
+   "role": "money.moneyIn",
+   "point": "L",
+   "caption": "One person's money that two live on",
+   "essence": "Your money troubles begin with dependence: the income comes from one partner while the other lives on it, or both habitually count on help from outside. The Empress wants to grow fast and readily takes what is offered, but along with someone else's money comes someone else's right to decide. You can skirt that pit if each of you has earnings of your own, however small.",
+   "strength": "Even in a year when nearly everything comes from one of you, the other keeps some work going — translations, lessons, fixing gadgets — and you agree on spending as two adults, not as boss and employee.",
+   "risk": "When only one earns, the other asks for money for every little thing, accounts for every receipt and even buys the earner's birthday present on the earner's own card.",
+   "action": "If only one of you earns right now, agree this week what the other's first income of their own will be — a side job, renting out the garage, weekend orders — and set a date."
+  },
+  {
+   "role": "money.moneyPath",
+   "point": "R2",
+   "caption": "Prosperity through what is on paper and grows for years",
+   "essence": "You reach prosperity by the long road: through investments that grow over years and through what is set down on paper. The Empress teaches you to take the long view of money — saving towards a goal, putting it into a home, education, a shared business — and not to demand a quick return. Marriage, joint ownership, a contract with a business partner are no formality for you: what is put in writing grows, and what rests on words falls apart.",
+   "strength": "You buy your first flat not to live in but to let, and keep renting for a few more years; ten years later you own two homes and an income that doesn't depend on any boss.",
+   "risk": "The path goes wrong when growth rests on one name: the business and savings belong to one partner on paper, the other knows neither the account password nor the size of the debt, and your shared prosperity stands on a promise.",
+   "action": "Tonight, write down on one sheet what you have and whose name it's in: accounts, home, car, debts. For everything that rests on a verbal agreement, decide how to make it official."
+  },
+  {
+   "role": "money.moneyLeak",
+   "point": "R",
+   "caption": "Small comforts that eat the salary",
+   "essence": "Your money leaks not into big purchases but into convenience: a delivery because you're tired, a taxi because it's raining, subscriptions nobody uses. The Empress loves comfort and is bad at saying no to it, and the hole only shows once the month is out. It returns into the relationship as a quiet tally: whose habits cost the family more.",
+   "strength": "Comfort is kept in view: once a month you open the statement together, laugh at what the takeaway coffee came to and decide which luxuries you truly value and which are just habit.",
+   "risk": "The leak widens with the word “deserved”: a hard week means a restaurant, a holiday on instalments, a new jacket to replace one that's fine. The debt grows, and each of you silently counts whose spending swelled it.",
+   "action": "List every subscription and regular payment and cancel three that nobody has used in the last six months; move what you save into a savings pot."
+  },
+  {
+   "role": "relations.success",
+   "point": "R",
+   "caption": "Both growing, so neither is left in the shadow",
+   "essence": "Your union grows stronger when you both grow: each is busy with work where they are valued, and one's recognition takes no room from the other. The Empress at this point needs separate fulfilment for each of you — otherwise whoever invests only in the home starts to feel invisible. The hard spot is a job that matters more than the family and takes the couple's evenings, holidays and conversations.",
+   "strength": "When one of you goes back to study for a new profession at thirty-eight, the other quietly rearranges their own schedule so the class evenings stay free.",
+   "risk": "One partner's business takes off: the phone rings even at dinner, the holiday is postponed for the second year running, and the other has not a single evening left for their own plans.",
+   "action": "Share a personal goal for this year — a course, a post, a project — and decide how the other will help make room for it: with time, money or quiet evenings."
+  },
+  {
+   "role": "relations.connects",
+   "point": "R1",
+   "caption": "Something alive that you raise together",
+   "essence": "What connects you is whatever grows under shared care and visibly answers it: a dog you train by the same rules, a choir where you sing side by side, a family album you piece together from every branch of the family. While you have something living like this, you never run out of things to say, about it and about everything else. The couple's shared joy is seeing something change because of your care.",
+   "strength": "You take in a grown dog from a shelter that nobody wanted, and six months later it walks to heel, and in the evenings your only argument is about which of you has spoilt it more.",
+   "risk": "The bond frays when only one does the raising: the dog is trained and walked by whoever wanted it, the other just pays for the food, and the shared thing quietly becomes somebody's.",
+   "action": "Find something for the two of you for the next three months where progress shows — a language before a trip, a cookery course, a pottery class — and put the first date in the calendar."
+  },
+  {
+   "role": "relations.language",
+   "point": "M",
+   "caption": "Wanting a lot, openly, and knowing when to say “enough”",
+   "essence": "You want a full life: plenty of everything — plans, people around you, money for what you enjoy. You negotiate openly and concretely, with sums and dates, with no hints and no sulking when the other fails to guess. This point lies on the line of tasks, so the wish for growth turns into resistance when it has no stopping point: each goal reached is instantly eclipsed by the next, and you never get round to being satisfied.",
+   "strength": "You say your wishes aloud and with numbers — “I want the seaside twice a year”, “I want a new kitchen by spring” — and instead of guessing, the other starts working out what to put off for it.",
+   "risk": "Resistance hides in the word “more”: one more room, one more weekend place, one more project, and the joy of a wish come true lasts exactly until the next one appears.",
+   "action": "List what you planned three years ago that has already come true, and celebrate at least one of those things before you set yourselves a new big goal."
+  }
+ ]
+}

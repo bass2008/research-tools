@@ -12,6 +12,8 @@ CTX = build.context("ru")
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "web" / "content" / "ru"
+# tools/seo/build-content.py replaces these arcanum positions with the SEO sources' four-part texts.
+SEO_POSITIONS = {path.stem for path in (ROOT.parents[1] / "tools" / "seo" / "content" / "ru" / "arcana-positions").glob("*.json")}
 
 
 def _items(name: str) -> list[dict]:
@@ -44,6 +46,8 @@ def test_core_content_artifacts_have_no_generation_drift():
                         copy[field] = core[field]
                     else:
                         copy.pop(field, None)
+                if "in_positions" in core:
+                    copy["in_positions"] = {**row["in_positions"], **{k: v for k, v in core["in_positions"].items() if k in SEO_POSITIONS}}
                 normalized.append(copy)
             actual = normalized
         assert actual == items, f"{name}: выполните content.build, затем tools/seo/build-content.py"

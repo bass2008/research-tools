@@ -8,7 +8,9 @@ import { AppLink } from '../components/AppLink';
 import { config } from '../native/config';
 import { useProductAccess } from '../state/useProductAccess';
 import { useRemote } from '../state/useRemote';
-import { isReading } from '../native/contracts';
+import { isReading, isTariffs, type TariffItem } from '../native/contracts';
+import { forLocale as plansForLocale } from '@/lib/payPlans';
+import type { Tariff } from '@/lib/tariffs';
 import { Text, View } from 'react-native';
 import { Icon } from '../components/BrandArt';
 import { OfferIntro, PurchaseOffer } from '../components/PurchaseOffer';
@@ -33,7 +35,9 @@ export default function Purchase() {
 
 // T-Bank: the site's own choice and form in the app's window; the bank and the result are the app's.
 function SiteCheckout({ site, id, product, birth, sex, a, b }: CheckoutParams & { site?: string }) {
-  const { t, session, api } = useApp();
+  const { t, locale, session, api } = useApp();
+  const personalPlans = useRemote(session ? null : '/tariffs', isTariffs);
+  const pairPlans = useRemote(!session && product === 'pair' ? '/tariffs?product=pair' : null, isTariffs);
   const returnTo = `/purchase?${new URLSearchParams(Object.entries({ site, product, id, birth, sex, a, b }).filter((entry): entry is [string, string] => entry[1] !== undefined))}`;
   const direct = site && /^\/pay(\/|\?|$)/.test(site) ? site : product === 'month' ? '/pay/month'
     : id && /^[1-9]\d*$/.test(id) ? (product === 'pair' ? `/pay/pair?r=${id}` : `/pay/single?m=${id}`) : null;
@@ -50,11 +54,28 @@ function SiteCheckout({ site, id, product, birth, sex, a, b }: CheckoutParams & 
       .catch(e => { if (alive) setError(e instanceof Error ? e.message : String(e)); });
     return () => { alive = false; };
   }, [direct, dates, session, product, api, attempt]);
-  const path = direct ?? (dates ? saved : '/pay');
-  if (!session) return <Page newReading={false}><OfferIntro /><Card>
+  // a tariff with nothing chosen yet — the sign-in from the site's tariff cards comes back here — opens its form
+  const path = direct ?? (dates ? saved : !site && (product === 'single' || product === 'pair') ? `/pay/${product}` : '/pay');
+  if (!session) {
+    // the prices before sign-in, as the Google Play offers: the one-time and the subscription
+    const { priceLabel } = plansForLocale(locale);
+    const once = product === 'pair' ? pairPlans.data?.items.find(x => x.period_days === null && x.products?.[0] === 'pair')
+      : personalPlans.data?.items.find(x => x.period_days === null);
+    const months = personalPlans.data?.items.find(x => x.period_days !== null);
+    const offer = (key: string, label: string, item: TariffItem | undefined) => item && <Body key={key}>{`${label} — `}
+      {item.regular_price !== undefined && item.regular_price > item.price && <Text style={{ textDecorationLine: 'line-through' }}>{priceLabel({ ...item, price: item.regular_price } as Tariff)}</Text>}
+      {item.regular_price !== undefined && item.regular_price > item.price && ' '}
+      {priceLabel(item as Tariff)}</Body>;
+    const lines = [
+      offer('once', product === 'pair' ? t('Полный разбор этой пары', 'Full reading for this couple') : t('Полный разбор этой даты', 'Full reading for this date'), once),
+      offer('months', t('Все разборы на 3 месяца', 'All readings for 3 months'), months),
+    ];
+    return <Page newReading={false}><OfferIntro /><Card>
+    <View testID="purchase-guest-prices" style={{ gap: 6 }}>{product === 'month' ? lines.reverse() : lines}</View>
     <Body>{t('Один аккаунт для сайта и приложения. Войдите, чтобы купить: разбор сохранится в кабинете.', 'One account for the website and app. Sign in to buy: the reading is kept in your account.')}</Body>
     <Action testID="purchase-sign-in" title={t('Войти', 'Sign in')} onPress={() => router.push(authHref('login', returnTo) as Href)} />
   </Card></Page>;
+  }
   if (session.deletion) return <Page newReading={false}><Card><Body>{t('Аккаунт ожидает удаления: покупки закрыты.', 'The account is pending deletion: purchases are closed.')}</Body><AppLink href="/settings" label={t('Восстановить аккаунт', 'Restore account')} /></Card></Page>;
   if (error) return <Page newReading={false}><RemoteStatus loading={false} error={error} reload={() => { setError(''); setAttempt(n => n + 1); }} /></Page>;
   if (!path) return <Page newReading={false}><RemoteStatus loading reload={() => undefined} /></Page>;

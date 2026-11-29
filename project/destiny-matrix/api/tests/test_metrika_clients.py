@@ -43,4 +43,4 @@ def test_guest_invalid_and_impersonated_clients_are_not_saved(client, auth, db):
     assert client.post("/api/auth/metrika-client", json=body, headers=ghost).status_code == 200
     assert db.scalars(select(MetrikaClient)).all() == []
     admin = auth(settings.admins[0])
-    assert client.get(f"/api/admin/users/{user.id}/visits", headers=admin).json() == {"items": [], "apps": []}
+    assert client.get(f"/api/admin/users/{user.id}/visits", headers=admin).json() == {"items": [], "apps": [], "launches": [], "launches_total": 0}

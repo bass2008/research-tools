@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { router, useLocalSearchParams, useNavigation, type Href } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { TabHeading } from '../../components/TabHeading';
@@ -19,6 +19,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { NightSurface } from '../../components/lux/Surfaces';
 import { LuxButton } from '../../components/lux/LuxButton';
 import { refreshUnread, useUnread } from '../../state/unread';
+import { onPush } from '../../native/push';
 import { useMe } from '../../state/Me';
 import { productAccess } from '../../state/useProductAccess';
 import { lux, ringFill } from '../../components/lux/palette';
@@ -64,6 +65,8 @@ export default function Account() {
   // every notification, a page of 50 at a time, newest first
   const [noticePage, setNoticePage] = useState(1);
   const notices = useRemote(session && !session.deletion && tab === 'notifications' ? `/notifications?page=${noticePage}&page_size=${NOTICE_PAGE}` : null, isNotifications, { private: true });
+  const { reload: reloadNotices } = notices;
+  useEffect(() => onPush(reloadNotices), [reloadNotices]);
   const noticeTotal = typeof (notices.data as { total?: unknown } | undefined)?.total === 'number' ? (notices.data as { total: number }).total : 0;
   const noticePages = Math.max(1, Math.ceil(noticeTotal / NOTICE_PAGE));
   const unread = useUnread();

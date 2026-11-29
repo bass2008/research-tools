@@ -5,7 +5,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { ARCANA } from "./arcana";
-import { CHAKRA_PAGES, POSITIONS, allCombinationSlugs } from "./encyclopedia";
+import { CHAKRA_PAGES, POSITIONS } from "./encyclopedia";
 import {
   arcanumContent,
   arcanumInPosition,
@@ -63,7 +63,7 @@ describe("загрузчик сгенерированного контента",
     for (const a of ARCANA) expect(() => arcanumContent(a.n)).not.toThrow();
     for (const p of POSITIONS) expect(() => positionContent(p.key)).not.toThrow();
     for (const c of CHAKRA_PAGES) expect(() => chakraContent(c.key)).not.toThrow();
-    for (const s of allCombinationSlugs().slice(0, 20)) expect(() => combinationContent(s)).not.toThrow();
+    for (const s of ["1-2", "5-8", "21-22"]) expect(() => combinationContent(s)).not.toThrow();
   });
 
   it("на неизвестных ключах отдаёт null, а не выдумывает данные", () => {
@@ -161,7 +161,11 @@ describe("загрузчик сгенерированного контента",
     for (let n = 1; n <= 22; n++) {
       const content = arcanumContent(n)!;
       expect(new Set(Object.keys(content.inPositions))).toEqual(expected);
-      for (const key of expected) expect(arcanumInPosition(n, key)).toBe(content.inPositions[key]);
+      for (const key of expected) {
+        const text = arcanumInPosition(n, key);
+        expect(content.inPositions[key].endsWith(text)).toBe(true);
+        expect(text).not.toMatch(/^Аркан «/);
+      }
     }
   });
 

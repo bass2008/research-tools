@@ -192,8 +192,6 @@ export const forLocale = localized((L: Locale) => {
           ...contextual.flatMap((context) => context.paragraphs),
           ...content.meaning,
         ],
-        href: `/encyclopedia/combination/${key}`,
-        linkLabel: DR.characterLinks.pairLink[L](key.replace("-", ` ${D.encArcanum.and[L]} `)),
       };
     });
   }

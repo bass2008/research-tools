@@ -10,6 +10,7 @@ import type {
   ReadingRoleParts,
   ReadingRoleTemplate,
 } from "./readingTypes";
+import { distinctCubes } from "./readingTypes";
 
 export type CharacterRoleKey = "A" | "B" | "C";
 
@@ -85,11 +86,12 @@ export const forLocale = localized((L: Locale) => {
   ): CharacterConclusionReading {
     const [a, b, c] = items;
     if (!a || !b || !c) throw new Error("[character] для итога нужны роли A, B и C");
+    const [ca, cb, cc] = distinctCubes([a, b, c]);
     return {
       summary: summary(items),
-      strength: DR.characterReading.strength[L](a.strength, b.strength, c.strength),
-      tension: DR.characterReading.tension[L](a.risk, b.risk, c.risk),
-      practice: DR.characterReading.practice[L](c.strength),
+      strength: DR.characterReading.strength[L](ca.strength, cb.strength, cc.strength),
+      tension: DR.characterReading.tension[L](ca.risk, cb.risk, cc.risk),
+      practice: DR.characterReading.practice[L](cc.strength),
     };
   }
 
