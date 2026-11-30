@@ -20,7 +20,7 @@ interface State {
 const Context = createContext<State | null>(null);
 export function AppProvider({ children }: { children: ReactNode }) {
   const [locale, changeLocale] = useState<Lang>('ru');
-  // a fresh install asks for the language first; a link's ?lang= or Settings count as the choice too
+  // a fresh install asks for the language first; a link's language or Settings count as the choice too
   const [localeChosen, setLocaleChosen] = useState(false);
   const [session, changeSession] = useState<Session | null>(null);
   const [base, changeBase] = useState(config.apiBase);

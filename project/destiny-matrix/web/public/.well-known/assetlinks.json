@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.arcanasense.app",
+      "sha256_cert_fingerprints": [
+        "C9:7D:78:D4:92:C0:95:DA:BB:E5:86:98:EC:00:42:F1:A8:60:1B:15:E4:14:AE:48:83:9A:EC:B0:D5:F7:47:A7"
+      ]
+    }
+  }
+]

@@ -136,6 +136,11 @@ export const account = {
     ru: "Через 30 дней сохранённые даты, пары и разборы сотрутся, а до этого аккаунт можно восстановить, просто войдя в него. Оплаченный период не возвращается, продление Google Play отключается.",
     en: "Saved dates, couples and readings are erased after 30 days; until then the account can be restored by signing in. The period already paid is not refunded, and Google Play renewal stops.",
   } satisfies Phrase,
+  // the RuStore build has no Google Play: the same terms without its renewal
+  deleteTermsStore: {
+    ru: "Через 30 дней сохранённые даты, пары и разборы сотрутся, а до этого аккаунт можно восстановить, просто войдя в него. Оплаченный период не возвращается.",
+    en: "Saved dates, couples and readings are erased after 30 days; until then the account can be restored by signing in. The period already paid is not refunded.",
+  } satisfies Phrase,
   signMatrix: { ru: "Подписать матрицу", en: "Name the matrix" } satisfies Phrase,
   save: { ru: "Сохранить", en: "Save" } satisfies Phrase,
   cancel: { ru: "Отменить", en: "Cancel" } satisfies Phrase,

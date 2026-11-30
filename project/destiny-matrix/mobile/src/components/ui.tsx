@@ -140,10 +140,10 @@ export function Segments<T extends string>({ value, onChange, options }: { value
     </Pressable>)}
   </View>;
 }
-export function RemoteStatus({ loading, error, offline, reload }: { loading: boolean; error?: string; offline?: boolean; reload: () => void }) {
+export function RemoteStatus({ loading, error, gone, offline, reload }: { loading: boolean; error?: string; gone?: boolean; offline?: boolean; reload: () => void }) {
   const { t } = useApp();
   return <>{loading && <LuxSkeleton />}
-    {error && <Card><Text style={styles.eyebrow}>{t('Не удалось загрузить', 'Unable to load')}</Text><Text accessibilityRole="alert" style={styles.error}>{error}</Text><Action title={t('Повторить', 'Retry')} onPress={reload} secondary /></Card>}
+    {error && <Card><Text style={styles.eyebrow}>{t('Не удалось загрузить', 'Unable to load')}</Text><Text accessibilityRole="alert" style={styles.error}>{error}</Text>{!gone && <Action title={t('Повторить', 'Retry')} onPress={reload} secondary />}</Card>}
     {offline && <DesignSurface kind="paper"><View style={{ borderLeftWidth: 2, borderLeftColor: colors.gold, paddingVertical: 7, paddingHorizontal: 12, backgroundColor: colors.card2, borderRadius: 4 }}><Body muted>{t('Сохранённая версия · нет связи с сервером', 'Saved version · server unavailable')}</Body></View></DesignSurface>}</>;
 }
 export function RichText({ text, initial = false }: { text: string; initial?: boolean }) {

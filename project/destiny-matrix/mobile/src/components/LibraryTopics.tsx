@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState, type ComponentRef } from 'react';
 import { Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { D } from '@/lib/i18n';
 import { arcanumTitle } from '../daily/arcanumTitles';
@@ -33,16 +33,21 @@ const topicCards: Partial<Record<Kind, number>> = {
 // The site's encyclopedia index: arcana, sections, then «Статьи». Only the arcana rail is dark.
 // The page holds only what is on screen: 22 cards with three shadows each, nine tiles and two dozen article rows were
 // all drawn again whenever a screen was pushed over «Знания» (the slide ended on a 100–120 ms frame). The rail mounts
+const TILE = 262;
+const TAB_BAR = 90;
 // the cards near the view; the sections and articles come once the page is scrolled (`below`), a spacer stands for them.
 export function LibraryTopics({ links, articles = [], articlesTitle, below = true }: { links: LibraryLink[]; articles?: LibraryLink[]; articlesTitle?: string; below?: boolean }) {
   useWhyRender('LibraryTopics', { links, articles, articlesTitle, below });
   const { locale, t } = useApp();
   const { design } = useDesign();
   const navigate = useNavigate();
-  const { fontScale } = useWindowDimensions();
+  const { fontScale, height } = useWindowDimensions();
   const [query, setQuery] = useState('');
   const [width, setWidth] = useState(280);
   const columns = width / Math.max(1, fontScale) < 280 ? 1 : 2;
+  // before any scroll a phone shows one row of tiles; a tall tablet shows more, so they are drawn at once, not as a blank spacer
+  const topicsRef = useRef<ComponentRef<typeof View>>(null);
+  const [firstRows, setFirstRows] = useState(1);
   const cellWidth = columns === 1 ? width : Math.floor((width - 12) / 2) - 1;
   const needle = query.trim().toLocaleLowerCase(locale);
   const arcana = Array.from({ length: 22 }, (_, i) => ({
@@ -102,8 +107,11 @@ export function LibraryTopics({ links, articles = [], articlesTitle, below = tru
       </View>
       <View style={{ gap: 12 }}>
         <Section title={t('Разделы', 'Topics')} />
-        <View testID="library-topics" onLayout={event => setWidth(event.nativeEvent.layout.width)} style={s.grid}>
-          {(below ? topics : topics.slice(0, columns)).map(topic => {
+        <View testID="library-topics" ref={topicsRef} onLayout={event => {
+          setWidth(event.nativeEvent.layout.width);
+          topicsRef.current?.measureInWindow((_x, y) => setFirstRows(Math.max(1, Math.ceil((height - y - TAB_BAR) / TILE))));
+        }} style={s.grid}>
+          {(below ? topics : topics.slice(0, columns * firstRows)).map(topic => {
             const inner = <>
               <View style={{ alignSelf: 'center', transform: [{ rotate: '-6deg' }], boxShadow: c('0 8px 14px -8px #4a3a1a70') }}>
                 <ArcanumImage n={topic.n} width={CARD.m} decorative />
@@ -119,7 +127,7 @@ export function LibraryTopics({ links, articles = [], articlesTitle, below = tru
           })}
         </View>
       </View>
-      {!below && <View testID="library-later" style={{ height: (Math.ceil(topics.length / columns) - 1) * 262 + (articles.length ? 60 + articles.length * 52 : 0) }} />}
+      {!below && <View testID="library-later" style={{ height: Math.max(0, Math.ceil(topics.length / columns) - firstRows) * TILE + (articles.length ? 60 + articles.length * 52 : 0) }} />}
       {below && articles.length > 0 && <View testID="library-articles" style={{ gap: 12 }}>
         <Section title={articlesTitle ?? t('Статьи', 'Articles')} />
         <LuxCard style={{ gap: 0, paddingVertical: 4 }}>

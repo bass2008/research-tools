@@ -44,7 +44,10 @@ export function NyBuyBadge() {
   const { sale } = useNewYear();
   const { discount } = useBilling();
   if (!sale || discount == null) return null;
-  return <View testID="ny-buy-badge" pointerEvents="none" style={s.pct}><Text style={s.pctText}>−{discount}%</Text></View>;
+  // The anchor reaches past the narrow «Buy» button, so the pill sizes to its own text instead of the button's width.
+  return <View testID="ny-buy-badge" pointerEvents="none" style={s.pctAnchor}>
+    <View style={s.pct}><Text numberOfLines={1} maxFontSizeMultiplier={1} style={s.pctText}>−{discount}%</Text></View>
+  </View>;
 }
 
 /** Snowy branches in the top corners of a paywall; `Spacer` keeps its first line clear of them. */
@@ -99,7 +102,8 @@ export function NySaleLine() {
 const s = themed(() => StyleSheet.create({
   garland: { width: '100%', height: 34, flexDirection: 'row', overflow: 'hidden' },
   garlandTile: { width: GARLAND, height: 34 },
-  pct: { position: 'absolute', top: -11, right: 0, paddingVertical: 4, paddingHorizontal: 7, borderWidth: 1.5,
+  pctAnchor: { position: 'absolute', top: -15, right: 0, left: -60, alignItems: 'flex-end' },
+  pct: { paddingVertical: 4, paddingHorizontal: 7, borderWidth: 1.5,
     borderColor: c('#ffffff'), borderRadius: 999, backgroundColor: c('#c2362d'), boxShadow: c('0 4px 10px -4px #a8251ed9') },
   pctText: { fontFamily: fonts.bold, fontSize: 11, lineHeight: 12, color: c('#ffffff') },
   corners: { position: 'absolute', top: -6, left: 0, right: 0, height: 102 },

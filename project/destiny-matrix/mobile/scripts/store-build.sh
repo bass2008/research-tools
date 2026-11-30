@@ -20,6 +20,10 @@ unset ARCANA_MOBILE_LOCAL EXPO_PUBLIC_TEST_BASIC EXPO_PUBLIC_API_BASIC
 export ARCANA_MOBILE_STORE="$STORE" ARCANA_MOBILE_CHANNEL=production
 if [ "$PRE" = 1 ]; then
   export ARCANA_MOBILE_PRERELEASE=1 EXPO_PUBLIC_API_BASE="${ARCANA_PRERELEASE_API:-http://192.168.0.95:3000}"
+  # the pre-release reaches the password-protected test stand; the store release never carries its password
+  EXPO_PUBLIC_TEST_BASIC=$( (set -a; . ~/.config/arcana/test-auth.env 2>/dev/null; [ -n "${TEST_BASIC_USER:-}" ] && printf '%s:%s' "$TEST_BASIC_USER" "$TEST_BASIC_PASSWORD" | base64 -w0) || true)
+  export EXPO_PUBLIC_TEST_BASIC
+  if [ "$EXPO_PUBLIC_API_BASE" = https://test.arcana-sense.com ]; then export EXPO_PUBLIC_API_BASIC="$EXPO_PUBLIC_TEST_BASIC"; fi
 else
   unset ARCANA_MOBILE_PRERELEASE
   export EXPO_PUBLIC_API_BASE=https://arcana-sense.com
@@ -49,7 +53,9 @@ CERT="$("$TOOLS/apksigner" verify --print-certs "$OUT")"
 if grep -q "Android Debug" <<<"$CERT"; then echo "подписан отладочным ключом — в магазин нельзя" >&2; exit 1; fi
 grep -E "certificate DN|SHA-1" <<<"$CERT"
 "$TOOLS/aapt2" dump permissions "$OUT"
-sha256sum "$BUILT" "$OUT"
+# gradle's output is debug-signed: phone-install.sh would install it by default, and RuStore Push refuses that signature
+cp "$OUT" "$BUILT"
+sha256sum "$OUT"
 HAWK_MOBILE_TOKEN=$(set -a; . ~/.config/arcana/hawk.env; printenv "$HAWK_TOKEN_VAR") \
   scripts/hawk-map.sh android/app/build/generated/sourcemaps/react/release/index.android.bundle.map "$ARCANA_MOBILE_RELEASE"
 echo "android/ собран для магазина: следующая сборка на телефон — scripts/phone-build.sh --prebuild"

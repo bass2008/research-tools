@@ -1,4 +1,4 @@
-import { Stack, useGlobalSearchParams, usePathname, type ErrorBoundaryProps } from 'expo-router';
+import { Stack, usePathname, type ErrorBoundaryProps } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -25,6 +25,8 @@ import { applyScheme, onSchemeChange } from '../theme/schemeSwitch';
 import { listenForPerfCommands } from '../perf/PerformanceLogger';
 import { overTabs } from '../native/tabs';
 import { screenName, startAnalytics, track } from '../native/analytics';
+import { ResumeReading } from '../state/ResumeReading';
+import { onLinkLocale } from '../native/linkLocale';
 
 // A start by a link (a push, a letter, the widget) built only its screen: the logo then drew all five tabs in one
 // 230 ms frame. With the tabs under every screen they are drawn and warmed behind it while the app starts.
@@ -55,12 +57,9 @@ function SchemeVeil() {
   return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: veil, opacity }]} />;
 }
 
-// a link's ?lang= switches the language; read apart, since the params change on every navigation and the whole
-// navigator re-rendered with them
-function LangParam() {
+function LinkLocale() {
   const { setLocale } = useApp();
-  const { lang } = useGlobalSearchParams<{ lang?: string }>();
-  useEffect(() => { if (lang === 'ru' || lang === 'en') setLocale(lang); }, [lang, setLocale]);
+  useEffect(() => onLinkLocale(setLocale), [setLocale]);
   return null;
 }
 
@@ -117,7 +116,7 @@ function Navigation() {
     };
     return names[category[0]] ?? t('Статья', 'Article');
   };
-  return <><StatusBar style="dark" /><LangParam /><ScreenEvents />
+  return <><StatusBar style="dark" /><LinkLocale /><ScreenEvents /><ResumeReading />
     <Stack key={scheme} screenOptions={({ route }) => ({ title: ['article', 'encyclopedia/[...path]'].includes(route.name)
       ? articleTitle((route.params as { path?: string | string[] } | undefined)?.path, (route.params as { group?: string } | undefined)?.group)
       : titles[route.name] ?? '', headerTintColor: design.chromeInk,
@@ -133,7 +132,7 @@ function Navigation() {
       <Stack.Screen name="encyclopedia/[...path]" options={overTabs} />
       <Stack.Screen name="article" options={overTabs} />
     </Stack>
-    {/* over the navigator, not instead of it: a first launch from a link keeps its screen, and its ?lang= is the choice */}
+    {/* over the navigator, not instead of it: a first launch from a link keeps its screen, and its language is the choice */}
     {!localeChosen && <View style={StyleSheet.absoluteFill}><LanguageChoice /></View>}
     <SchemeVeil />
   </>;

@@ -12,6 +12,7 @@ import {
   type IndividualSection, type ReportBlock, type SelfCheckItem, type TimelineItem,
 } from '@/lib/individualReading';
 import { lettersOf } from '@/lib/individualLinks';
+import { matrixSchemeCaption, schemeLabel, yearSchemeCaption } from '@/lib/individualSchemes';
 import { forLocale as matrixForLocale, type Matrix } from '@/lib/matrix';
 import { monthPoints, yearPoints } from '@/lib/yearMatrix';
 import { useApp } from '../state/AppState';
@@ -341,12 +342,12 @@ export function IndividualReport({ row }: { row: IndividualReading }) {
     </View>
     <AfterArrival style={{ gap: design.spacing }}>
     {forecast && <LuxCard style={s.heroMap}>
-      <GoldScheme kind="year" values={yearPoints(forecast.birth, forecast.year)} all label={en ? `Matrix of ${forecast.year}` : `Матрица ${forecast.year} года`} />
-      <Text style={s.mapCaption}>{en ? `Matrix of ${forecast.year}` : `Матрица ${forecast.year} года`}</Text>
+      <GoldScheme kind="year" values={yearPoints(forecast.birth, forecast.year)} all label={schemeLabel(row.locale, 'year', forecast.year)} />
+      <Text style={s.mapCaption}>{yearSchemeCaption(row.locale, forecast.year)}</Text>
     </LuxCard>}
     {values && <LuxCard style={s.heroMap}>
-      <GoldScheme kind={pair ? 'pair' : 'personal'} values={values} all label={pair ? (en ? 'Couple matrix' : 'Матрица пары') : (en ? 'Your matrix' : 'Ваша матрица')} />
-      <Text style={s.mapCaption}>{pair ? (en ? 'Couple matrix' : 'Матрица пары') : (en ? 'Your matrix' : 'Ваша матрица')}</Text>
+      <GoldScheme kind={pair ? 'pair' : 'personal'} values={values} all label={schemeLabel(row.locale, pair ? 'pair' : 'personal')} />
+      <Text style={s.mapCaption}>{matrixSchemeCaption(row.locale, !!forecast)}</Text>
     </LuxCard>}
     {report ? <ReportBody ctx={ctx} report={report} scrolled={scrolled} /> : article ? <ArticleBody ctx={ctx} article={article as IndividualArticle} />
       : <Body muted>{en ? 'The reading is being written.' : 'Разбор ещё пишется.'}</Body>}

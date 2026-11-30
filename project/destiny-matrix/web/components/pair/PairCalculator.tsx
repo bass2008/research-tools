@@ -1,6 +1,7 @@
 "use client";
 
 import { useWasLabel } from "@/components/newyear/NewYear";
+import { PAIR_NAME_MAX, pairNamesKey, type PairPartner } from "@/lib/pair/inputs";
 import { publicPath } from "@/lib/publicRouting";
 
 import { useSession } from "@/components/account/useSession";
@@ -166,11 +167,9 @@ export default function PairCalculator({ example, mine = null, top, lead, sells 
   const openId = mineHere?.unlocked ? mineHere.id : ownedRow && ownedRow.access !== "locked" ? ownedRow.id : null;
   const savedId = mineHere?.id ?? ownedRow?.id ?? null;
   // A saved couple recalculated with corrected names: the record takes them, so its page, PDF and share link agree.
-  type Partner = { birth?: string; name?: string | null } | undefined;
-  const namesByDate = (a: Partner, b: Partner) => [a, b].map((p) => `${p?.birth}=${(p?.name ?? "").trim()}`).sort().join("|");
-  const savedPair = (mineHere?.pair ?? ownedRow?.inputs) as { a?: Partner; b?: Partner } | undefined;
-  const renamed = savedId && savedPair && namesByDate(savedPair.a, savedPair.b) !== namesByDate(pair.a, pair.b)
-    ? `${savedId}:${namesByDate(pair.a, pair.b)}` : "";
+  const savedPair = (mineHere?.pair ?? ownedRow?.inputs) as { a?: PairPartner; b?: PairPartner } | undefined;
+  const renamed = savedId && savedPair && pairNamesKey(savedPair.a, savedPair.b) !== pairNamesKey(pair.a, pair.b)
+    ? `${savedId}:${pairNamesKey(pair.a, pair.b)}` : "";
   useEffect(() => {
     if (!renamed) return;
     localizedApi(L).api.saveReading("pair", pair)
@@ -273,7 +272,7 @@ export default function PairCalculator({ example, mine = null, top, lead, sells 
       {namesOpen ? (
         <div className={styles.whoName}>
           <label htmlFor={`pair-${who}-name`}>{DP.name[L]} <span className={styles.opt}>· {DP.optional[L]}</span></label>
-          <input id={`pair-${who}-name`} name={`${who}-name`} type="text" autoComplete="off" maxLength={60} value={form[who].name}
+          <input id={`pair-${who}-name`} name={`${who}-name`} type="text" autoComplete="off" maxLength={PAIR_NAME_MAX} value={form[who].name}
             onChange={(e) => field(who, "name", e.target.value)} disabled={!hydrated} />
         </div>
       ) : null}

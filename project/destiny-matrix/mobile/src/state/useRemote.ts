@@ -7,7 +7,7 @@ import { useApp } from './AppState';
 import { usePerfState } from '../perf/PerformanceLogger';
 
 interface RemoteState<T> {
-  key: string; data?: T; error?: string; loading: boolean; offline: boolean;
+  key: string; data?: T; error?: string; gone?: boolean; loading: boolean; offline: boolean;
   grant?: Grant; generation?: number; json?: string;
 }
 function grantValid(grant: Grant | undefined, userId: number | undefined) {
@@ -168,7 +168,7 @@ export function useRemote<T>(path: string | null, guard: Guard<T>, options: Remo
             const retain = transient && currentState(previous, key, userId, scoped);
             const grant = cached ? grantFor(cached) : retain ? previous.grant : undefined;
             const data = grantValid(grant, userId) ? cached ?? (retain ? previous.data : undefined) : undefined;
-            return { key, data, grant: data === undefined ? undefined : grant, generation, loading: false, offline: data !== undefined,
+            return { key, data, grant: data === undefined ? undefined : grant, generation, loading: false, offline: data !== undefined, gone: status === 404 || status === 410,
               error: data !== undefined ? undefined : error instanceof Error ? error.message : current.t('Не удалось загрузить', 'Unable to load') };
           });
         }
@@ -180,5 +180,5 @@ export function useRemote<T>(path: string | null, guard: Guard<T>, options: Remo
   const disabled = !path || (options.private && (!app.session || app.session.deletion));
   const visible = disabled ? { key, loading: false, offline: false } : currentState(state, key, app.session?.user.id, !!(options.private || options.accountScoped))
     ? state : { key, loading: true, offline: false };
-  return { data: visible.data, error: visible.error, loading: visible.loading, offline: visible.offline, reload, recheck };
+  return { data: visible.data, error: visible.error, gone: 'gone' in visible ? visible.gone : undefined, loading: visible.loading, offline: visible.offline, reload, recheck };
 }

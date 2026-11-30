@@ -66,6 +66,7 @@ docker buildx build -f web.Dockerfile "${WEB_ARGS[@]}" --target maps --output "t
 rm -rf "$MAPS"
 
 echo "== запуск на $IP"
+scripts/sync-push-keys.sh "$SSH_USER@$IP" .env.test
 scp -q -o StrictHostKeyChecking=accept-new docker-compose.test.yml "$SSH_USER@$IP:/srv/arcana/docker-compose.test.yml"
 scp -q -o StrictHostKeyChecking=accept-new ../infra/prune-images.sh "$SSH_USER@$IP:/usr/local/bin/arcana-prune-images"
 ssh -o StrictHostKeyChecking=accept-new "$SSH_USER@$IP" "chmod 755 /usr/local/bin/arcana-prune-images"

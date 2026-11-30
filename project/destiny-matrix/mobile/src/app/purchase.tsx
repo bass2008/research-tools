@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { router, useLocalSearchParams, type Href } from 'expo-router';
+import { Stack, router, useLocalSearchParams, type Href } from 'expo-router';
 import { forLocale as matrixForLocale } from '@/lib/matrix';
+import { pairInputs } from '@/lib/pair/inputs';
 import { useApp } from '../state/AppState';
 import { useBilling, type ProductId } from '../state/Billing';
 import { Action, Body, Card, Page, RemoteStatus, colors, styles } from '../components/ui';
@@ -17,32 +18,33 @@ import { OfferIntro, PurchaseOffer } from '../components/PurchaseOffer';
 import { PurchaseComplete, PurchaseNotice } from '../components/PurchaseFeedback';
 import { record } from '../native/http';
 import { Entrance } from '../components/Entrance';
-import { authHref } from '../native/authReturn';
+import { authHref, purchaseReturn } from '../native/authReturn';
 import { chapterHref } from '../native/personalReading';
 import { PurchaseContents } from '../components/PurchaseContents';
 import { WebPage } from '../components/WebPage';
 import { track } from '../native/analytics';
 
-type CheckoutParams = { id?: string; product?: string; birth?: string; sex?: string; a?: string; b?: string; chapter?: string };
+type CheckoutParams = { id?: string; product?: string; birth?: string; sex?: string; a?: string; b?: string; an?: string; bn?: string; chapter?: string };
 
 export default function Purchase() {
-  const { id, product = 'single', birth, sex, a, b, chapter, site } = useLocalSearchParams<CheckoutParams & { site?: string }>();
-  const billing = useBilling();
+  const { id, product = 'single', birth, sex, a, b, an, bn, chapter, site } = useLocalSearchParams<CheckoutParams & { site?: string }>();
+  const billing = useBilling(); const { t } = useApp();
   useEffect(() => { track('checkout_opened', { product }); }, [product]);
-  if (billing.channel === 'tbank') return <SiteCheckout key={JSON.stringify([site, product, id, birth, sex, a, b])} site={site} id={id} product={product} birth={birth} sex={sex} a={a} b={b} />;
-  return <Checkout key={JSON.stringify([product, id, birth, sex, a, b, chapter])} id={id} product={product} birth={birth} sex={sex} a={a} b={b} chapter={chapter} />;
+  const title = <Stack.Screen options={{ title: product === 'month' ? t('Подписка на 3 месяца', '3-month subscription') : t('Полный разбор', 'Full reading') }} />;
+  if (billing.channel === 'tbank') return <>{title}<SiteCheckout key={JSON.stringify([site, product, id, birth, sex, a, b, an, bn])} site={site} id={id} product={product} birth={birth} sex={sex} a={a} b={b} an={an} bn={bn} /></>;
+  return <>{title}<Checkout key={JSON.stringify([product, id, birth, sex, a, b, an, bn, chapter])} id={id} product={product} birth={birth} sex={sex} a={a} b={b} an={an} bn={bn} chapter={chapter} /></>;
 }
 
 // T-Bank: the site's own choice and form in the app's window; the bank and the result are the app's.
-function SiteCheckout({ site, id, product, birth, sex, a, b }: CheckoutParams & { site?: string }) {
+function SiteCheckout({ site, id, product, birth, sex, a, b, an, bn }: CheckoutParams & { site?: string }) {
   const { t, locale, session, api } = useApp();
   const personalPlans = useRemote(session ? null : '/tariffs', isTariffs);
   const pairPlans = useRemote(!session && product === 'pair' ? '/tariffs?product=pair' : null, isTariffs);
-  const returnTo = `/purchase?${new URLSearchParams(Object.entries({ site, product, id, birth, sex, a, b }).filter((entry): entry is [string, string] => entry[1] !== undefined))}`;
+  const returnTo = purchaseReturn({ product, id, birth, sex, a, b, an, bn });
   const direct = site && /^\/pay(\/|\?|$)/.test(site) ? site : product === 'month' ? '/pay/month'
     : id && /^[1-9]\d*$/.test(id) ? (product === 'pair' ? `/pay/pair?r=${id}` : `/pay/single?m=${id}`) : null;
   // the site's form opens on a saved reading: unsaved dates are saved first (the server returns the same row for the same dates)
-  const dates = product === 'pair' ? (a && b ? JSON.stringify({ a: { birth: a }, b: { birth: b } }) : null) : birth ? JSON.stringify({ birth, sex: sex === 'm' ? 'm' : 'f' }) : null;
+  const dates = product === 'pair' ? (a && b ? JSON.stringify(pairInputs({ a, b }, { a: an, b: bn })) : null) : birth ? JSON.stringify({ birth, sex: sex === 'm' ? 'm' : 'f' }) : null;
   const [saved, setSaved] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -82,9 +84,9 @@ function SiteCheckout({ site, id, product, birth, sex, a, b }: CheckoutParams & 
   return <WebPage path={path} />;
 }
 
-function Checkout({ id, product, birth, sex, a, b, chapter }: CheckoutParams) {
+function Checkout({ id, product, birth, sex, a, b, an, bn, chapter }: CheckoutParams) {
   const { t, locale, session, invalidateAccess } = useApp(); const billing = useBilling();
-  const returnTo = `/purchase?${new URLSearchParams(Object.entries({ product, id, birth, sex, a, b, chapter }).filter((entry): entry is [string, string] => entry[1] !== undefined))}`;
+  const returnTo = purchaseReturn({ product, id, chapter, birth, sex, a, b, an, bn });
   const rights = useProductAccess(product === 'pair' ? 'pair' : 'personal');
   const validId = typeof id === 'string' && /^[1-9]\d*$/.test(id) && Number.isSafeInteger(Number(id));
   // A general subscription entry has no reading target. Only offer a one-time
@@ -96,13 +98,13 @@ function Checkout({ id, product, birth, sex, a, b, chapter }: CheckoutParams) {
     try {
       if (product === 'pair') {
         if (typeof a !== 'string' || typeof b !== 'string') return null;
-        return { inputs: { a: { birth: matrix.calculate(a).birth }, b: { birth: matrix.calculate(b).birth } } };
+        return { inputs: pairInputs({ a: matrix.calculate(a).birth, b: matrix.calculate(b).birth }, { a: an, b: bn }) };
       }
       if (typeof birth !== 'string' || sex !== undefined && sex !== 'f' && sex !== 'm') return null;
       const personal = matrix.calculate(birth, sex ?? 'f');
       return { inputs: { birth: personal.birth, sex: personal.sex } };
     } catch { return null; }
-  }, [product, id, validId, locale, a, b, birth, sex]);
+  }, [product, id, validId, locale, a, b, an, bn, birth, sex]);
   const [submitting, setSubmitting] = useState(false);
   const [attempt, setAttempt] = useState<{ previousOrderId: string | null; sku: ProductId } | null>(null);
   const [restoreState, setRestoreState] = useState<'idle' | 'running' | 'done'>('idle');

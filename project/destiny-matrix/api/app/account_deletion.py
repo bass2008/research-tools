@@ -19,13 +19,14 @@ from .config import settings
 from .db import begin_write, get_db
 from .deps import bearer
 from .http_errors import error
-from .i18n import current_locale
+from .i18n import current_locale, using_locale
 from .models import (AccountOperation, AppUpdateClient, AppVisit, AppUpdateEvent, Entitlement, GoogleAuthChallenge, GoogleIdentity, IndividualReading, MetrikaClient, Notification,
                      NotificationDelivery, Payment, PaymentSweep, PlayOrder, PlayPurchase, PushToken,
                      Purchase, Reading, ReportJob, SecurityAudit, TodayChoice, TodayPerson, User, VkAuthChallenge, VkIdentity,
                      LetterWait, as_utc, iso, utcnow)
 from .security import (create_mail_login_token, create_restore_token, create_token, password_fingerprint,
                        read_restore_token)
+from .products import date_label
 from .store import store
 
 RECOVERY_DAYS = 30
@@ -83,13 +84,15 @@ def request_deletion(db: Session, user: User, password: str) -> dict:
     reply = session_response(db, user)
     en = user.deletion_locale == "en"
     pending = reply["deletion"]["renewal_cancellation"] == "pending"
-    when = deadline(user).strftime("%Y-%m-%d")
+    with using_locale(user.deletion_locale):
+        when = date_label(deadline(user).date().isoformat())
     text = (f"Your shared Arcana Sense account will be deleted on {when}." if en else
             f"Общий аккаунт Arcana Sense будет удалён {when}.")
-    text += "\n" + (("Cancellation of future Google Play charges is still pending." if en else
-                      "Отключение будущих списаний Google Play ещё выполняется.") if pending else
-                     ("Future Google Play charges have been disabled." if en else
-                      "Будущие списания Google Play отключены."))
+    if subscriptions:
+        text += "\n" + (("Cancellation of future Google Play charges is still pending." if en else
+                          "Отключение будущих списаний Google Play ещё выполняется.") if pending else
+                         ("Future Google Play charges have been disabled." if en else
+                          "Будущие списания Google Play отключены."))
     text += "\n" + ("To restore your account, sign in before that date. Renewal stays disabled." if en else
                      "Для восстановления войдите до этой даты. Автопродление останется выключенным.")
     text += "\n" + mail.signed(f"{user.deletion_origin}/{user.deletion_locale}/account/delete",

@@ -42,6 +42,11 @@ def test_bell_hides_read_notifications_but_account_keeps_them(page, mail, locale
 
     page.locator(".cabinet-tabs").get_by_role("button", name="Notifications" if en else "Уведомления").click()
     cards = page.locator(".notification-card")
+    filters = page.locator(".cabinet-filters")
+    # the account opens on unread ones; the read ones are kept under «All»
+    expect(filters.get_by_role("button", name="Unread" if en else "Непрочитанные", exact=True)).to_have_attribute("aria-pressed", "true")
+    expect(cards).to_have_count(2)
+    filters.get_by_role("button", name="All" if en else "Все", exact=True).click()
     expect(cards).to_have_count(2)
     bell = page.locator(".notification-bell")
     bell.click()
@@ -68,6 +73,8 @@ def test_bell_hides_read_notifications_but_account_keeps_them(page, mail, locale
 
     page.reload()
     page.locator(".cabinet-tabs").get_by_role("button", name="Notifications" if en else "Уведомления").click()
+    expect(cards).to_have_count(0)
+    filters.get_by_role("button", name="All" if en else "Все", exact=True).click()
     expect(cards).to_have_count(2)
     bell.click()
     expect(previews).to_have_count(0)

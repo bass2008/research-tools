@@ -13,6 +13,7 @@ import ActionsMenu from "@/components/admin/ActionsMenu";
 import { ApiError, type AdminUser } from "@/lib/api";
 import { type Sex } from "@/lib/matrix";
 import { exampleDay } from "@/lib/today";
+import { PAIR_NAME_MAX } from "@/lib/pair/inputs";
 
 // Дата собирается тремя списками и переключателем пола — как в калькуляторе на сайте. Ввод датой
 // одним полем выглядел чужеродно и на телефоне открывал системный календарь, в котором до 1970-х
@@ -212,7 +213,7 @@ export default function UserActions({ user, onGranted, notices }: {
                     </div>
                   </div>
                   <label htmlFor={`grant-pair-${who}n`} className="pairname">{t("Имя, необязательно")}</label>
-                  <input id={`grant-pair-${who}n`} maxLength={60} value={p.name}
+                  <input id={`grant-pair-${who}n`} maxLength={PAIR_NAME_MAX} value={p.name}
                     onChange={(e) => set({ name: e.target.value })} />
                 </fieldset>
               );

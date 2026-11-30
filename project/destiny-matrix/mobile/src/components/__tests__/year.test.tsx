@@ -35,3 +35,12 @@ it.each(['ru', 'en'] as const)('describes the native year calculation as running
   await fireEvent.press(screen.getByTestId('calculate-year'));
   expect(screen.getByText('2027')).toBeTruthy();
 });
+
+it.each([['ru', 'Выберите месяц'], ['en', 'Choose the month']] as const)('names the missing part of the date, not a technical format (%s)', async (locale, hint) => {
+  mockLocale = locale;
+  await render(<Year />);
+  await fireEvent.changeText(screen.getByTestId('birth-month'), '');
+  await fireEvent.press(screen.getByTestId('calculate-year'));
+  expect(await screen.findByText(hint)).toBeTruthy();
+  expect(screen.queryByText(/YYYY-MM-DD/)).toBeNull();
+});

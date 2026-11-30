@@ -1,4 +1,5 @@
 import type { Phrase, PhraseFn } from "./index";
+import { ruPlural } from "../format";
 
 export const enc = {
   tailPlaceM: { ru: "начало M", en: "entry M" } satisfies Phrase,
@@ -79,8 +80,8 @@ export const encArcanum = {
     en: "This arcanum in particular positions",
   } satisfies Phrase,
   crossingsHint: {
-    ru: (n: number) => `${n} разбора: то же число в разных ролях карты`,
-    en: (n: number) => `${n} readings: the same number in different roles of the chart`,
+    ru: (n: number) => `${n} ${ruPlural(n, "разбор", "разбора", "разборов")}: то же число в разных ролях карты`,
+    en: (n: number) => `${n} ${n === 1 ? "reading" : "readings"}: the same number in different roles of the chart`,
   } satisfies PhraseFn<[number]>,
   tailsTitle: {
     ru: "Кармические хвосты с этим арканом",
@@ -326,8 +327,8 @@ export const encPosition = {
   } satisfies PhraseFn<[string]>,
   crossingsTitle: { ru: "Отдельные арканы на этой позиции", en: "Individual arcana in this position" } satisfies Phrase,
   crossingsHint: {
-    ru: (n: number) => `${n} разбора: что означает конкретный аркан именно здесь`,
-    en: (n: number) => `${n} readings: what one particular arcanum means right here`,
+    ru: (n: number) => `${n} ${ruPlural(n, "разбор", "разбора", "разборов")}: что означает конкретный аркан именно здесь`,
+    en: (n: number) => `${n} ${n === 1 ? "reading" : "readings"}: what one particular arcanum means right here`,
   } satisfies PhraseFn<[number]>,
   levelsTitle: { ru: "Уровни карты по отдельности", en: "The levels of the map one by one" } satisfies Phrase,
   levelsHint: {

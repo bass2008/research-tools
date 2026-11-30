@@ -43,7 +43,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     version, runtimeVersion: version,
     updates: { url: `${base.replace(/\/+$/, '')}/api/mobile/updates/manifest`, enabled: true, checkAutomatically: 'ON_LOAD',
       fallbackToCacheTimeout: 0, codeSigningCertificate: './certs/certificate.pem',
-      codeSigningMetadata: { keyid: 'main', alg: 'rsa-v1_5-sha256' }, requestHeaders: { 'expo-channel-name': channel } },
+      codeSigningMetadata: { keyid: 'main', alg: 'rsa-v1_5-sha256' },
+      // a password-protected server answers 401 to the update check too
+      requestHeaders: { 'expo-channel-name': channel, ...(basic ? { Authorization: `Basic ${basic}` } : {}) } },
     android: {
       ...config.android, allowBackup: false, versionCode, ...(push === 'fcm' ? { googleServicesFile: fcmConfig } : {}),
       // docs/mobile-rustore.md «Разрешения»: Expo's template and AppMetrica add these, the app needs none of them

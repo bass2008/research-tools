@@ -9,7 +9,7 @@ import { useReadingProgress } from '../state/useReadingProgress';
 import { chapterTitle, type ReportParams } from '../native/personalReading';
 import { Action, Page, RemoteStatus, RichText, fonts } from './ui';
 import { AppLink } from './AppLink';
-import { ArcanumCards } from './ArcanumCards';
+import { ArcanumCards, cardLabel } from './ArcanumCards';
 import { ArcanumImage } from './ArcanumImage';
 import { ReadingNavigation } from './ReadingNavigation';
 import { chapterCount, chapterNumber } from './ChapterContents';
@@ -37,7 +37,7 @@ function ChapterCards({ section }: { section: SectionOut }) {
     {cards.map((card, index) => <View key={index} style={{ width: 92, alignItems: 'center', gap: 8 }}>
       <ArcanumImage n={card.arcanum} width={CARD.m} decorative />
       <Text style={{ fontFamily: fonts.display, fontVariant: ['lining-nums'], fontSize: 17, lineHeight: 21, textAlign: 'center', color: c('#243632') }}>
-        {card.arcanum} · {card.label}
+        {cardLabel(card)}
       </Text>
     </View>)}
   </ScrollView></SwipeLock>;

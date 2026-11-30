@@ -22,6 +22,7 @@ import {
   type TimelineItem,
 } from "@/lib/individualReading";
 import { lettersOf } from "@/lib/individualLinks";
+import { matrixSchemeCaption, schemeLabel, yearSchemeCaption } from "@/lib/individualSchemes";
 import type { Matrix } from "@/lib/matrix";
 import { forLocale as matrixMapForLocale } from "@/lib/matrixMap";
 import type { PairResult } from "@/lib/pair/engine";
@@ -289,19 +290,13 @@ export default function IndividualReportView({ row, report, printing = false, li
   const pad = (n: number) => String(n).padStart(2, "0");
   const personalFigure = values ? <figure className="ir-hero-map">
     <GoldScheme kind={pair ? "pair" : "personal"} values={values} locale={L} all href={arcanumHref}
-      label={pair ? (en ? "Couple matrix" : "Матрица пары") : (en ? "Your matrix" : "Ваша матрица")} />
-    <figcaption>{forecast
-      ? (en ? "Your personal matrix. Next to the cards, the scheme the card stands on highlights its points: the year, a month or yours."
-        : "Ваша личная матрица. Рядом с картами в главах — схема, на которой стоит карта: года, месяца или ваша, с подсвеченными точками.")
-      : en ? "Your matrix. Next to the cards in each chapter, the same scheme highlights the points discussed."
-        : "Ваша матрица. Рядом с картами в главах — та же схема с подсвеченными точками, о которых идёт речь."}</figcaption>
+      label={schemeLabel(L, pair ? "pair" : "personal")} />
+    <figcaption>{matrixSchemeCaption(L, !!forecast)}</figcaption>
   </figure> : null;
   const yearFigure = forecast ? <figure className="ir-hero-map ir-hero-year" data-testid="year-matrix">
     <GoldScheme kind="year" values={yearPoints(forecast.birth, forecast.year)} locale={L} all href={arcanumHref}
-      label={en ? `Matrix of ${forecast.year}` : `Матрица ${forecast.year} года`} />
-    <figcaption>{en
-      ? `The ${forecast.year} matrix by Lisovskaya’s “Prognostics”: the centre is the background of the year; the top and the upper left corner are the plus; the right and the bottom the minus; the left — people; the upper right — the weak spot; the lower corners — what the year is good for. Inside — the three thirds of the year; lines join one card standing on several points.`
-      : `Матрица ${forecast.year} года по «Прогностике» Лисовской: центр — фон года; сверху и в левом верхнем углу — плюс, справа и снизу — минус; слева — люди; правый верхний угол — слабое место; нижние углы — для чего хорош год. Внутри — три трети года; линии соединяют точки, где стоит одна карта.`}</figcaption>
+      label={schemeLabel(L, "year", forecast.year)} />
+    <figcaption>{yearSchemeCaption(L, forecast.year)}</figcaption>
   </figure> : null;
   return <article className="ir" data-testid="individual-article" lang={L} data-print-ready={printing ? "" : undefined}>
     <IndividualSaveBar row={row} compact />

@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View, Text } from 'react-native';
 import { DP } from '@/lib/i18n/dict/pair';
 import { forLocale as matrixForLocale } from '@/lib/matrix';
 import { computePair, pointsOf } from '@/lib/pair/engine';
+import { pairInputs, pairNamesKey, type PairPartner } from '@/lib/pair/inputs';
 import { businessMatrix, businessPoints, BUSINESS_SPHERES, BUSINESS_FREE, businessUnitKey, businessUnitKeys } from '@/lib/pair/business';
 import { blocks, characters, singleCard, sphereCards, visible, unitKeys, FREE, SUMMARY, type OwnPart, type PairUnit, type RoleBlock, type RoleId, type Sphere, type SphereId } from '@/lib/pair/spheres';
 import { arrivalKey, arrivals, brings, energyKey, extraCards, extraKeys, pairEnergies, partLines, yearKeys, yearRows, EXTRAS, type ExtraId, type PartLabel, type YearWho } from '@/lib/pair/extras';
@@ -268,12 +269,23 @@ export function usePairReading({ dates, id, savedUnlocked = false, savedUntil = 
   return { result, units, unlocked, until, chapters, readerKey, loading: rights.loading || units.loading };
 }
 
-export function pairChapterHref({ dates, id, first, partner }: { dates: { a: string; b: string }; id?: number; first?: string; partner?: string }, chapter: string) {
+export function pairChapterHref({ dates, id, first, partner, typed }: { dates: { a: string; b: string }; id?: number; first?: string; partner?: string; typed?: PairNames }, chapter: string) {
   const query = new URLSearchParams({ a: dates.a, b: dates.b, chapter });
   if (id) query.set('id', String(id));
   if (first) query.set('first', first);
   if (partner) query.set('partner', partner);
+  if (typed?.a) query.set('an', typed.a);
+  if (typed?.b) query.set('bn', typed.b);
   return `/pair-chapter?${query}`;
+}
+
+type PairNames = { a?: string | null; b?: string | null };
+
+// The purchase saves the couple: it carries the typed names, as the site's form does.
+export function pairPurchaseHref({ dates, id, names }: { dates: { a: string; b: string }; id?: number; names?: PairNames }) {
+  const inputs = pairInputs(dates, names);
+  return `/purchase?${new URLSearchParams({ product: 'pair', ...(id ? { id: String(id) } : dates),
+    ...(inputs.a.name ? { an: inputs.a.name } : {}), ...(inputs.b.name ? { bn: inputs.b.name } : {}) })}`;
 }
 
 // A chapter of the couple's reading, open: its cards, the lead and the texts
@@ -291,7 +303,7 @@ export function PairChapterBody({ chapter }: { chapter: PairChapter }) {
 }
 
 // A closed chapter: its cards with their roles, as on the site, and the full reading on offer
-export function PairLockedChapter({ chapter, dates, id }: { chapter: PairChapter; dates: { a: string; b: string }; id?: number }) {
+export function PairLockedChapter({ chapter, dates, id, typed }: { chapter: PairChapter; dates: { a: string; b: string }; id?: number; typed?: PairNames }) {
   const { t, locale } = useApp();
   const billing = useBilling();
   const nyTree = useNyTree();
@@ -315,7 +327,7 @@ export function PairLockedChapter({ chapter, dates, id }: { chapter: PairChapter
       {billing.canBuy && <><Ornament light />
         <NySaleLine />
         <NyCap><Action testID="pair-chapter-purchase" tone="gold" title={DP.openFull[locale]} lead={nyTree}
-          onPress={() => router.push(`/purchase?product=pair&${id ? `id=${id}` : `a=${dates.a}&b=${dates.b}`}` as Href)} /></NyCap></>}
+          onPress={() => router.push(pairPurchaseHref({ dates, id, names: typed }) as Href)} /></NyCap></>}
     </NightSurface>
   </View>;
 }
@@ -345,11 +357,21 @@ export function PairReading({ dates, partnerName, firstName, saveNames, sample =
   const { result, units, unlocked, until, chapters, readerKey } = usePairReading({ dates, id: here?.id, savedUnlocked: here?.unlocked ?? false, savedUntil: here?.until ?? null,
     names: { a: firstName, b: partnerName } });
   const { readKeys } = useReadingProgress(readerKey);
+  const typed = saveNames ?? { a: firstName, b: partnerName };
+  const inputs = pairInputs(dates, typed);
   const save = async (title = '') => {
-    const typed = saveNames ?? { a: firstName, b: partnerName };
-    const row = await api('/readings', isReading, { method: 'POST', body: { product: 'pair', inputs: { a: typed.a ? { birth: dates.a, name: typed.a } : { birth: dates.a }, b: typed.b ? { birth: dates.b, name: typed.b } : { birth: dates.b } }, title } });
+    const row = await api('/readings', isReading, { method: 'POST', body: { product: 'pair', inputs, title } });
     openTab({ pathname: '/compatibility', params: { id: String(row.id) } });
   };
+  const purchaseHref = pairPurchaseHref({ dates, id: here?.id, names: typed });
+  // a saved couple recalculated with other typed names takes them, so its reading, PDF and share link agree
+  const savedNames = known ? pairNamesKey(known.inputs.a as PairPartner, known.inputs.b as PairPartner) : '';
+  const renamed = known && !sample && session && (inputs.a.name || inputs.b.name)
+    && savedNames !== pairNamesKey(inputs.a, inputs.b) ? `${known.id}:${pairNamesKey(inputs.a, inputs.b)}` : '';
+  useEffect(() => {
+    if (!renamed) return;
+    void api('/readings', isReading, { method: 'POST', body: { product: 'pair', inputs, title: '' } }).then(() => saved.reload()).catch(() => undefined);
+  }, [renamed]); // eslint-disable-line react-hooks/exhaustive-deps
   const saving = useRef(false);
   const [autoError, setAutoError] = useState('');
   useEffect(() => {
@@ -359,7 +381,7 @@ export function PairReading({ dates, partnerName, firstName, saveNames, sample =
     save().catch(e => { router.setParams({ save: undefined }); setAutoError(e instanceof Error ? e.message : String(e)); });
   }, [autoSave, sample, id, session, saved.loading, known]); // eslint-disable-line react-hooks/exhaustive-deps
   // the chapters read one by one on their own screen, as the personal reading does
-  const openChapter = (key: string) => router.push(pairChapterHref({ dates, id: here?.id, first: firstName, partner: partnerName }, key) as Href);
+  const openChapter = (key: string) => router.push(pairChapterHref({ dates, id: here?.id, first: firstName, partner: partnerName, typed }, key) as Href);
   return <>
     <PairSum a={result.a} b={result.b} dates={dates} names={{ a: firstName, b: partnerName }} />
     <ChartCover luxury title={DP.mapTitle[locale]} dates={[matrixForLocale(locale).birthLabel(dates.a), matrixForLocale(locale).birthLabel(dates.b)]}
@@ -369,7 +391,7 @@ export function PairReading({ dates, partnerName, firstName, saveNames, sample =
         error={autoError} onSave={save} />}
     <RemoteStatus {...units} />
     <ReadingPlinth sections={chapters} readKeys={readKeys} onRead={openChapter}
-      unlock={sample ? undefined : { product: 'pair', href: `/purchase?product=pair&${here ? `id=${here.id}` : `a=${dates.a}&b=${dates.b}`}` }} />
+      unlock={sample ? undefined : { product: 'pair', href: purchaseHref }} />
     <LuxCard style={{ paddingTop: 2, paddingBottom: 5, paddingHorizontal: 16, gap: 0 }}>
       <ChapterContents sections={chapters} readKeys={readKeys} onSelect={openChapter} />
     </LuxCard>
@@ -377,17 +399,17 @@ export function PairReading({ dates, partnerName, firstName, saveNames, sample =
 }
 
 // One chapter of the couple's reading on its own screen (app/pair-chapter.tsx), the personal reading's reader
-export function PairChapterReader({ dates, id, chapter, firstName, partnerName }: {
-  dates: { a: string; b: string }; id?: number; chapter?: string; firstName?: string; partnerName?: string;
+export function PairChapterReader({ dates, id, chapter, firstName, partnerName, typed }: {
+  dates: { a: string; b: string }; id?: number; chapter?: string; firstName?: string; partnerName?: string; typed?: PairNames;
 }) {
-  const { locale } = useApp();
+  const { locale, t } = useApp();
   const row = useRemote(id ? `/readings/${id}` : null, isReading, { private: true });
   const { chapters, readerKey, units } = usePairReading({ dates, id, savedUnlocked: !!row.data?.unlocked, savedUntil: row.data?.access_until ?? null,
     names: { a: firstName, b: partnerName } });
-  const names = [firstName, partnerName].filter(Boolean).join(' и ');
+  const names = [firstName, partnerName].filter(Boolean).join(t(' и ', ' and '));
   const label = `${matrixForLocale(locale).birthLabel(dates.a)} · ${matrixForLocale(locale).birthLabel(dates.b)}`;
   return <ChapterPager items={chapters} chapterKey={chapter} readerKey={readerKey} remote={units} subtitle={names ? `${names} · ${label}` : label}
-    renderBody={item => item.locked ? <PairLockedChapter chapter={item} dates={dates} id={id} /> : <PairChapterBody chapter={item} />} />;
+    renderBody={item => item.locked ? <PairLockedChapter chapter={item} dates={dates} id={id} typed={typed} /> : <PairChapterBody chapter={item} />} />;
 }
 
 // «Главное о вашей паре» as on the site: the main line of five spheres with their cards, the locked ones named only.

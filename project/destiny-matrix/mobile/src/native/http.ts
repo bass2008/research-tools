@@ -38,9 +38,10 @@ export async function request<T>(connection: Connection, path: string, guard: Gu
     return data;
   } catch (error) {
     if (error instanceof ApiError) throw error;
-    throw new ApiError(0, connection.locale === 'ru'
-      ? 'Нет связи с сервером. Проверьте интернет и повторите.' : 'Cannot reach the server. Check your connection and retry.');
+    throw new ApiError(0, offlineText(connection.locale));
   } finally { clearTimeout(timer); options.signal?.removeEventListener('abort', cancel); }
 }
 export const isRecord = record;
+export const offlineText = (locale: string) => locale === 'ru'
+  ? 'Нет связи с сервером. Проверьте интернет и повторите.' : 'Cannot reach the server. Check your connection and retry.';
 export const isEmpty = (data: unknown): data is null => data === null;

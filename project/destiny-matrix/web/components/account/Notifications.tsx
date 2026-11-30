@@ -127,7 +127,7 @@ export default function Notifications() {
   const en = L === "en";
   const { api } = forLocale(L);
   const [page, setPage] = useState(1);
-  const [unread, setUnread] = useState(false);
+  const [unread, setUnread] = useState(true);
   const inbox = useInbox();
   const [ownData, setData] = useState<NotificationPage | null>(null);
   const [localError, setError] = useState("");
@@ -189,7 +189,7 @@ export default function Notifications() {
   };
   return <section aria-label={en ? "Notifications" : "Уведомления"}>
     <div className="cabinet-toolbar">
-      <div className="cabinet-filters">{[false, true].map(value => <button key={String(value)} aria-pressed={unread === value} onClick={() => { setUnread(value); setPage(1); }}>{value ? en ? "Unread" : "Непрочитанные" : en ? "All" : "Все"}</button>)}</div>
+      <div className="cabinet-filters">{[true, false].map(value => <button key={String(value)} aria-pressed={unread === value} onClick={() => { setUnread(value); setPage(1); }}>{value ? en ? "Unread" : "Непрочитанные" : en ? "All" : "Все"}</button>)}</div>
       <button className="btn" onClick={() => void read()} disabled={busy || loading || !data?.unread_count}>{en ? "Read all" : "Прочитать все"}</button>
     </div>
     {error && <p className="err" role="alert">{error} <button className="iconbtn" onClick={() => void load()}>{en ? "Retry" : "Повторить"}</button></p>}

@@ -1,4 +1,5 @@
 import { internalTarget } from '../native/navigation';
+import { offerLinkLocale } from '../native/linkLocale';
 import { screenName, track } from '../native/analytics';
 export function redirectSystemPath({ path }: { path: string; initial: boolean }) {
   // VK ID returns its code to vk<application id>://; the waiting browser session reads it (native/vkSignIn.ts),
@@ -20,6 +21,7 @@ export function redirectSystemPath({ path }: { path: string; initial: boolean })
     if (path !== '/' && !/^arcanasense:\/*$/i.test(path))
       track('link_opened', { kind: incoming ? 'app' : 'web', screen: target.external ? 'external' : screenName(target.path.split('?')[0]) });
     if (target.external) return `/external?url=${encodeURIComponent(target.path)}`;
-    return target.path + (target.locale ? `${target.path.includes('?') ? '&' : '?'}lang=${target.locale}` : '');
+    if (target.locale) offerLinkLocale(target.locale);
+    return target.path;
   } catch { return '/+not-found'; }
 }

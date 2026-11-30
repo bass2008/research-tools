@@ -88,6 +88,7 @@ export default function Settings() {
   const hasPassword = (me.data?.user.has_password ?? session?.user.has_password) !== false;
   const viaVk = isRecord(me.data?.vk), viaGoogle = me.data?.google === true;
   const deletion = useRemote(session?.deletion ? '/mobile/account/deletion' : null, isRecord, { cache: false });
+  const deleteTerms = (config.store === 'rustore' ? D.account.deleteTermsStore : D.account.deleteTerms)[locale];
   const cancellation = (isRecord(deletion.data?.deletion) ? deletion.data.deletion.renewal_cancellation : null) ?? session?.deletion?.renewal_cancellation;
   return <Page newReading={false} reveal key={session?.deletion ? 'deletion' : 'settings'} scrollRef={scrollRef}
     onContentSizeChange={() => { if (toPanel.current) { toPanel.current = false; scrollRef.current?.scrollToEnd({ animated: true }); } }}>
@@ -100,10 +101,24 @@ export default function Settings() {
       </View>
       <Ornament light />
     </NightSurface>
+    {session?.deletion && <><Reveal><LuxCard><GoldText style={s.heading}>{t('Удаление аккаунта запрошено', 'Account deletion requested')}</GoldText>
+      <Body>{`${D.account.deleteShared[locale]}. ${deleteTerms}`}</Body>
+      <Body>{t(`Аккаунт будет удалён ${deleteOn(session.deletion.delete_at, 'ru')}.`, `The account will be deleted on ${deleteOn(session.deletion.delete_at, 'en')}.`)}</Body>
+      <RemoteStatus {...deletion} />
+      {config.store !== 'rustore' && <><Body>{cancellation === 'complete'
+        ? t('Автопродление отключено.', 'Automatic renewal is disabled.') : t('Отключение автопродления ожидает подтверждения Google. Сервер повторит попытку.', 'Google has not confirmed cancellation yet. The server will retry.')}</Body>
+      {cancellation !== 'complete' && <AppLink testID="deletion-manage-subscription"
+        href="https://play.google.com/store/account/subscriptions?sku=month&package=com.arcanasense.app"
+        label={t('Управлять подпиской в Google Play', 'Manage subscription in Google Play')} />}</>}
+      <Action testID="restore-account" title={t('Восстановить аккаунт', 'Restore account')} onPress={async () => {
+        await app.authenticate(await api('/mobile/account/restore', isSession, { method: 'POST', body: {} }));
+        setNotice(t('Аккаунт восстановлен. Автопродление остаётся выключенным.', 'Account restored. Automatic renewal remains disabled.')); router.replace('/account');
+      }} />
+    </LuxCard></Reveal></>}
     <ReminderSetting settings />
     <Reveal><LuxCard><GoldText style={s.heading}>{t('Моя дата', 'My birth date')}</GoldText>
       <View style={s.row}>
-        <View style={s.value}>{myDate && <Body>{myDate.birth.split('-').reverse().join('.')}</Body>}</View>
+        <View style={s.value}>{myDate ? <Body>{myDate.birth.split('-').reverse().join('.')}</Body> : <Body muted>{t('Не указана', 'Not set')}</Body>}</View>
         <AppLink href="/my-date" testID="change-my-date" label={t('Изменить', 'Edit')} />
       </View>
     </LuxCard></Reveal>
@@ -113,20 +128,7 @@ export default function Settings() {
     <Reveal><LuxCard><GoldText style={s.heading}>{t('Оформление', 'Appearance')}</GoldText>
     <Segments value={scheme} onChange={changeScheme} options={[{ value: 'gold', label: t('Золотое', 'Gold'), testID: 'scheme-gold' }, { value: 'light', label: t('Серебристое', 'Silver'), testID: 'scheme-light' }]} />
   </LuxCard></Reveal>{notice && <Body>{notice}</Body>}
-    {session?.deletion ? <Reveal><LuxCard><GoldText style={s.heading}>{t('Удаление аккаунта запрошено', 'Account deletion requested')}</GoldText>
-      <Body>{`${D.account.deleteShared[locale]}. ${D.account.deleteTerms[locale]}`}</Body>
-      <Body>{t(`Аккаунт будет удалён ${deleteOn(session.deletion.delete_at, 'ru')}.`, `The account will be deleted on ${deleteOn(session.deletion.delete_at, 'en')}.`)}</Body>
-      <RemoteStatus {...deletion} />
-      <Body>{cancellation === 'complete'
-        ? t('Автопродление отключено.', 'Automatic renewal is disabled.') : t('Отключение автопродления ожидает подтверждения Google. Сервер повторит попытку.', 'Google has not confirmed cancellation yet. The server will retry.')}</Body>
-      {cancellation !== 'complete' && <AppLink testID="deletion-manage-subscription"
-        href="https://play.google.com/store/account/subscriptions?sku=month&package=com.arcanasense.app"
-        label={t('Управлять подпиской в Google Play', 'Manage subscription in Google Play')} />}
-      <Action testID="restore-account" title={t('Восстановить аккаунт', 'Restore account')} onPress={async () => {
-        await app.authenticate(await api('/mobile/account/restore', isSession, { method: 'POST', body: {} }));
-        setNotice(t('Аккаунт восстановлен. Автопродление остаётся выключенным.', 'Account restored. Automatic renewal remains disabled.')); router.replace('/account');
-      }} />
-    </LuxCard></Reveal> : session ? <>
+    {session?.deletion ? null : session ? <>
       <Reveal><LuxCard><GoldText style={s.heading}>{t('Почта', 'Email')}</GoldText>
         <View style={s.row}>
           <View style={s.value}><Body>{session.user.email}</Body></View>
@@ -184,11 +186,11 @@ export default function Settings() {
             label={deleteOpen ? t('Свернуть', 'Collapse') : t('Развернуть', 'Expand')} />
         </View>
         {deleteOpen && <>
-        <Body>{`${D.account.deleteShared[locale]}. ${D.account.deleteTerms[locale]}`}</Body>
+        <Body>{`${D.account.deleteShared[locale]}. ${deleteTerms}`}</Body>
         {hasPassword ? <Field label={t('Текущий пароль', 'Current password')} testID="delete-current-password" value={deleteCurrent} onChangeText={setDeleteCurrent} secureTextEntry autoCapitalize="none" />
           : <Body muted>{t('Сначала задайте пароль в блоке «Вход и безопасность», затем подтвердите им удаление.', 'First set a password in “Sign-in and security”, then use it to confirm deletion.')}</Body>}
         <Action secondary disabled={!hasPassword} testID="delete-account" title={t('Запросить удаление', 'Request deletion')} onPress={() => {
-          Alert.alert(t('Удалить аккаунт?', 'Delete account?'), `${D.account.deleteShared[locale]}. ${D.account.deleteTerms[locale]}`, [
+          Alert.alert(t('Удалить аккаунт?', 'Delete account?'), `${D.account.deleteShared[locale]}. ${deleteTerms}`, [
             { text: t('Отмена', 'Cancel'), style: 'cancel' }, { text: t('Удалить аккаунт', 'Delete account'), style: 'destructive', onPress: () => {
               void api('/mobile/account/delete', isSession, { method: 'POST', body: { current_password: deleteCurrent } }).then(app.authenticate)
                 .then(() => { setDeleteCurrent(''); setCurrent(''); setPassword(''); setNotice(''); }).catch(e => Alert.alert(t('Не удалось удалить', 'Unable to delete'), e.message));

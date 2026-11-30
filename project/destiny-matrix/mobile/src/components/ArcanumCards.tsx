@@ -9,6 +9,10 @@ import { c, themed } from '../theme/scheme';
 export interface ArcanumCardItem { arcanum: number; label: string; href?: string; caption?: string }
 
 /** The same deck and captions as the website, measured inside their actual panel. */
+// A caption that already starts with the card's number (a locked chapter labels cards by number) is not prefixed again.
+export const cardLabel = (card: { arcanum: number; label: string }) =>
+  new RegExp(`^${card.arcanum}(?:\\s|$)`).test(card.label) ? card.label : `${card.arcanum} · ${card.label}`;
+
 export function ArcanumCards({ cards, columns, maxWidth = 150, luxury = false }: {
   cards: ArcanumCardItem[]; columns?: 1 | 2 | 3 | 4; maxWidth?: number; luxury?: boolean;
 }) {
@@ -20,7 +24,7 @@ export function ArcanumCards({ cards, columns, maxWidth = 150, luxury = false }:
   const cellWidth = Math.max(40, Math.floor((width - (count - 1) * 12) / count) - 1);
   return <View testID="arcanum-grid" style={s.grid} onLayout={event => setWidth(event.nativeEvent.layout.width)}>
     {cards.map((card, i) => {
-      const label = new RegExp(`^${card.arcanum}(?:\\s|$)`).test(card.label) ? card.label : `${card.arcanum} · ${card.label}`;
+      const label = cardLabel(card);
       return <Pressable key={`${card.arcanum}-${i}`} accessibilityRole={card.href ? 'link' : undefined}
         accessibilityLabel={card.caption ? `${label}. ${card.caption}` : label} disabled={!card.href} testID={`arcanum-card-${card.arcanum}-${i}`}
         onPress={() => { if (card.href) void navigate(card.href).catch(error => Alert.alert(String(error.message))); }}

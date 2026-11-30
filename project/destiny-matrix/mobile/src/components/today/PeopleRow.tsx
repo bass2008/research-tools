@@ -84,7 +84,7 @@ export function PeopleRow({ me, close, couple, dateKey, adding, onChoose, onAdd,
         {!adding && canAddHand(close) && <Pressable testID="pair-add-open" accessibilityRole="button" accessibilityLabel={pair.add.aria}
           onPress={onAdd} style={({ pressed }) => [s.item, pressed && { opacity: 0.7 }]}>
           <View style={[s.seal, s.sealAdd]}><Text style={s.plus}>+</Text></View>
-          <Text numberOfLines={1} style={[s.name, { color: lux.teal }]}>{pair.add.label}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[s.name, { color: lux.teal }]}>{pair.add.label}</Text>
           <Text numberOfLines={1} style={s.sub}>{pair.add.sub}</Text>
         </Pressable>}
       </View>

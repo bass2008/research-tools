@@ -168,7 +168,7 @@ it.each(['ru', 'en'] as Lang[])('article reader exposes loading, retry and offli
 });
 
 
-it('lists every notification a page of 50 at a time, newest first', async () => {
+it('lists notifications a page of 50 at a time, unread first and by default, grouped by day', async () => {
   const user = { id: 1, email: 'me@example.com' };
   mockSession = { user };
   mockParams = { tab: 'notifications' };
@@ -176,11 +176,15 @@ it('lists every notification a page of 50 at a time, newest first', async () => 
     action: { label: 'Открыть', href: '/matrices/1' } };
   mockRemote = { loading: false, reload: jest.fn(), data: { user, items: [note], access: {}, unread_count: 0, total: 120, through_id: 7 } };
   await render(<Account />);
+  expect(screen.getByTestId('notices-filter-unread')).toBeSelected();
+  expect(screen.getAllByTestId('notices-day')[0]).toHaveTextContent(/24 ноября/);
   expect(screen.getByTestId('notices-pages')).toHaveTextContent(/1 из 3/);
-  expect(mockPaths).toContain('/notifications?page=1&page_size=50');
+  expect(mockPaths).toContain('/notifications?page=1&page_size=50&unread_only=true');
   await fireEvent.press(screen.getByTestId('notices-older'));
-  expect(mockPaths).toContain('/notifications?page=2&page_size=50');
+  expect(mockPaths).toContain('/notifications?page=2&page_size=50&unread_only=true');
   expect(screen.getByTestId('notices-pages')).toHaveTextContent(/2 из 3/);
+  await fireEvent.press(screen.getByTestId('notices-filter-all'));
+  expect(mockPaths).toContain('/notifications?page=1&page_size=50&unread_only=false');
 });
 
 describe('notifications in the cabinet, as the site’s bell', () => {

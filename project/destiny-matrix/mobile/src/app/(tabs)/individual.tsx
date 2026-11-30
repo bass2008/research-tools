@@ -27,7 +27,7 @@ export default function Individual() {
   const rows = [...(mine.data?.items ?? [])].sort((a, b) => individualAt(b) - individualAt(a));
   if (landing || query || !signedIn || (mine.data && !rows.length)) return <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: '#f1ebdf' }}>
     {topBar}
-    <WebPage path={`/individual${query ? `?${query}` : ''}`} />
+    <WebPage bottomInset={false} path={`/individual${query ? `?${query}` : ''}`} />
   </SafeAreaView>;
   return <Page tab>
     <TabHeading luxury title={t('Ваши разборы', 'Your readings')} eyebrow={t('Индивидуальные разборы', 'Individual readings')} />

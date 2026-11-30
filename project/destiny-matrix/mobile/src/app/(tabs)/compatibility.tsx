@@ -3,6 +3,7 @@ import { BackHandler, Keyboard, Pressable, StyleSheet, Text, View } from 'react-
 import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { computePair } from '@/lib/pair/engine';
+import { PAIR_NAME_MAX } from '@/lib/pair/inputs';
 import { DP } from '@/lib/i18n/dict/pair';
 import { useChosenPair, useMe } from '../../state/Me';
 import { useApp } from '../../state/AppState';
@@ -125,7 +126,7 @@ function CompatibilityScreen({ initial, autoSave }: { initial: { a: string; b: s
       </View>
       <DateFields prefix="partner-a" value={a} onChange={value => { setA(value); setErrors({}); }} />
       {!!errors.a && <Text testID="partner-a-error" accessibilityRole="alert" style={styles.error}>{errors.a}</Text>}
-      {names.open && <Field testID="partner-a-name" label={`${DP.name[locale]} · ${DP.optional[locale]}`} value={names.a} maxLength={60}
+      {names.open && <Field testID="partner-a-name" label={`${DP.name[locale]} · ${DP.optional[locale]}`} value={names.a} maxLength={PAIR_NAME_MAX}
         onChangeText={a => setNames(n => ({ ...n, a }))} />}
       <View style={s.partner}>
         <GoldText accessibilityRole="text" style={s.numeral}>II</GoldText>
@@ -143,7 +144,7 @@ function CompatibilityScreen({ initial, autoSave }: { initial: { a: string; b: s
       </View>}
       <DateFields prefix="partner-b" value={b} onChange={value => { setB(value); setErrors({}); }} />
       {!!errors.b && <Text testID="partner-b-error" accessibilityRole="alert" style={styles.error}>{errors.b}</Text>}
-      {names.open ? <Field testID="partner-b-name" label={`${DP.name[locale]} · ${DP.optional[locale]}`} value={names.b} maxLength={60}
+      {names.open ? <Field testID="partner-b-name" label={`${DP.name[locale]} · ${DP.optional[locale]}`} value={names.b} maxLength={PAIR_NAME_MAX}
         onChangeText={b => setNames(n => ({ ...n, b }))} />
         : <TextLink testID="pair-add-names" title={`+ ${DP.addNames[locale]}`} onPress={() => setNames(n => ({ ...n, open: true }))} />}
       <LuxButton testID="calculate-pair" title={DP.submit[locale]} onPress={() => {

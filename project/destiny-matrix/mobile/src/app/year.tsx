@@ -10,7 +10,7 @@ import { useApp } from '../state/AppState';
 import { useRemote } from '../state/useRemote';
 import { isNumberTextMap } from '../native/contracts';
 import { AppLink } from '../components/AppLink';
-import { DateFields, isoDate } from '../components/DateFields';
+import { DateFields, birthCheck } from '../components/DateFields';
 import { ChartCover } from '../components/ChartCover';
 import { TabHeading } from '../components/TabHeading';
 import { Body, Field, Page, RemoteStatus, RichText } from '../components/ui';
@@ -58,7 +58,9 @@ export default function Year() {
         <Field testID="forecast-year" label={t('Год', 'Year')}
           keyboardType="number-pad" value={year} onChangeText={setYear} selectTextOnFocus maxLength={4} />
         <LuxButton testID="calculate-year" title={t('Рассчитать год', 'Calculate year')} onPress={() => {
-          const date = isoDate(birth); matrixForLocale(locale).calculate(date, 'f');
+          const check = birthCheck(birth, locale);
+          if (!('iso' in check)) throw new Error(check.message);
+          const date = check.iso; matrixForLocale(locale).calculate(date, 'f');
           const n = Number(year);
           if (!Number.isInteger(n) || n < 1900 || n > 2200) {
             throw new Error(t('Выберите год от 1900 до 2200', 'Choose a year from 1900 to 2200'));
@@ -91,8 +93,7 @@ export default function Year() {
           <AppLink href={`/encyclopedia/year/${points[key]}`} label={t('Значение аркана на год', 'Meaning of this year arcanum')} />
         </LuxCard>
       </Reveal>)}
-      <GoldText style={{ fontSize: 29, lineHeight: 35 }}>{model.copy.title}</GoldText>
-      {model.accent && <Body>{model.accent}</Body>}
+      <GoldText style={{ fontSize: 29, lineHeight: 35 }}>{`${model.copy.title}${model.accent ?? D.individualLinks.titleAccent[locale]}`}</GoldText>
       <Ornament />
       {model.links.map(link => <Reveal key={link.keys.join('-')}>
         <LuxCard>
@@ -101,7 +102,7 @@ export default function Year() {
           </GoldText>
           <Body muted>{model.rarity(link.p)}</Body>
           {model.explain(link, n => String(n)).map((p, i) => <RichText key={i} text={p} />)}
-          <AppLink href={`/encyclopedia/year/${link.n}`} label={model.moreTitle(link.n)} />
+          <AppLink href={`/encyclopedia/year/${link.n}`} label={t('Значение аркана на год', 'Meaning of this year arcanum')} />
         </LuxCard>
       </Reveal>)}
     </>}

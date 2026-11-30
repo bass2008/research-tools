@@ -4,7 +4,7 @@ import { Keyboard, type KeyboardEvent, type NativeScrollEvent, type NativeSynthe
 import type { SectionOut } from '@/lib/publicSpec';
 import { ReaderAnchor, ReaderContentsButton, ReaderPage, ReaderSectionEnd, useReaderSections } from '../ReaderNavigation';
 import { ReadingSection } from '../ReadingSections';
-import { PairChapterReader, PairReading } from '../PairReading';
+import { PairChapterReader, PairReading, pairPurchaseHref } from '../PairReading';
 import type { PageProps } from '../ui';
 import { readerPosition } from '../../native/readerPosition';
 import type { Grant } from '../../native/cache';
@@ -219,6 +219,15 @@ it('reads one couple chapter on its own screen: its number, a closed chapter on 
   expect(screen.getByText('The full text is in the full couple reading.')).toBeTruthy();
   await fireEvent.press(screen.getByTestId('chapter-next'));
   expect(router.setParams).toHaveBeenLastCalledWith({ chapter: 'pair-arrival' });
+});
+
+it('names the couple in the reader’s language and carries typed names into the purchase', async () => {
+  await render(<PairChapterReader dates={{ a: '1987-06-14', b: '1990-03-21' }} chapter="pair-chakras" firstName="Anna" partnerName="Konstantin" />);
+  expect(screen.getByText(/Anna and Konstantin/)).toBeTruthy();
+  expect(pairPurchaseHref({ dates: { a: '1987-06-14', b: '1990-03-21' }, names: { a: ' Anna ', b: '' } }))
+    .toBe('/purchase?product=pair&a=1987-06-14&b=1990-03-21&an=Anna');
+  expect(pairPurchaseHref({ dates: { a: '1987-06-14', b: '1990-03-21' }, id: 41, names: { a: 'Anna', b: 'Konstantin' } }))
+    .toBe('/purchase?product=pair&id=41&an=Anna&bn=Konstantin');
 });
 
 it('restores the selected chapter after reopening, waits for layout, and stores no text', async () => {

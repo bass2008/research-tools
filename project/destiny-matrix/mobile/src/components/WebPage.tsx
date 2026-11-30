@@ -1,6 +1,7 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useContext, useRef, useState } from 'react';
 import { ActivityIndicator, BackHandler, Linking, StyleSheet, View } from 'react-native';
 import { WebView, type WebViewMessageEvent, type WebViewNavigation } from 'react-native-webview';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { APP_PAYS_TBANK, PAYMENT_MESSAGE } from '@/lib/inApp';
 import * as WebBrowser from 'expo-web-browser';
 import { router, useFocusEffect, type Href } from 'expo-router';
@@ -8,7 +9,8 @@ import { useApp } from '../state/AppState';
 import { basicFor } from '../native/stands';
 import { useNavigate } from './AppLink';
 import { LEGAL } from '../native/navigation';
-import { colors } from './ui';
+import { colors, RemoteStatus } from './ui';
+import { offlineText } from '../native/http';
 import { track } from '../native/analytics';
 import { config } from '../native/config';
 
@@ -33,8 +35,10 @@ export function paymentRoute(back: string): string {
   return order ? `/payment?order=${encodeURIComponent(order)}&outcome=${outcome}` : '/payment?latest=1';
 }
 
-export function WebPage({ path }: { path: string }) {
+// a stack screen keeps the page above the system navigation, as Page does; in a tab the tab bar owns that edge
+export function WebPage({ path, bottomInset = true }: { path: string; bottomInset?: boolean }) {
   const { base, locale, session } = useApp();
+  const bottom = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
   const navigate = useNavigate();
   const web = useRef<WebView<object>>(null);
   const back = useRef(false);
@@ -110,7 +114,7 @@ export function WebPage({ path }: { path: string }) {
   }, [origin, leave]);
 
   const entry = `${base}/api/mobile/web-session?next=${encodeURIComponent(`/${locale}${path}`)}`;
-  return <View style={s.fill}>
+  return <View style={[s.fill, bottomInset && { paddingBottom: bottom }]}>
     <WebView<object> key={`${session?.token ?? 'guest'}:${locale}:${path}`} ref={web} style={s.fill}
       source={{ uri: entry, headers: session?.token ? { 'X-Arcana-Session': session.token } : {} }}
       applicationNameForUserAgent={appUa()} originWhitelist={['*']} setSupportMultipleWindows={false}
@@ -119,7 +123,8 @@ export function WebPage({ path }: { path: string }) {
       onShouldStartLoadWithRequest={decide}
       onNavigationStateChange={moved}
       onMessage={message}
-      onLoadEnd={() => setLoaded(true)} />
+      onLoadEnd={() => setLoaded(true)}
+      renderError={() => <View style={s.error}><RemoteStatus loading={false} error={offlineText(locale)} reload={() => web.current?.reload()} /></View>} />
     {!loaded && <View style={s.cover}><ActivityIndicator color={colors.teal} size="large" /></View>}
   </View>;
 }
@@ -127,4 +132,5 @@ export function WebPage({ path }: { path: string }) {
 const s = StyleSheet.create({
   fill: { flex: 1, backgroundColor: '#eef2f4' },
   cover: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', backgroundColor: '#eef2f4' },
+  error: { ...StyleSheet.absoluteFill, justifyContent: 'center', padding: 16, backgroundColor: '#eef2f4' },
 });

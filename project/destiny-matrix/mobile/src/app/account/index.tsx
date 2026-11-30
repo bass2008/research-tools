@@ -64,7 +64,17 @@ export default function Account() {
     ? [productAccess(me.data.access, 'personal'), productAccess(me.data.access, 'pair')].find(item => item.unlimited) : undefined;
   // every notification, a page of 50 at a time, newest first
   const [noticePage, setNoticePage] = useState(1);
-  const notices = useRemote(session && !session.deletion && tab === 'notifications' ? `/notifications?page=${noticePage}&page_size=${NOTICE_PAGE}` : null, isNotifications, { private: true });
+  // unread first and by default, as on the site
+  const [noticeUnread, setNoticeUnread] = useState(true);
+  const notices = useRemote(session && !session.deletion && tab === 'notifications' ? `/notifications?page=${noticePage}&page_size=${NOTICE_PAGE}&unread_only=${noticeUnread}` : null, isNotifications, { private: true });
+  const dateLocale = locale === 'ru' ? 'ru-RU' : 'en-GB';
+  const dayKey = (at: string) => new Date(at).toLocaleDateString(dateLocale);
+  const dayLabel = (at: string) => {
+    const day = new Date(at), today = new Date(), yesterday = new Date();
+    yesterday.setDate(today.getDate() - 1);
+    const label = day.toLocaleDateString(dateLocale, { day: 'numeric', month: 'long', ...(day.getFullYear() !== today.getFullYear() ? { year: 'numeric' as const } : {}) });
+    return label + (dayKey(at) === dayKey(today.toISOString()) ? t(' · сегодня', ' · today') : dayKey(at) === dayKey(yesterday.toISOString()) ? t(' · вчера', ' · yesterday') : '');
+  };
   const { reload: reloadNotices } = notices;
   useEffect(() => onPush(reloadNotices), [reloadNotices]);
   const noticeTotal = typeof (notices.data as { total?: unknown } | undefined)?.total === 'number' ? (notices.data as { total: number }).total : 0;
@@ -132,20 +142,28 @@ export default function Account() {
           </>}
         </Card>}
         <View style={{ height: 76 }} />
-      </> : <><RemoteStatus {...notices} />
+      </> : <><View style={a.filters} accessibilityRole="radiogroup">
+          {([true, false] as const).map(value => <Pressable key={String(value)} testID={`notices-filter-${value ? 'unread' : 'all'}`} accessibilityRole="radio" accessibilityState={{ selected: noticeUnread === value }}
+            onPress={() => { setNoticeUnread(value); setNoticePage(1); }} style={({ pressed }) => [a.filter, noticeUnread === value && a.filterOn, pressed && { opacity: 0.7 }]}>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78} style={[a.filterText, noticeUnread === value && a.filterTextOn]}>{value ? t('Непрочитанные', 'Unread') : t('Все', 'All')}</Text>
+          </Pressable>)}
+        </View>
+        <RemoteStatus {...notices} />
         {!!notices.data?.unread_count && <Action secondary title={t('Прочитать все', 'Mark all as read')} onPress={async () => { await api('/notifications/read-all', isRecord, { method: 'POST', body: { through_id: notices.data?.through_id } }); notices.reload(); refreshUnread(); }} />}
-        {notices.data?.items.map(n => <Card key={n.delivery_id}><Heading>{n.title}</Heading>
-          <Body muted>{new Date(n.delivered_at).toLocaleString(locale === 'ru' ? 'ru-RU' : 'en-GB', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</Body><Body>{n.text}</Body>
+        {notices.data?.items.map((n, i, all) => <View key={n.delivery_id} style={{ gap: 10 }}>
+          {(i === 0 || dayKey(all[i - 1].delivered_at) !== dayKey(n.delivered_at)) && <Text testID="notices-day" style={a.noticeDay}>{dayLabel(n.delivered_at)}</Text>}
+          <Card><Heading>{n.title}</Heading>
+          <Body muted>{new Date(n.delivered_at).toLocaleTimeString(dateLocale, { hour: '2-digit', minute: '2-digit' })}</Body><Body>{n.text}</Body>
           {!!n.action.href && <AppLink href={n.action.href} label={n.action.label} />}
           {!n.read_at && <Action secondary title={t('Прочитано', 'Mark as read')} onPress={async () => { await api(`/notifications/${n.delivery_id}/read`, isRecord, { method: 'POST', body: {} }); notices.reload(); refreshUnread(); }} />}
-        </Card>)}
+        </Card></View>)}
         {noticePages > 1 && <View testID="notices-pages" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           <Action secondary testID="notices-newer" disabled={noticePage <= 1} title={t('← Новее', '← Newer')} onPress={() => setNoticePage(p => Math.max(1, p - 1))} />
           <Body muted>{t(`${noticePage} из ${noticePages}`, `${noticePage} of ${noticePages}`)}</Body>
           <Action secondary testID="notices-older" disabled={noticePage >= noticePages} title={t('Старее →', 'Older →')} onPress={() => setNoticePage(p => Math.min(noticePages, p + 1))} />
         </View>}
         {notices.data?.items.length === 0 && noticePage === 1 && <Card><View style={{ alignSelf: 'flex-start', padding: 12, borderRadius: 30, backgroundColor: colors.card2 }}><Icon name="book" color={colors.gold} size={28} /></View>
-          <Heading>{t('Новых уведомлений нет', 'No notifications yet')}</Heading><Body muted>{t('Сообщения о ваших разборах и аккаунте будут здесь.', 'Updates about your readings and account will appear here.')}</Body>
+          <Heading>{noticeUnread ? t('Нет непрочитанных уведомлений', 'No unread notifications') : t('Уведомлений пока нет', 'No notifications yet')}</Heading><Body muted>{t('Сообщения о ваших разборах и аккаунте будут здесь.', 'Updates about your readings and account will appear here.')}</Body>
         </Card>}
       </>}
     </>}</AfterArrival>
@@ -161,6 +179,7 @@ const a = themed(() => StyleSheet.create({
   filterOn: { backgroundColor: colors.paper, boxShadow: c('0 2px 6px -2px #6650254d, 0 0 0 1px #c8ac70') },
   filterText: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.muted },
   filterTextOn: { fontFamily: fonts.bold, color: colors.ink },
+  noticeDay: { fontFamily: fonts.bold, fontSize: 12, lineHeight: 16, letterSpacing: 1.2, textTransform: 'uppercase', color: colors.muted, marginTop: 6 },
   profile: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 24, backgroundColor: c('#0b3a3c'),
     borderWidth: 1, borderColor: c('#b69a5c80'), boxShadow: c('0 18px 30px -18px #05272fcc') },
   kick: { fontFamily: fonts.bold, fontSize: 10, lineHeight: 15, letterSpacing: 2, textTransform: 'uppercase', color: c('#d8b766') },

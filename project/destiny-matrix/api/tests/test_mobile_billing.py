@@ -1,11 +1,12 @@
 import datetime as dt
 import json
+import re
 from dataclasses import replace
 
 import pytest
 from sqlalchemy import func, select
 
-from app import account_deletion, play_billing, store
+from app import account_deletion, mail, play_billing, store
 from app.config import settings
 from app.models import (AccountOperation, AppVisit, Entitlement, MetrikaClient, Notification,
                         NotificationDelivery, Payment, PlayOrder, PlayPurchase, Purchase, PushToken, Reading,
@@ -314,3 +315,14 @@ def test_late_presence_flush_does_not_restore_deleted_metadata(client, auth, db,
     assert presence.flush(factory) == 0
     db.expire_all()
     assert db.get(User, uid).last_seen_at is None
+
+
+def test_deletion_letter_names_the_date_and_mentions_google_play_only_for_a_subscriber(client, auth, monkeypatch):
+    sent = []
+    monkeypatch.setattr(mail, "send", lambda to, subject, body: sent.append(body) or True)
+    headers = auth()
+    sent.clear()
+    assert client.post("/api/mobile/account/delete", headers=headers, json={"current_password": "secret123"}).status_code == 200
+    first = sent[-1].splitlines()[0]
+    assert re.search(r"будет удалён \d{1,2} [а-я]+ \d{4}\.$", first), first
+    assert "Google Play" not in sent[-1]

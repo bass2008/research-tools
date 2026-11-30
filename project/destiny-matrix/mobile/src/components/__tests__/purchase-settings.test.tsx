@@ -13,7 +13,7 @@ const mockLogout = jest.fn<() => Promise<void>>(async () => {}), mockClearData =
 const mockAccountApi = jest.fn<(...args: unknown[]) => Promise<unknown>>();
 const mockReload = jest.fn(), mockInvalidate = jest.fn(), mockPush = jest.fn(), mockReplace = jest.fn(), mockDismissTo = jest.fn();
 let mockLocale: 'ru' | 'en' = 'ru';
-const CONFIG = { local: false, errorsDsn: '', release: 'test', apiBase: 'https://arcana-sense.com', basic: '', localBase: 'http://192.168.0.95:3000', testBasic: '' };
+const CONFIG = { local: false, errorsDsn: '', release: 'test', apiBase: 'https://arcana-sense.com', basic: '', localBase: 'http://192.168.0.95:3000', testBasic: '', store: 'google' as 'google' | 'rustore' };
 let mockConfig = { ...CONFIG };
 const mockPing = jest.fn<(base: string) => Promise<boolean>>();
 const mockSetBase = jest.fn<(base: string) => Promise<void>>();
@@ -23,7 +23,7 @@ let mockReading: Record<string, unknown>;
 let mockDeletion: Record<string, unknown>;
 let mockRights: Record<string, unknown>;
 let mockBilling: Record<string, unknown>;
-jest.mock('expo-router', () => ({ router: { dismissTo: (...args: unknown[]) => mockDismissTo(...args), push: (...args: unknown[]) => mockPush(...args), replace: (...args: unknown[]) => mockReplace(...args) }, useLocalSearchParams: () => mockParams, useFocusEffect: () => {} }));
+jest.mock('expo-router', () => ({ Stack: { Screen: () => null }, router: { dismissTo: (...args: unknown[]) => mockDismissTo(...args), push: (...args: unknown[]) => mockPush(...args), replace: (...args: unknown[]) => mockReplace(...args) }, useLocalSearchParams: () => mockParams, useFocusEffect: () => {} }));
 jest.mock('../../state/AppState', () => ({ useApp: () => ({ session: mockSession, locale: mockLocale, t: (ru: string, en: string) => mockLocale === 'ru' ? ru : en,
   invalidateAccess: mockInvalidate, base: 'http://localhost', setBase: mockSetBase, setLocale: jest.fn(), api: mockAccountApi, logout: () => mockLogout() }) }));
 jest.mock('../../native/device', () => ({ canClearAppData: () => true, clearAppData: () => mockClearData() }));
@@ -426,6 +426,15 @@ describe('shared account deletion', () => {
     await render(<Settings />);
     expect(screen.queryByTestId('deletion-manage-subscription')).toBeNull();
     expect(screen.getByText('Автопродление отключено.')).toBeTruthy();
+  });
+  it('says nothing about Google Play in the RuStore build, which has none', async () => {
+    mockConfig = { ...CONFIG, store: 'rustore' };
+    mockSession!.deletion = { delete_at: '2030-01-01T00:00:00Z', renewal_cancellation: 'pending' };
+    mockDeletion.data = { deletion: { renewal_cancellation: 'pending' } };
+    await render(<Settings />);
+    expect(screen.getByText(/Удаляется общий аккаунт Arcana Sense/)).toBeTruthy();
+    expect(screen.queryByText(/Google Play|автопродлени/i)).toBeNull();
+    expect(screen.queryByTestId('deletion-manage-subscription')).toBeNull();
   });
   it('explains the shared website and app account before confirmation', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
