@@ -39,3 +39,16 @@ it('the RuStore build never touches Google Play and sells through T-Bank', async
   expect(reachedGooglePlay()).toBe(false);
   expect(screen.getByTestId('channel')).toHaveTextContent('tbank');
 });
+
+function Offer() { const b = useBilling(); return <><Text testID="channel">{b.channel}</Text><Text testID="can-buy">{String(b.canBuy)}</Text>
+  <Text testID="error">{b.error}</Text></>; }
+
+it('the App Store build never touches Google Play nor offers T-Bank: until its own billing nothing is for sale', async () => {
+  mockBuild.store = 'apple';
+  await render(<BillingProvider><Offer /></BillingProvider>);
+  await waitFor(() => expect(mockApi).toHaveBeenCalledWith('/mobile/billing/status', expect.any(Function)));
+  await act(async () => { await new Promise(done => setTimeout(done, 50)); });
+  expect(reachedGooglePlay()).toBe(false);
+  expect(screen.getByTestId('channel')).toHaveTextContent('none');
+  expect(screen.getByTestId('can-buy')).toHaveTextContent('false');
+});

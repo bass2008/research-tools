@@ -20,11 +20,15 @@ interface Status { provider: 'mock' | 'google_play' | null; products: { product_
 export const isStatus = (v: unknown): v is Status => record(v) && (v.provider === null || v.provider === 'mock' || v.provider === 'google_play') &&
   Array.isArray(v.products) && v.products.every(p => record(p) && ['single', 'pair', 'month'].includes(String(p.product_id)) && ['in-app', 'subs'].includes(String(p.type))) &&
   Array.isArray(v.subscriptions) && v.subscriptions.every(isReceipt);
-export function purchaseAllowed(country: string | null, available: boolean) { return available && !!country && /^[A-Z]{2,3}$/.test(country) && !['RU', 'RUS'].includes(country); }
+// Google Play's billing is off in Russia; the App Store's is the only way an iPhone app may sell, Russia included (3.1.1)
+export function purchaseAllowed(country: string | null, available: boolean, store: 'google' | 'rustore' | 'apple' = 'google') {
+  return available && !!country && /^[A-Z]{2,3}$/.test(country) && (store === 'apple' || !['RU', 'RUS'].includes(country));
+}
 interface BillingState {
   status: Status | null; country: string | null; canPurchase: boolean; products: ProductOrSubscription[];
-  // Google Play Billing where its rules allow it, the site's T-Bank checkout everywhere else
-  channel: 'google' | 'tbank'; canBuy: boolean;
+  // Google Play Billing where its rules allow it, the site's T-Bank checkout everywhere else; the App Store build
+  // never offers T-Bank (docs/mobile-apple.md «Оплата»): until its own billing it sells nothing
+  channel: 'google' | 'tbank' | 'none'; canBuy: boolean;
   price: (product: ProductId) => string | null; error: string; busy: boolean; receipt: Receipt | null;
   // the regular price beside a New Year sale price, and the discount in per cent: T-Bank only, Google Play's are fixed
   regular?: (product: ProductId) => string | null; discount?: number | null;
@@ -81,8 +85,8 @@ export function BillingProvider({ children }: { children: ReactNode }) {
         if (latest.current.session) await restore();
         return;
       }
-      // the RuStore build sells through T-Bank only (docs/mobile-rustore.md)
-      if (state.provider !== 'google_play' || config.store === 'rustore') return;
+      // the RuStore build sells through T-Bank only (docs/mobile-rustore.md); Google Play is for the Google build alone
+      if (state.provider !== 'google_play' || config.store !== 'google') return;
       module = await import('expo-iap');
       await module.initConnection();
       if (!live) { await module.endConnection(); return; }
@@ -101,8 +105,8 @@ export function BillingProvider({ children }: { children: ReactNode }) {
     })().catch(e => { if (live) { setError(e.message); setConnected(false); } });
     return () => { live = false; purchased?.remove(); failed?.remove(); sdk.current = null; if (module) void module.endConnection(); };
   }, [app.ready, app.base, app.session?.user.id, app.session?.token, app.session?.deletion, refresh, restore, accept]);
-  const canPurchase = !app.session?.deletion && purchaseAllowed(country, connected && !!status?.provider && (status.provider !== 'mock' || config.local));
-  const channel = canPurchase ? 'google' : 'tbank';
+  const canPurchase = !app.session?.deletion && purchaseAllowed(country, connected && !!status?.provider && (status.provider !== 'mock' || config.local), config.store);
+  const channel = canPurchase ? 'google' : config.store === 'apple' ? 'none' : 'tbank';
   const personal = useRemote(channel === 'tbank' ? '/tariffs' : null, isTariffs);
   const pair = useRemote(channel === 'tbank' ? '/tariffs?product=pair' : null, isTariffs);
   const tariff = (id: ProductId) => [...(personal.data?.items ?? []), ...(pair.data?.items ?? [])].find(x => x.id === id);
@@ -142,7 +146,7 @@ export function BillingProvider({ children }: { children: ReactNode }) {
       // Entitlement and acknowledgement/consumption are handled by our server, after verification.
     } catch (e) { setBusy(false); throw e; }
   };
-  return <Context.Provider value={{ status, country, canPurchase, channel, canBuy: !app.session?.deletion, products, price, regular, discount, error, busy, receipt, purchase, restore, refresh,
+  return <Context.Provider value={{ status, country, canPurchase, channel, canBuy: !app.session?.deletion && channel !== 'none', products, price, regular, discount, error, busy, receipt, purchase, restore, refresh,
     setMockCountry: async value => { if (!config.local || status?.provider !== 'mock') return; await SecureStore.setItemAsync('arcana.mock-country', value); setCountry(value); },
     simulate: async state => { if (!config.local || status?.provider !== 'mock' || !receipt) return;
       accept(await app.api('/mobile/billing/mock', isReceipt, { method: 'POST', body: { order_id: receipt.order_id, state } })); await refresh(); },

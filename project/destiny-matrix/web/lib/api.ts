@@ -156,6 +156,9 @@ export interface PaymentItem {
    *  только показывают — раньше каждый собирал исход из отметок сам, и порядок проверок решал
    *  результат: возвращённый платёж выглядел оплаченным. */
   state?: "new" | "paid" | "refunded" | "failed" | "abandoned";
+  provider?: string;
+  /** mock | tbank-test | tbank | robokassa-test | robokassa */
+  provider_kind?: string;
 }
 
 export type AdminUserSort = "id" | "email" | "matrices" | "payments" | "spent" | "access" | "last_seen_at" | "created_at";
@@ -295,7 +298,7 @@ export interface SweepRun {
   finished_at: string | null;
   error: string | null;
   log: Array<{
-    payment: number; email: string; was: string; now?: string; paid?: boolean;
+    payment: number; email: string; was: string; now?: string; paid?: boolean; provider_kind?: string;
     error?: string
   }>;
 }
@@ -670,7 +673,11 @@ export const forLocale = localized((L: Locale) => {
           `/admin/users?${q.toString()}`,
         );
       },
-      payments: () => request<{ items: AdminPayment[] }>("/admin/payments"),
+      payments: (page = 1, pageSize = 10) => {
+        const q = new URLSearchParams({ page: String(page), page_size: String(pageSize) });
+        return request<{ items: AdminPayment[]; total: number; paid_count: number; paid_amount: number }>(
+          `/admin/payments?${q.toString()}`);
+      },
       visits: (id: number) => request<{ items: AdminVisit[]; apps: AdminAppVisit[]; launches: AdminAppLaunch[]; launches_total: number }>(
         `/admin/users/${id}/visits`),
       appVisits: (page = 1, pageSize = 50, grouped = true) => request<{ items: AdminAppVisitRow[]; total: number; page: number; page_size: number }>(
@@ -698,7 +705,10 @@ export const forLocale = localized((L: Locale) => {
           `/admin/reports?${q.toString()}`,
         );
       },
-      sweeps: () => request<{ items: SweepRun[] }>("/admin/sweeps"),
+      sweeps: (page = 1, pageSize = 10) => {
+        const q = new URLSearchParams({ page: String(page), page_size: String(pageSize) });
+        return request<{ items: SweepRun[]; total: number }>(`/admin/sweeps?${q.toString()}`);
+      },
       pulse: () => request<Pulse>("/admin/pulse"),
       settings: () => request<ApplicationSettings>("/admin/settings"),
       /** Что станет с доступом после возврата: текст считает сервер по тем же правам, что кабинет. */

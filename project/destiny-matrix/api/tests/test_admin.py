@@ -1,6 +1,8 @@
 """Админка: видит всех, но только админской почтой."""
 from __future__ import annotations
 
+import pytest
+
 from app.config import settings
 from app.models import IndividualReading
 
@@ -97,3 +99,52 @@ def test_admin_details_show_what_the_users_table_has_no_room_for(client, auth, d
     db.commit()
     free = client.get(f"/api/admin/users/{uid}/details", headers=admin).json()["money"]
     assert free["individual_paid"] == 3 and sum(free["individual_statuses"].values()) == 3
+
+
+def test_admin_payments_come_in_pages_with_a_summary_of_all(client, auth, db, monkeypatch):
+    from app.models import Payment
+    for day in range(1, 13):
+        client.post("/api/payments/mock", json={"tariff": "single", "email": f"page{day}@example.ru",
+                                                "birth": f"1990-05-{day:02d}"})
+    newest = db.query(Payment).order_by(Payment.id.desc()).first()
+    newest.paid_at, newest.status = None, "NEW"
+    db.commit()
+    admin = auth(settings.admins[0])
+    first = client.get("/api/admin/payments", headers=admin).json()
+    assert len(first["items"]) == 10 and first["total"] == 12 and first["page_size"] == 10
+    assert first["items"][0]["email"] == "page12@example.ru"
+    paid = db.query(Payment).filter(Payment.paid_at.isnot(None)).all()
+    assert first["paid_count"] == len(paid) == 11 and first["paid_amount"] == sum(p.amount for p in paid)
+    second = client.get("/api/admin/payments?page=2&page_size=10", headers=admin).json()
+    assert [p["email"] for p in second["items"]] == ["page2@example.ru", "page1@example.ru"]
+    assert second["paid_count"] == 11
+    assert {p["provider_kind"] for p in first["items"]} == {"mock"}
+
+
+def test_payment_provider_kind_tells_test_keys_from_live(monkeypatch):
+    from app import payments
+    monkeypatch.setattr(settings, "tbank_terminal_key", "1234DEMO")
+    assert [payments.kind(p) for p in ("mock", "tbank")] == ["mock", "tbank-test"]
+    monkeypatch.setattr(settings, "tbank_terminal_key", "1234567")
+    assert payments.kind("tbank") == "tbank"
+
+
+@pytest.mark.skip(reason="Робокасса отключена 01.12.2026 (docs/robokassa.md)")
+def test_robokassa_kind_tells_test_keys_from_live(monkeypatch):
+    from app import payments
+    monkeypatch.setattr(settings, "robokassa_test", True)
+    assert payments.kind("robokassa") == "robokassa-test"
+    monkeypatch.setattr(settings, "robokassa_test", False)
+    assert payments.kind("robokassa") == "robokassa"
+
+
+def test_admin_sweeps_come_in_pages(client, auth, db):
+    from app.models import PaymentSweep, utcnow
+    for _ in range(12):
+        db.add(PaymentSweep(status="done", started_at=utcnow(), checked=0, changed=0, log="[]"))
+    db.commit()
+    admin = auth(settings.admins[0])
+    first = client.get("/api/admin/sweeps", headers=admin).json()
+    assert len(first["items"]) == 10 and first["total"] == 12
+    second = client.get("/api/admin/sweeps?page=2&page_size=10", headers=admin).json()
+    assert len(second["items"]) == 2 and second["items"][0]["id"] < first["items"][-1]["id"]

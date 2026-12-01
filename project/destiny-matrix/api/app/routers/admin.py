@@ -114,17 +114,26 @@ def users(page: int = 1, page_size: int = 10, search: str = "",
 
 
 @router.get("/payments")
-def payments(_: User = Depends(admin_user), db: Session = Depends(get_db)) -> dict:
+def payments(page: int = 1, page_size: int = 10,
+             _: User = Depends(admin_user), db: Session = Depends(get_db)) -> dict:
     """Все платежи с почтой плательщика: в кабинете видны только свои."""
+    page = max(1, page)
+    page_size = min(max(page_size, 1), 200)
     rows = db.execute(
         select(Payment, User.email).join(User, User.id == Payment.user_id)
         .order_by(Payment.id.desc())
     ).all()
-    found = {r.id: r.item() for r in db.scalars(select(Reading)).all()}
+    # the summary covers every payment, the rows only the page
+    paid = [payment for payment, _email in rows if payment.state() == "paid"]
+    shown = rows[(page - 1) * page_size:page * page_size]
+    ids = {payment.reading_id for payment, _email in shown if payment.reading_id}
+    found = {r.id: r.item() for r in db.scalars(select(Reading).where(Reading.id.in_(ids)))} if ids else {}
     return {"items": [{**payment.item(), "user_id": payment.user_id, "email": email,
                        "reading": found.get(payment.reading_id),
                        "matrix": found.get(payment.reading_id)}
-                      for payment, email in rows]}
+                      for payment, email in shown],
+            "total": len(rows), "page": page, "page_size": page_size,
+            "paid_count": len(paid), "paid_amount": sum(payment.amount for payment in paid)}
 
 
 @router.get("/payments/{payment_id}/refund-preview")
@@ -199,10 +208,15 @@ def reports(page: int = 1, page_size: int = 10,
 
 
 @router.get("/sweeps")
-def sweeps(_: User = Depends(admin_user), db: Session = Depends(get_db)) -> dict:
+def sweeps(page: int = 1, page_size: int = 10,
+           _: User = Depends(admin_user), db: Session = Depends(get_db)) -> dict:
     """Прогоны досверки платежей: когда, сколько заявок опрошено и что изменилось."""
-    rows = db.scalars(select(PaymentSweep).order_by(PaymentSweep.id.desc()).limit(50)).all()
-    return {"items": [row.item() for row in rows]}
+    page = max(1, page)
+    page_size = min(max(page_size, 1), 200)
+    total = db.scalar(select(func.count()).select_from(PaymentSweep)) or 0
+    rows = db.scalars(select(PaymentSweep).order_by(PaymentSweep.id.desc())
+                      .offset((page - 1) * page_size).limit(page_size)).all()
+    return {"items": [row.item() for row in rows], "total": int(total), "page": page, "page_size": page_size}
 
 
 @router.get("/users/{user_id}")

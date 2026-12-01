@@ -34,7 +34,7 @@ export default async function IndividualPage({ searchParams }: { searchParams: S
   const T = D.individualSale;
   const site = await requestSite();
   const prices = await individualPrices();
-  const { providers } = await getBilling();
+  const { providers, country } = await getBilling();
   const params = await searchParams;
   const one = (key: string) => String((Array.isArray(params[key]) ? params[key]![0] : params[key]) ?? "");
   const { cart: initialCart, year: initialYear, preset } = cartFromQuery(one);
@@ -52,7 +52,7 @@ export default async function IndividualPage({ searchParams }: { searchParams: S
       <JsonLd data={serviceLd} />
       <JsonLd data={faqLd(T.faq[L].map(([q, a]) => ({ q, a })))} />
       <CrumbsLd locale={L} trail={[{ name: D.nav.home[L], path: "/" }, { name: D.nav.individual[L] }]} />
-      <IndividualLanding data={landingData(L)} providers={providers ?? []} initialCart={initialCart} initialYear={initialYear} preset={preset}
+      <IndividualLanding data={landingData(L)} providers={providers ?? []} country={country} initialCart={initialCart} initialYear={initialYear} preset={preset}
         serverYear={defaultYearFor({ month: now.getMonth() + 1, year: now.getFullYear() })} />
     </main>
   );

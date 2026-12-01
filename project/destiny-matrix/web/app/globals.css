@@ -1020,6 +1020,22 @@ select:focus, input:focus { outline: 2px solid rgba(14, 143, 136, 0.45); outline
   .topt .tprice { grid-column: 2; }
   .topt .tprice s { display: inline; margin-left: 6px; }
 }
+.pay-methods { margin: 0 0 14px; }
+.pay-methods-lead { margin: 0 0 8px; font: 600 14px/1.45 var(--sans); color: var(--text); text-transform: none; letter-spacing: 0; }
+.pay-rec {
+  justify-self: end;
+  padding: 3px 9px;
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  color: var(--gold);
+  font: 700 10.5px var(--sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+@media (max-width: 620px) {
+  .topt .pay-rec { grid-column: 2; justify-self: start; }
+}
 .matlist { display: grid; gap: 10px; }
 .matrow { display: flex; align-items: center; gap: 12px; justify-content: space-between; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--card); }
 .badge { font: 700 11px var(--sans); letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold2); background: #e6f2f1; border-radius: 999px; padding: 4px 10px; }

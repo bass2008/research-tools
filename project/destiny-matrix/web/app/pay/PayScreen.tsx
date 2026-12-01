@@ -13,6 +13,7 @@ import Link from "@/components/ui/LocalizedLink";
 export default function PayScreen({ locale: requestedLocale, ...localeProps }: ({
   tariffs: Tariff[];
   providers: PaymentProvider[] | null;
+  country?: string | null;
   initial: string;
   /** true — деньги ненастоящие (мок). Приходит с сервера: вшитое обещание «оплата тестовая»
    *  показывалось покупателям и после подключения боевого терминала. */
@@ -24,6 +25,7 @@ export default function PayScreen({ locale: requestedLocale, ...localeProps }: (
   const {
     tariffs,
     providers,
+    country,
     initial,
     test,
     product,
@@ -42,7 +44,7 @@ export default function PayScreen({ locale: requestedLocale, ...localeProps }: (
           <div className="panel paybox" role="status">{D.pay.regionUnavailable[L]}</div>
         ) : tariffs.length && providers?.length ? (
           <TariffsProvider product={product ?? "personal"} locale={L} server={tariffs} providers={providers}>
-            <PayForm locale={L} tariffs={tariffs} initial={initial} test={test} providers={providers} product={product} />
+            <PayForm locale={L} tariffs={tariffs} initial={initial} test={test} providers={providers} country={country} product={product} />
           </TariffsProvider>
         ) : (
           <div className="panel paybox">

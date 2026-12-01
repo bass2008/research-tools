@@ -36,6 +36,7 @@ import { usePairTarget } from "./usePairTarget";
 import { usePayTarget } from "./usePayTarget";
 import PasswordInput from "@/components/ui/PasswordInput";
 import { goToPayment, APP_PAYS_TBANK } from "@/lib/inApp";
+import PaymentMethods from "./PaymentMethods";
 
 export const forLocale = localized((L: Locale) => {
   const { api } = localizedApi(L);
@@ -65,7 +66,7 @@ export const forLocale = localized((L: Locale) => {
 });
 
 export default function PayForm({ locale: requestedLocale, ...localeProps }: ({
-  tariffs: Tariff[]; initial: string; providers: PaymentProvider[]
+  tariffs: Tariff[]; initial: string; providers: PaymentProvider[]; country?: string | null;
   /** деньги ненастоящие: предупреждение показываем только тогда */
   test?: boolean;
   /** чей разбор продаёт экран: от него зависит, что выбирают целью платежа */
@@ -73,7 +74,7 @@ export default function PayForm({ locale: requestedLocale, ...localeProps }: ({
 }) & { locale?: Locale }) {
   const activeLocale = useLocale();
   const L = requestedLocale ?? activeLocale;
-  const { tariffs, initial, providers, test = false, product = "personal" } = localeProps;
+  const { tariffs, initial, providers, country = null, test = false, product = "personal" } = localeProps;
   const isPair = product === "pair";
   const { api, emailError, normalizeEmail, needsOwnerPassword, reduce, START, byId, capLabel, periodLabel, priceLabel, birthLabel, refreshSession, MIN_PASSWORD, optionNote } = forLocale(L);
 
@@ -433,14 +434,7 @@ export default function PayForm({ locale: requestedLocale, ...localeProps }: ({
     // копипаста получал отказ без объяснения.
     <form method="post" className="panel paybox" data-testid="pay-modal" onSubmit={submit}
       noValidate>
-      {providers.length > 1 && <label className="field">
-        <span>{D.pay.paymentMethod[L]}</span>
-        <select value={provider} onChange={(event) => setProvider(event.target.value)} disabled={busy}>
-          {providers.map((item) => <option key={item.id} value={item.id}>
-            {item.provider === "tbank" ? D.pay.tbank[L] : item.provider === "mock" ? D.pay.mock[L] : item.provider}
-          </option>)}
-        </select>
-      </label>}
+      <PaymentMethods locale={L} providers={providers} value={provider} onChange={setProvider} country={country} disabled={busy} />
 
       <h3>{D.payForm.whatWeBuy[L]}</h3>
       <div className="cap">

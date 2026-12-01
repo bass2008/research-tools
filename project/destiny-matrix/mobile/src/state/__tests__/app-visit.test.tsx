@@ -7,7 +7,7 @@ const mockApi = jest.fn<(path: string, guard: unknown, options?: unknown) => Pro
 let mockSession: Record<string, unknown> | null = null;
 jest.mock('../AppState', () => ({ useApp: () => ({ session: mockSession, api: mockApi, ready: true }) }));
 jest.mock('expo-constants', () => ({ __esModule: true, default: { expoConfig: { version: '0.2.0', android: { versionCode: 3 }, extra: {} } } }));
-jest.mock('../../native/config', () => ({ config: { local: false } }));
+jest.mock('../../native/config', () => ({ config: { local: false, store: 'google' } }));
 let mockInstall: string | null = null;
 jest.mock('../../native/install', () => ({ installId: () => mockInstall }));
 

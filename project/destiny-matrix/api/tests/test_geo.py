@@ -97,7 +97,7 @@ def test_unconfigured_google_keeps_its_answer_and_still_names_the_country(client
 
 
 def test_only_country_dependent_answers_carry_the_header(client):
-    assert geo.HEADER not in client.get("/api/tariffs", headers=at(US)).headers
+    assert client.get("/api/tariffs", headers=at(US)).headers[geo.HEADER] == "US"
     assert geo.HEADER not in client.get("/api/auth/me", headers=at(US)).headers
 
 
@@ -230,3 +230,18 @@ def test_migrations_add_the_country_and_keep_every_visit(tmp_path, monkeypatch):
     with engine.connect() as connection:
         assert connection.exec_driver_sql("PRAGMA foreign_key_check").all() == []
     engine.dispose()
+
+
+def test_local_stand_takes_the_country_of_the_machine(monkeypatch):
+    from app import geo
+    from app.config import settings
+    monkeypatch.setattr(settings, "geo_local_country", "")
+    monkeypatch.setattr(settings, "geo_local_public", True)
+    monkeypatch.setattr(geo, "_machine", ["8.8.8.8"])
+    looked = []
+    real = geo.lookup
+    monkeypatch.setattr(geo, "lookup", lambda ip: looked.append(ip) or real(ip))
+    geo.lookup("172.18.0.5")
+    assert looked == ["172.18.0.5", "8.8.8.8"]
+    monkeypatch.setattr(settings, "geo_local_public", False)
+    assert real("172.18.0.5") == geo.UNKNOWN

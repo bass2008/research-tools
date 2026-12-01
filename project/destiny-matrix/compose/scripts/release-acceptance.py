@@ -432,7 +432,8 @@ with sync_playwright() as pw:
             assert plain.ok and re.fullmatch(r"[A-Z]{2}", country or ""), (plain.status, plain.headers)
             assert forged.headers.get("x-arcana-country") == country, "страну подменили заголовком X-Real-IP"
             assert pulse.ok and pulse.headers.get("x-arcana-country") == country, pulse.headers
-            assert "x-arcana-country" not in p.request.get(f"{base}/api/tariffs").headers
+            # /tariffs orders payment methods by country, so it names the country too
+            assert p.request.get(f"{base}/api/tariffs").headers.get("x-arcana-country") == country
             if country == "RU":
                 assert plain.json()["enabled"] is False, plain.json()
             out.append(f"{base.split('//')[1]}: {country}, Google enabled={plain.json()['enabled']}")

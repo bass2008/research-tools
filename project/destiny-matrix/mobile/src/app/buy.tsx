@@ -68,6 +68,8 @@ export default function Buy() {
   // T-Bank: the site's /pay itself, one to one; its «Купить» goes through the app's payment. A guest sees the prices too:
   // the site's form inside the window asks a guest to sign in to the app instead of taking mail and password (PayForm)
   if (billing.channel === 'tbank') return <WebPage path={everything ? '/pay?for=all' : '/pay'} />;
+  if (billing.channel === 'none') return <Page newReading={false}><LuxCard style={s.card}><Text testID="buy-unavailable" style={s.feature}>
+    {t('Покупки в этой версии приложения недоступны.', 'Purchases are not available in this version of the app.')}</Text></LuxCard></Page>;
   return <Page newReading={false}>
     <RemoteStatus {...personal} />
     <Text style={s.lead}>{subscribed ? T.leadSubscribed[L] : T.lead[L]}</Text>

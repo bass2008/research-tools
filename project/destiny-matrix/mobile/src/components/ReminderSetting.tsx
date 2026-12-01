@@ -4,7 +4,7 @@ import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useApp } from '../state/AppState';
 import { useReminder } from '../state/Reminder';
 import { useMe } from '../state/Me';
-import { reminderTime } from '../native/dailyNative';
+import { dailyNative, reminderTime } from '../native/dailyNative';
 import { Body, Card, Heading, colors, fonts } from './ui';
 import { c } from '../theme/scheme';
 
@@ -15,6 +15,8 @@ export function ReminderSetting({ settings = false }: { settings?: boolean }) {
   const [error, setError] = useState('');
   const time = reminderTime(state);
   const { me } = useMe();
+  // the reminder is modules/arcana-daily, Android only so far (docs/mobile-ios-plan.md, stage K)
+  if (!dailyNative) return null;
   const label = me ? t(`Напоминать о моём дне в ${time}`, `Remind me of my day at ${time}`)
     : t(`Напоминать о теме дня в ${time}`, `Remind me of today’s theme at ${time}`);
   const lead = me ? t('Напоминать о моём дне в', 'Remind me of my day at') : t('Напоминать о теме дня в', 'Remind me of today’s theme at');

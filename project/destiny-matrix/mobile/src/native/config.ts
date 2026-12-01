@@ -13,5 +13,5 @@ export const config = {
   testBasic: String(extra.testBasic ?? ''),
   appmetricaKey: String(extra.appmetricaKey ?? ''),
   channel: String(extra.channel ?? 'production'),
-  store: extra.store === 'rustore' ? 'rustore' : 'google',
+  store: (extra.store === 'rustore' || extra.store === 'apple' ? extra.store : 'google') as 'google' | 'rustore' | 'apple',
 };

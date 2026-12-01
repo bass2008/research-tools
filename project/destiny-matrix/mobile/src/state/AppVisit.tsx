@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
-import Constants from 'expo-constants';
 import { useApp } from './AppState';
 import { config } from '../native/config';
 import { ApiError, isRecord } from '../native/http';
@@ -15,9 +14,8 @@ const SEND_EVERY_S = 60;
 
 export const appVersion = versionLabel;
 
-export function appSource(): 'rustore' | 'google' | 'local' {
-  if (config.local) return 'local';
-  return Constants.expoConfig?.extra?.store === 'rustore' ? 'rustore' : 'google';
+export function appSource(): 'rustore' | 'google' | 'apple' | 'local' {
+  return config.local ? 'local' : config.store;
 }
 
 // the app's twin of the site's Metrika visit (web/lib/metrikaClient.ts) for the admin's «Мобильные визиты»: a visit

@@ -64,6 +64,8 @@ class Settings(BaseSettings):
     # Country for private and loopback addresses (docs/user-country-ip.md): local checks only,
     # production always sees the visitor's public address.
     geo_local_country: str = Field(default="", pattern=r"^([A-Z]{2})?$")
+    geo_local_public: bool = False
+    geo_public_ip_url: str = "https://api.ipify.org"
 
     # VK ID application id; empty means the VK ID button is hidden. The service token is set only
     # for a confidential application (code exchange from whitelisted server IPs).
@@ -200,6 +202,22 @@ class Settings(BaseSettings):
     # поэтому здесь язык продукта, а вид деятельности остаётся в наименовании позиции чека.
     tbank_order_description: str = "Матрица судьбы — персональный разбор по дате рождения"
 
+    # docs/robokassa.md; the hash must match the shop's technical settings.
+    # Off everywhere since 01.12.2026: foreign cards start at 500 ₽, our prices are 250–390 ₽
+    robokassa_enabled: bool = False
+    robokassa_login: str = ""
+    robokassa_password1: str = ""
+    robokassa_password2: str = ""
+    robokassa_password3: str = ""
+    robokassa_test: bool = False
+    robokassa_hash: str = Field(default="sha256", pattern="^(md5|sha1|sha256|sha384|sha512)$")
+    robokassa_pay_url: str = "https://auth.robokassa.ru/Merchant/Index.aspx"
+    robokassa_state_url: str = "https://auth.robokassa.ru/Merchant/WebService/Service.asmx/OpStateExt"
+    robokassa_refund_url: str = "https://services.robokassa.ru/RefundService/Refund/Create"
+    robokassa_timeout_seconds: int = Field(default=20, ge=5, le=120)
+    robokassa_receipt: bool = True
+    robokassa_sno: str = "patent"
+
     # Админ — оперативный список доступа, а не свойство профиля в users. Список почт через
     # запятую; сид создаёт первую из них, чтобы после чистки базы админ существовал всегда.
     admin_emails: str = "snborodaenko@mail.ru"
@@ -273,6 +291,9 @@ SENSITIVE_SETTINGS = frozenset({
     "s3_secret_key",
     "tbank_terminal_key",
     "tbank_password",
+    "robokassa_password1",
+    "robokassa_password2",
+    "robokassa_password3",
     "google_play_credentials",
     "vk_id_service_token",
     "vk_id_android_service_token",

@@ -8,7 +8,7 @@ export function buildKind(): string {
 
 // docs/mobile-builds.md: the developer panel names the build as the admin's «Установки приложения» does
 export function buildLabel(kind: string, t: (ru: string, en: string) => string): string {
-  const store = kind.startsWith('google') ? 'Google Play' : 'RuStore';
+  const store = kind.startsWith('google') ? 'Google Play' : kind.startsWith('apple') ? 'App Store' : 'RuStore';
   if (kind === 'dev') return t('дев', 'dev');
   return kind.endsWith('prerelease') ? `${store} ${t('пре-релиз', 'pre-release')}` : `${store} ${t('релиз', 'release')}`;
 }

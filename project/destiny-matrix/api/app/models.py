@@ -553,6 +553,7 @@ class Payment(Base):
 
     def item(self) -> dict:
         from .offers import display_name
+        from .payments import kind
         tariff = self.body()
         if isinstance(tariff.get("name"), str):
             tariff["display_name"] = display_name(tariff.get("id", ""), tariff["name"])
@@ -560,7 +561,8 @@ class Payment(Base):
                 "purchase_id": self.purchase_id,
                 "reading_id": self.reading_id, "matrix_id": self.reading_id,
                 "external_id": self.external_id,
-                "provider": self.provider, "status": self.status, "state": self.state(),
+                "provider": self.provider, "provider_kind": kind(self.provider),
+                "status": self.status, "state": self.state(),
                 "created_at": iso(self.created_at), "paid_at": iso(self.paid_at),
                 "refunded_at": iso(self.refunded_at)}
 

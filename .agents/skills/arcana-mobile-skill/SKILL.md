@@ -1,14 +1,18 @@
 ---
 name: arcana-mobile-skill
-description: "Работа с мобильным приложением Arcana Sense (project/destiny-matrix/mobile, Expo / React Native, Android) на настоящем телефоне: собрать APK и положить в Samba, поставить по отладке Wi-Fi, померить плавность и отклик (perf.py), найти причину рывка (framestats, Perfetto, профиль Hermes, журнал перерисовок), проверить сборку перед передачей, показать демо. Применять, когда правка задевает вкладки, кабинет, схемы, картинки, переходы, загрузку данных или когда просят «поставь на телефон», «проверь плавность», «почему дёргается». Сами факты о коде и нормы — в docs/mobile-tech.md и docs/mobile-requirements.md, этот скилл — порядок работы."
+description: "Работа с мобильным приложением Arcana Sense (project/destiny-matrix/mobile, Expo / React Native): Android — собрать APK и положить в Samba, поставить на телефон по отладке Wi-Fi или на эмулятор, померить плавность и отклик (perf.py), найти причину рывка (framestats, Perfetto, профиль Hermes, журнал перерисовок), проверить сборку перед передачей; iOS — виртуалка macOS на ноутбуке с Xcode и симулятором iPhone (start.sh, ssh mac, simctl, Maestro), проверка сайта в Safari для iOS. Окружение обеих платформ — пути, версии, ключи, память, грабли — в references/. Применять, когда правка задевает вкладки, кабинет, схемы, картинки, переходы, загрузку данных, iOS-сборку, или когда просят «поставь на телефон», «проверь плавность», «почему дёргается», «подними симулятор», «проверь на айфоне». Сами факты о коде и нормы — в docs/mobile-tech.md и docs/mobile-requirements.md, этот скилл — порядок работы."
 ---
 
 # Arcana Mobile
 
-Порядок работы с приложением на телефоне. Факты о коде — рядом с кодом, здесь их не дублировать:
+Порядок работы с приложением: Android (телефон и эмулятор) и iOS (симулятор в виртуалке macOS). Факты о коде —
+рядом с кодом, здесь их не дублировать:
 
-| Что | Где (от `project/destiny-matrix/`) |
+| Что | Где (от `project/destiny-matrix/`, справочники — от каталога скилла) |
 |---|---|
+| **окружение Android**: SDK, JDK, эмуляторы, Samba, ключи и секреты, память, грабли | `references/android-env.md` |
+| **окружение iOS**: виртуалка macOS, Xcode, симуляторы, скорость, что не проверить, грабли | `references/ios-env.md` |
+| iOS: план работ со статусами; правила App Store, аккаунт, оплата | `docs/mobile-ios-plan.md`; `docs/mobile-apple.md` |
 | почему так устроено: кэш текстур, перерисовки, прозрачное окно над вкладками, жесты | `docs/mobile-tech.md` «Плавность и отклик», «Вкладки и жесты» |
 | нормы, правило регрессии, долг | `docs/mobile-requirements.md` «Отклик и плавность» |
 | правила для агента в `mobile/` | `mobile/AGENTS.md` |
@@ -84,6 +88,24 @@ python3 scripts/perf.py measure cabinet --compare perf/s24-ultra.json   # tabs |
    стало». Весь выпуск приложения — `project/destiny-matrix/docs/release-process-mobile.md`.
 5. Правка сознательно меняет переходы — обновить эталон в той же правке (`--save perf/s24-ultra.json`; частичный
    прогон дописывает свои переходы, остальные сохраняет) и строки норм в `docs/mobile-requirements.md`.
+
+## iOS: симулятор в виртуалке macOS
+
+Подробности, версии и грабли — `references/ios-env.md`. Коротко:
+
+```bash
+free -m                                   # свободно ≥ 13 ГБ; эмулятор Android на это время не запускать
+~/VMs/macos/start.sh                      # ~1 мин до «ssh mac ready»
+ssh mac 'xcrun simctl bootstatus 4F36FFC6-2E0E-4B72-9749-BB4A1BDA6498 -b'   # iPhone 11
+ssh mac 'xcrun simctl openurl booted https://arcana-sense.ru/ru'
+ssh mac 'xcrun simctl io booted screenshot /tmp/s.png' && scp mac:/tmp/s.png ~/VMs/macos/shots/
+~/VMs/macos/start.sh stop                 # штатно; потом снимок, если менялось окружение
+```
+
+- Симулятор годится для «работает ли и как выглядит»: шаг Maestro ~3,7 с, видеокарты нет. Плавность, пуши с
+  сервера и покупки Apple — только на айфоне (его пока нет).
+- Сборки в App Store — только из облака Expo (`eas build -p ios`): Xcode 27 на Intel не запускается.
+- Перед правкой окружения гостя — снимок диска (`qemu-img snapshot -c`, машина выключена).
 
 ## Как искать причину рывка
 

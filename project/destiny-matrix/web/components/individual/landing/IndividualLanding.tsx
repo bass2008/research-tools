@@ -25,10 +25,10 @@ import PricesSection from "./PricesSection";
 import { pad, showDate, type Kind, type OneKind, type SetKey, type UserDate, type UserInfo } from "./types";
 
 export interface IndividualLandingProps {
-  data: LandingData; providers: PaymentProvider[]; serverYear: number; initialCart?: Cart | null; initialYear?: number; preset?: OrderPreset;
+  data: LandingData; providers: PaymentProvider[]; country?: string | null; serverYear: number; initialCart?: Cart | null; initialYear?: number; preset?: OrderPreset;
 }
 
-export default function IndividualLanding({ data, providers, serverYear, initialCart, initialYear, preset }: IndividualLandingProps) {
+export default function IndividualLanding({ data, providers, country = null, serverYear, initialCart, initialYear, preset }: IndividualLandingProps) {
   const L = useLocale();
   const T = D.individualSale;
   const TL = D.individualLanding;
@@ -165,7 +165,7 @@ export default function IndividualLanding({ data, providers, serverYear, initial
         custom={custom} setCustom={setCustom} goOrder={goOrder} />
 
       <OrderSection set={set} setSet={setSet} formKind={formKind} setFormKind={setFormKind} custom={custom} setCustom={setCustom}
-        year={year} providers={providers} initialBirth={userBirth} initialPair={storedPair} latest={latest} preset={preset} child={child} setChild={setChild} />
+        year={year} providers={providers} country={country} initialBirth={userBirth} initialPair={storedPair} latest={latest} preset={preset} child={child} setChild={setChild} />
 
       <section className="lp-sec lp-faq" id="faq">
         <div className="lp-wrap" style={{ maxWidth: 820 }}>

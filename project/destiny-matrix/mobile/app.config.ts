@@ -24,12 +24,14 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   if (!/^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(version)) throw new Error('ARCANA_MOBILE_VERSION must be X.Y.Z');
   const versionCode = Number(process.env.ARCANA_MOBILE_VERSION_CODE ?? '1');
   if (!Number.isInteger(versionCode) || versionCode < 1) throw new Error('ARCANA_MOBILE_VERSION_CODE must be a positive integer');
-  const store = process.env.ARCANA_MOBILE_STORE === 'rustore' ? 'rustore' : 'google';
+  const store = process.env.ARCANA_MOBILE_STORE ?? 'google';
+  if (!['google', 'rustore', 'apple'].includes(store)) throw new Error('ARCANA_MOBILE_STORE is google, rustore or apple');
   const release = process.env.ARCANA_MOBILE_RELEASE ?? `mobile@${version}`;
   // VK ID Android application: VK returns the code to vk<id>://vk.ru/blank.html (api/app/vk_id.py)
   // docs/mobile-builds.md «Пуши»: one channel per build — RuStore's RuStore Push, the rest FCM; without the channel's
   // config (a RuStore project per signing key, Firebase's google-services.json) the build has no pushes
-  const pushWanted = process.env.ARCANA_PUSH_PROVIDER ?? (store === 'rustore' ? 'rustore' : 'fcm');
+  // APNs is not wired yet (docs/mobile-ios-plan.md, stage K): the App Store build has no pushes
+  const pushWanted = process.env.ARCANA_PUSH_PROVIDER ?? (store === 'rustore' ? 'rustore' : store === 'apple' ? 'none' : 'fcm');
   if (!['rustore', 'fcm', 'none'].includes(pushWanted)) throw new Error('ARCANA_PUSH_PROVIDER is rustore, fcm or none');
   const rustoreProject = process.env.ARCANA_RUSTORE_PUSH_PROJECT ?? '';
   const fcmConfig = process.env.ARCANA_FCM_CONFIG ?? '';
@@ -37,6 +39,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   const vkApp = process.env.ARCANA_VK_ID_ANDROID ?? '54915115';
   if (!/^[1-9]\d{0,19}$/.test(vkApp)) throw new Error('ARCANA_VK_ID_ANDROID must be a VK ID application id');
   if (!local && !prerelease && !base.startsWith('https://')) throw new Error('Release API requires HTTPS');
+  const cleartext = local || (prerelease && base.startsWith('http://'));
   return {
     ...config,
     name: 'Arcana Sense', slug: 'arcana-sense', scheme: 'arcanasense',
@@ -46,6 +49,11 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       codeSigningMetadata: { keyid: 'main', alg: 'rsa-v1_5-sha256' },
       // a password-protected server answers 401 to the update check too
       requestHeaders: { 'expo-channel-name': channel, ...(basic ? { Authorization: `Basic ${basic}` } : {}) } },
+    ios: {
+      ...config.ios, bundleIdentifier: 'com.arcanasense.app', supportsTablet: false, buildNumber: String(versionCode),
+      infoPlist: { ...config.ios?.infoPlist, ITSAppUsesNonExemptEncryption: false,
+        ...(cleartext ? { NSAppTransportSecurity: { NSAllowsArbitraryLoads: true } } : {}) },
+    },
     android: {
       ...config.android, allowBackup: false, versionCode, ...(push === 'fcm' ? { googleServicesFile: fcmConfig } : {}),
       // docs/mobile-rustore.md «Разрешения»: Expo's template and AppMetrica add these, the app needs none of them
@@ -66,7 +74,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     // receives an explicit client ID from our API. The library's config plugin
     // configures Firebase files/iOS URL schemes, which this Android build does not use.
     plugins: [...(config.plugins ?? []).map(plugin => plugin === 'expo-build-properties'
-      ? ['expo-build-properties', { android: { usesCleartextTraffic: local || (prerelease && base.startsWith('http://')) } }]
+      // GoogleSignIn's Swift pod AppCheckCore imports these two; as static libraries they need module maps
+      ? ['expo-build-properties', { android: { usesCleartextTraffic: cleartext }, ios: { ccacheEnabled: local,
+        extraPods: ['GoogleUtilities', 'RecaptchaInterop'].map(name => ({ name, modular_headers: true })) } }]
       : plugin), 'expo-web-browser', ...(store === 'rustore' ? [] : ['expo-iap']), ['@sentry/react-native', { disableAutoUpload: true }],
       ['./plugins/withNativeErrors', { dsn: errorsDsn, release, local }], './plugins/withBrandFonts',
       '@react-native-community/datetimepicker', './plugins/withDailyScheduler', './plugins/withFontScale', './plugins/withLaunchLink',

@@ -344,14 +344,18 @@ def test_a14_admin_summary_counts_paid_payments_only(page, mail):
     page.goto(f"{BASE}/admin", wait_until="domcontentloaded")
     page.wait_for_timeout(2500)
 
-    numbers = page.evaluate("""() => {
-      const rows = Array.from(document.querySelectorAll('[data-testid=admin-payments] tbody tr'));
-      // состояние берём атрибутом: в ячейке рядом с текстом живёт кнопка возврата, а «не оплачен»
-      // содержит «оплачен» как подстроку — по тексту так и так ненадёжно
-      const paid = rows.filter((r) => r.cells[4]?.dataset.paid === '1').length;
+    # the table shows one page, the summary covers every payment: count them through the api
+    numbers = page.evaluate("""async () => {
+      const all = {items: [], total: 0};
+      for (let page = 1; ; page++) {
+        const chunk = await (await fetch(`/api/admin/payments?page=${page}&page_size=200`)).json();
+        all.items.push(...chunk.items); all.total = chunk.total;
+        if (!chunk.items.length || all.items.length >= chunk.total) break;
+      }
+      const paid = all.items.filter((p) => p.state === 'paid').length;
       const cap = document.querySelector('[data-testid=admin-users]')
         ?.closest('.panel')?.querySelector('.cap')?.innerText ?? '';
-      return {paid, all: rows.length, cap};
+      return {paid, all: all.total, cap};
     }""")
     said = re.search(r"за (\d+) плат[её]ж", numbers["cap"])
     assert said, f"сводки нет: {numbers['cap']!r}"

@@ -7,6 +7,15 @@ export const pay = {
   } satisfies Phrase,
   paymentMethod: { ru: "Способ оплаты", en: "Payment method" } satisfies Phrase,
   tbank: { ru: "Т-Банк", en: "T-Bank" } satisfies Phrase,
+  tbankSub: { ru: "карты российских банков", en: "cards issued in Russia" } satisfies Phrase,
+  robokassa: { ru: "Робокасса", en: "Robokassa" } satisfies Phrase,
+  robokassaSub: { ru: "карты зарубежных банков", en: "cards issued outside Russia" } satisfies Phrase,
+  recommended: { ru: "рекомендуем", en: "recommended" } satisfies Phrase,
+  methodFor: {
+    ru: (country: string) => `Ваша страна определена как ${country}. Для вас рекомендуемый способ оплаты:`,
+    en: (country: string) => `Your country is detected as ${country}. Recommended payment method for you:`,
+  } satisfies PhraseFn<[string]>,
+  methodRecommended: { ru: "Рекомендуемый способ оплаты:", en: "Recommended payment method:" } satisfies Phrase,
   mock: { ru: "Тестовая оплата", en: "Test payment" } satisfies Phrase,
   /** Общий API сейчас считает цены в копейках. Переключение языка не меняет валюту. */
   currency: { ru: "₽", en: "₽" } satisfies Phrase,

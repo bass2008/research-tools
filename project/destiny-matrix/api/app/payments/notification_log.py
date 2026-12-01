@@ -18,6 +18,7 @@ SENSITIVE_FIELDS = {
     "pan", "cardnumber", "cardid", "rebillid", "expdate", "expiry", "expirydate",
     "expirationdate", "cvv", "cvv2", "cvc", "cvc2", "cvn", "pin", "pinblock",
     "cryptogram", "cardcryptogram", "cavv", "pares", "pareq", "creq", "cres", "md",
+    "signaturevalue", "crc",
 }
 
 

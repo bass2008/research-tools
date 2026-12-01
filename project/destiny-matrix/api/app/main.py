@@ -51,16 +51,18 @@ def create_app() -> FastAPI:
         app.include_router(router, prefix=settings.api_prefix)
 
     @app.get(f"{settings.api_prefix}/tariffs", tags=["service"])
-    def tariff_list(product: str | None = None, db: Session = Depends(get_db)) -> dict:
+    def tariff_list(request: Request, product: str | None = None, db: Session = Depends(get_db)) -> dict:
         # справочник читается из базы: цену меняем часто, пересборка для этого не нужна.
         # test_payments говорит витрине, чем принимаются деньги: предупреждение «оплата тестовая»
         # было вшито в страницу и показывалось на боевом терминале после списания 250 рублей.
-        connections = payments.available()
+        country = geo.country(request)
+        connections = payments.for_visitor(payments.available(), country, app=audit.client_of(request) == "mobile")
         # без продукта — витрина личного разбора: так её запрашивал фронт до появления продуктов
         return {"items": [newyear.public(db, o, o.public_body()) for o in offers.storefront(db, product or products.PERSONAL)],
                 "free_sections": 2,
                 "products": sorted(products.PRODUCTS),
                 "payment_providers": [{"id": c.id, "provider": c.provider} for c in connections],
+                "country": None if country == geo.UNKNOWN else country,
                 "test_payments": bool(connections) and all(c.provider == "mock" for c in connections)}
 
     @app.get(f"{settings.api_prefix}/newyear", tags=["service"])

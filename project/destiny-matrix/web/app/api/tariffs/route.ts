@@ -9,7 +9,7 @@ export async function GET(req: Request) {
   const product = new URL(req.url).searchParams.get("product") ?? "";
   if (product === "all") {
     const [items, billing] = await Promise.all([allOffers(), getBilling()]);
-    return Response.json({ items, payment_providers: billing.providers });
+    return Response.json({ items, payment_providers: billing.providers, country: billing.country });
   }
   return forward(/^[a-z]{1,32}$/.test(product) ? `/tariffs?product=${product}` : "/tariffs", { source: req });
 }

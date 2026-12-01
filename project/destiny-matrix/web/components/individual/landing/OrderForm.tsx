@@ -1,6 +1,7 @@
 "use client";
 
 import Strike from "@/components/ui/Strike";
+import PaymentMethods from "@/components/pay/PaymentMethods";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useSession } from "@/components/account/useSession";
 import { BirthPicker, isoOf, type PickedDate } from "@/components/pay/BirthPicker";
@@ -37,8 +38,8 @@ function validDate(d: PickedDate): boolean {
 }
 
 /** Who each reading is for, a question, the account and the payment — everything before paying. */
-export default function OrderForm({ cart, baseYear, total, amount, was, providers, payable, initialBirth, initialPair, preset = {}, childBySwitch = false, question, setQuestion, topics, latest, onDates, onYears, onTrio, onQuote, summary }: {
-  cart: Cart; baseYear: number; total: string; amount: number; was?: number; providers: PaymentProvider[]; payable: boolean; initialBirth: StoredBirth | null; initialPair?: StoredPair | null;
+export default function OrderForm({ cart, baseYear, total, amount, was, providers, country = null, payable, initialBirth, initialPair, preset = {}, childBySwitch = false, question, setQuestion, topics, latest, onDates, onYears, onTrio, onQuote, summary }: {
+  cart: Cart; baseYear: number; total: string; amount: number; was?: number; providers: PaymentProvider[]; country?: string | null; payable: boolean; initialBirth: StoredBirth | null; initialPair?: StoredPair | null;
   preset?: OrderPreset; childBySwitch?: boolean;
   question: string; setQuestion: (q: string) => void; topics: ReactNode; latest: string;
   onDates: (dates: string[]) => void; onYears: (years: number[]) => void; onTrio?: (trio: Trio | null) => void; onQuote?: (quote: IndividualQuote | null) => void; summary: string;
@@ -51,6 +52,7 @@ export default function OrderForm({ cart, baseYear, total, amount, was, provider
   const inApp = useInApp(), appGuest = inApp && session.status === "guest";
   const { dateLabel } = localizedI18n(L);
   const slots = useMemo(() => slotsOf(cart), [cart]);
+  const [provider, setProvider] = useState(providers[0]?.id);
   const [choices, setChoices] = useState<Choices>(() => defaultChoices(cart));
   const [people, setPeople] = useState<Record<string, { date: PickedDate; sex: Sex }>>({});
   const [years, setYears] = useState<Record<string, number>>({});
@@ -195,7 +197,7 @@ export default function OrderForm({ cart, baseYear, total, amount, was, provider
         await session.refresh();
       }
       const persons = owners.map((o) => ({ birth: isoOf(people[o].date), sex: people[o].sex === "m" ? "m" as const : "f" as const }));
-      const res = await api.individualOrder({ email: mail, persons, readings, question, expected_total: amount }, providers[0]?.id);
+      const res = await api.individualOrder({ email: mail, persons, readings, question, expected_total: amount }, provider);
       forgetIndividualTerms();
       if (res.payment_url) {
         goToPayment(res.payment_url);
@@ -276,6 +278,8 @@ export default function OrderForm({ cart, baseYear, total, amount, was, provider
           <PasswordInput autoComplete="new-password" placeholder={TL.passwordPlaceholder[L]} value={password} onChange={(e) => setPassword(e.target.value)} disabled={busy} data-testid="iorder-password" />
         </label>
       </>}
+      {payable && !inApp && <PaymentMethods locale={L} providers={providers} value={provider} onChange={setProvider} country={country}
+        disabled={busy} variant="landing" />}
       <div className="lp-pay">
         <p className="lp-mini-sum"><RichText text={summary} /></p>
         {owners.length > 0 && <p className="lp-mini-sum" data-testid="iorder-dates">{T.forDates[L]}: <b>{owners.map(dateOf).join(", ")}</b></p>}

@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
-import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
 import { useApp } from './AppState';
 import { isRecord } from '../native/http';
+import { config } from '../native/config';
 import { nativeVersion, versionBelow } from '../native/updates';
 import { fonts } from '../components/ui';
 import { lux } from '../components/lux/palette';
@@ -25,11 +25,10 @@ export function VersionGate() {
   const [dismissed, setDismissed] = useState(dismissedOf);
   const last = useRef(0);
   useEffect(() => {
-    const store = Constants.expoConfig?.extra?.store === 'rustore' ? 'rustore' : 'google';
     const check = () => {
       if (Date.now() - last.current < AGAIN_MS) return;
       last.current = Date.now();
-      api(`/mobile/version?store=${store}`, isStoreVersion, { anonymous: true }).then(setKnown, () => { last.current = 0; });
+      api(`/mobile/version?store=${config.store}`, isStoreVersion, { anonymous: true }).then(setKnown, () => { last.current = 0; });
     };
     check();
     const sub = AppState.addEventListener('change', state => { if (state === 'active') check(); });

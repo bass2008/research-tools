@@ -1,5 +1,6 @@
 import { requestSite } from "@/lib/siteProfile.server";
 import PayResult from "@/components/pay/PayResult";
+import { returnedOrder } from "@/lib/payresult";
 import { D } from "@/lib/i18n";
 import { type Lang as Locale } from "@/lib/i18n/lang";
 import { localized } from "@/lib/i18n/localized";
@@ -27,7 +28,7 @@ export default async function PayFailPage({ searchParams }: { searchParams: Sear
   const L = await requestLocale();
 
   const params = await searchParams;
-  const order = String((Array.isArray(params.order) ? params.order[0] : params.order) ?? "");
+  const order = returnedOrder(params);
   return (
     <main id="content" className="page">
       <div className="wrap narrow">

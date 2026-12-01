@@ -1,5 +1,10 @@
+import type { NextRequest } from "next/server";
+
 import { forward } from "../../_lib/upstream";
 
 export const dynamic = "force-dynamic";
 
-export const GET = () => forward("/admin/payments", { auth: true });
+export const GET = (req: NextRequest) => {
+  const qs = req.nextUrl.searchParams.toString();
+  return forward(`/admin/payments${qs ? `?${qs}` : ""}`, { auth: true });
+};

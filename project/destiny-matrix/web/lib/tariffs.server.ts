@@ -1,3 +1,5 @@
+import { headers } from "next/headers";
+import { isIP } from "node:net";
 import { cache } from "react";
 import { ALL_FREE } from "./access";
 import { requestLocale } from "./i18n/request";
@@ -9,6 +11,8 @@ import { DEFAULT_PRICES, type Prices } from "./individualPricing";
 export interface Billing {
   items: Tariff[];
   providers: PaymentProvider[] | null;
+  /** visitor's country by IP, null when unknown */
+  country?: string | null;
   test: boolean;
   /** включённые продукты контура */
   products: string[];
@@ -19,12 +23,14 @@ export interface Billing {
 // cache дедуплицирует только внутри серверного рендера, не между доменами/запросами.
 // Без продукта — витрина личного разбора.
 export const getBilling = cache(async (product = "personal"): Promise<Billing> => {
-  const unknown = { items: [], providers: null, test: false, products: [], product };
+  const unknown = { items: [], providers: null, country: null, test: false, products: [], product };
   if (ALL_FREE) return unknown;
   try {
+    // the api orders payment methods by the visitor's country; nginx sets X-Real-IP to the real address
+    const ip = (await headers()).get("x-real-ip")?.trim() ?? "";
     const res = await fetch(`${apiUpstream()}/api/tariffs?product=${encodeURIComponent(product)}`, {
       cache: "no-store",
-      headers: { "Accept-Language": await requestLocale(), ...await requestSiteHeaders() },
+      headers: { "Accept-Language": await requestLocale(), ...await requestSiteHeaders(), ...(isIP(ip) ? { "X-Real-IP": ip } : {}) },
     });
     if (!res.ok) return unknown;
     const body = await res.json();
@@ -32,6 +38,7 @@ export const getBilling = cache(async (product = "personal"): Promise<Billing> =
       items: Array.isArray(body.items) ? body.items : [],
       // null = ошибка/неизвестно; [] = API подтвердил отсутствие способов оплаты.
       providers: Array.isArray(body.payment_providers) ? body.payment_providers : null,
+      country: typeof body.country === "string" ? body.country : null,
       test: body.test_payments === true,
       products: Array.isArray(body.products) ? body.products : [],
       product,

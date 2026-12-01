@@ -5,7 +5,7 @@ import json
 import re
 import uuid
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Request, status
 from sqlalchemy import select, update as sql_update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -20,7 +20,7 @@ from ..models import Entitlement, Offer, Payment, Purchase, Reading, User, as_ut
 from ..schemas import PaymentIn, PaymentRef
 from ..payments.base import PaymentUrls
 from ..payments.notification_log import notification_log
-from urllib.parse import urlencode
+from urllib.parse import parse_qsl, urlencode
 from ..security import create_token, hash_password, random_password
 
 router = APIRouter(prefix="/payments", tags=["payments"])
@@ -435,8 +435,28 @@ def start(payload: PaymentIn, db: Session = Depends(get_db)) -> dict:
     return _open(db, payload, payments.select_connection(payload.provider))
 
 
+async def notification_body(request: Request) -> dict:
+    raw = await request.body()
+    if request.headers.get("content-type", "").split(";")[0].strip().lower() == "application/x-www-form-urlencoded":
+        return dict(parse_qsl(raw.decode("utf-8", "replace"), keep_blank_values=True))
+    try:
+        body = json.loads(raw or b"null")
+    except ValueError:
+        body = None
+    if not isinstance(body, dict):
+        raise error(status.HTTP_422_UNPROCESSABLE_ENTITY, "Тело уведомления не разобрано", "The notification body is unreadable")
+    return body
+
+
+# the BFF answers the provider with "reply" when there is one, otherwise with "OK"
+def _accepted(provider, update, answer: dict) -> dict:
+    reply = getattr(provider, "notification_reply", None)
+    text = reply(update) if reply else None
+    return {**answer, "reply": text} if text is not None else answer
+
+
 @router.post("/notify/{provider_name}")
-def notify(provider_name: str, payload: dict, db: Session = Depends(get_db)) -> dict:
+def notify(provider_name: str, payload: dict = Depends(notification_body), db: Session = Depends(get_db)) -> dict:
     """Уведомление провайдера. Подлинность проверяет он сам: без неё доступ открывал бы любой."""
     with notification_log(provider_name, payload) as event:
         connection = sites.connection_by_id(provider_name)
@@ -472,13 +492,13 @@ def notify(provider_name: str, payload: dict, db: Session = Depends(get_db)) -> 
             db.rollback()
             db.refresh(payment)
             event.update(result="duplicate", status_after=payment.status)
-            return {"ok": True, "status": payment.status, "duplicate": True}
+            return _accepted(provider, update, {"ok": True, "status": payment.status, "duplicate": True})
         event.update(result="applied", status_after=payment.status)
-        return {"ok": True, "status": payment.status}
+        return _accepted(provider, update, {"ok": True, "status": payment.status})
 
 
 @router.post("/notify")
-def notify_default(payload: dict, db: Session = Depends(get_db)) -> dict:
+def notify_default(payload: dict = Depends(notification_body), db: Session = Depends(get_db)) -> dict:
     """Адрес без имени провайдера остаётся живым: он записан в платежах, созданных до перехода
     на маршрут с именем."""
     return notify("tbank", payload, db)

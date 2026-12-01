@@ -88,7 +88,7 @@ export default function Settings() {
   const hasPassword = (me.data?.user.has_password ?? session?.user.has_password) !== false;
   const viaVk = isRecord(me.data?.vk), viaGoogle = me.data?.google === true;
   const deletion = useRemote(session?.deletion ? '/mobile/account/deletion' : null, isRecord, { cache: false });
-  const deleteTerms = (config.store === 'rustore' ? D.account.deleteTermsStore : D.account.deleteTerms)[locale];
+  const deleteTerms = (config.store === 'google' ? D.account.deleteTerms : D.account.deleteTermsStore)[locale];
   const cancellation = (isRecord(deletion.data?.deletion) ? deletion.data.deletion.renewal_cancellation : null) ?? session?.deletion?.renewal_cancellation;
   return <Page newReading={false} reveal key={session?.deletion ? 'deletion' : 'settings'} scrollRef={scrollRef}
     onContentSizeChange={() => { if (toPanel.current) { toPanel.current = false; scrollRef.current?.scrollToEnd({ animated: true }); } }}>
@@ -105,7 +105,7 @@ export default function Settings() {
       <Body>{`${D.account.deleteShared[locale]}. ${deleteTerms}`}</Body>
       <Body>{t(`Аккаунт будет удалён ${deleteOn(session.deletion.delete_at, 'ru')}.`, `The account will be deleted on ${deleteOn(session.deletion.delete_at, 'en')}.`)}</Body>
       <RemoteStatus {...deletion} />
-      {config.store !== 'rustore' && <><Body>{cancellation === 'complete'
+      {config.store === 'google' && <><Body>{cancellation === 'complete'
         ? t('Автопродление отключено.', 'Automatic renewal is disabled.') : t('Отключение автопродления ожидает подтверждения Google. Сервер повторит попытку.', 'Google has not confirmed cancellation yet. The server will retry.')}</Body>
       {cancellation !== 'complete' && <AppLink testID="deletion-manage-subscription"
         href="https://play.google.com/store/account/subscriptions?sku=month&package=com.arcanasense.app"

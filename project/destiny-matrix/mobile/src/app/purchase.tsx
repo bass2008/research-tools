@@ -31,6 +31,8 @@ export default function Purchase() {
   const billing = useBilling(); const { t } = useApp();
   useEffect(() => { track('checkout_opened', { product }); }, [product]);
   const title = <Stack.Screen options={{ title: product === 'month' ? t('Подписка на 3 месяца', '3-month subscription') : t('Полный разбор', 'Full reading') }} />;
+  if (billing.channel === 'none') return <>{title}<Page newReading={false}><Card><View testID="purchase-unavailable"><Body>
+    {t('Покупки в этой версии приложения недоступны.', 'Purchases are not available in this version of the app.')}</Body></View></Card></Page></>;
   if (billing.channel === 'tbank') return <>{title}<SiteCheckout key={JSON.stringify([site, product, id, birth, sex, a, b, an, bn])} site={site} id={id} product={product} birth={birth} sex={sex} a={a} b={b} an={an} bn={bn} /></>;
   return <>{title}<Checkout key={JSON.stringify([product, id, birth, sex, a, b, an, bn, chapter])} id={id} product={product} birth={birth} sex={sex} a={a} b={b} an={an} bn={bn} chapter={chapter} /></>;
 }

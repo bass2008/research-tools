@@ -17,6 +17,9 @@ it('names the build in the developer panel as in the admin', () => {
   expect(buildLabel('dev', t)).toBe('дев');
   expect(buildLabel('rustore-prerelease', t)).toBe('RuStore пре-релиз');
   expect(buildLabel('rustore-release', t)).toBe('RuStore релиз');
+  expect(buildLabel('google-release', t)).toBe('Google Play релиз');
+  expect(buildLabel('apple-prerelease', t)).toBe('App Store пре-релиз');
+  expect(buildLabel('apple-release', t)).toBe('App Store релиз');
 });
 
 it('names the push channel and, for RuStore, the dev or the store project by the build', () => {

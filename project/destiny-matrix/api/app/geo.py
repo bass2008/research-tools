@@ -41,13 +41,34 @@ def _open():
     return _reader
 
 
+_machine: list[str | None] = []
+
+
+# local stand only: behind Docker every visitor is a private address, the machine's own one is the real location
+def machine_address() -> str | None:
+    with _lock:
+        if not _machine:
+            import urllib.request
+            try:
+                with urllib.request.urlopen(settings.geo_public_ip_url, timeout=3) as resp:
+                    found = resp.read().decode().strip()
+                _machine.append(found if ipaddress.ip_address(found).is_global else None)
+            except (OSError, ValueError) as exc:
+                log.warning("внешний адрес машины не узнан: %s", exc)
+                _machine.append(None)
+    return _machine[0]
+
+
 def lookup(ip: str | None) -> str:
     try:
         address = ipaddress.ip_address(ip or "")
     except ValueError:
         return UNKNOWN
     if not address.is_global:
-        return settings.geo_local_country or UNKNOWN
+        if settings.geo_local_country:
+            return settings.geo_local_country
+        public = machine_address() if settings.geo_local_public else None
+        return lookup(public) if public else UNKNOWN
     reader = _reader if _opened else _open()
     if reader is None:
         return UNKNOWN

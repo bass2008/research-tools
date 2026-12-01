@@ -49,7 +49,7 @@ export default function AdminView({ deployedAt }: { deployedAt: string }) {
 }
 
 function AdminData({ deployedAt }: { deployedAt: string }) {
-  const { L, t, api, when, money, paymentTargetLabel, counted } = useAdminLocale();
+  const { L, t, api, when, money, paymentTargetLabel, counted, providerLabel } = useAdminLocale();
   const { holdingLines } = localizedHoldings(L);
 /** Что у пользователя открыто — одной строкой, из той же сводки прав, что и кабинет. */
 function accessLine(u: AdminUser): string {
@@ -67,6 +67,11 @@ function accessLine(u: AdminUser): string {
   const [usersSort, setUsersSort] = useState<AdminUserSort>("last_seen_at");
   const [usersOrder, setUsersOrder] = useState<"asc" | "desc">("desc");
   const [payments, setPayments] = useState<AdminPayment[] | null>(null);
+  // payments and sweeps grow without bound: the newest page, the summary comes from the api
+  const [paymentsTotal, setPaymentsTotal] = useState(0);
+  const [paymentsPage, setPaymentsPage] = useState(1);
+  const [paymentsSize, setPaymentsSize] = useState(10);
+  const [paidSummary, setPaidSummary] = useState({ count: 0, amount: 0 });
   const [jobs, setJobs] = useState<AdminReportJob[] | null>(null);
   const [jobsTotal, setJobsTotal] = useState(0);
   const [jobsRunning, setJobsRunning] = useState(0);
@@ -74,6 +79,9 @@ function accessLine(u: AdminUser): string {
   const [jobsPage, setJobsPage] = useState(1);
   const [jobsSize, setJobsSize] = useState(10);
   const [sweeps, setSweeps] = useState<SweepRun[] | null>(null);
+  const [sweepsTotal, setSweepsTotal] = useState(0);
+  const [sweepsPage, setSweepsPage] = useState(1);
+  const [sweepsSize, setSweepsSize] = useState(10);
   const [avgSeconds, setAvgSeconds] = useState<number | null>(null);
   const [error, setError] = useAdminMessage();
   // доступ закрыт: экран заменяется целиком, частичной админки для постороннего не бывает
@@ -154,9 +162,9 @@ function accessLine(u: AdminUser): string {
       // Обе таблицы должны быть одним снимком. Пока перечитывались только люди, платёж,
       // пришедший между открытием админки и возвратом, попадал в покупатели, но отсутствовал
       // в платежах до F5.
-      void Promise.allSettled([api.admin.users(usersPage, usersSize, usersSort, usersOrder), api.admin.payments()]).then(([freshUsers, freshPayments]) => {
+      void Promise.allSettled([api.admin.users(usersPage, usersSize, usersSort, usersOrder), api.admin.payments(paymentsPage, paymentsSize)]).then(([freshUsers, freshPayments]) => {
         if (freshUsers.status === "fulfilled") setUsers(freshUsers.value.items);
-        if (freshPayments.status === "fulfilled") setPayments(freshPayments.value.items);
+        if (freshPayments.status === "fulfilled") showPayments(freshPayments.value);
       });
     } catch (err) {
       setRefundError(err instanceof ApiError ? err : "Возврат не прошёл.");
@@ -167,21 +175,29 @@ function accessLine(u: AdminUser): string {
 
   // Списки грузятся по отдельности: раньше один Promise.all ронял весь экран целиком, и отказ
   // второстепенной сводки уносил с собой состояние сервера, людей и платежи.
-  useEffect(() => {
-    const fail = (err: unknown) => {
-      // Отказ в доступе — это не «часть данных не пришла»: посторонний не должен видеть ни
-      // одной таблицы, даже пустой. Апстрим отвечает 404, а не 403: существование админки
-      // он не подтверждает.
-      if (err instanceof ApiError && [401, 403, 404].includes(err.status)) {
-        setDenied(err);
-        return;
-      }
-      setError((was) => was ?? (err instanceof ApiError ? err : "Часть данных не пришла."));
-    };
-    void api.admin.payments().then((p) => setPayments(p.items)).catch(fail);
+  function showPayments(p: { items: AdminPayment[]; total: number; paid_count: number; paid_amount: number }) {
+    setPayments(p.items);
+    setPaymentsTotal(p.total);
+    setPaidSummary({ count: p.paid_count, amount: p.paid_amount });
+  }
 
-    void api.admin.sweeps().then((s) => setSweeps(s.items)).catch(fail);
-  }, [api]);
+  // Отказ в доступе — это не «часть данных не пришла»: посторонний не должен видеть ни одной
+  // таблицы, даже пустой. Апстрим отвечает 404, а не 403: существование админки он не подтверждает.
+  function failed(err: unknown) {
+    if (err instanceof ApiError && [401, 403, 404].includes(err.status)) {
+      setDenied(err);
+      return;
+    }
+    setError((was) => was ?? (err instanceof ApiError ? err : "Часть данных не пришла."));
+  }
+
+  useEffect(() => {
+    void api.admin.payments(paymentsPage, paymentsSize).then(showPayments).catch(failed);
+  }, [paymentsPage, paymentsSize, api]);
+
+  useEffect(() => {
+    void api.admin.sweeps(sweepsPage, sweepsSize).then((s) => { setSweeps(s.items); setSweepsTotal(s.total); }).catch(failed);
+  }, [sweepsPage, sweepsSize, api]);
 
   // Очередь печати тоже страницами: сводка «в работе / с ошибкой» приходит по всей очереди.
   useEffect(() => {
@@ -229,8 +245,6 @@ function accessLine(u: AdminUser): string {
     </th>
   );
 
-  const settled = (payments ?? []).filter((p) => p.state === "paid");
-  const paidTotal = settled.reduce((sum, p) => sum + p.amount, 0);
 
   const build = buildInfo();
 
@@ -284,9 +298,9 @@ function accessLine(u: AdminUser): string {
             <div className="cap">
               {users ? t("{0} всего", counted(usersTotal, "человек", "человека", "человек")) : t("загружаем…")}
               {payments
-                ? t(" · оплачено {0} ₽ за ", money(paidTotal)) +
-                  `${counted(settled.length, "платёж", "платежа", "платежей")}` +
-                  t(" · всего {0}", counted(payments.length, "заявка", "заявки", "заявок"))
+                ? t(" · оплачено {0} ₽ за ", money(paidSummary.amount)) +
+                  `${counted(paidSummary.count, "платёж", "платежа", "платежей")}` +
+                  t(" · всего {0}", counted(paymentsTotal, "заявка", "заявки", "заявок"))
                 : ""}
             </div>
             <div className="admin-notices" ref={setNotices} data-testid="admin-notices" />
@@ -378,6 +392,7 @@ function accessLine(u: AdminUser): string {
                     <th>{t("Тариф")}</th>
                     <th>{t("Сумма")}</th>
                     <th>{t("Статус")}</th>
+                    <th>{t("Провайдер")}</th>
                     <th>{t("За какую дату")}</th>
                     <th>{t("Номер")}</th>
                     <th className="act">{t("Действия")}</th>
@@ -386,12 +401,12 @@ function accessLine(u: AdminUser): string {
                 <tbody>
                   {payments === null ? (
                     <tr>
-                      <td colSpan={8} className="skeleton">
+                      <td colSpan={9} className="skeleton">
                         {t("Загружаем…")}</td>
                     </tr>
                   ) : payments.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="dim">
+                      <td colSpan={9} className="dim">
                         {t("Платежей нет.")}</td>
                     </tr>
                   ) : (
@@ -416,6 +431,7 @@ function accessLine(u: AdminUser): string {
                                   ? t("не прошёл")
                                   : t("не оплачен")}
                         </td>
+                        <td className="small" style={{ whiteSpace: "nowrap" }} data-testid="payment-provider">{providerLabel(p.provider_kind)}</td>
                         <td className="small" data-testid="payment-target">{paymentTargetLabel(p)}</td>
                         <td className="small">{p.external_id}</td>
                         <td className="act">
@@ -431,6 +447,30 @@ function accessLine(u: AdminUser): string {
                 </tbody>
               </table>
             </div>
+            <div
+              data-testid="payments-pager"
+              style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", marginTop: 8 }}
+            >
+              <button type="button" className="btn ghost sm" disabled={paymentsPage <= 1}
+                      data-testid="payments-prev"
+                      onClick={() => setPaymentsPage((p) => Math.max(1, p - 1))}>
+                {t("Назад")}</button>
+              <span className="dim">
+                {t("Стр. ")}{paymentsPage} {t(" из ")}{Math.max(1, Math.ceil(paymentsTotal / paymentsSize))}
+              </span>
+              <button type="button" className="btn ghost sm"
+                      disabled={paymentsPage >= Math.ceil(paymentsTotal / paymentsSize)}
+                      data-testid="payments-next"
+                      onClick={() => setPaymentsPage((p) => p + 1)}>
+                {t("Вперёд")}</button>
+              <label className="dim">
+                {t("На странице:")}{" "}
+                <select value={paymentsSize} data-testid="payments-size"
+                        onChange={(e) => { setPaymentsSize(Number(e.target.value)); setPaymentsPage(1); }}>
+                  {USER_SIZES.map((n) => <option key={n} value={n}>{n}</option>)}
+                </select>
+              </label>
+            </div>
           </div>
 
           <div className="panel section-gap">
@@ -438,10 +478,12 @@ function accessLine(u: AdminUser): string {
             <div className="cap">
               {sweeps === null
                 ? t("Опрос провайдера по платежам, о которых не пришло уведомление")
-                : sweeps.length === 0
+                : sweepsTotal === 0
                   ? t("Прогонов не было: незакрытых платежей не появлялось")
-                  : t("Прогонов: {0} · последний опросил {1}, ", sweeps.length, sweeps[0].checked) +
-                    t("изменилось {0}", sweeps[0].changed)}
+                  : sweepsPage > 1 || sweeps.length === 0
+                    ? t("Прогонов: {0}", sweepsTotal)
+                    : t("Прогонов: {0} · последний опросил {1}, ", sweepsTotal, sweeps[0].checked) +
+                      t("изменилось {0}", sweeps[0].changed)}
             </div>
             <div className="tablewrap">
               <table className="admtable" data-testid="admin-sweeps">
@@ -479,7 +521,7 @@ function accessLine(u: AdminUser): string {
                             ? "—"
                             : s.log
                                 .map((row) =>
-                                  `${row.email}: ${row.was}${row.now ? ` → ${row.now}` : ""}` +
+                                  `${row.email}${row.provider_kind ? ` (${providerLabel(row.provider_kind)})` : ""}: ${row.was}${row.now ? ` → ${row.now}` : ""}` +
                                   (row.error ? ` (${row.error})` : ""),
                                 )
                                 .join("; ")}
@@ -489,6 +531,30 @@ function accessLine(u: AdminUser): string {
                   )}
                 </tbody>
               </table>
+            </div>
+            <div
+              data-testid="sweeps-pager"
+              style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", marginTop: 8 }}
+            >
+              <button type="button" className="btn ghost sm" disabled={sweepsPage <= 1}
+                      data-testid="sweeps-prev"
+                      onClick={() => setSweepsPage((p) => Math.max(1, p - 1))}>
+                {t("Назад")}</button>
+              <span className="dim">
+                {t("Стр. ")}{sweepsPage} {t(" из ")}{Math.max(1, Math.ceil(sweepsTotal / sweepsSize))}
+              </span>
+              <button type="button" className="btn ghost sm"
+                      disabled={sweepsPage >= Math.ceil(sweepsTotal / sweepsSize)}
+                      data-testid="sweeps-next"
+                      onClick={() => setSweepsPage((p) => p + 1)}>
+                {t("Вперёд")}</button>
+              <label className="dim">
+                {t("На странице:")}{" "}
+                <select value={sweepsSize} data-testid="sweeps-size"
+                        onChange={(e) => { setSweepsSize(Number(e.target.value)); setSweepsPage(1); }}>
+                  {USER_SIZES.map((n) => <option key={n} value={n}>{n}</option>)}
+                </select>
+              </label>
             </div>
           </div>
         </> },

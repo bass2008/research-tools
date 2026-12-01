@@ -1,4 +1,4 @@
 interface:
   display_name: "Arcana Mobile"
-  short_description: "Приложение Arcana Sense на телефоне: сборка, установка, замеры плавности, поиск причины рывка"
+  short_description: "Приложение Arcana Sense: Android (сборка, телефон, эмулятор, замеры плавности) и iOS (симулятор в виртуалке macOS); окружение обеих платформ"
   default_prompt: "Используй $arcana-mobile-skill: собери APK, поставь на телефон и сравни переходы с эталоном."

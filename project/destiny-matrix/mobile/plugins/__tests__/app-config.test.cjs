@@ -63,3 +63,25 @@ test('the RuStore pre-release talks to the local stand over plain HTTP; the rele
   assert.equal(cleartext(withProps({ ARCANA_MOBILE_STORE: 'rustore', ARCANA_MOBILE_PRERELEASE: '1', EXPO_PUBLIC_API_BASE: 'https://arcana-sense.com' })), false);
   assert.throws(() => withProps(env), /HTTPS/);
 });
+
+test('the App Store build: iPhone only, the same id as Android, no pushes until APNs, StoreKit through expo-iap', () => {
+  const apple = build({ ARCANA_MOBILE_STORE: 'apple' });
+  assert.equal(apple.extra.store, 'apple');
+  assert.equal(apple.ios.bundleIdentifier, 'com.arcanasense.app');
+  assert.equal(apple.ios.supportsTablet, false);
+  assert.equal(apple.ios.infoPlist.ITSAppUsesNonExemptEncryption, false);
+  assert.ok(plugins(apple).includes('expo-iap'));
+  const push = apple.plugins.find(plugin => Array.isArray(plugin) && plugin[0] === './plugins/withPush')[1];
+  assert.equal(push.provider, 'none');
+});
+
+test('plain HTTP on iOS only where Android allows it: a local or HTTP pre-release build', () => {
+  const ats = env => build({ ARCANA_MOBILE_STORE: 'apple', ...env }).ios.infoPlist.NSAppTransportSecurity;
+  assert.deepEqual(ats({ ARCANA_MOBILE_LOCAL: '1', EXPO_PUBLIC_API_BASE: 'http://192.168.0.95:3000' }), { NSAllowsArbitraryLoads: true });
+  assert.deepEqual(ats({ ARCANA_MOBILE_PRERELEASE: '1', EXPO_PUBLIC_API_BASE: 'http://192.168.0.95:3000' }), { NSAllowsArbitraryLoads: true });
+  assert.equal(ats({}), undefined);
+});
+
+test('an unknown store stops the build', () => {
+  assert.throws(() => build({ ARCANA_MOBILE_STORE: 'appstore' }), /google, rustore or apple/);
+});

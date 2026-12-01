@@ -21,5 +21,11 @@ export const forLocale = localized((locale: Lang) => {
       hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false,
     });
   }
-  return { t, counted, time, when: format.dateTimeLabel, day: format.dayLabel };
+  const PROVIDERS: Record<string, string> = {
+    mock: "мок", "tbank-test": "тестовый Т-Банк", tbank: "Т-Банк", "robokassa-test": "тест Робокасса", robokassa: "Робокасса",
+  };
+  function providerLabel(kind: string | undefined): string {
+    return kind ? (PROVIDERS[kind] ? t(PROVIDERS[kind]) : kind) : "—";
+  }
+  return { t, counted, time, when: format.dateTimeLabel, day: format.dayLabel, providerLabel };
 });

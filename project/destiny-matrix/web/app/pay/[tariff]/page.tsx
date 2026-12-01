@@ -57,10 +57,10 @@ export default async function PayPage({ params }: { params: Promise<Params> }) {
 
   if (ALL_FREE) notFound();
   const slug = (await params).tariff;
-  const { items: tariffs, providers, test, product } = await billingFor(slug);
+  const { items: tariffs, providers, country, test, product } = await billingFor(slug);
   const t = byId(tariffs, slug);
   if (!t && providers !== null) notFound();
 
   // выбор из трёх сделан на /pay: здесь форма только выбранного предложения
-  return <PayScreen locale={L} tariffs={t ? [t] : tariffs} initial={t?.id ?? slug} test={test} providers={providers} product={product} />;
+  return <PayScreen locale={L} tariffs={t ? [t] : tariffs} initial={t?.id ?? slug} test={test} providers={providers} country={country} product={product} />;
 }

@@ -80,7 +80,7 @@ def run(db: Session | None = None) -> PaymentSweep | None:
             provider = payments.for_payment(payment)
             was = payment.status
             record = {"payment": payment.id, "external_id": payment.external_id,
-                      "email": payment.user.email, "was": was}
+                      "email": payment.user.email, "was": was, "provider_kind": payments.kind(payment.provider)}
             try:
                 update = provider.state(payment.external_id)
                 apply_update(session, payment, update)

@@ -18,7 +18,7 @@ const ACCESS: Record<string, string> = {
 };
 
 export default function AdminUserView({ id }: { id: number }) {
-  const { L, t, api, when, money, paymentTargetLabel, counted, birthLabel } = useAdminLocale();
+  const { L, t, api, when, money, paymentTargetLabel, counted, birthLabel, providerLabel } = useAdminLocale();
   const { holdingLines } = localizedHoldings(L);
   const [card, setCard] = useState<AdminUserCard | null>(null);
   const [error, setError] = useAdminMessage();
@@ -153,6 +153,7 @@ export default function AdminUserView({ id }: { id: number }) {
                 <th>{t("Тариф")}</th>
                 <th>{t("Сумма")}</th>
                 <th>{t("Статус")}</th>
+                <th>{t("Провайдер")}</th>
                 <th>{t("За какую дату")}</th>
                 <th>{t("Номер")}</th>
               </tr>
@@ -160,7 +161,7 @@ export default function AdminUserView({ id }: { id: number }) {
             <tbody>
               {card.payments.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="dim">
+                  <td colSpan={7} className="dim">
                     {t("Платежей нет.")}</td>
                 </tr>
               ) : (
@@ -178,6 +179,7 @@ export default function AdminUserView({ id }: { id: number }) {
                             : p.state === "failed"
                               ? t("не прошёл")
                               : t("не оплачен")}</td>
+                    <td className="small" style={{ whiteSpace: "nowrap" }} data-testid="payment-provider">{providerLabel(p.provider_kind)}</td>
                     <td className="small" data-testid="payment-target">{paymentTargetLabel(p)}</td>
                     <td className="small">{p.external_id}</td>
                   </tr>

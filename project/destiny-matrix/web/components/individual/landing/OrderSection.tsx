@@ -19,9 +19,9 @@ import type { Kind, OneKind, SetKey } from "./types";
 import { useSets } from "./useSets";
 
 /** The order on the landing: which set, the form with the people of every reading, the order card beside it. */
-export default function OrderSection({ set, setSet, formKind, setFormKind, custom, setCustom, year, providers, initialBirth, initialPair, latest, preset, child, setChild }: {
+export default function OrderSection({ set, setSet, formKind, setFormKind, custom, setCustom, year, providers, country = null, initialBirth, initialPair, latest, preset, child, setChild }: {
   set: SetKey; setSet: (s: SetKey) => void; formKind: Kind; setFormKind: (k: Kind) => void; custom: Cart; setCustom: (c: Cart) => void;
-  year: number; providers: PaymentProvider[]; initialBirth: StoredBirth | null; initialPair?: StoredPair | null; latest: string;
+  year: number; providers: PaymentProvider[]; country?: string | null; initialBirth: StoredBirth | null; initialPair?: StoredPair | null; latest: string;
   preset?: OrderPreset; child: boolean; setChild: (on: boolean) => void;
 }) {
   const L = useLocale();
@@ -99,7 +99,7 @@ export default function OrderSection({ set, setSet, formKind, setFormKind, custo
             <Steppers cart={custom} setCart={setCustom} />
             <Ladder count={quote(custom, terms.table).count} late={terms.table.after_three} prices={ladder} />
           </div>}
-          <OrderForm cart={cart} baseYear={year} total={total} amount={full - discount} was={crossed} providers={providers} payable={terms.payable} initialBirth={initialBirth} initialPair={initialPair}
+          <OrderForm cart={cart} baseYear={year} total={total} amount={full - discount} was={crossed} providers={providers} country={country} payable={terms.payable} initialBirth={initialBirth} initialPair={initialPair}
             preset={{ ...preset, childFirst: set === "one" ? oneChild : child }} childBySwitch={set === "one"}
             question={question} setQuestion={setQuestion} latest={latest} onDates={setOrderDates} onYears={setOrderYears} onTrio={setTrio} onQuote={setQuoted}
             summary={`**${setTitle}**${byDates ? ` · ${byDates}` : ""} · ${TL.summaryWhen[L](latest)}`}
