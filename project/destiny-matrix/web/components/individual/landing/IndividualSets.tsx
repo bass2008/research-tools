@@ -25,7 +25,9 @@ export default function IndividualSets({ skin, user, year, yearNote, oneKind, se
   const L = useLocale();
   const T = D.individualSale;
   const TL = D.individualLanding;
-  const { terms, PW, r, priceOf, regularOf, plans } = useSets();
+  const { terms, money, PW, r, priceOf, regularOf, plans } = useSets();
+  // «separately» and the price per reading are rouble comparisons: a store window shows only what it sells
+  const apart = (n: number) => money.decor ? T.separately[L](r(terms.table.rows[n].separately)) : "";
   const after = terms.table.after_three;
   const was = (c: Cart) => <Strike now={priceOf(c)} was={saleWas(c, terms.saleTable, after ? regularOf(c) : 0)} />;
   const oneBase: Kind = oneKind === "child" ? "personal" : oneKind;
@@ -51,7 +53,7 @@ export default function IndividualSets({ skin, user, year, yearNote, oneKind, se
         <p className="iset-desc">{TL.selfYearDesc[L](year)}</p>
         {yearNote && <p className="iset-year">{yearNote}</p>}
         <p className="iset-price">{r(priceOf(plans.self))}{was(plans.self)}</p>
-        <p className="iset-price-sub">{after ? T.afterThreeSub[L](PW) : T.separately[L](r(terms.table.rows[1].separately))}</p>
+        <p className="iset-price-sub">{after ? T.afterThreeSub[L](PW) : apart(1)}</p>
         <a className="iset-btn iset-gold" href="#order" onClick={choose("selfYear")}>{T.choose[L]}</a>
         <Link className="iset-ex" href="/matrix/individual-example/year">{TL.exLabel[L].year}</Link>
       </article>
@@ -59,7 +61,7 @@ export default function IndividualSets({ skin, user, year, yearNote, oneKind, se
         <div className="iset-ph"><div><h3>{T.setCouple[L]}</h3><p className="iset-tagline">{TL.coupleTagline[L]}</p></div>{cards(COUPLE_CARDS)}</div>
         <p className="iset-desc">{TL.coupleDesc[L]}</p>
         <p className="iset-price">{r(priceOf(plans.couple))}{was(plans.couple)}</p>
-        <p className="iset-price-sub">{after ? T.afterThreeSub[L](PW) : `${T.separately[L](r(terms.table.rows[2].separately))} · ${T.coupleExtra[L](PW)}`}</p>
+        <p className="iset-price-sub">{after ? T.afterThreeSub[L](PW) : [apart(2), T.coupleExtra[L](PW)].filter(Boolean).join(" · ")}</p>
         <a className="iset-btn" href="#order" onClick={choose("couple")}>{T.choose[L]}</a>
         <Link className="iset-ex" href="/matrix/individual-example/pair">{TL.exLabel[L].pair}</Link>
       </article>
@@ -71,10 +73,10 @@ export default function IndividualSets({ skin, user, year, yearNote, oneKind, se
         <p>{T.builderText[L](PW)}</p>
       </div>
       <div className="iset-box">
-        <Steppers cart={custom} setCart={setCustom} />
+        <Steppers cart={custom} setCart={setCustom} maxTotal={terms.maxOrder} />
         <Ladder count={q.count} late={after} prices={terms.ladder} />
         <div className="iset-total">
-          <p data-testid="ib-total"><b>{r(q.total)}</b> · {T.readings[L](q.count)}{q.perReading ? <> · {TL.each[L](r(q.perReading))}</> : null}<Strike now={q.total} was={saleWas(custom, terms.saleTable, after ? q.regular : q.separately)} /></p>
+          <p data-testid="ib-total"><b>{r(q.total)}</b> · {T.readings[L](q.count)}{q.perReading && money.decor ? <> · {TL.each[L](r(q.perReading))}</> : null}<Strike now={q.total} was={saleWas(custom, terms.saleTable, after ? q.regular : q.separately)} /></p>
           <a className="iset-btn iset-gold" href="#order" onClick={choose("custom")}>{T.checkout[L]}</a>
         </div>
       </div>

@@ -24,11 +24,18 @@ AFTER_THREE = 3
 AUTOMATIC = {"personal": products.PERSONAL, "pair": products.PAIR}
 DISCOUNTED = {"personal": "personal", "year": "personal", "pair": "pair"}
 APP_MAX_ORDER = 5
+# Google Play: the New Year sale has products of its own for the automatic readings and an offer inside `month`
+PLAY_SALE = {"single": "single_ny", "pair": "pair_ny"}
+PLAY_SALE_OFFER = "newyear"
+# docs/pricing.md «Цены в Google Play»: roubles of the site ÷ 78 (€5 = 390 ₽), a whole euro
+RUB_PER_EUR = 78
 
 
-def ladder_prices(db: Session, regular: bool = False) -> dict[str, int]:
+def ladder_prices(db: Session, regular: bool = False, sale: bool = False) -> dict[str, int]:
     raw = prices.of_type(db, prices.INDIVIDUAL)
-    if not regular:
+    if sale:
+        raw = newyear.sale_ladder(db, raw)
+    elif not regular:
         raw = newyear.ladder(db, raw)
     return {role: raw[key] // 100 for key, role in ROLES.items()}
 
@@ -81,15 +88,6 @@ def owned(db: Session, user: User | None) -> dict[str, list[str]]:
     return {kind: sorted(v) for kind, v in keys.items()}
 
 
-def discounted(owned_keys: dict[str, list[str]], bought_count: int) -> dict[str, list[str]]:
-    # the bought dates that take the discount: none at the price after three
-    return {kind: [] for kind in AUTOMATIC} if after_three(bought_count) else owned_keys
-
-
-def discounted_of(db: Session, user: User) -> dict[str, list[str]]:
-    return discounted(owned(db, user), bought(db, user.id))
-
-
 def discount(readings: list[dict], persons: list[dict], keys: dict[str, list[str]], per: dict[str, int]) -> tuple[int, int]:
     # the amount and how many bought automatic readings it is for: each takes its price off once,
     # so a date and its year («Я и мой год») share one discount
@@ -115,9 +113,8 @@ def row(n: int, p: dict[str, int], bought_count: int) -> dict:
 
 
 def table_of(p: dict[str, int], per: dict[str, int], bought_count: int) -> dict:
-    late = after_three(bought_count)
-    return {"after_three": late, "rows": [row(n, p, bought_count) for n in range(1, MAX_ORDER + 1)],
-            "discount": {kind: 0 if late else value for kind, value in per.items()}}
+    return {"after_three": after_three(bought_count), "rows": [row(n, p, bought_count) for n in range(1, MAX_ORDER + 1)],
+            "discount": dict(per)}
 
 
 def table(db: Session, user: User | None, regular: bool = False) -> dict:
@@ -129,28 +126,38 @@ def quote(db: Session, order: dict, buyer: User | None, owner: User | None) -> d
     p, count = ladder_prices(db), bought(db, buyer.id if buyer else None)
     n = len(order["readings"])
     full = order_sum(n, count, p)
-    off, owned_count = discount(order["readings"], order["persons"], discounted(owned(db, owner), count), discount_per(db))
+    off, owned_count = discount(order["readings"], order["persons"], owned(db, owner), discount_per(db))
     return {"count": n, "full": full, "discount": off, "total": full - off, "separately": n * p["first"], "owned_count": owned_count}
 
 
 def individual_amounts(p: dict[str, int], per: dict[str, int], max_order: int) -> list[int]:
     amounts: set[int] = set()
     for n in range(1, max_order + 1):
-        amounts.add(n * p["after_three"])
-        regular = ladder(n, p)
-        for kp in range(n + 1):
-            for kq in range(n - kp + 1):
-                amounts.add(regular - kp * per["personal"] - kq * per["pair"])
+        for full in (ladder(n, p), n * p["after_three"]):
+            for kp in range(n + 1):
+                for kq in range(n - kp + 1):
+                    amounts.add(full - kp * per["personal"] - kq * per["pair"])
     return sorted(amounts)
 
 
+def euros(rub: int) -> int:
+    return round(rub / RUB_PER_EUR)
+
+
 def play_products(db: Session) -> list[dict]:
-    # one Google Play product per amount the app can charge; equal amounts share a product
+    # one Google Play product per amount the app can charge, regular and New Year ones alike; equal amounts share
+    # a product. Which of them is sold now the server decides (play_billing.play_sku)
     per = discount_per(db)
-    auto = [{"sku": "single", "price": per["personal"]}, {"sku": "pair", "price": per["pair"]},
-            {"sku": "month", "price": offers.get(db, offers.MONTH_ID).price // 100}]
-    return auto + [{"sku": f"individual_{amount}", "price": amount}
-                   for amount in individual_amounts(ladder_prices(db, regular=True), per, APP_MAX_ORDER)]
+    single, pair, month = (offers.get(db, oid) for oid in (offers.SINGLE_ID, offers.PAIR_ID, offers.MONTH_ID))
+    rows = [{"sku": "single", "price": single.price // 100}, {"sku": "pair", "price": pair.price // 100},
+            {"sku": "month", "price": month.price // 100,
+             "sale_offer": {"id": PLAY_SALE_OFFER, "price": newyear.sale_price(db, month) // 100}}]
+    regular = individual_amounts(ladder_prices(db, regular=True), per, APP_MAX_ORDER)
+    rows += [{"sku": f"individual_{amount}", "price": amount} for amount in regular]
+    rows += [{"sku": PLAY_SALE[offer.id], "price": newyear.sale_price(db, offer) // 100, "newyear": True} for offer in (single, pair)]
+    rows += [{"sku": f"individual_{amount}", "price": amount, "newyear": True}
+             for amount in individual_amounts(ladder_prices(db, sale=True), per, APP_MAX_ORDER) if amount not in regular]
+    return [{**row, "eur": euros(row["price"])} for row in rows]
 
 
 def seed_prices() -> tuple[dict[str, int], dict[str, int]]:

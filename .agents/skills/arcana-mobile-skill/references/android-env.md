@@ -69,6 +69,11 @@ Samsung S24 Ultra, 1440p: эталон плавности `perf/s24-ultra.json`.
 
 ## Грабли окружения
 
+- **Gradle без `prebuild` берёт нативную часть последнего `prebuild`.** После `store-build.sh` в `android/` лежит
+  конфигурация сборки для магазина: адрес обновлений — прод, версия — магазинная. 01.12.2026 тестовый APK, собранный
+  одним `./gradlew :app:assembleRelease`, получил JS локальной сборки, но проверял обновления на проде — и прод
+  записал эмулятор в учёт устройств. После сборки для магазина локальная — только `phone-build.sh --prebuild`;
+  проверка: `aapt2 dump xmltree --file AndroidManifest.xml <apk> | grep -A2 EXPO_UPDATE_URL`.
 - Неинтерактивный bash не видит `adb` и `emulator` — забыт `. ~/Android/env.sh`.
 - Maestro сохраняет `takeScreenshot` только в `~/.maestro/tests/<дата>/<flow>/takeScreenshot/`: абсолютный путь
   отвергает.
@@ -78,3 +83,10 @@ Samsung S24 Ultra, 1440p: эталон плавности `perf/s24-ultra.json`.
   разблокировать телефон (попросить владельца), поставить заново.
 - В окружении задано `SSH_ASKPASS=ksshaskpass` с `SSH_ASKPASS_REQUIRE=prefer`: `ssh`/`sshpass` без терминала зовут
   окно KDE вместо пароля. Для скриптового входа по паролю — `env -u SSH_ASKPASS -u SSH_ASKPASS_REQUIRE -u DISPLAY`.
+- Покупка Google на эмуляторе — только мок: стенд поднимать `GOOGLE_PLAY_MOCK=1 MOCK_PAYMENTS=1 compose/scripts/run-python.sh`,
+  иначе `/mobile/billing/status` отдаёт `provider: null`. Страна мок-магазина по умолчанию RU — это канал Т-Банка;
+  для Google: пять касаний по версии в «Настройках» → панель разработчика → «US». Новый аккаунт стенда входит только
+  после подтверждения почты: ссылка — в `/tmp/arcana/api.log` (`MAIL_TO_LOG=1`).
+- `adb install -r` поверх старой сборки оставляет её скачанные обновления: если обновление новее встроенного JS новой
+  сборки, запускается оно, а не JS сборки. Проверяя, какое обновление получит новая сборка, выкладывать его после
+  сборки и запускать дважды; что запущено — `app_update_clients.update_id` на стенде.

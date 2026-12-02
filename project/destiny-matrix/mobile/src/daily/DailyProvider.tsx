@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { millisecondsUntilTomorrow, selectionForDate, type DailySelection } from './calendar';
 
 const Context = createContext<DailySelection | null>(null);
@@ -15,9 +15,10 @@ export function DailyProvider({ children }: { children: ReactNode }) {
       timer = setTimeout(refresh, millisecondsUntilTomorrow(now));
     };
     const state = AppState.addEventListener('change', value => { if (value === 'active') refresh(); else clear(); });
-    const focus = AppState.addEventListener('focus', refresh);
+    // 'focus' exists on Android only: iOS answers it with a native error
+    const focus = Platform.OS === 'android' ? AppState.addEventListener('focus', refresh) : null;
     if (AppState.currentState !== 'background') refresh();
-    return () => { clear(); state.remove(); focus.remove(); };
+    return () => { clear(); state.remove(); focus?.remove(); };
   }, []);
   return <Context.Provider value={selection}>{children}</Context.Provider>;
 }

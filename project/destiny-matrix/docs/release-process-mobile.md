@@ -59,6 +59,8 @@ ANDROID_SERIAL=emulator-5554 python3 scripts/perf.py textures --compare perf/emu
 ARCANA_MOBILE_VERSION=1.0.0 ARCANA_MOBILE_VERSION_CODE=1 scripts/store-build.sh rustore
 ```
 
+- Версия — `X.Y.0`: новая сборка поднимает среднее число (`1.0.0` → `1.1.0`), третье занято обновлениями JS
+  ([mobile-requirements.md](mobile-requirements.md) «Версии и обновления»).
 - `versionCode` у каждой загруженной в магазин версии больше прошлой. Сборку, которая ещё не загружалась, можно
   пересобрать с тем же номером.
 - Скрипт подписывает файл ключом релиза. В выводе должно быть `CN=Arcana Sense`, а не «Android Debug». Ещё он

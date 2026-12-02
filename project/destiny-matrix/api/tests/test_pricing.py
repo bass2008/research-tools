@@ -26,7 +26,7 @@ def test_the_table_is_every_amount_the_person_is_charged(db):
     assert table["rows"][0] == {"n": 1, "regular": 1990, "after_three": 1190, "mine": 1990, "separately": 1990, "per_reading": 1990}
     assert [r["mine"] for r in table["rows"][:5]] == [1990, 2990, 3590, 4780, 5970]
     late = pricing.table_of(PRICES, PER, 3)
-    assert late["after_three"] is True and late["discount"] == {"personal": 0, "pair": 0}
+    assert late["after_three"] is True and late["discount"] == PER
     assert [r["mine"] for r in late["rows"][:3]] == [1190, 2380, 3570]
 
 
@@ -75,8 +75,24 @@ def test_one_google_play_product_per_amount(db):
     products = pricing.play_products(db)
     assert [p["sku"] for p in products[:3]] == ["single", "pair", "month"]
     assert [p["price"] for p in products[:3]] == [390, 390, 590]
-    assert len(products) - 3 == 25
-    assert {"individual_1990", "individual_1600", "individual_1190"} <= {p["sku"] for p in products}
+    regular = {p["sku"] for p in products if p["sku"].startswith("individual_") and not p.get("newyear")}
+    sale = {p["sku"] for p in products if p["sku"].startswith("individual_") and p.get("newyear")}
+    assert len(regular) == 33 and len(sale) == 38 and not regular & sale
+    assert {"individual_1990", "individual_1600", "individual_1190", "individual_800"} <= regular
+    assert {"individual_1290", "individual_750", "individual_360"} <= sale
+    assert len(products) == len({p["sku"] for p in products}) == 3 + 33 + 2 + 38
+
+
+def test_the_google_play_euros_of_the_doc_are_the_module(db):
+    """«Цены в Google Play» в docs/pricing.md — список товаров и евро из pricing.play_products(), без второй таблицы."""
+    doc = (ROOT / "docs" / "pricing.md").read_text()
+    section = doc[doc.index("## Цены в Google Play"):]
+    section = section[:section.index("\n## ", 5)] if "\n## " in section[5:] else section
+    listed = {sku: int(eur) for sku, eur in re.findall(r"`([a-z_0-9]+)`\s*\|?\s*€(\d+)", section)}
+    products = pricing.play_products(db)
+    assert listed == {p["sku"]: p["eur"] for p in products}
+    month = next(p for p in products if p["sku"] == "month")
+    assert month["sale_offer"] == {"id": "newyear", "price": 390} and f"первые 3 месяца €{pricing.euros(390)}" in section
 
 
 def test_the_pricing_doc_lists_every_amount_the_module_counts():
@@ -90,13 +106,13 @@ def test_the_pricing_doc_lists_every_amount_the_module_counts():
     month = next(o["price"] // 100 for o in offers.SEED if o["id"] == offers.MONTH_ID)
     expected = [("single", f"{rub(per['personal'])} ₽"), ("pair", f"{rub(per['pair'])} ₽"), ("month", f"{rub(month)} ₽")]
     for n in range(1, pricing.APP_MAX_ORDER + 1):
-        prices = [pricing.ladder(n, p) - k * off for k in range(n + 1)] + [n * p["after_three"]]
+        prices = [full - k * off for full in (pricing.ladder(n, p), n * p["after_three"]) for k in range(n + 1)]
         expected += [(f"individual_{amount}", f"{rub(amount)} ₽") for amount in prices]
     assert listed == expected
     assert {int(sku.split("_")[1]) for sku, _ in listed[3:]} == set(
         pricing.individual_amounts(p, per, pricing.APP_MAX_ORDER))
     assert f"| {rub(p['third'])} + (n − 3) × {rub(p['next'])} − k × {off} ₽ |" in section
-    assert f"| n × {rub(p['after_three'])} ₽ |" in section
+    assert f"| n × {rub(p['after_three'])} − k × {off} ₽ |" in section
     assert f"добавит {len(pricing.individual_amounts(p, per, pricing.APP_MAX_ORDER))} товаров" in doc
 
 

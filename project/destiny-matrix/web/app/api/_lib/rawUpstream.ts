@@ -12,7 +12,8 @@ export async function rawForward(req: Request, path: string, ask: string[], answ
   if (ip) headers["X-Real-IP"] = ip;
   let res: Response;
   try {
-    res = await fetch(upstreamUrl(path), { headers, cache: "no-store" });
+    // a redirect (an update file in the bucket) goes to the app as it is, not downloaded here
+    res = await fetch(upstreamUrl(path), { headers, cache: "no-store", redirect: "manual" });
   } catch {
     return new Response(null, { status: 502 });
   }
@@ -21,5 +22,6 @@ export async function rawForward(req: Request, path: string, ask: string[], answ
     const value = res.headers.get(name);
     if (value) out.set(name, value);
   }
-  return new Response(res.status === 204 ? null : await res.arrayBuffer(), { status: res.status, headers: out });
+  const empty = res.status === 204 || (res.status >= 300 && res.status < 400);
+  return new Response(empty ? null : await res.arrayBuffer(), { status: res.status, headers: out });
 }

@@ -114,6 +114,8 @@ def render(notification: Notification, locale: str, *, email: bool = False,
             body += " Activated after purchase." if en else " Активирована после оплаты."
         if d.get("google_play"):
             body += (" Renews automatically in Google Play." if en else " Продлевается автоматически в Google Play.") if d.get("auto_renewing") else (" Google Play renewal is disabled." if en else " Автопродление Google Play выключено.")
+        if d.get("app_store"):
+            body += (" Renews automatically in the App Store." if en else " Продлевается автоматически в App Store.") if d.get("auto_renewing") else (" App Store renewal is disabled." if en else " Автопродление App Store выключено.")
         href, action = account, "My readings" if en else "Мои разборы"
     elif kind == "subscription_expired":
         title = "Subscription expired" if en else "Подписка закончилась"
@@ -151,6 +153,13 @@ def render(notification: Notification, locale: str, *, email: bool = False,
     elif kind == ADMIN_TYPE:
         title = "New successful payment" if en else "Новая успешная оплата"
         amount = f"{d.get('amount', 0)/100:.2f} {d.get('currency', 'RUB')}"
+        store = d.get("store") in ("google_play", "app_store")
+        if store and not d.get("amount"):
+            amount = "the store has not reported the amount yet" if en else "сумму магазин ещё не сообщил"
+        elif d.get("tax"):
+            amount += f" ({'tax' if en else 'налог'} {d['tax']/100:.2f})"
+        if store and d.get("list_price") and d.get("currency") != "RUB":
+            amount += f" · {'order price' if en else 'цена заказа'} {d['list_price'] // 100} ₽"
         body = f"{d.get('offer_name', '')} · {amount}\n{d.get('buyer_email', '')}\n" + (
             f"Payment {d.get('payment_id')} · Order {d.get('purchase_id')}" if en else
             f"Платёж {d.get('payment_id')} · Заказ {d.get('purchase_id')}")

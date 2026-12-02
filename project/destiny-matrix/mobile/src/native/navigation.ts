@@ -1,4 +1,4 @@
-export const LEGAL = ['/support', '/contacts', '/privacy', '/terms', '/refund'];
+export const LEGAL = ['/support', '/contacts', '/privacy', '/terms', '/refund', '/app-purchase-terms'];
 
 export function internalTarget(href: string): { locale?: 'ru' | 'en'; path: string; external?: boolean } {
   const url = new URL(href, 'https://arcana-sense.com');

@@ -86,7 +86,11 @@ def test_the_buyer_pays_the_sale_price(client, db):
 def test_individual_prices_take_the_sale_and_keep_the_regular_ones_for_the_form(client, db):
     switch(db, sale=1)
     terms = client.get("/api/individual-orders/terms").json()
-    assert terms["prices"] == {"first": 1290, "second": 1890, "third": 2290, "next": 790, "after_three": 790}
+    assert terms["prices"] == {"first": 1290, "second": 1890, "third": 2290, "next": 790, "after_three": 750}
+    # a regular client pays less than a newcomer for any order size
+    rows = terms["table"]["rows"][:5]
+    assert [row["after_three"] for row in rows] == [750, 1500, 2250, 3000, 3750]
+    assert [row["regular"] for row in rows] == [1290, 1890, 2290, 3080, 3870]
     assert terms["sale"]["prices"]["first"] == 1990 and terms["sale"]["table"]["rows"][1]["mine"] == 2990
     assert terms["table"]["rows"][1]["mine"] == 1890
     started = client.post("/api/individual-orders/mock", json=order(persons=TWO[:1], readings=ONE, snapshots={"personal_0": SNAP}))

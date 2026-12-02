@@ -30,6 +30,7 @@ export const nav = {
     en: "Privacy policy",
   } satisfies Phrase,
   refund: { ru: "Условия возврата", en: "Refund policy" } satisfies Phrase,
+  appTerms: { ru: "Условия покупок в магазинах приложений", en: "App store purchase terms" } satisfies Phrase,
   // 404
   notFoundTitle: { ru: "Такой страницы нет", en: "This page does not exist" } satisfies Phrase,
   notFoundText: {

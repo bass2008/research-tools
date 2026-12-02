@@ -4,7 +4,7 @@ import { rootLocaleOf, type SiteProfile } from "./siteProfile";
 
 // Release 1: RU home stays at /; EN home moves to /en/. All user pages are localized; API and assets stay put.
 const PUBLIC_ROOTS = new Set([
-  "compatibility", "contacts", "support", "terms", "privacy", "refund", "encyclopedia", "individual",
+  "compatibility", "contacts", "support", "terms", "privacy", "refund", "app-purchase-terms", "encyclopedia", "individual",
 ]);
 
 export function splitPublicPath(path: string): { locale?: Lang; path: string } {

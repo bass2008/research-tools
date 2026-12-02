@@ -20,7 +20,7 @@ export default function PricesSection({ user, sampleBirth, year, oneKind, setOne
   const T = D.individualSale;
   const TL = D.individualLanding;
   const { arcanumTitle } = arcanaForLocale(L);
-  const { terms } = useSets();
+  const { terms, money } = useSets();
   const sampleYear = useMemo(() => {
     const [y, m, d] = sampleBirth.split("-").map(Number);
     return yearMatrix(user?.date ?? { y, m, d }, year);
@@ -34,7 +34,7 @@ export default function PricesSection({ user, sampleBirth, year, oneKind, setOne
         onChoose={goOrder} yearNote={<RichText text={TL.yearNote[L](Boolean(user), year, `${sampleYear.centre} ${arcanumTitle(sampleYear.centre)}`,
           sampleYear.periods.map((n) => arcanumTitle(n)) as [string, string, string])} />} />
       <div className="lp-plan-foot">
-        <p className="lp-nosub"><RichText text={TL.noSub[L]} /></p>
+        <p className="lp-nosub"><RichText text={TL.noSub[L](money.subscription())} /></p>
       </div>
       {!terms.payable && <p className="lp-nosub" data-testid="isale-region">{D.pay.regionUnavailable[L]}</p>}
     </div>

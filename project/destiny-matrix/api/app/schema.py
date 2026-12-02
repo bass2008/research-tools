@@ -558,6 +558,24 @@ def app_build(cur: sqlite3.Cursor) -> dict:
     return {"app_update_clients.build": "added"}
 
 
+def visit_locale(cur: sqlite3.Cursor) -> dict:
+    if ("app_visits" not in _tables(cur)
+            or "locale" in {r[1] for r in cur.execute("PRAGMA table_info(app_visits)")}):
+        return {}
+    cur.execute("ALTER TABLE app_visits ADD COLUMN locale VARCHAR(2)")
+    return {"app_visits.locale": "added"}
+
+
+def update_store(cur: sqlite3.Cursor) -> dict:
+    # JS updates are per store from 13 on: everything published before was built for RuStore
+    done = {}
+    for table in ("app_updates", "app_update_bases"):
+        if table in _tables(cur) and "store" not in {r[1] for r in cur.execute(f"PRAGMA table_info({table})")}:
+            cur.execute(f"ALTER TABLE {table} ADD COLUMN store VARCHAR(16) NOT NULL DEFAULT 'rustore'")
+            done[f"{table}.store"] = "added"
+    return done
+
+
 MIGRATIONS: list[tuple[str, Callable[[sqlite3.Cursor], dict]]] = [
     ("001_products", migrate_products),
     ("002_subscription_price", subscription_price),
@@ -589,6 +607,8 @@ MIGRATIONS: list[tuple[str, Callable[[sqlite3.Cursor], dict]]] = [
     ("030_app_build", app_build),
     ("031_app_visits", app_visits),
     ("032_visit_duration", visit_duration),
+    ("033_visit_locale", visit_locale),
+    ("034_update_store", update_store),
 ]
 
 

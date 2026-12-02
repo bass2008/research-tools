@@ -75,6 +75,9 @@ def request_deletion(db: Session, user: User, password: str) -> dict:
     account_operations.cancel_pending(db, user.id)
     subscriptions = list(db.scalars(select(PlayPurchase).join(PlayOrder).where(
         PlayOrder.user_id == user.id, PlayOrder.product_id == "month")))
+    # Apple lets no server stop a renewal: the person does it on the iPhone, the letter says how
+    renewing_apple = any(r.order.provider == "app_store" and r.auto_renewing for r in subscriptions)
+    subscriptions = [r for r in subscriptions if r.order.provider != "app_store"]
     for receipt in subscriptions:
         # Query even the last known inactive state; an unseen renewal may have happened.
         receipt.cancellation_pending = True
@@ -93,6 +96,11 @@ def request_deletion(db: Session, user: User, password: str) -> dict:
                           "Отключение будущих списаний Google Play ещё выполняется.") if pending else
                          ("Future Google Play charges have been disabled." if en else
                           "Будущие списания Google Play отключены."))
+    if renewing_apple:
+        text += "\n" + ("Turn off the App Store subscription on your iPhone: Settings → your name → Subscriptions. "
+                         "Apple does not let anyone else do it." if en else
+                         "Подписку App Store отключите на iPhone: Настройки → ваше имя → Подписки. "
+                         "Apple не даёт сделать это никому, кроме вас.")
     text += "\n" + ("To restore your account, sign in before that date. Renewal stays disabled." if en else
                      "Для восстановления войдите до этой даты. Автопродление останется выключенным.")
     text += "\n" + mail.signed(f"{user.deletion_origin}/{user.deletion_locale}/account/delete",

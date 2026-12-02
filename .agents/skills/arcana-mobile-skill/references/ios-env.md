@@ -152,25 +152,103 @@ Metro на **8082**: у Android свой 8081; симулятор видит н�
 
 ```bash
 cd project/destiny-matrix/mobile
-. scripts/ios-env.sh && npx expo start --dev-client --port $IOS_METRO_PORT < /dev/null > ~/VMs/macos/metro-ios.log 2>&1 &
+scripts/ios-metro.sh < /dev/null > ~/VMs/macos/metro-ios.log 2>&1 &   # Metro на 8082 с ключом обновлений
 scripts/ios-build.sh --prebuild   # первый раз и после app.config.ts, plugins/, нативной зависимости; иначе без ключа
-scripts/ios-run.sh                # поставить в симулятор и открыть на Metro ноутбука; open — открыть снова
+scripts/ios-run.sh                # поставить в симулятор и открыть на Metro ноутбука; open — перезапустить
 scripts/ios-run.sh shot <имя>     # снимок в ~/VMs/macos/shots/<имя>.png
 ```
 
 - `ios-sync.sh` (его зовёт `ios-build.sh`) копирует `mobile/` и шрифты сайта в `~/arcana/` гостя; `npm ci` в госте —
   только при смене `package-lock.json`.
 - Сборка идёт в госте под `nohup`, `ios-build.sh` раз в 30 с печатает размер `~/arcana/build` и число компиляторов:
-  `xcodebuild -quiet` молчит, пока компилирует. Первая сборка: `pod install` ~5 мин, компиляция — дольше
-  (01.12.2026 прервана на 4,8 ГБ из ~5–6).
-- JS правится без сборки: Metro на ноутбуке подхватывает правку сам.
+  `xcodebuild -quiet` молчит, пока компилирует. Первая полная — `pod install` ~1 мин + компиляция 423 с (01.12.2026,
+  16 ядер), `.app` 328 МБ; дальше инкрементально.
+- Подпись — `CODE_SIGN_IDENTITY=-` («на этом компьютере», без команды Apple). С `CODE_SIGNING_ALLOWED=NO` приложение
+  без подписи: связки ключей нет, `expo-secure-store` падает, на экране «Не удалось открыть защищённое хранилище».
+- `ios-run.sh` открывает приложение аргументами `simctl launch … --initialUrl http://10.0.2.2:8082
+  -EXDevMenuIsOnboardingFinished YES -EXDevMenuShowsAtLaunch NO -EXDevMenuShowFloatingActionButton NO`:
+  `simctl openurl` со схемой `arcanasense://` спрашивает «Открыть в Arcana Sense?», свежая установка открывает меню
+  разработчика, а его шестерёнка закрывает «Купить» на снимках.
+- JS правится без сборки: Metro на ноутбуке подхватывает правку сам. Ошибки JS — в `~/VMs/macos/metro-ios.log`,
+  нативные — `ssh mac 'xcrun simctl spawn <UDID> log show --last 5m --predicate "process == \"ArcanaSense\""'`.
+- Связка ключей iOS переживает удаление приложения (проверено 01.12.2026): язык и дата из `expo-secure-store`
+  остались после `simctl uninstall` + установки. Чистый первый запуск — `xcrun simctl keychain <UDID> reset`.
+
+### Запуск из окна Xcode (нужен для покупок по файлу StoreKit)
+
+Файл StoreKit (`mobile/storekit/Arcana.storekit`) действует, только когда приложение запускает сам Xcode: `simctl launch`
+его не видит. Запуск — AppleScript по SSH:
+
+```bash
+ssh mac 'open -a Xcode ~/arcana/mobile/ios/ArcanaSense.xcworkspace'
+ssh mac 'osascript -e "tell application \"Xcode\"
+set ws to active workspace document
+set active run destination of ws to (first run destination of ws whose name is \"iPhone 17 Pro\")
+run ws
+end tell"'
+ssh mac 'osascript -e "tell application \"Xcode\" to get status of last scheme action result of active workspace document"'
+```
+
+- Первый `osascript` macOS спрашивает окном «sshd-keygen-wrapper wants access to control Xcode» — «Allow» через
+  `qmp.py click`. Пока окно висит, `osascript` молчит.
+- Окно Xcode не видит путей из `~/.zshenv`: фаза Sentry зовёт голый `node`. Лечит ссылка
+  `sudo ln -sf ~/opt/node/bin/node /usr/local/bin/node` (Xcode даёт фазам свой PATH, `/usr/local/bin` в нём есть);
+  `launchctl setenv` и `ios/.xcode.env.local` не помогают.
+- Xcode собирает в свою папку (`~/Library/Developer/Xcode/DerivedData`), не в `~/arcana/build`: первый раз — полная
+  сборка. Ошибки: `get message of every build error of last scheme action result …`, лог — `get build log …`.
+- В списке устройств Xcode только iPhone 17-й серии и Air; созданных через `simctl` iPhone 11 и SE там нет.
+- Покупка по файлу StoreKit: окно «You're all set» висит, пока его не закрыть, и транзакция приходит в приложение только
+  после «OK» — до этого заказ «ждёт оплаты».
+- Тестовый пользователь живёт в базе стенда: на другом стенде его нет, а покупка на сайте без входа заводит его
+  со случайным паролем.
+- Ссылка на файл StoreKit и аргументы запуска (`--initialUrl`, флаги меню разработчика) — в схеме
+  `ios/ArcanaSense.xcodeproj/xcshareddata/xcschemes/ArcanaSense.xcscheme`, `LaunchAction`.
+
+### Пуши и напоминание в симуляторе
+
+- Пуш: `xcrun simctl push <UDID> com.arcanasense.app push.json` с `{"aps":{"alert":{"title":…,"body":…}},"link":"arcanasense:///ru/account?tab=notifications"}`.
+  При открытом приложении — баннер; нажатие открывает ссылку (`modules/arcana-push/ios/PushCenter.swift`).
+- Нажать на баннер: Maestro с `appId: com.apple.springboard` видит системные уведомления; запустить сценарий
+  `extendedWaitUntil` по тексту баннера заранее (старт Maestro ~20 с, баннер живёт ~5 с), потом слать пуш.
+  Сценарий с `appId` приложения баннер не видит. В Центре уведомлений пуши сворачиваются в стопку, нажатие по ним
+  приложение не открыло — нажимать баннер.
+- Запланированные напоминания (`ArcanaDaily`) лежат в
+  `~/Library/Developer/CoreSimulator/Devices/<UDID>/data/Library/UserNotifications/<id>/PendingNotifications.plist`
+  (`plutil -convert xml1 -o - …`, идентификаторы `daily-ГГГГ-ММ-ДД`).
+- Токен APNs симулятор на Intel не получает: `registerForRemoteNotifications` заканчивается ошибкой, приложение её
+  глотает. Живой токен и доставка с сервера — только на айфоне.
+
+### Maestro на iOS
+
+- **Искать по `id`, не по тексту.** В дереве XCTest видны и элементы под наложениями (экран выбора языка лежит
+  поверх вкладок), и соседние вкладки: `tapOn: Русский` нашёл не ту надпись и нажал мимо, `id: language-ru` — верно.
+- **После `scrollUntilVisible` — `waitForAnimationToEnd`**: иначе нажатие на поле гасит докрутку, фокуса нет, а
+  `inputText` «проходит» в пустоту (поля пустые, ошибка «Введите число»).
+- **`scrollUntilVisible` с `centerElement: true`**: без него поле под нижней панелью вкладок считается видимым, и
+  нажатие попадает в кнопку вкладки (на 17 Pro вместо поля открылась «Матрица»).
+- **После нажатия на поле — `waitForAnimationToEnd`, потом `inputText`**: пока выезжает клавиатура, первая цифра
+  теряется (`14` → `4` на 17 Pro).
+- **`hideKeyboard` у цифровой клавиатуры ненадёжен**: у `number-pad` на iOS нет «Готово». Кнопки нажимаются и при
+  открытой клавиатуре (`keyboardShouldPersistTaps="handled"`), так что шаг можно пропустить.
+- Снимки `takeScreenshot` — по относительному имени в `--test-output-dir`; абсолютный путь не работает.
+- **`openLink` со схемой `arcanasense://`** iOS переспрашивает окном «Open in “Arcana Sense”?»: после него
+  `tapOn: {text: Open, optional: true}`. Ссылка на тот же экран, что уже открыт, его не перезагружает — сначала уйти назад.
+- **`back` в Maestro — только Android**; на iOS — кнопка «назад» в заголовке (`point: 9%,10%` на 17 Pro).
+- **`launchApp` теряет файл StoreKit** запуска из Xcode: покупки проверять без перезапуска приложения.
+- **Без сети**: остановить стенд целиком (next на 3000 и uvicorn на 8010), Metro оставить. Одного uvicorn мало:
+  статьи отдаёт next. Обратно — `run-python.sh` с теми же переменными (02.12.2026).
 
 ## Состояние приложения для iOS
 
-01.12.2026: вариант сборки `apple` (`app.config.ts`: раздел `ios`, шрифты сайта через `UIAppFonts`, ccache), развилки в
-коде — покупки (канал `none`: ни Google Play, ни Т-Банк), подпись сборки «App Store», визиты `apple`, без напоминания.
-Свои модули (`modules/arcana-*`) — только Android, JS подключает их через `requireOptional…`. Сервер `apple` ещё не
-принимает (визиты, `/mobile/version`) — этап H. Порядок дальше — `docs/mobile-ios-plan.md`.
+01.12.2026: вариант сборки `apple` (`app.config.ts`: раздел `ios`, шрифты сайта через `UIAppFonts`), развилки в
+коде — покупки (канал `none`: ни Google Play, ни Т-Банк; «Купить» ведёт на «Покупки недоступны» до этапа L), подпись
+сборки «App Store», визиты `apple`, без напоминания. Свои модули (`modules/arcana-*`) — только Android, JS подключает
+их через `requireOptional…`. Сервер `apple` ещё не принимает (визиты, `/mobile/version`) — этап H.
+
+Работает в симуляторе: проход гостя целиком (язык, дата, «Сегодня», схема, «Пара», «Знания», «Для вас»). Что
+пришлось поправить под iOS: `AppState` `focus` — только Android (на iOS — нативная красная ошибка), прогрев вкладок —
+только Android (на iOS оставлял приложение на чужой вкладке), `automaticallyAdjustKeyboardInsets` у прокрутки страниц
+(клавиатура закрывала поля даты). Порядок дальше — `docs/mobile-ios-plan.md`.
 
 ## Грабли, на которые уже наступали
 
@@ -180,6 +258,15 @@ scripts/ios-run.sh shot <имя>     # снимок в ~/VMs/macos/shots/<имя
   нагрузкой 37, Maestro; 16 ядер — загрузки симулятора и три прогона замера. Единственное зависание на P-ядрах —
   тёплая перезагрузка (пункт ниже). Признак: `/proc/<pid qemu>/io` — `rchar`/`wchar` не растут минутами при
   CPU 400–800 %. Выход: `start.sh stop` не сработает — `quit` в QMP, `qemu-img check mac.qcow2`, запуск заново.
+- **Паника гостя «NMIPI for unresponsive processor: cross-call timeout»** (01.12.2026): гость перезагрузился сам,
+  когда на ноутбуке шла сборка стенда (`compose/scripts/run.sh`) на тех же P-ядрах, к которым привязана виртуалка, —
+  ядро гостя не дождалось ответа своего процессора. Тяжёлое на ноутбуке (сборка Docker, Gradle, полный `jest`) — при
+  выключенной виртуалке или до её запуска. Отчёт о панике — `/Library/Logs/DiagnosticReports/Kernel-*.panic` в госте,
+  Apple его не отправлять. После такой перезагрузки загрузчик OpenCore ждёт выбора: пробел, стрелка вправо, Enter
+  через `qmp.py key`, как в `start.sh`.
+- **Штатное выключение тоже зависает** (01.12.2026 дважды, в 20:54 и 22:53, оба раза после долгой работы с симулятором
+  и окном Xcode): `start.sh stop` ждёт 90 с, гость не отвечает, запись на диск стоит. Выход тот же — `quit` в QMP и
+  `qemu-img check mac.qcow2`; оба раза образ был цел. Снимок после этого — уже на выключенной машине.
 - **Зависание на «тёплой» перезагрузке гостя**: `sudo reboot` с 16 ядрами (01.12.2026) — экран застыл ровно на
   команде, все 16 ядер крутятся, диск по нулю. Первое зависание при установке тоже пришлось на перезагрузку
   установщика. Штатное выключение `shutdown -h` (`start.sh stop`) отрабатывает за 7 с. **Гостя не перезагружать —
@@ -197,6 +284,18 @@ scripts/ios-run.sh shot <имя>     # снимок в ~/VMs/macos/shots/<имя
 - **После загрузки гостя `XprotectService` (антивирус macOS) проверяет весь образ симулятора** — 7–8 ядер, полчаса и
   больше; сборка в это время стоит: `actool` (каталоги картинок) ждёт на 0 % процессора. Отключить без снятия SIP
   нельзя. Большие файлы в домашнем каталоге гостя (копия образа симулятора, архив Xcode) — удалять сразу.
+- **Metro отвечает 500 «Must specify --private-key-path argument to sign development manifest»**: в `app.config.ts`
+  есть `updates.codeSigningCertificate`, и клиент iOS просит подписанный манифест. Metro для iOS — только через
+  `scripts/ios-metro.sh` (ключ `~/.config/arcana/updates-keys/private-key.pem`).
+- **ccache не участвует**: `apple.ccacheEnabled` прописывает `CC = ccache-clang.sh`, но Xcode 26 вызывает `clang`
+  напрямую — `ccache -s` пуст после сборок. Смена настроек сборки из командной строки (`CODE_SIGN_IDENTITY`)
+  пересобирает всё заново (216 с).
+- **Нет стрелки «назад» на экране, открытом с экрана без системной шапки** (вкладки, кабинет): кнопка в дереве есть и
+  нажимается, но не рисуется. iOS 26 не рисует её, когда шапка появляется с анимацией после скрытой. Лечит патч
+  `mobile/patches/react-native-screens+4.30.1.patch` (показ без анимации, если шапка была скрыта). При обновлении
+  `react-native-screens` проверить, нужен ли он ещё: «Сегодня» → «Купить», стрелка слева вверху.
+- **`patch-package` без `--include`** тащит в патч сборочный мусор из `node_modules/<пакет>/android/.cxx` (2,7 МБ):
+  `npx patch-package <пакет> --include '<путь к файлу>'`.
 - **Не править скрипт, пока он выполняется**: bash читает файл по ходу, и хвост прогона исполнит сдвинутые строки.
 - **Экран установщика macOS замирает, хотя работа идёт**: в фазе загрузки полоса не двигается. Смотреть рост
   `mac.qcow2` и чтение/запись процесса QEMU, не картинку.
@@ -224,3 +323,6 @@ scripts/ios-run.sh shot <имя>     # снимок в ~/VMs/macos/shots/<имя
 - **Первый `simctl openurl` после загрузки симулятора** отваливается по таймауту, пока не спала нагрузка: ждать
   `sysctl -n vm.loadavg` < 10.
 - **Установщик сам взял последнюю macOS**: режим восстановления был 26.6.2, поставилась 26.7.3.
+- `start.sh` нажимает клавиши загрузчика первые ~5 с; если хост занят (Docker Desktop, сборка), загрузчик появляется
+  позже, и виртуалка стоит на выборе диска («EFI» выделен), SSH не отвечает. `qmp.py shot` покажет экран; лечится
+  `python3 qmp.py key right && python3 qmp.py key ret` (02.12.2026).

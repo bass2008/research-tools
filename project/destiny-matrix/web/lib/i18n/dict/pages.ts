@@ -163,6 +163,13 @@ export const pages = {
     en: "Which data the destiny matrix service collects, why, on which basis, how long it is "
       + "kept and how to delete it.",
   } satisfies Phrase,
+  appTermsTitle: { ru: "Условия покупок в магазинах приложений", en: "App store purchase terms" } satisfies Phrase,
+  appTermsDescription: {
+    ru: "Кто продаёт в приложении через Google Play и App Store, что продаётся и почём, подписка, возвраты и "
+      + "удаление аккаунта.",
+    en: "Who sells in the app through Google Play and the App Store, what is sold and for how much, the "
+      + "subscription, refunds and account deletion.",
+  } satisfies Phrase,
   refundTitle: { ru: "Условия возврата", en: "Refund policy" } satisfies Phrase,
   refundDescription: {
     ru: "Когда возвращаем оплату полностью, когда частично, как отправить заявление и в какой "

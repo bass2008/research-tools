@@ -242,11 +242,13 @@ def test_a_subscription_and_an_admin_grant_get_no_discount(client, db, paid):
     assert pricing.owned(db, user)["personal"] == ["1992-08-12|f"]
 
 
-def test_the_discount_does_not_stack_with_the_price_after_three(client, paid):
+def test_the_discount_applies_at_the_price_after_three_too(client, paid):
     owner = paid("single", email="loyal@example.ru", birth="1992-08-12", sex="f")
     three = order(email="loyal@example.ru", persons=TWO[1:] + [{"birth": "1965-03-01", "sex": "f"}, {"birth": "1991-11-20", "sex": "m"}],
                   readings=[{"kind": "personal", "who": [i]} for i in range(3)],
                   snapshots={f"personal_{i}": SNAP for i in range(3)})
     assert client.post("/api/individual-orders/mock", json=three, headers=owner).status_code == 200
+    terms = client.get("/api/individual-orders/terms", headers=owner).json()
+    assert terms["table"]["after_three"] is True and terms["table"]["discount"] == {"personal": 390, "pair": 390}
     again = client.post("/api/individual-orders/mock", json=order(email="loyal@example.ru"), headers=owner)
-    assert again.json()["amount"] == 119_000
+    assert again.json()["amount"] == 80_000

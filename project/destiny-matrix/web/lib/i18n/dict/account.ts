@@ -141,6 +141,11 @@ export const account = {
     ru: "Через 30 дней сохранённые даты, пары и разборы сотрутся, а до этого аккаунт можно восстановить, просто войдя в него. Оплаченный период не возвращается.",
     en: "Saved dates, couples and readings are erased after 30 days; until then the account can be restored by signing in. The period already paid is not refunded.",
   } satisfies Phrase,
+  // Apple lets no one but the person stop an App Store renewal
+  deleteTermsApple: {
+    ru: "Через 30 дней сохранённые даты, пары и разборы сотрутся, а до этого аккаунт можно восстановить, просто войдя в него. Оплаченный период не возвращается. Подписку App Store отключите сами: Настройки iPhone → ваше имя → Подписки.",
+    en: "Saved dates, couples and readings are erased after 30 days; until then the account can be restored by signing in. The period already paid is not refunded. Turn off the App Store subscription yourself: iPhone Settings → your name → Subscriptions.",
+  } satisfies Phrase,
   signMatrix: { ru: "Подписать матрицу", en: "Name the matrix" } satisfies Phrase,
   save: { ru: "Сохранить", en: "Save" } satisfies Phrase,
   cancel: { ru: "Отменить", en: "Cancel" } satisfies Phrase,

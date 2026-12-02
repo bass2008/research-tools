@@ -5,6 +5,7 @@ import { PRIVACY } from "@/lib/legal/privacy";
 import { REFUND } from "@/lib/legal/refund";
 import { SUPPORT } from "@/lib/legal/support";
 import { TERMS } from "@/lib/legal/terms";
+import { APP_TERMS } from "@/lib/legal/appTerms";
 import type { Chunk, LegalDoc } from "@/lib/legal/types";
 import type { ContentBlock, MobileArticle } from "@/lib/mobileContentContract";
 import { forLocale as siteForLocale } from "@/lib/site";
@@ -14,6 +15,7 @@ import { DEFAULT_SITE, type SiteProfile } from "@/lib/siteProfile";
 export function legalDocument(path: string, locale: Lang): LegalDoc | null {
   const key = path.slice(1);
   if (key === "support") return SUPPORT[locale];
+  if (key === "app-purchase-terms") return APP_TERMS[locale];
   if (key !== "privacy" && key !== "terms" && key !== "refund") return null;
   return { privacy: PRIVACY, terms: TERMS, refund: REFUND }[key][locale];
 }

@@ -1,8 +1,9 @@
 import { useCallback, useContext, useRef, useState } from 'react';
-import { ActivityIndicator, BackHandler, Linking, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, BackHandler, Linking, StyleSheet, View } from 'react-native';
 import { WebView, type WebViewMessageEvent, type WebViewNavigation } from 'react-native-webview';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
-import { APP_PAYS_TBANK, PAYMENT_MESSAGE } from '@/lib/inApp';
+import { APP_PAYS_APPLE, APP_PAYS_GOOGLE, APP_PAYS_TBANK, PAYMENT_MESSAGE, STORE_ORDER_MESSAGE, type StoreOrder } from '@/lib/inApp';
+import { STORE_PRICES_EVENT, STORE_PRICES_REQUEST } from '@/lib/storePrices';
 import * as WebBrowser from 'expo-web-browser';
 import { router, useFocusEffect, type Href } from 'expo-router';
 import { useApp } from '../state/AppState';
@@ -13,11 +14,17 @@ import { colors, RemoteStatus } from './ui';
 import { offlineText } from '../native/http';
 import { track } from '../native/analytics';
 import { config } from '../native/config';
+import { useBilling } from '../state/Billing';
 
 // Contract with the site (web/lib/inApp.ts): the marker hides the site's bars, the scheme brings the
 // buyer back from the bank.
-// a RuStore build pays by T-Bank: the site's payment form reads it from here (docs/mobile-builds.md, «оплата»)
-const appUa = () => `ArcanaSenseApp/1${config.store === 'rustore' ? ` ${APP_PAYS_TBANK}` : ''}`;
+// a RuStore build pays by T-Bank: the site's payment form reads it from here (docs/mobile-builds.md, «оплата»); a Google
+// build outside Russia pays through Google Play and the App Store build through the App Store only (3.1.1): the site's
+// individual order comes back to the app (payInStore)
+const appUa = (google: boolean) => `ArcanaSenseApp/1${config.store === 'rustore' ? ` ${APP_PAYS_TBANK}`
+  : config.store === 'apple' ? ` ${APP_PAYS_APPLE}` : google ? ` ${APP_PAYS_GOOGLE}` : ''}`;
+const isStoreOrder = (v: unknown): v is StoreOrder => !!v && typeof v === 'object' && ['order_id', 'product_id', 'obfuscated_account_id', 'obfuscated_profile_id']
+  .every(key => typeof (v as Record<string, unknown>)[key] === 'string') && /^individual_[1-9][0-9]{0,5}$/.test((v as StoreOrder).product_id);
 const RETURN = 'arcanasense://pay';
 
 // The pages the app shows as the site draws them; every other link of the site opens its own screen.
@@ -37,7 +44,9 @@ export function paymentRoute(back: string): string {
 
 // a stack screen keeps the page above the system navigation, as Page does; in a tab the tab bar owns that edge
 export function WebPage({ path, bottomInset = true }: { path: string; bottomInset?: boolean }) {
-  const { base, locale, session } = useApp();
+  const { base, locale, session, t } = useApp();
+  const billing = useBilling(), google = billing.channel === 'google';
+  const { purchaseOrder, storePrices } = billing;
   const bottom = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
   const navigate = useNavigate();
   const web = useRef<WebView<object>>(null);
@@ -90,13 +99,34 @@ export function WebPage({ path, bottomInset = true }: { path: string; bottomInse
   const message = useCallback((event: WebViewMessageEvent) => {
     let data: unknown;
     try { data = JSON.parse(event.nativeEvent.data); } catch { return; }
-    if (!data || typeof data !== 'object' || (data as { type?: unknown }).type !== PAYMENT_MESSAGE) return;
+    if (!data || typeof data !== 'object') return;
+    const type = (data as { type?: unknown }).type;
+    if (type === STORE_PRICES_REQUEST) {
+      const skus = (data as { skus?: unknown }).skus;
+      let sender: URL;
+      try { sender = new URL(event.nativeEvent.url); } catch { return; }
+      if (sender.origin !== origin || !Array.isArray(skus) || skus.length > 100 || !skus.every(s => typeof s === 'string')) return;
+      // the landing shows the store's prices of its order totals: they go into the page, which redraws on the event
+      void storePrices(skus as string[]).then(prices => web.current?.injectJavaScript(`window.__arcanaStorePrices=Object.assign(`
+        + `window.__arcanaStorePrices||{},${JSON.stringify(prices)});window.dispatchEvent(new Event('${STORE_PRICES_EVENT}'));true;`))
+        .catch(() => undefined);
+      return;
+    }
+    if (type === STORE_ORDER_MESSAGE) {
+      const order = (data as { order?: unknown }).order;
+      let sender: URL;
+      try { sender = new URL(event.nativeEvent.url); } catch { return; }
+      if (sender.origin !== origin || !isStoreOrder(order)) return;
+      purchaseOrder(order).catch(e => Alert.alert(t('Оплата не прошла', 'Payment failed'), e instanceof Error ? e.message : String(e)));
+      return;
+    }
+    if (type !== PAYMENT_MESSAGE) return;
     let sender: URL, bank: URL;
     try { sender = new URL(event.nativeEvent.url); bank = new URL(String((data as { url?: unknown }).url)); } catch { return; }
     // a bank is https; a local build also takes the stand's fake bank on the home network (compose/scripts/fake-tbank.py)
     if (sender.origin !== origin || !(bank.protocol === 'https:' || config.local && bank.protocol === 'http:')) return;
     void pay(bank.href);
-  }, [origin, pay]);
+  }, [origin, pay, purchaseOrder, storePrices, t]);
 
   // A link of the site that moves without a load (Next.js history.pushState) never reaches `decide` on Android: the
   // site's own reading page opened inside «Купить». The window steps back and the app opens its screen instead.
@@ -115,9 +145,9 @@ export function WebPage({ path, bottomInset = true }: { path: string; bottomInse
 
   const entry = `${base}/api/mobile/web-session?next=${encodeURIComponent(`/${locale}${path}`)}`;
   return <View style={[s.fill, bottomInset && { paddingBottom: bottom }]}>
-    <WebView<object> key={`${session?.token ?? 'guest'}:${locale}:${path}`} ref={web} style={s.fill}
+    <WebView<object> key={`${session?.token ?? 'guest'}:${locale}:${path}:${google}`} ref={web} style={s.fill}
       source={{ uri: entry, headers: session?.token ? { 'X-Arcana-Session': session.token } : {} }}
-      applicationNameForUserAgent={appUa()} originWhitelist={['*']} setSupportMultipleWindows={false}
+      applicationNameForUserAgent={appUa(google)} originWhitelist={['*']} setSupportMultipleWindows={false}
       thirdPartyCookiesEnabled sharedCookiesEnabled domStorageEnabled javaScriptEnabled
       basicAuthCredential={credential ? { username: credential[0], password: credential.slice(1).join(':') } : undefined}
       onShouldStartLoadWithRequest={decide}

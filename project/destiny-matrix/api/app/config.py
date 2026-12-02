@@ -44,6 +44,10 @@ class Settings(BaseSettings):
     rustore_push_projects: dict[str, str] = {}
     # FCM: the Firebase service account's key, the JSON itself; its project_id is the project of the app's tokens
     fcm_service_account: str = ""
+    # APNs: the .p8 key's text, its Key ID and the Apple developer Team ID (App Store Connect → Keys)
+    apns_key: str = ""
+    apns_key_id: str = ""
+    apns_team_id: str = ""
 
     # Выключено по умолчанию: включённая мок-оплата открывает платный разбор любому, кто
     # знает адрес /api/payments/mock. Стенды включают её явно.
@@ -56,6 +60,16 @@ class Settings(BaseSettings):
     google_play_credentials: str = ""
     google_play_rtdn_audience: str = ""
     google_play_rtdn_email: str = ""
+    # App Store: StoreKit 2 transactions signed by Apple. Sandbox ones are accepted too: App Review buys in the sandbox
+    # against the production server (docs/mobile-apple.md «Оплата»).
+    app_store_enabled: bool = False
+    app_store_bundle_id: str = "com.arcanasense.app"
+    # the app's Apple ID in App Store Connect: production transactions are only accepted with it
+    app_store_app_apple_id: int | None = None
+    # certificate revocation checks against Apple (OCSP) while verifying a signature
+    app_store_online_checks: bool = True
+    # Xcode's StoreKit configuration file signs transactions itself, not as Apple: a stand only, never production
+    app_store_xcode: bool = False
 
     # Public Web OAuth audience. Empty means Google Sign-In is unavailable.
     google_sign_in_client_id: str = Field(default="", max_length=255)
@@ -295,6 +309,7 @@ SENSITIVE_SETTINGS = frozenset({
     "robokassa_password2",
     "robokassa_password3",
     "google_play_credentials",
+    "apns_key",
     "vk_id_service_token",
     "vk_id_android_service_token",
     "admin_password",

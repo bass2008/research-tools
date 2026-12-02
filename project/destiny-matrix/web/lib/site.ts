@@ -24,6 +24,9 @@ interface Legal {
   bank: string;
   hosting: string;
   mailer: string;
+  /** продавец покупок через Google Play вне России (docs/mobile-google.md); пока владелец не дал данные — видимая пометка */
+  playSeller: string;
+  playAddress: string;
 }
 
 
@@ -48,7 +51,7 @@ export const forLocale = localized((L: Locale, site) => {
     ogHeight: 630,
   };
 
-  const SELLER: Omit<Legal, "updated" | "hosting" | "mailer"> = {
+  const SELLER: Omit<Legal, "updated" | "hosting" | "mailer" | "playSeller" | "playAddress"> = {
     entity: "ИП Бородаенко С.Н.",
     inn: "311602909801",
     ogrnip: "324310000047302",
@@ -72,6 +75,10 @@ export const forLocale = localized((L: Locale, site) => {
     updated: formats(L).dateLabel("2026-11-27"),
     hosting: L === "ru" ? "провайдер облачной инфраструктуры (Россия)" : "a cloud infrastructure provider (Russia)",
     mailer: L === "ru" ? "сервис отправки транзакционных писем" : "a transactional email service",
+    // as in the Google payments profile: Google shows this name and address to buyers
+    playSeller: "Sergei Borodaenko",
+    playAddress: L === "ru" ? "адрес: Flat 212, Lake Terrace Tower, Jumeirah Lakes Towers (JLT), Объединённые Арабские Эмираты"
+      : "address: Flat 212, Lake Terrace Tower, Jumeirah Lakes Towers (JLT), United Arab Emirates",
   };
 
   const DISCLAIMER = D.meta.disclaimer[L];

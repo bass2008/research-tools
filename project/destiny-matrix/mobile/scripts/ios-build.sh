@@ -18,8 +18,9 @@ if [ $prebuild = 1 ] || [ ! -d ios ]; then npx expo prebuild -p ios --clean --no
 cd ios && pod install
 ws=\$(ls -d *.xcworkspace | head -1); scheme=\${ws%.xcworkspace}
 start=\$(date +%s)
+# ad-hoc signature, no Apple team: an unsigned app has no keychain, and expo-secure-store fails
 xcodebuild -workspace "\$ws" -scheme "\$scheme" -configuration Debug -sdk iphonesimulator \
-  -destination 'generic/platform=iOS Simulator' -derivedDataPath ~/arcana/build CODE_SIGNING_ALLOWED=NO -quiet
+  -destination 'generic/platform=iOS Simulator' -derivedDataPath ~/arcana/build CODE_SIGN_IDENTITY=- -quiet
 echo "xcodebuild \$(( \$(date +%s) - start )) s"
 EOF
 ssh mac 'rm -f ~/arcana/build.log; nohup zsh -c "zsh ~/arcana/build.sh; echo \"exit \$?\"" > ~/arcana/build.log 2>&1 < /dev/null &'

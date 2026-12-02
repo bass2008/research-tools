@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import * as Sentry from '@sentry/react-native';
 import type { ErrorEvent } from '@sentry/react-native';
 import { config } from './config';
@@ -38,7 +39,8 @@ export function startErrorReports() {
   if (!config.errorsDsn) return;
   Sentry.init({
     dsn: config.errorsDsn, release: releaseName(), environment: config.local ? 'mobile-local' : 'mobile',
-    sendDefaultPii: false, enableNative: true, enableNativeCrashHandling: true,
+    // only Android starts the native SDK with its allowlist (plugins/withNativeErrors); on iOS events go by fetch through cleanEvent
+    sendDefaultPii: false, enableNative: Platform.OS === 'android', enableNativeCrashHandling: true,
     autoInitializeNativeSdk: false,
     enableAutoSessionTracking: false, enableAutoPerformanceTracing: false, enableAutoBreadcrumbTracking: false,
     enableCaptureFailedRequests: false, enableUserInteractionTracing: false, enableLogs: false,

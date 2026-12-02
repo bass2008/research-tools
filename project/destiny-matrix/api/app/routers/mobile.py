@@ -7,6 +7,7 @@ from typing import Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import APIRouter, Depends, Header, Query, Request, Response
+from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
@@ -16,8 +17,9 @@ from .. import account_deletion, account_operations, app_updates, audit, geo, pl
 from ..db import begin_write, get_db
 from ..deps import current_user, ghost_session, optional_user, writable_user
 from ..http_errors import LocalizedHTTPException, error
+from ..i18n import current_locale
 from ..models import AppStoreVersion, AppVisit, as_utc, PlayNotification, PlayOrder, PlayPurchase, PushToken, User, utcnow
-from ..payments import google_play as google
+from ..payments import app_store as apple, google_play as google
 from ..config import settings
 
 router = APIRouter(prefix="/mobile", tags=["mobile"])
@@ -25,18 +27,27 @@ router = APIRouter(prefix="/mobile", tags=["mobile"])
 
 class OrderIn(BaseModel):
     product_id: Literal["single", "pair", "month"]
+    store: Literal["google", "apple"] = "google"
     reading_id: int | None = Field(default=None, gt=0)
     inputs: dict | None = None
 
 
 class ReceiptIn(BaseModel):
-    product_id: Literal["single", "pair", "month"]
-    purchase_token: str = Field(min_length=1, max_length=4096)
+    # the store's product: the site's own, the New Year sale's (`single_ny`) or an individual order's (`individual_1990`)
+    product_id: str = Field(pattern=r"^(single|pair|month|single_ny|pair_ny|individual_[1-9][0-9]{0,5})$")
+    # Google Play's purchase token, or the App Store's signed transaction
+    purchase_token: str = Field(min_length=1, max_length=16384)
     order_id: str | None = Field(default=None, max_length=48)
+    store: Literal["google", "apple"] = "google"
 
 
 class RestoreIn(BaseModel):
     purchases: list[ReceiptIn] = Field(default_factory=list, max_length=100)
+    store: Literal["google", "apple"] = "google"
+
+
+class AppStoreNoticeIn(BaseModel):
+    signedPayload: str = Field(min_length=1, max_length=65536)
 
 
 class MockIn(BaseModel):
@@ -59,27 +70,42 @@ def unavailable(exc: google.PlayError):
                  "Unable to verify the Google Play purchase. Please try again later.")
 
 
+def rejected(exc: apple.StoreError):
+    if exc.retryable:
+        return error(502, "Не удалось проверить покупку в App Store. Повторите позже.",
+                     "Unable to verify the App Store purchase. Please try again later.")
+    return error(400, "Покупка App Store не прошла проверку.", "The App Store purchase failed verification.")
+
+
 @router.get("/billing/status")
-def billing_status(user: User | None = Depends(optional_user), db: Session = Depends(get_db)) -> dict:
-    mode = play_billing.provider()
+def billing_status(store: Literal["google", "apple"] = "google", user: User | None = Depends(optional_user),
+                   db: Session = Depends(get_db)) -> dict:
+    mode = play_billing.provider(store)
     receipts = db.scalars(select(PlayPurchase).join(PlayOrder).where(
         PlayOrder.user_id == user.id, PlayOrder.product_id == "month")).all() if user else []
-    return {"provider": mode, "products": [{"product_id": sku, "type": "subs" if sku == "month" else "in-app"}
+    # `sku` is what the store sells for it today, `offer` the subscription's sale offer (play_billing.play_sku)
+    return {"provider": mode, "products": [{"product_id": sku, "type": "subs" if sku == "month" else "in-app",
+                                            "sku": play_billing.play_sku(db, sku, store),
+                                            **({"offer": offer} if (offer := play_billing.play_offer(db, sku, store)) else {})}
             for sku in play_billing.PRODUCTS] if mode else [],
             "subscriptions": [play_billing.result(db, row) for row in receipts]}
 
 
 @router.post("/billing/orders", dependencies=[Depends(no_ghost)])
 def order(payload: OrderIn, user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict:
-    return play_billing.create_order(db, user, payload.product_id, payload.reading_id, payload.inputs)
+    return play_billing.create_order(db, user, payload.product_id, payload.reading_id, payload.inputs, payload.store)
 
 
 @router.post("/billing/verify", dependencies=[Depends(no_ghost)])
 def verify(payload: ReceiptIn, user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict:
     try:
+        if payload.store == "apple":
+            return play_billing.verify_apple(db, payload.purchase_token, payload.product_id, user.id, payload.order_id)
         return play_billing.verify(db, payload.purchase_token, payload.product_id, user.id, payload.order_id)
     except google.PlayError as exc:
         raise unavailable(exc) from exc
+    except apple.StoreError as exc:
+        raise rejected(exc) from exc
 
 
 @router.post("/billing/mock", dependencies=[Depends(no_ghost)])
@@ -90,7 +116,18 @@ def mock(payload: MockIn, user: User = Depends(current_user), db: Session = Depe
 @router.post("/billing/restore", dependencies=[Depends(no_ghost)])
 def restore_purchases(payload: RestoreIn, user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict:
     uid = user.id
-    receipts = {row.token: row.order.product_id for row in db.scalars(select(PlayPurchase).join(PlayOrder).where(PlayOrder.user_id == uid))}
+    if payload.store == "apple":
+        # only the iPhone holds Apple's signed transactions: what it sends is what can be checked
+        results, failed = [], 0
+        for item in payload.purchases:
+            try:
+                results.append(play_billing.verify_apple(db, item.purchase_token, item.product_id, uid))
+            except Exception:
+                db.rollback()
+                failed += 1
+        return {"items": results, "failed": failed}
+    receipts = {row.token: row.order.product_id for row in db.scalars(select(PlayPurchase).join(PlayOrder).where(
+        PlayOrder.user_id == uid, PlayOrder.provider != "app_store"))}
     receipts.update({r.purchase_token: r.product_id for r in payload.purchases})
     results = []
     failed = 0
@@ -142,6 +179,15 @@ def rtdn(request: Request, payload: dict, db: Session = Depends(get_db)) -> dict
     return {"ok": True}
 
 
+@router.post("/billing/app-store")
+def app_store_notification(payload: AppStoreNoticeIn, db: Session = Depends(get_db)) -> dict:
+    # Apple signs the notification itself: its chain is the only sender check
+    try:
+        return play_billing.notify_apple(db, payload.signedPayload)
+    except apple.StoreError as exc:
+        raise rejected(exc) from exc
+
+
 @router.post("/account/delete", dependencies=[Depends(no_ghost)])
 def delete_account(payload: DeleteIn, request: Request, user: User = Depends(current_user),
                    ghost: bool = Depends(ghost_session), db: Session = Depends(get_db)) -> dict:
@@ -188,7 +234,7 @@ class AppVisitIn(BaseModel):
     install_id: str | None = Field(default=None, pattern=INSTALL_ID)
     appmetrica_id: str | None = Field(default=None, pattern=r"^[0-9A-Za-z-]{1,64}$")
     firebase_id: str | None = Field(default=None, pattern=r"^[0-9A-Za-z_-]{1,128}$")
-    source: Literal["rustore", "google", "local"]
+    source: Literal["rustore", "google", "apple", "local"]
 
 
 def _claim(db: Session, user_id: int, install_id: str) -> None:
@@ -208,7 +254,7 @@ def app_visit(payload: AppVisitIn, request: Request, user: User | None = Depends
         _claim(db, user.id, payload.install_id)
     visit = AppVisit(user_id=user.id if user else None, install_id=payload.install_id, app_version=payload.app_version,
                      appmetrica_id=payload.appmetrica_id, firebase_id=payload.firebase_id, country=country,
-                     source=payload.source, seen_at=utcnow(), duration_seconds=0)
+                     locale=current_locale(), source=payload.source, seen_at=utcnow(), duration_seconds=0)
     db.add(visit)
     db.commit()
     return {"ok": True, "visit_id": visit.id}
@@ -236,7 +282,7 @@ def app_visit_time(visit_id: int, payload: VisitTimeIn, user: User | None = Depe
 
 
 class PushTokenIn(BaseModel):
-    provider: Literal["rustore", "fcm"]
+    provider: Literal["rustore", "fcm", "apns"]
     project: str = Field(pattern=r"^[A-Za-z0-9_-]{6,64}$")
     token: str = Field(min_length=8, max_length=512, pattern=r"^\S+$")
     locale: Literal["ru", "en"] = "ru"
@@ -277,7 +323,7 @@ def push_token_delete(payload: PushTokenDrop, db: Session = Depends(get_db)):
 
 
 @router.get("/version")
-def app_version(store: Literal["rustore", "google"] = Query(...), db: Session = Depends(get_db)) -> dict:
+def app_version(store: Literal["rustore", "google", "apple"] = Query(...), db: Session = Depends(get_db)) -> dict:
     row = db.get(AppStoreVersion, store)
     return {"min": row.min_version if row else "0.0.0", "latest": row.latest_version if row else "0.0.0",
             "url": row.url if row else ""}
@@ -298,20 +344,23 @@ def update_manifest(request: Request, db: Session = Depends(get_db),
                     client: str | None = Header(None, alias="eas-client-id"),
                     failed: str | None = Header(None, alias="expo-recent-failed-update-ids"),
                     fatal: str | None = Header(None, alias="expo-fatal-error"),
-                    extra: str | None = Header(None, alias="expo-extra-params")) -> Response:
+                    extra: str | None = Header(None, alias="expo-extra-params"),
+                    store_header: str | None = Header(None, alias="arcana-store")) -> Response:
     headers = {"expo-protocol-version": "1", "expo-sfv-version": "0", "cache-control": "private, max-age=0"}
-    if platform != "android" or not app_updates.VERSION.match(runtime) or channel not in app_updates.CHANNELS:
+    store = app_updates.client_store(store_header, platform)
+    # a build gets the JS of its own platform only: an iPhone named Google is a broken build, not a Google one
+    if app_updates.PLATFORMS[store] != platform or not app_updates.VERSION.match(runtime) or channel not in app_updates.CHANNELS:
         return Response(status_code=400, headers=headers)
     broken = _structured_list(failed)
     marked = app_updates.record_check(db, client, runtime, channel, current, embedded, broken, fatal or "",
                                       app_updates.extra_params(extra))
-    update = app_updates.latest(db, runtime, channel, [i.lower() for i in broken], marked)
+    update = app_updates.latest(db, runtime, channel, [i.lower() for i in broken], marked, store)
     if update is not None:
         if current and current.lower() == update.id:
             return Response(status_code=204, headers=headers)
         body, kind = app_updates.multipart("manifest", app_updates.manifest(update))
         return Response(content=body, media_type=kind, headers=headers)
-    rolled = app_updates.latest_rollback(db, runtime, channel, marked)
+    rolled = app_updates.latest_rollback(db, runtime, channel, marked, store)
     if rolled is not None and current and current != embedded:
         body, kind = app_updates.multipart("directive", app_updates.rollback_directive(rolled))
         return Response(content=body, media_type=kind, headers=headers)
@@ -319,8 +368,19 @@ def update_manifest(request: Request, db: Session = Depends(get_db),
 
 
 @router.get("/updates/files/{key}")
-def update_file(key: str) -> Response:
-    # stands only: on prod the manifest points straight at the bucket
+def update_file(key: str, db: Session = Depends(get_db), im: str | None = Header(None, alias="a-im"),
+                current: str | None = Header(None, alias="expo-current-update-id"),
+                requested: str | None = Header(None, alias="expo-requested-update-id")) -> Response:
+    if not app_updates.KEY.match(key):
+        return Response(status_code=404)
+    # expo-updates asks for a bsdiff patch from the JS it runs (A-IM); 226 and the base's id tell it that this is one
+    patch = app_updates.patch_for(db, key, current, requested) if "bsdiff" in (im or "").lower() else None
+    data = app_updates.load_file(patch.key) if patch else None
+    if patch and data is not None:
+        return Response(content=data, status_code=226, media_type="application/octet-stream",
+                        headers={"im": "bsdiff", "expo-base-update-id": patch.base_id, "cache-control": "private, no-store"})
+    if settings.app_updates_store == "s3":
+        return RedirectResponse(app_updates.file_url(key), status_code=302, headers={"cache-control": "private, no-store"})
     data = app_updates.read_file(key)
     if data is None:
         return Response(status_code=404)

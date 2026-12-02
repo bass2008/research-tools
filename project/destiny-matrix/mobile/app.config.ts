@@ -30,12 +30,13 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   // VK ID Android application: VK returns the code to vk<id>://vk.ru/blank.html (api/app/vk_id.py)
   // docs/mobile-builds.md «Пуши»: one channel per build — RuStore's RuStore Push, the rest FCM; without the channel's
   // config (a RuStore project per signing key, Firebase's google-services.json) the build has no pushes
-  // APNs is not wired yet (docs/mobile-ios-plan.md, stage K): the App Store build has no pushes
-  const pushWanted = process.env.ARCANA_PUSH_PROVIDER ?? (store === 'rustore' ? 'rustore' : store === 'apple' ? 'none' : 'fcm');
-  if (!['rustore', 'fcm', 'none'].includes(pushWanted)) throw new Error('ARCANA_PUSH_PROVIDER is rustore, fcm or none');
+  // the App Store build: APNs, its sandbox for builds from Xcode and for local ones, production for TestFlight and the store
+  const pushWanted = process.env.ARCANA_PUSH_PROVIDER ?? (store === 'rustore' ? 'rustore' : store === 'apple' ? 'apns' : 'fcm');
+  if (!['rustore', 'fcm', 'apns', 'none'].includes(pushWanted)) throw new Error('ARCANA_PUSH_PROVIDER is rustore, fcm, apns or none');
   const rustoreProject = process.env.ARCANA_RUSTORE_PUSH_PROJECT ?? '';
   const fcmConfig = process.env.ARCANA_FCM_CONFIG ?? '';
-  const push = (pushWanted === 'rustore' && rustoreProject) || (pushWanted === 'fcm' && fcmConfig) ? pushWanted : 'none';
+  const push = (pushWanted === 'rustore' && rustoreProject) || (pushWanted === 'fcm' && fcmConfig) || (pushWanted === 'apns' && store === 'apple')
+    ? pushWanted : 'none';
   const vkApp = process.env.ARCANA_VK_ID_ANDROID ?? '54915115';
   if (!/^[1-9]\d{0,19}$/.test(vkApp)) throw new Error('ARCANA_VK_ID_ANDROID must be a VK ID application id');
   if (!local && !prerelease && !base.startsWith('https://')) throw new Error('Release API requires HTTPS');
@@ -47,8 +48,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     updates: { url: `${base.replace(/\/+$/, '')}/api/mobile/updates/manifest`, enabled: true, checkAutomatically: 'ON_LOAD',
       fallbackToCacheTimeout: 0, codeSigningCertificate: './certs/certificate.pem',
       codeSigningMetadata: { keyid: 'main', alg: 'rsa-v1_5-sha256' },
-      // a password-protected server answers 401 to the update check too
-      requestHeaders: { 'expo-channel-name': channel, ...(basic ? { Authorization: `Basic ${basic}` } : {}) } },
+      // a password-protected server answers 401 to the update check too. arcana-store: each store's build gets its own
+      // updates (api/app/app_updates.py STORES); written into the build, it rides already on the first check after an install
+      requestHeaders: { 'expo-channel-name': channel, 'arcana-store': store, ...(basic ? { Authorization: `Basic ${basic}` } : {}) } },
     ios: {
       ...config.ios, bundleIdentifier: 'com.arcanasense.app', supportsTablet: false, buildNumber: String(versionCode),
       infoPlist: { ...config.ios?.infoPlist, ITSAppUsesNonExemptEncryption: false,
@@ -80,7 +82,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       : plugin), 'expo-web-browser', ...(store === 'rustore' ? [] : ['expo-iap']), ['@sentry/react-native', { disableAutoUpload: true }],
       ['./plugins/withNativeErrors', { dsn: errorsDsn, release, local }], './plugins/withBrandFonts',
       '@react-native-community/datetimepicker', './plugins/withDailyScheduler', './plugins/withFontScale', './plugins/withLaunchLink',
-      ['./plugins/withPush', { provider: push, rustoreProject }],
+      ['./plugins/withPush', { provider: push, rustoreProject, apnsEnvironment: local || prerelease ? 'sandbox' : 'production' }],
+      ...(store === 'apple' && local ? [['./plugins/withStoreKitTesting', { metroUrl: `http://10.0.2.2:${process.env.IOS_METRO_PORT ?? '8082'}` }]] : []),
       ['react-native-android-widget', { widgets: [{
         name: 'DailyTheme', label: 'Arcana Sense', description: 'Мой день · My day',
         minWidth: '250dp', minHeight: '140dp', targetCellWidth: 4, targetCellHeight: 2,

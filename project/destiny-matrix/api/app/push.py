@@ -3,8 +3,12 @@ from __future__ import annotations
 import json
 import logging
 import threading
+import time
 import urllib.error
 import urllib.request
+
+import httpx
+import jwt
 
 from sqlalchemy import event, select
 from sqlalchemy.orm import Session
@@ -17,12 +21,17 @@ log = logging.getLogger("arcana.push")
 RUSTORE_URL = "https://vkpns.rustore.ru/v1/projects/{project}/messages:send"
 FCM_URL = "https://fcm.googleapis.com/v1/projects/{project}/messages:send"
 FCM_SCOPE = "https://www.googleapis.com/auth/firebase.messaging"
+APNS_URL = {"production": "https://api.push.apple.com", "sandbox": "https://api.sandbox.push.apple.com"}
 KEY = "arcana_push"
 SENT, GONE, FAILED = "sent", "gone", "failed"
 
 
+def apns_configured() -> bool:
+    return bool(settings.apns_key and settings.apns_key_id and settings.apns_team_id)
+
+
 def configured() -> bool:
-    return bool(settings.rustore_push_projects or settings.fcm_service_account)
+    return bool(settings.rustore_push_projects or settings.fcm_service_account or apns_configured())
 
 
 # notifications.emit calls it inside the event's transaction: the pushes leave after its commit
@@ -119,6 +128,51 @@ def fcm(project: str, token: str, delivery_id: int, title: str, text: str, link:
     return FAILED
 
 
+_apns_lock = threading.Lock()
+_apns_bearer_cache: tuple[str, float] | None = None
+
+
+def _apns_bearer() -> str:
+    # Apple takes a token for an hour and refuses one renewed more often than every 20 minutes
+    global _apns_bearer_cache
+    with _apns_lock:
+        if _apns_bearer_cache is None or time.time() - _apns_bearer_cache[1] > 40 * 60:
+            now = time.time()
+            token = jwt.encode({"iss": settings.apns_team_id, "iat": int(now)}, settings.apns_key, algorithm="ES256",
+                               headers={"kid": settings.apns_key_id})
+            _apns_bearer_cache = (token, now)
+        return _apns_bearer_cache[0]
+
+
+def apns(environment: str, token: str, delivery_id: int, title: str, text: str, link: str) -> str:
+    try:
+        bearer = _apns_bearer()
+    except Exception as e:
+        log.warning("APNs: ключ не читается: %s", e)
+        return FAILED
+    # modules/arcana-push/ios: iOS draws the alert itself, the tap opens the link
+    body = {"aps": {"alert": {"title": title, "body": text}, "sound": "default"}, "link": link, "id": str(delivery_id)}
+    headers = {"authorization": f"bearer {bearer}", "apns-topic": settings.app_store_bundle_id, "apns-push-type": "alert",
+               "apns-priority": "10", "apns-expiration": str(int(time.time()) + 86400)}
+    try:
+        with httpx.Client(http2=True, timeout=10) as client:
+            res = client.post(f"{APNS_URL[environment]}/3/device/{token}", json=body, headers=headers)
+    except httpx.HTTPError as e:
+        log.warning("APNs: %s", e)
+        return FAILED
+    if res.status_code == 200:
+        return SENT
+    try:
+        reason = res.json().get("reason", "")
+    except ValueError:
+        reason = ""
+    # Unregistered: the app was removed; BadDeviceToken: never valid or of the other environment
+    if res.status_code == 410 or reason in {"BadDeviceToken", "Unregistered", "DeviceTokenNotForTopic"}:
+        return GONE
+    log.warning("APNs %s: %s", res.status_code, reason)
+    return FAILED
+
+
 def deliver(ids: list[int]) -> int:
     from .notifications import ADMIN_TYPE, render
     sent = 0
@@ -128,7 +182,8 @@ def deliver(ids: list[int]) -> int:
                           .where(NotificationDelivery.id.in_(ids))).all()
         for delivery, token in rows:
             key = settings.rustore_push_projects.get(token.project) if token.provider == "rustore" else None
-            ours = key or token.provider == "fcm" and token.project == fcm_project()
+            ours = (key or token.provider == "fcm" and token.project == fcm_project()
+                    or token.provider == "apns" and token.project in APNS_URL and apns_configured())
             # the bell never shows the admin's payment note (routers/notifications.allowed): neither does the phone
             if not ours or delivery.notification.type == ADMIN_TYPE:
                 continue
@@ -137,6 +192,7 @@ def deliver(ids: list[int]) -> int:
             # the tap opens the cabinet's notifications, as the bell does (mobile/src/app/+native-intent.tsx)
             link = f"arcanasense:///{token.locale}/account?tab=notifications"
             result = (rustore(token.project, key, token.token, title, text, link) if key
+                      else apns(token.project, token.token, delivery.id, title, text, link) if token.provider == "apns"
                       else fcm(token.project, token.token, delivery.id, title, text, link))
             if result == SENT:
                 sent += 1

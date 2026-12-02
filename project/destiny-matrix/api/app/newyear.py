@@ -3,9 +3,9 @@
 UPDATE prices SET value = 1 WHERE id = 'newyear_design';  -- design on (garland, hat, branches)
 UPDATE prices SET value = 1 WHERE id = 'newyear_sale';    -- sale prices on
 The sale can be switched off first and the design later. Both reach the site and the mobile app alike: the app
-reads the flags from /newyear and pays the site's prices through T-Bank; only its Google Play products keep the
-regular prices (they are fixed in the store, pricing.play_products). It ends by itself when the year turns, as the
-site promises. In January this module, its seed rows and its callers go away whole.
+reads the flags from /newyear and pays the site's prices through T-Bank; Google Play has a product of its own for
+every sale price (pricing.play_products), and the server picks it while the sale is on. It ends by itself when the
+year turns, as the site promises. In January this module, its seed rows and its callers go away whole.
 """
 from __future__ import annotations
 
@@ -49,12 +49,15 @@ def _promo(db: Session) -> dict[str, int]:
     return prices.of_type(db, PRICE)
 
 
-def offer_price(db: Session, offer: Offer) -> int:
-    """What the buyer pays for this offer now. A sale price never above the regular one."""
-    if not sale(db):
-        return offer.price
+def sale_price(db: Session, offer: Offer) -> int:
+    """The offer's sale price whether the sale is on or not (Google Play keeps its own product for it)."""
     value = _promo(db).get(f"newyear_{offer.id}")
     return value if value is not None and 0 < value < offer.price else offer.price
+
+
+def offer_price(db: Session, offer: Offer) -> int:
+    """What the buyer pays for this offer now. A sale price never above the regular one."""
+    return sale_price(db, offer) if sale(db) else offer.price
 
 
 def public(db: Session, offer: Offer, body: dict) -> dict:
@@ -71,8 +74,10 @@ def order_body(db: Session, offer: Offer) -> dict:
 
 def ladder(db: Session, raw: dict[str, int]) -> dict[str, int]:
     """Individual reading prices (kopecks by price id) during the sale."""
-    if not sale(db):
-        return raw
+    return sale_ladder(db, raw) if sale(db) else raw
+
+
+def sale_ladder(db: Session, raw: dict[str, int]) -> dict[str, int]:
     promo = _promo(db)
     out = dict(raw)
     for pid, value in raw.items():

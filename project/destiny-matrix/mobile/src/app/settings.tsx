@@ -88,7 +88,7 @@ export default function Settings() {
   const hasPassword = (me.data?.user.has_password ?? session?.user.has_password) !== false;
   const viaVk = isRecord(me.data?.vk), viaGoogle = me.data?.google === true;
   const deletion = useRemote(session?.deletion ? '/mobile/account/deletion' : null, isRecord, { cache: false });
-  const deleteTerms = (config.store === 'google' ? D.account.deleteTerms : D.account.deleteTermsStore)[locale];
+  const deleteTerms = (config.store === 'google' ? D.account.deleteTerms : config.store === 'apple' ? D.account.deleteTermsApple : D.account.deleteTermsStore)[locale];
   const cancellation = (isRecord(deletion.data?.deletion) ? deletion.data.deletion.renewal_cancellation : null) ?? session?.deletion?.renewal_cancellation;
   return <Page newReading={false} reveal key={session?.deletion ? 'deletion' : 'settings'} scrollRef={scrollRef}
     onContentSizeChange={() => { if (toPanel.current) { toPanel.current = false; scrollRef.current?.scrollToEnd({ animated: true }); } }}>
@@ -178,6 +178,9 @@ export default function Settings() {
         {billing.status?.subscriptions.map(s => <Body key={s.order_id}>{s.expires_at ? `${t('До', 'Until')} ${new Date(s.expires_at).toLocaleDateString(locale === 'ru' ? 'ru-RU' : 'en-GB')}` : ''} · {s.auto_renewing ? t('С автопродлением', 'Renews automatically') : t('Без автопродления', 'Renewal disabled')}</Body>)}
         {billing.status?.provider === 'google_play' && !!billing.status.subscriptions.length && <Action secondary title={t('Управлять подпиской в Google Play', 'Manage subscription in Google Play')} onPress={async () => {
           const { deepLinkToSubscriptions } = await import('expo-iap'); await deepLinkToSubscriptions({ skuAndroid: 'month', packageNameAndroid: 'com.arcanasense.app' });
+        }} />}
+        {billing.status?.provider === 'app_store' && !!billing.status.subscriptions.length && <Action secondary testID="manage-app-store" title={t('Управлять подпиской в App Store', 'Manage subscription in the App Store')} onPress={async () => {
+          const { deepLinkToSubscriptions } = await import('expo-iap'); await deepLinkToSubscriptions({});
         }} />}
       </LuxCard></Reveal>
       <Reveal><LuxCard><View style={s.row}>

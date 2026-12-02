@@ -7,7 +7,7 @@ vi.mock("@/components/ui/LocaleProvider", () => ({ useLocale: () => "ru" }));
 vi.mock("@/components/ui/LocalizedLink", () => ({ default: ({ children }: { children: unknown }) => children }));
 vi.mock("@/components/pay/individualTerms", () => ({
   useIndividualTerms: () => ({ bought, prices: DEFAULT_PRICES, defaultYear: 2027, payable: true,
-    table: bought >= 3 ? { after_three: true, rows: DEFAULT_TABLE.rows.map((r) => ({ ...r, mine: r.after_three })), discount: { personal: 0, pair: 0 } } : DEFAULT_TABLE }),
+    table: bought >= 3 ? { after_three: true, rows: DEFAULT_TABLE.rows.map((r) => ({ ...r, mine: r.after_three })), discount: { personal: 390, pair: 390 } } : DEFAULT_TABLE }),
 }));
 
 const { default: FamilyReadingOffer } = await import("./FamilyReadingOffer");

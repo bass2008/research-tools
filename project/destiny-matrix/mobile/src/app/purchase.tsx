@@ -240,7 +240,8 @@ function Checkout({ id, product, birth, sex, a, b, an, bn, chapter }: CheckoutPa
       {!session && <Body muted>{t('Один аккаунт для сайта и приложения. После входа вы вернётесь сюда и подтвердите покупку отдельно.', 'One account for the website and app. After signing in, you will return here and confirm your purchase separately.')}</Body>}
       {session && !paymentIssue && <Action secondary testID="restore-purchases" title={t('Восстановить покупки', 'Restore purchases')} disabled={busy} onPress={handleRestore} />}
       {billing.status?.provider !== 'mock' && <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}><Icon name="lock" color={colors.gold} size={15} /><View style={{ flex: 1 }}><Body muted>{t('Оплата и управление подпиской — в Google Play.', 'Payment and subscription management through Google Play.')}</Body></View></View>}
-      <View style={styles.row}><AppLink href="/terms" label={t('Условия', 'Terms')} /><AppLink href="/privacy" label={t('Конфиденциальность', 'Privacy')} /><AppLink href="/refund" label={t('Возврат', 'Refund')} /></View>
+      {/* a purchase through the app's store has its own seller and terms (web/lib/legal/appTerms.ts) */}
+      <View style={styles.row}><AppLink testID="purchase-terms" href={billing.channel === 'google' || billing.channel === 'apple' ? '/app-purchase-terms' : '/terms'} label={t('Условия', 'Terms')} /><AppLink href="/privacy" label={t('Конфиденциальность', 'Privacy')} /><AppLink href="/refund" label={t('Возврат', 'Refund')} /></View>
     </>}
   </Page>;
 }

@@ -133,6 +133,11 @@ def test_store_versions_are_set_by_an_admin_and_read_by_the_app(client, auth):
     assert client.get("/api/mobile/version?store=rustore").json() == {"min": "1.0.0", "latest": "1.2.0", "url": body["url"]}
     assert client.put("/api/admin/app-versions/rustore", json={**body, "min_version": "2.0.0"}, headers=admin).status_code == 422
     assert client.put("/api/admin/app-versions/appstore", json=body, headers=admin).status_code == 422
+    assert client.get("/api/mobile/version?store=apple").json() == {"min": "0.0.0", "latest": "0.0.0", "url": ""}
+    assert client.put("/api/admin/app-versions/apple", json=body, headers=admin).status_code == 200
+    assert client.get("/api/mobile/version?store=apple").json()["latest"] == "1.2.0"
+    assert [row["store"] for row in client.get("/api/admin/app-versions", headers=admin).json()["items"]] == [
+        "rustore", "google", "apple"]
     user = auth("app-versions-user@example.ru")
     assert client.put("/api/admin/app-versions/rustore", json=body, headers=user).status_code == 404
 
@@ -247,3 +252,162 @@ def test_an_update_from_uncommitted_code_stays_on_the_test_channel(client, db, a
     assert dirty.channel == "test"
     clean = app_updates.publish(db, dist(tmp_path, "two"), RUNTIME, "test", note="commit 1a2b3c4")
     assert client.post(f"/api/admin/app-updates/{clean.id}/promote", headers=admin).status_code == 200
+
+
+def big(text: str, seed: int = 0) -> str:
+    # a bundle large enough for bsdiff to beat a full download, with a small edit marked by text
+    body = "".join(f"function f{i}(){{return {i * 7 + seed};}}\n" for i in range(4000))
+    return body + text
+
+
+def launch(client, key, update_id, current, im="bsdiff", requested=None):
+    name, manifest = part(ask(client, current=current), key)
+    headers = {"expo-current-update-id": current, "expo-requested-update-id": requested or update_id}
+    if im:
+        headers["a-im"] = im
+    return manifest, client.get(manifest["launchAsset"]["url"].replace("http://testserver", ""), headers=headers)
+
+
+def test_a_phone_gets_a_patch_from_the_store_build_or_the_update_it_runs_and_a_full_file_otherwise(client, db, key, tmp_path):
+    import bsdiff4
+    from app.models import AppUpdateClient, AppUpdatePatch
+    embedded = "6bf7a4dd-834c-4588-a710-4caca003ee8f"
+    store_js = big("store").encode()
+    app_updates.register_base(db, embedded, store_js, RUNTIME, "rustore 1.0.0")
+    first = app_updates.publish(db, dist(tmp_path, big("first")), RUNTIME, "test")
+    assert {(p.base_id, p.update_id) for p in db.scalars(select(AppUpdatePatch))} == {(embedded, first.id)}
+
+    manifest, answer = launch(client, key, first.id, embedded)
+    assert manifest["launchAsset"]["url"].startswith("http://testserver/api/mobile/updates/files/")
+    assert answer.status_code == 226 and answer.headers["im"] == "bsdiff"
+    assert answer.headers["expo-base-update-id"] == embedded
+    assert len(answer.content) < len(big("first")) / 10
+    built = bsdiff4.patch(store_js, answer.content)
+    assert base64.urlsafe_b64encode(hashlib.sha256(built).digest()).rstrip(b"=").decode() == manifest["launchAsset"]["hash"]
+
+    assert launch(client, key, first.id, embedded, im=None)[1].content == big("first").encode(), "no A-IM: the full file"
+    unknown = launch(client, key, first.id, "22222222-2222-2222-2222-222222222222")[1]
+    assert unknown.status_code == 200 and unknown.content == big("first").encode(), "an unknown base: the full file"
+    stale = launch(client, key, first.id, embedded, requested="33333333-3333-3333-3333-333333333333")[1]
+    assert stale.status_code == 200, "a patch builds only the requested update's own file"
+
+    # the next update patches from what phones run now: the store build and the first update
+    ask(client, current=first.id, device="device-2")
+    assert db.scalar(select(AppUpdateClient.update_id).where(AppUpdateClient.client_id == "device-2")) == first.id
+    second = app_updates.publish(db, dist(tmp_path, big("second")), RUNTIME, "test")
+    assert {p.base_id for p in db.scalars(select(AppUpdatePatch).where(AppUpdatePatch.update_id == second.id))} == {embedded, first.id}
+    answer = launch(client, key, second.id, first.id)[1]
+    assert answer.status_code == 226 and bsdiff4.patch(big("first").encode(), answer.content) == big("second").encode()
+
+
+def test_a_patch_that_saves_little_is_not_kept_and_prod_sends_the_full_file_to_the_bucket(client, db, key, tmp_path, monkeypatch):
+    from app.models import AppUpdatePatch
+    app_updates.register_base(db, "6bf7a4dd-834c-4588-a710-4caca003ee8f", b"unrelated", RUNTIME)
+    update = app_updates.publish(db, dist(tmp_path, "tiny"), RUNTIME, "test")
+    assert db.scalars(select(AppUpdatePatch)).all() == []
+    monkeypatch.setattr(settings, "app_updates_store", "s3")
+    monkeypatch.setattr(app_updates, "file_url", lambda key: f"https://bucket.example/{key}")
+    monkeypatch.setattr(app_updates, "load_file", lambda key: None)
+    launch_key = json.loads(update.files)["launchAsset"]["key"]
+    answer = client.get(f"/api/mobile/updates/files/{launch_key}", headers={"a-im": "bsdiff"}, follow_redirects=False)
+    assert answer.status_code == 302 and answer.headers["location"] == f"https://bucket.example/{launch_key}"
+    assert client.get("/api/mobile/updates/files/not-a-key").status_code == 404
+
+
+def test_the_base_of_a_store_build_comes_from_its_apk(tmp_path):
+    import zipfile
+    apk = tmp_path / "app.apk"
+    with zipfile.ZipFile(apk, "w") as archive:
+        archive.writestr("assets/app.manifest", json.dumps({"id": "6BF7A4DD-834C-4588-A710-4CACA003EE8F", "assets": []}))
+        archive.writestr("assets/index.android.bundle", b"hermes")
+    assert app_updates.base_from_apk(apk) == ("6bf7a4dd-834c-4588-a710-4caca003ee8f", b"hermes")
+
+
+def test_every_store_build_gets_the_updates_of_its_own_store_only(client, db, auth, key, tmp_path):
+    rustore = app_updates.publish(db, dist(tmp_path, "rustore"), RUNTIME, "production")
+    google = app_updates.publish(db, dist(tmp_path, "google"), RUNTIME, "production", store="google")
+    assert (rustore.store, google.store, google.number) == ("rustore", "google", 2)
+
+    def offered(**headers):
+        answer = client.get("/api/mobile/updates/manifest", headers={"expo-platform": "android", "expo-runtime-version": RUNTIME,
+                                                                     "expo-channel-name": "production", "eas-client-id": "d", **headers})
+        return part(answer, key)[1]["id"] if answer.status_code == 200 else None
+
+    # the Google build names its store from the first check after the install, before its JS ever ran
+    assert offered(**{"arcana-store": "google"}) == google.id
+    assert offered(**{"arcana-store": "rustore"}) == rustore.id
+    # RuStore's 1.0.0 has no such header: it stays on RuStore's updates, whatever its JS says later
+    assert offered() == rustore.id
+    assert offered(**{"arcana-store": "elsewhere"}) == rustore.id
+
+    # a rollback stays in its store: Google's falls back to the build's own JS, RuStore's keeps its update
+    assert app_updates.roll_back(db, google) is None
+    assert offered(**{"arcana-store": "google"}) is None and offered() == rustore.id
+    with pytest.raises(ValueError):
+        app_updates.publish(db, dist(tmp_path, "x"), RUNTIME, "test", store="apple")
+    admin = auth(settings.admins[0])
+    items = client.get("/api/admin/app-updates", headers=admin).json()["items"]
+    assert {row["number"]: row["store"] for row in items} == {1: "rustore", 2: "google"}
+
+
+def test_patches_come_only_from_the_same_store(db, key, tmp_path):
+    from app.models import AppUpdatePatch
+    app_updates.register_base(db, "6bf7a4dd-834c-4588-a710-4caca003ee8f", big("store").encode(), RUNTIME, "rustore 1.0.0")
+    app_updates.register_base(db, "7cf7a4dd-834c-4588-a710-4caca003ee8f", big("store").encode(), RUNTIME, "google 1.0.0",
+                              store="google")
+    update = app_updates.publish(db, dist(tmp_path, big("next")), RUNTIME, "test", store="google")
+    assert {p.base_id for p in db.scalars(select(AppUpdatePatch).where(AppUpdatePatch.update_id == update.id))} == {
+        "7cf7a4dd-834c-4588-a710-4caca003ee8f"}
+
+
+def test_the_base_of_a_google_build_comes_from_its_bundle(tmp_path):
+    import zipfile
+    aab = tmp_path / "app.aab"
+    with zipfile.ZipFile(aab, "w") as archive:
+        archive.writestr("base/assets/app.manifest", json.dumps({"id": "7CF7A4DD-834C-4588-A710-4CACA003EE8F", "assets": []}))
+        archive.writestr("base/assets/index.android.bundle", b"hermes")
+    assert app_updates.base_from_apk(aab) == ("7cf7a4dd-834c-4588-a710-4caca003ee8f", b"hermes")
+
+
+def test_updates_published_before_stores_were_told_apart_are_rustore_ones():
+    import sqlite3
+    from app import schema
+    cur = sqlite3.connect(":memory:").cursor()
+    cur.execute("CREATE TABLE app_updates (id TEXT PRIMARY KEY)")
+    cur.execute("INSERT INTO app_updates (id) VALUES ('a')")
+    assert schema.update_store(cur) == {"app_updates.store": "added"}
+    assert cur.execute("SELECT store FROM app_updates").fetchone() == ("rustore",)
+    assert schema.update_store(cur) == {}
+
+
+def test_the_app_store_build_gets_its_own_ios_updates(client, db, key, tmp_path):
+    android = app_updates.publish(db, dist(tmp_path, "android"), RUNTIME, "production")
+    ios_dist = dist(tmp_path, "ios")
+    meta = json.loads((ios_dist / "metadata.json").read_text())
+    meta["fileMetadata"] = {"ios": meta["fileMetadata"]["android"]}
+    (ios_dist / "metadata.json").write_text(json.dumps(meta))
+    with pytest.raises(ValueError):
+        app_updates.publish(db, ios_dist, RUNTIME, "production", store="google")
+    apple = app_updates.publish(db, ios_dist, RUNTIME, "production", store="apple")
+
+    def ask_as(platform, store=None):
+        headers = {"expo-platform": platform, "expo-runtime-version": RUNTIME, "expo-channel-name": "production",
+                   "eas-client-id": f"{platform}-{store}", **({"arcana-store": store} if store else {})}
+        return client.get("/api/mobile/updates/manifest", headers=headers)
+
+    assert part(ask_as("ios", "apple"), key)[1]["id"] == apple.id
+    assert part(ask_as("ios"), key)[1]["id"] == apple.id, "an iPhone is the App Store's even without the header"
+    assert part(ask_as("android"), key)[1]["id"] == android.id
+    # a store and a platform that do not go together: no update at all, never another platform's JS
+    assert ask_as("ios", "google").status_code == 400 and ask_as("android", "apple").status_code == 400
+    assert ask_as("web").status_code == 400
+
+
+def test_the_base_of_an_app_store_build_comes_from_its_ipa(tmp_path):
+    import zipfile
+    ipa = tmp_path / "app.ipa"
+    with zipfile.ZipFile(ipa, "w") as archive:
+        archive.writestr("Payload/ArcanaSense.app/EXUpdates.bundle/app.manifest",
+                         json.dumps({"id": "8DF7A4DD-834C-4588-A710-4CACA003EE8F", "assets": []}))
+        archive.writestr("Payload/ArcanaSense.app/main.jsbundle", b"hermes-ios")
+    assert app_updates.base_from_apk(ipa) == ("8df7a4dd-834c-4588-a710-4caca003ee8f", b"hermes-ios")

@@ -1,5 +1,10 @@
 import json
 
+import httpx
+import jwt
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import ec
+
 from sqlalchemy import select
 from sqlalchemy.orm import sessionmaker
 
@@ -129,3 +134,69 @@ def test_fcm_gets_data_only_and_its_answers_tell_a_dead_token_from_a_failure(mon
         assert send() == result, (status, detail)
     monkeypatch.setattr(push, "_fcm_bearer", lambda: (_ for _ in ()).throw(ValueError("bad key")))
     assert send() == push.FAILED
+
+
+def test_an_iphone_registers_its_apns_token_with_its_apns_environment(client, auth, db):
+    assert register(client, auth(), token="a1" * 32, provider="apns", project="sandbox").status_code == 200
+    assert db.scalar(select(PushToken.provider)) == "apns"
+
+
+def test_an_iphone_gets_the_bell_through_apns_of_its_own_environment(client, auth, db, db_engine, monkeypatch):
+    sent = setup(monkeypatch, db_engine)
+    for name, value in (("apns_key", "pem"), ("apns_key_id", "ABC123DEFG"), ("apns_team_id", "TEAM123456")):
+        monkeypatch.setattr(settings, name, value)
+
+    def apns(environment, token, delivery_id, title, text, link):
+        sent.append(("apns", environment, None, token, title, link))
+        return push.SENT
+    monkeypatch.setattr(push, "apns", apns)
+    own = auth()
+    register(client, own, token="ab" * 32, provider="apns", project="sandbox")
+    assert client.post("/api/notifications/test", headers=own).status_code == 200
+    assert sent == [("apns", "sandbox", None, "ab" * 32, "Тестовое уведомление", "arcanasense:///ru/account?tab=notifications")]
+    monkeypatch.setattr(settings, "apns_key", "")
+    sent.clear()
+    client.post("/api/notifications/test", headers=own)
+    assert sent == []
+
+
+class FakeApns:
+    calls, answer = [], (200, {})
+
+    def __init__(self, http2, timeout):
+        assert http2 is True
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def post(self, url, json, headers):
+        FakeApns.calls.append((url, json, headers))
+        status, body = FakeApns.answer
+        return httpx.Response(status, json=body)
+
+
+def test_apns_signs_with_the_key_reads_apples_answer_and_drops_dead_tokens(monkeypatch):
+    key = ec.generate_private_key(ec.SECP256R1())
+    pem = key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()).decode()
+    for name, value in (("apns_key", pem), ("apns_key_id", "ABC123DEFG"), ("apns_team_id", "TEAM123456")):
+        monkeypatch.setattr(settings, name, value)
+    monkeypatch.setattr(push, "_apns_bearer_cache", None)
+    monkeypatch.setattr(push.httpx, "Client", FakeApns)
+    FakeApns.calls.clear()
+    FakeApns.answer = (200, {})
+    assert push.apns("production", "cd" * 32, 7, "Title", "Text", "arcanasense:///ru/account") == push.SENT
+    url, body, headers = FakeApns.calls[0]
+    assert url == "https://api.push.apple.com/3/device/" + "cd" * 32
+    assert body == {"aps": {"alert": {"title": "Title", "body": "Text"}, "sound": "default"}, "link": "arcanasense:///ru/account", "id": "7"}
+    assert headers["apns-topic"] == "com.arcanasense.app" and headers["apns-push-type"] == "alert"
+    bearer = headers["authorization"].removeprefix("bearer ")
+    assert jwt.get_unverified_header(bearer)["kid"] == "ABC123DEFG"
+    assert jwt.decode(bearer, key.public_key(), algorithms=["ES256"])["iss"] == "TEAM123456"
+    assert push.apns("sandbox", "cd" * 32, 7, "T", "T", "l") == push.SENT and FakeApns.calls[-1][0].startswith("https://api.sandbox.push.apple.com/")
+    for answer, result in (((410, {"reason": "Unregistered"}), push.GONE), ((400, {"reason": "BadDeviceToken"}), push.GONE),
+                           ((500, {"reason": "InternalServerError"}), push.FAILED)):
+        FakeApns.answer = answer
+        assert push.apns("production", "cd" * 32, 7, "T", "T", "l") == result, answer

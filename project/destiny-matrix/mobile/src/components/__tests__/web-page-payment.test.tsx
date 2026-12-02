@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, render } from '@testing-library/react-native';
 import * as WebBrowser from 'expo-web-browser';
-import { APP_PAYS_TBANK, PAYMENT_MESSAGE } from '@/lib/inApp';
+import { APP_PAYS_APPLE, APP_PAYS_GOOGLE, APP_PAYS_TBANK, PAYMENT_MESSAGE, STORE_ORDER_MESSAGE } from '@/lib/inApp';
+import { STORE_PRICES_EVENT, STORE_PRICES_REQUEST } from '@/lib/storePrices';
 import { WebPage, inWindow, paymentRoute } from '../WebPage';
 
 const mockPush = jest.fn();
@@ -11,7 +12,7 @@ jest.mock('react-native-webview', () => {
   const React = jest.requireActual<typeof import('react')>('react');
   const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
   const WebView = React.forwardRef(function WebView(props: WebProps, ref) {
-    React.useImperativeHandle(ref, () => ({ reload: () => {}, goBack: () => {} }));
+    React.useImperativeHandle(ref, () => ({ reload: () => {}, goBack: () => {}, injectJavaScript: (code: string) => mockInjected.push(code) }));
     mockWeb.props = props;
     return React.createElement(Text, { testID: 'web-window' }, '');
   });
@@ -24,6 +25,10 @@ const mockNavigate = jest.fn(async (_href: string) => {});
 jest.mock('../AppLink', () => ({ useNavigate: () => mockNavigate }));
 const mockConfig: { local: boolean; store?: string } = { local: false };
 jest.mock('../../native/config', () => ({ get config() { return mockConfig; } }));
+const mockInjected: string[] = [];
+const mockBilling = { channel: 'tbank', purchaseOrder: jest.fn(async (_order: unknown) => {}),
+  storePrices: jest.fn(async (_skus: string[]) => ({ individual_1990: { price: 26, currency: 'EUR', display: '€26.00' } })) };
+jest.mock('../../state/Billing', () => ({ useBilling: () => mockBilling }));
 const mockTrack = jest.fn();
 jest.mock('../../native/analytics', () => ({ track: (...a: unknown[]) => mockTrack(...a) }));
 
@@ -32,7 +37,7 @@ const send = async (data: unknown, url = 'http://192.168.0.95:3000/ru/pay/single
   await act(async () => { mockWeb.props!.onMessage({ nativeEvent: { data: JSON.stringify(data), url } }); });
 };
 
-beforeEach(() => { jest.clearAllMocks(); mockConfig.local = false; mockConfig.store = 'google'; });
+beforeEach(() => { jest.clearAllMocks(); mockConfig.local = false; mockConfig.store = 'google'; mockBilling.channel = 'tbank'; });
 
 it('the site hands over its payment link: the bank opens as a payment whatever its domain, and a closed tab checks the order', async () => {
   await render(<WebPage path="/pay" />);
@@ -135,4 +140,42 @@ it('a RuStore build signs its window so the site pays by T-Bank; another build d
   mockConfig.store = 'rustore';
   await render(<WebPage path="/pay" />);
   expect(mockWeb.props!.applicationNameForUserAgent).toBe(`ArcanaSenseApp/1 ${APP_PAYS_TBANK}`);
+});
+
+it('a Google build outside Russia signs its window for Google Play and buys the order the site hands over', async () => {
+  mockBilling.channel = 'google';
+  await render(<WebPage path="/individual" />);
+  expect(mockWeb.props!.applicationNameForUserAgent).toBe(`ArcanaSenseApp/1 ${APP_PAYS_GOOGLE}`);
+  const order = { order_id: 'o1', product_id: 'individual_1990', obfuscated_account_id: 'a', obfuscated_profile_id: 'o1', amount: 1990 };
+  await send({ type: STORE_ORDER_MESSAGE, order }, 'https://evil.example/ru/individual');
+  await send({ type: STORE_ORDER_MESSAGE, order: { ...order, product_id: 'month' } }, 'http://192.168.0.95:3000/ru/individual');
+  expect(mockBilling.purchaseOrder).not.toHaveBeenCalled();
+  await send({ type: STORE_ORDER_MESSAGE, order }, 'http://192.168.0.95:3000/ru/individual');
+  expect(mockBilling.purchaseOrder).toHaveBeenCalledWith(order);
+  expect(WebBrowser.openAuthSessionAsync).not.toHaveBeenCalled();
+});
+
+it('the App Store build signs its window for the App Store whatever the storefront, and buys the order the site hands over', async () => {
+  mockConfig.store = 'apple';
+  for (const channel of ['apple', 'none']) {
+    mockBilling.channel = channel;
+    await render(<WebPage path="/individual" />);
+    expect(mockWeb.props!.applicationNameForUserAgent).toBe(`ArcanaSenseApp/1 ${APP_PAYS_APPLE}`);
+  }
+  mockBilling.channel = 'apple';
+  const order = { order_id: 'o2', product_id: 'individual_1990', obfuscated_account_id: 'a', obfuscated_profile_id: 'o2', amount: 1990,
+    app_account_token: '0123abcd-0000-4000-8000-000000000000' };
+  await send({ type: STORE_ORDER_MESSAGE, order }, 'http://192.168.0.95:3000/ru/individual');
+  expect(mockBilling.purchaseOrder).toHaveBeenCalledWith(order);
+});
+
+it('prices the landing with the store: the page asks, the app puts the store\'s prices into it', async () => {
+  mockBilling.channel = 'google'; mockInjected.length = 0;
+  await render(<WebPage path="/individual" />);
+  await send({ type: STORE_PRICES_REQUEST, skus: ['individual_1990'] }, 'https://evil.example/ru/individual');
+  expect(mockBilling.storePrices).not.toHaveBeenCalled();
+  await send({ type: STORE_PRICES_REQUEST, skus: ['individual_1990'] }, 'http://192.168.0.95:3000/ru/individual');
+  expect(mockBilling.storePrices).toHaveBeenCalledWith(['individual_1990']);
+  expect(mockInjected.join('')).toContain('"display":"€26.00"');
+  expect(mockInjected.join('')).toContain(STORE_PRICES_EVENT);
 });

@@ -16,7 +16,8 @@ export type ServiceKey =
   | "support"
   | "terms"
   | "privacy"
-  | "refund";
+  | "refund"
+  | "appTerms";
 
 /** Группа подвала: о сервисе или правовые документы. */
 export type ServiceGroup = "about" | "legal";
@@ -27,7 +28,7 @@ interface ServicePage {
   langs: readonly Lang[];
   group: ServiceGroup;
   /** Ключ подписи в словаре `D.nav`. */
-  nav: "about" | "author" | "contacts" | "support" | "terms" | "privacy" | "refund";
+  nav: "about" | "author" | "contacts" | "support" | "terms" | "privacy" | "refund" | "appTerms";
   /** Приоритет в карте сайта. */
   priority: number;
 }
@@ -46,6 +47,8 @@ export const forLocale = localized((L: Locale) => {
     // прошедшие платежи. Сайт можно сделать бесплатным после того, как оплаты состоялись, —
     // вернуть по ним деньги человек вправе и тогда.
     refund: { path: "/refund", langs: ["ru", "en"], group: "legal", nav: "refund", priority: 0.3 },
+    // purchases through Google Play outside Russia and through the App Store have another seller (docs/mobile-google.md)
+    appTerms: { path: "/app-purchase-terms", langs: ["ru", "en"], group: "legal", nav: "appTerms", priority: 0.2 },
   };
 
   const KEYS = Object.keys(SERVICE_PAGES) as ServiceKey[];

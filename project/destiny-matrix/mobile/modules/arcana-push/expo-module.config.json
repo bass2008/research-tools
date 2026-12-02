@@ -1,4 +1,5 @@
 {
-  "platforms": ["android"],
-  "android": { "modules": ["com.arcanasense.push.ArcanaPushModule"] }
+  "platforms": ["android", "apple"],
+  "android": { "modules": ["com.arcanasense.push.ArcanaPushModule"] },
+  "apple": { "modules": ["ArcanaPushModule"], "appDelegateSubscribers": ["ArcanaPushAppDelegate"] }
 }

@@ -11,33 +11,14 @@ cd "$(dirname "$0")/.."
 STORE="${1:-}" PRE=0
 case "${2:-}" in --prerelease) PRE=1 ;; "") ;; *) echo "неизвестный ключ ${2}: только --prerelease" >&2; exit 2 ;; esac
 [ "$STORE" = rustore ] || { echo "магазин: rustore (Google Play — AAB, отдельно)" >&2; exit 2; }
-: "${ARCANA_MOBILE_VERSION:?нужна версия магазина X.Y.Z}" "${ARCANA_MOBILE_VERSION_CODE:?нужен versionCode — общий счётчик магазинов}"
+: "${ARCANA_MOBILE_VERSION:?нужна версия магазина X.Y.0}" "${ARCANA_MOBILE_VERSION_CODE:?нужен versionCode — общий счётчик магазинов}"
+# the third number is the JS update's: 1.1.0 with update 2 shows as 1.1.2, so a store build is always X.Y.0
+[[ "$ARCANA_MOBILE_VERSION" =~ ^[0-9]+\.[0-9]+\.0$ ]] || { echo "версия магазина — X.Y.0 (новая сборка поднимает среднее число): $ARCANA_MOBILE_VERSION" >&2; exit 2; }
 if [ "$PRE" = 0 ] && [ -n "$(git status --porcelain -- . ../web/lib ../engine)" ]; then
   echo "есть незакоммиченные правки — релиз в магазин только из коммита (на телефон: --prerelease)" >&2; exit 1
 fi
-source ~/Android/env.sh
-unset ARCANA_MOBILE_LOCAL EXPO_PUBLIC_TEST_BASIC EXPO_PUBLIC_API_BASIC
-export ARCANA_MOBILE_STORE="$STORE" ARCANA_MOBILE_CHANNEL=production
-if [ "$PRE" = 1 ]; then
-  export ARCANA_MOBILE_PRERELEASE=1 EXPO_PUBLIC_API_BASE="${ARCANA_PRERELEASE_API:-http://192.168.0.95:3000}"
-  # the pre-release reaches the password-protected test stand; the store release never carries its password
-  EXPO_PUBLIC_TEST_BASIC=$( (set -a; . ~/.config/arcana/test-auth.env 2>/dev/null; [ -n "${TEST_BASIC_USER:-}" ] && printf '%s:%s' "$TEST_BASIC_USER" "$TEST_BASIC_PASSWORD" | base64 -w0) || true)
-  export EXPO_PUBLIC_TEST_BASIC
-  if [ "$EXPO_PUBLIC_API_BASE" = https://test.arcana-sense.com ]; then export EXPO_PUBLIC_API_BASIC="$EXPO_PUBLIC_TEST_BASIC"; fi
-else
-  unset ARCANA_MOBILE_PRERELEASE
-  export EXPO_PUBLIC_API_BASE=https://arcana-sense.com
-fi
+source scripts/store-env.sh
 echo "сервер сборки: $EXPO_PUBLIC_API_BASE"
-export ARCANA_MOBILE_RELEASE="mobile@${ARCANA_MOBILE_VERSION}$([ "$PRE" = 1 ] && echo -prerelease || true)"
-HAWK_TOKEN_VAR=HAWK_TOKEN_RUSTORE
-EXPO_PUBLIC_ERRORS_DSN=$(scripts/hawk-dsn.sh "$HAWK_TOKEN_VAR")
-EXPO_PUBLIC_APPMETRICA_KEY=$([ "$PRE" = 1 ] || (set -a; . ~/.config/arcana/appmetrica.env; printf %s "$APPMETRICA_API_KEY"))
-[ "$PRE" = 1 ] || [ -n "$EXPO_PUBLIC_APPMETRICA_KEY" ] || { echo "нет ключа AppMetrica в ~/.config/arcana/appmetrica.env" >&2; exit 1; }
-# RuStore Push of the release key's project: the pre-release and the release share it (docs/mobile-builds.md «Пуши»)
-ARCANA_RUSTORE_PUSH_PROJECT=$( (set -a; . ~/.config/arcana/rustore-push.env 2>/dev/null; printf %s "${RUSTORE_PUSH_PROJECT_STORE:-}") )
-[ "$PRE" = 1 ] || [ -n "$ARCANA_RUSTORE_PUSH_PROJECT" ] || { echo "нет проекта RuStore Push в ~/.config/arcana/rustore-push.env" >&2; exit 1; }
-export EXPO_PUBLIC_ERRORS_DSN EXPO_PUBLIC_APPMETRICA_KEY ARCANA_RUSTORE_PUSH_PROJECT
 CI=1 npx expo prebuild --platform android --no-install
 (cd android && SENTRY_DISABLE_AUTO_UPLOAD=true CI=1 NODE_ENV=production CMAKE_BUILD_PARALLEL_LEVEL=2 \
   ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a --max-workers=2 --console=plain)

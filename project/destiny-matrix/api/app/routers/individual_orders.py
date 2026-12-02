@@ -1,27 +1,31 @@
 from __future__ import annotations
 
 import json
+from typing import Literal
 
 from fastapi import APIRouter, Depends, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import individual_orders as orders, offers, payments, pricing, sites
+from .. import individual_orders as orders, offers, payments, play_billing, pricing, sites
 from ..config import settings
 from ..db import get_db
-from ..deps import optional_user
+from ..deps import current_user, optional_user
 from ..http_errors import LocalizedHTTPException
 from ..i18n import current_locale, say
 from ..models import Purchase, User, as_utc, utcnow
 from . import payments as pay
+from .mobile import no_ghost
 
 router = APIRouter(prefix="/individual-orders", tags=["individual-orders"])
 
 
 @router.get("/terms")
-def terms(user: User | None = Depends(optional_user), db: Session = Depends(get_db)) -> dict:
-    """Prices for this person: from three readings bought on, any reading costs 1 190."""
-    return orders.terms(db, user)
+def terms(store: Literal["google_play", "app_store"] | None = None, user: User | None = Depends(optional_user),
+          db: Session = Depends(get_db)) -> dict:
+    """Prices for this person: from three readings bought on, any reading costs 1 190. `store`: the page is in the
+    app's Google build outside Russia or in its App Store build, where it pays through that store only."""
+    return orders.terms(db, user, store)
 
 
 def _open_order(db: Session, user: User, fingerprint: str, amount: int, connection: sites.Connection) -> Purchase | None:
@@ -97,6 +101,13 @@ def quote_order(payload: orders.QuoteIn, user: User | None = Depends(optional_us
 @router.post("/start")
 def start(payload: orders.OrderIn, user: User | None = Depends(optional_user), db: Session = Depends(get_db)) -> dict:
     return _start(db, payload, payments.select_connection(payload.provider), user)
+
+
+# the app's Google build outside Russia and its App Store build: the order is paid in the app through the store
+@router.post("/store", dependencies=[Depends(no_ghost)])
+def start_store(payload: orders.OrderIn, store: Literal["google_play", "app_store"] = "google_play",
+                user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict:
+    return play_billing.create_individual_order(db, user, payload, "apple" if store == "app_store" else "google")
 
 
 @router.post("/mock")

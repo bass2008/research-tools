@@ -1,0 +1,15 @@
+diff --git a/node_modules/react-native-screens/ios/RNSScreenStackHeaderConfig.mm b/node_modules/react-native-screens/ios/RNSScreenStackHeaderConfig.mm
+index 12f2272..b1a3d1b 100644
+--- a/node_modules/react-native-screens/ios/RNSScreenStackHeaderConfig.mm
++++ b/node_modules/react-native-screens/ios/RNSScreenStackHeaderConfig.mm
+@@ -773,7 +773,9 @@ RNS_IGNORE_SUPER_CALL_END
+   // Setting navigation bar visibility is split to mitigate iOS 26 bug with bar button items
+   // (setting nav bar visibility should be done after `navitem.*BarButtonItems`).
+   RCTAssert(shouldHide == NO, @"[RNScreens] RNSScreenStackHeaderConfig: expected shouldHide to be NO.");
+-  [navctr setNavigationBarHidden:NO animated:animated];
++  // iOS 26: a bar shown with animation after a hidden one leaves the back button undrawn (it still works). There is no
++  // shared bar to animate in that case anyway (see the comment below).
++  [navctr setNavigationBarHidden:NO animated:(animated && !wasHidden)];
+ 
+   if (animated && vc.transitionCoordinator != nil &&
+       vc.transitionCoordinator.presentationStyle == UIModalPresentationNone && !wasHidden) {

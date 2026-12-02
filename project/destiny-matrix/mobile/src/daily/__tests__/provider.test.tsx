@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, jest } from '@jest/globals';
 import { act, cleanup, render, screen } from '@testing-library/react-native';
-import { AppState, Text } from 'react-native';
+import { AppState, Platform, Text } from 'react-native';
 import { DailyProvider, useDailySelection } from '../DailyProvider';
 import { selectionForDate } from '../calendar';
 
@@ -25,6 +25,7 @@ beforeEach(() => {
   jest.useFakeTimers({ doNotFake: ['queueMicrotask', 'nextTick', 'setImmediate'] });
   listeners.clear(); removals.length = 0;
   AppState.currentState = 'active';
+  jest.replaceProperty(Platform, 'OS', 'android');
   jest.spyOn(AppState, 'addEventListener').mockImplementation((event, listener) => {
     listeners.set(event, listener as (state?: string) => void);
     const remove = jest.fn(() => { listeners.delete(event); });
@@ -85,4 +86,10 @@ it('waits for resume when mounted in the background', async () => {
   await act(async () => { listeners.get('change')?.('active'); });
   expectBoth(new Date(2026, 10, 9, 12));
   expect(jest.getTimerCount()).toBe(1);
+});
+
+it('listens to focus on Android only: iOS has no such AppState event', async () => {
+  jest.replaceProperty(Platform, 'OS', 'ios');
+  await render(<Consumers />);
+  expect([...listeners.keys()]).toEqual(['change']);
 });

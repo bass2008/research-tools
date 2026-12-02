@@ -65,7 +65,7 @@ export function Page({ title, children, tab = false, scrollRef, onScroll, onCont
     <ScrollMotion.Provider value={reveal ? scroll : null}>
     <View style={{ flex: 1 }}>
     <ScrollView testID="page-scroll" ref={top} contentContainerStyle={[styles.page, { gap: design.spacing }, newReading && { paddingBottom: 150 }]} keyboardShouldPersistTaps="handled"
-      onScroll={reveal ? event => { scroll.value = event.nativeEvent.contentOffset.y; onScroll?.(event); } : onScroll}
+      automaticallyAdjustKeyboardInsets onScroll={reveal ? event => { scroll.value = event.nativeEvent.contentOffset.y; onScroll?.(event); } : onScroll}
       scrollEventThrottle={reveal || onScroll ? 16 : undefined} onContentSizeChange={onContentSizeChange}>
       {title && <Text accessibilityRole="header" style={[styles.title, { color: design.ink }]}>{title}</Text>}{children}
     </ScrollView>

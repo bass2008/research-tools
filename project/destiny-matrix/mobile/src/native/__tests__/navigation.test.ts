@@ -37,7 +37,7 @@ it('uses the fragment token if an old query token is also present', () => {
   expect(result).toEqual({ locale: 'ru', path: '/reset?token=new' });
 });
 
-it.each(['/support', '/contacts', '/privacy', '/terms', '/refund'])('opens the site’s own legal page inside the app: %s', path => {
+it.each(['/support', '/contacts', '/privacy', '/terms', '/refund', '/app-purchase-terms'])('opens the site’s own legal page inside the app: %s', path => {
   expect(internalTarget(`/en${path}`)).toEqual({ locale: 'en', path: `/web?path=${encodeURIComponent(path)}` });
 });
 

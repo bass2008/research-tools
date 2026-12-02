@@ -33,6 +33,9 @@ services:
       APP_ENV: ${APP_ENV:-dev}
       # локальная разработка платит игрушечными деньгами
       MOCK_PAYMENTS: ${MOCK_PAYMENTS:-1}
+      # сборка для iPhone покупает по файлу StoreKit симулятора: он подписывает как Xcode, не как Apple
+      APP_STORE_ENABLED: ${APP_STORE_ENABLED:-1}
+      APP_STORE_XCODE: ${APP_STORE_XCODE:-1}
       # постоянный ключ: сессии и токены доступа переживают перезапуск
       JWT_SECRET: ${JWT_SECRET:-local-development-secret-not-for-prod-000}
       SITE_PROFILES: *site-profiles

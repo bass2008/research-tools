@@ -682,3 +682,13 @@ it('«Выйти» signs out and then forgets «Моя дата» on this device
   expect(mockLogout.mock.invocationCallOrder[0]).toBeLessThan(mockForget.mock.invocationCallOrder[0]);
   expect(mockReplace).toHaveBeenCalledWith('/account');
 });
+
+describe('purchase terms', () => {
+  // a T-Bank purchase is the site's own /pay page in the app's window: its /terms link is the site's
+  it.each([['google', '/app-purchase-terms'], ['apple', '/app-purchase-terms']] as const)('a %s purchase links its own seller’s terms', async (channel, path) => {
+    mockBilling.channel = channel;
+    await render(<Purchase />);
+    await fireEvent.press(screen.getByTestId('purchase-terms'));
+    expect(mockPush).toHaveBeenCalledWith(expect.stringContaining(encodeURIComponent(path)));
+  });
+});

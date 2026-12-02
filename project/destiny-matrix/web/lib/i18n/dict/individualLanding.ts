@@ -282,9 +282,9 @@ export const individualLanding = {
   } satisfies Pair<Record<"personal" | "pair" | "year", string>>,
   each: { ru: (sum: string) => `${sum} за каждый`, en: (sum: string) => `${sum} each` } satisfies PhraseFn<[string]>,
   noSub: {
-    ru: "**Подписка 590 ₽ на 3 месяца** открывает автоматические разборы. Индивидуальный в неё не входит: его пишут отдельно для каждого.",
-    en: "**The 590 ₽ subscription for 3 months** opens the automatic readings. The individual reading is not part of it: it is written separately for each person.",
-  } satisfies Phrase,
+    ru: (price: string) => `**Подписка ${price} на 3 месяца** открывает автоматические разборы. Индивидуальный в неё не входит: его пишут отдельно для каждого.`,
+    en: (price: string) => `**The ${price} subscription for 3 months** opens the automatic readings. The individual reading is not part of it: it is written separately for each person.`,
+  } satisfies PhraseFn<[string]>,
 
   howTitle: { ru: "Как вы его получите", en: "How you will get it" } satisfies Phrase,
   howSteps: {

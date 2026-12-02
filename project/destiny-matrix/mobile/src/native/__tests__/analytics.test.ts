@@ -3,7 +3,7 @@ import type AppMetricaType from '@appmetrica/react-native-analytics';
 
 const mockConfig = { appmetricaKey: '6bdae07e-831c-4c0c-badc-99edd4c38462', local: true, channel: 'test', store: 'google' };
 jest.mock('../config', () => ({ get config() { return mockConfig; } }));
-jest.mock('../updates', () => ({ versionLabel: () => '0.1.4 (1)' }));
+jest.mock('../updates', () => ({ versionLabel: () => '0.1.4' }));
 let mockStored: unknown = null;
 jest.mock('../cache', () => ({ readDeviceData: async () => mockStored, writeDeviceData: async (_key: string, value: unknown) => { mockStored = value; } }));
 
@@ -22,7 +22,7 @@ it('events before activation wait for it; the start names the build, the store a
   analytics.track('link_opened', { kind: 'web', screen: '/report' });
   expect(AppMetrica.reportEvent).not.toHaveBeenCalled();
   analytics.startAnalytics();
-  expect(AppMetrica.activate).toHaveBeenCalledWith(expect.objectContaining({ apiKey: mockConfig.appmetricaKey, appVersion: '0.1.4 (1)',
+  expect(AppMetrica.activate).toHaveBeenCalledWith(expect.objectContaining({ apiKey: mockConfig.appmetricaKey, appVersion: '0.1.4',
     crashReporting: false, nativeCrashReporting: false, locationTracking: false, advIdentifiersTracking: false,
     appEnvironment: { store: 'local', channel: 'test' } }));
   expect(AppMetrica.reportEvent).toHaveBeenCalledWith('link_opened', { kind: 'web', screen: '/report' });

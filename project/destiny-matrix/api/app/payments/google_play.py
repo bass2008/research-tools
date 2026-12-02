@@ -30,6 +30,9 @@ class State:
     auto_renewing: bool = False
     finalized: bool = False
     linked_token: str | None = None
+    # Google's order of this purchase (Orders API) and what the buyer paid in it: minor units, currency, tax
+    order_id: str | None = None
+    paid: tuple[int, str, int | None] | None = None
 
     @property
     def access(self) -> bool:
@@ -93,7 +96,7 @@ def verify(product_id: str, token: str) -> State:
                 raise PlayError("Unrecognized purchase state")
             return State(state, data.get("obfuscatedExternalAccountId", ""),
                          data.get("obfuscatedExternalProfileId", ""),
-                         finalized=data.get("consumptionState") == 1)
+                         finalized=data.get("consumptionState") == 1, order_id=data.get("orderId"))
         data = request("GET", f"purchases/subscriptionsv2/tokens/{safe_token}")
         lines = [line for line in data.get("lineItems", []) if line.get("productId") == product_id]
         if len(lines) != 1:
@@ -112,9 +115,25 @@ def verify(product_id: str, token: str) -> State:
                      ids.get("obfuscatedExternalProfileId", ""), expires_at=expiry,
                      auto_renewing=bool(line.get("autoRenewingPlan", {}).get("autoRenewEnabled")),
                      finalized=data.get("acknowledgementState") == "ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED",
-                     linked_token=data.get("linkedPurchaseToken"))
+                     linked_token=data.get("linkedPurchaseToken"), order_id=data.get("latestOrderId"))
     except (KeyError, ValueError, TypeError) as exc:
         raise PlayError("Invalid Google Play response") from exc
+
+
+def _minor(money: dict | None) -> int | None:
+    if not money:
+        return None
+    return int(money.get("units") or 0) * 100 + round(int(money.get("nanos") or 0) / 10_000_000)
+
+
+def paid(order_id: str) -> tuple[int, str, int | None] | None:
+    # what the buyer paid, taxes included, in their own currency (Orders API; the service account needs the
+    # «View financial data» permission). The purchase check itself carries no amount
+    data = request("GET", f"orders/{quote(order_id, safe='')}")
+    total = data.get("total") or {}
+    if not total.get("currencyCode"):
+        return None
+    return _minor(total), total["currencyCode"], _minor(data.get("tax"))
 
 
 def finalize(product_id: str, token: str) -> None:

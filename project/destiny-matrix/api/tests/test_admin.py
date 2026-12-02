@@ -85,14 +85,14 @@ def test_admin_details_show_what_the_users_table_has_no_room_for(client, auth, d
     assert details["visits"] == {"clients": 0, "sites": [], "countries": [], "app_versions": []}
     assert client.get("/api/admin/users/999999/details", headers=admin).status_code == 404
 
-    # three paid individual readings: the price after three takes no discount, the bought date no longer counts
+    # three paid individual readings: the bought date and the three gifts of that order take the discount at the price after three
     three = {"email": "details@example.ru", "question": "",
              "persons": [{"birth": f"19{70 + i}-01-01", "sex": "f"} for i in range(3)],
              "readings": [{"kind": "personal", "who": [i]} for i in range(3)],
              "snapshots": {f"personal_{i}": {"matrix": {"day": 4}, "sections": []} for i in range(3)}}
     assert client.post("/api/individual-orders/mock", json=three, headers=buyer).status_code == 200
     late = client.get(f"/api/admin/users/{uid}/details", headers=admin).json()["money"]
-    assert late["individual_paid"] == 3 and late["discounted"] == {"personal": 0, "pair": 0}
+    assert late["individual_paid"] == 3 and late["discounted"] == {"personal": 4, "pair": 0}
 
     # a reading the admin wrote for free is neither paid nor among the statuses of the paid ones
     db.add(IndividualReading(user_id=uid, product="personal", kind="personal", inputs="{}", automatic_reading="{}"))

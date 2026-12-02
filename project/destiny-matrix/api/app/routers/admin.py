@@ -450,7 +450,7 @@ def user_details(user_id: int, _: User = Depends(admin_user), db: Session = Depe
             "refunded": sum(p.refunded_at is not None for p in purchases),
             "individual_paid": sum(statuses.values()),
             "individual_statuses": dict(sorted(statuses.items())),
-            "discounted": {kind: len(keys) for kind, keys in pricing.discounted_of(db, user).items()},
+            "discounted": {kind: len(keys) for kind, keys in pricing.owned(db, user).items()},
         },
         "visits": {"clients": len({(c.counter_id, c.client_id) for c in clients if c.client_id}),
                    "sites": sorted({c.site_origin for c in clients}),
@@ -460,9 +460,9 @@ def user_details(user_id: int, _: User = Depends(admin_user), db: Session = Depe
 
 
 USER_LAUNCHES = 200
-# a group of launches: one set of account, install, version, SDK ids, country and source, as the old app_clients row
+# a group of launches: one set of account, install, version, SDK ids, country, language and source
 APP_VISIT_SET = (AppVisit.user_id, AppVisit.install_id, AppVisit.app_version, AppVisit.appmetrica_id,
-                 AppVisit.firebase_id, AppVisit.country, AppVisit.source)
+                 AppVisit.firebase_id, AppVisit.country, AppVisit.locale, AppVisit.source)
 
 
 def app_visit_groups(where=None):
@@ -474,7 +474,7 @@ def app_visit_groups(where=None):
 
 def app_visit_group(row) -> dict:
     return {"install_id": row.install_id, "app_version": row.app_version, "appmetrica_id": row.appmetrica_id,
-            "firebase_id": row.firebase_id, "country": row.country, "source": row.source,
+            "firebase_id": row.firebase_id, "country": row.country, "locale": row.locale, "source": row.source,
             "first_seen_at": iso(row.first_seen_at), "last_seen_at": iso(row.last_seen_at),
             "duration_seconds": row.duration_seconds}
 
@@ -529,11 +529,11 @@ def app_store_versions(_: User = Depends(admin_user), db: Session = Depends(get_
                        "latest_version": rows[store].latest_version if store in rows else "0.0.0",
                        "url": rows[store].url if store in rows else "",
                        "updated_at": iso(rows[store].updated_at) if store in rows else None}
-                      for store in ("rustore", "google")]}
+                      for store in ("rustore", "google", "apple")]}
 
 
 @router.put("/app-versions/{store}")
-def set_app_store_version(store: Literal["rustore", "google"], payload: AppStoreVersionIn,
+def set_app_store_version(store: Literal["rustore", "google", "apple"], payload: AppStoreVersionIn,
                           _: User = Depends(admin_user), db: Session = Depends(get_db)) -> dict:
     if app_updates.version_tuple(payload.min_version) > app_updates.version_tuple(payload.latest_version):
         raise LocalizedHTTPException(422, detail=lambda: "Минимальная версия выше последней" if current_locale() == "ru"

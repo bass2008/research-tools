@@ -38,11 +38,17 @@ KINDS, MAX_PER_KIND = pricing.KINDS, pricing.MAX_PER_KIND
 ADULT_AGE = 18
 
 
-def terms(db: Session, user: User | None) -> dict:
-    # payable: this site has a way to take the money; `table` is every amount this person is charged
+def terms(db: Session, user: User | None, store: str | None = None) -> dict:
+    # payable: this site has a way to take the money; `table` is every amount this person is charged. In the app's
+    # Google build outside Russia the only way is Google Play, in the App Store build the App Store (3.1.1), for orders
+    # up to pricing.APP_MAX_ORDER readings
+    from . import play_billing
+    stores = {"google_play": "google", "app_store": "apple"}
+    payable = play_billing.provider(stores[store]) is not None if store in stores else bool(payments.available())
     body = {"bought": pricing.bought(db, user.id if user else None), "default_year": default_year(),
             "prices": pricing.ladder_prices(db), "typical_days": TYPICAL_DAYS, "max_days": MAX_DAYS,
-            "payable": bool(payments.available()), "table": pricing.table(db, user), "owned": pricing.owned(db, user)}
+            "payable": payable, "table": pricing.table(db, user), "owned": pricing.owned(db, user),
+            **({"store": store, "max_order": pricing.APP_MAX_ORDER} if store else {})}
     if newyear.sale(db):
         # the form crosses out what the order would cost without the New Year sale
         body["sale"] = {"last_day": newyear.SALE_LAST_DAY, "prices": pricing.ladder_prices(db, regular=True),

@@ -1,0 +1,752 @@
+{
+  "identifier": "A7C3F1E2",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "399.0",
+      "familyShareable": false,
+      "internalID": "6740000001",
+      "localizations": [
+        {
+          "description": "Полный разбор одной даты, навсегда",
+          "displayName": "Полный разбор",
+          "locale": "ru"
+        },
+        {
+          "description": "The full reading of one date, forever",
+          "displayName": "Full reading",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "single",
+      "referenceName": "single",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "399.0",
+      "familyShareable": false,
+      "internalID": "6740000002",
+      "localizations": [
+        {
+          "description": "Совместимость пары, навсегда",
+          "displayName": "Совместимость пары",
+          "locale": "ru"
+        },
+        {
+          "description": "A couple's compatibility, forever",
+          "displayName": "Couple compatibility",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "pair",
+      "referenceName": "pair",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "800.0",
+      "familyShareable": false,
+      "internalID": "6740000200",
+      "localizations": [
+        {
+          "description": "Оплата заказа индивидуальных разборов",
+          "displayName": "Индивидуальный разбор",
+          "locale": "ru"
+        },
+        {
+          "description": "Payment for an order of individual readings",
+          "displayName": "Individual reading",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "individual_800",
+      "referenceName": "individual_800",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "1190.0",
+      "familyShareable": false,
+      "internalID": "6740000201",
+      "localizations": [
+        {
+          "description": "Оплата заказа индивидуальных разборов",
+          "displayName": "Индивидуальный разбор",
+          "locale": "ru"
+        },
+        {
+          "description": "Payment for an order of individual readings",
+          "displayName": "Individual reading",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "individual_1190",
+      "referenceName": "individual_1190",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "1600.0",
+      "familyShareable": false,
+      "internalID": "6740000202",
+      "localizations": [
+        {
+          "description": "Оплата заказа индивидуальных разборов",
+          "displayName": "Индивидуальный разбор",
+          "locale": "ru"
+        },
+        {
+          "description": "Payment for an order of individual readings",
+          "displayName": "Individual reading",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "individual_1600",
+      "referenceName": "individual_1600",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "1990.0",
+      "familyShareable": false,
+      "internalID": "6740000203",
+      "localizations": [
+        {
+          "description": "Оплата заказа индивидуальных разборов",
+          "displayName": "Индивидуальный разбор",
+          "locale": "ru"
+        },
+        {
+          "description": "Payment for an order of individual readings",
+          "displayName": "Individual reading",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "individual_1990",
+      "referenceName": "individual_1990",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "2210.0",
+      "familyShareable": false,
+      "internalID": "6740000204",
+      "localizations": [
+        {
+          "description": "Оплата заказа индивидуальных разборов",
+          "displayName": "Индивидуальный разбор",
+          "locale": "ru"
+        },
+        {
+          "description": "Payment for an order of individual readings",
+          "displayName": "Individual reading",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "individual_2210",
+      "referenceName": "individual_2210",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "2380.0",
+      "familyShareable": false,
+      "internalID": "6740000205",
+      "localizations": [
+        {
+          "description": "Оплата заказа индивидуальных разборов",
+          "displayName": "Индивидуальный разбор",
+          "locale": "ru"
+        },
+        {
+          "description": "Payment for an order of individual readings",
+          "displayName": "Individual reading",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "individual_2380",
+      "referenceName": "individual_2380",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "2400.0",
+      "familyShareable": false,
+      "internalID": "6740000206",
+      "localizations": [
+        {
+          "description": "Оплата заказа индивидуальных разборов",
+          "displayName": "Индивидуальный разбор",
+          "locale": "ru"
+        },
+        {
+          "description": "Payment for an order of individual readings",
+          "displayName": "Individual reading",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "individual_2400",
+      "referenceName": "individual_2400",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "2420.0",
+      "familyShareable": false,
+      "internalID": "6740000207",
+      "localizations": [
+        {
+          "description": "Оплата заказа индивидуальных разборов",
+          "displayName": "Индивидуальный разбор",
+          "locale": "ru"
+        },
+        {
+          "description": "Payment for an order of individual readings",
+          "displayName": "Individual reading",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "individual_2420",
+      "referenceName": "individual_2420",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "2600.0",
+      "familyShareable": false,
+      "internalID": "6740000208",
+      "localizations": [
+        {
+          "description": "Оплата заказа индивидуальных разборов",
+          "displayName": "Индивидуальный разбор",
+          "locale": "ru"
+        },
+        {
+          "description": "Payment for an order of individual readings",
+          "displayName": "Individual reading",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "individual_2600",
+      "referenceName": "individual_2600",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "2790.0",
+      "familyShareable": false,
+      "internalID": "6740000209",
+      "localizations": [
+        {
+          "description": "Оплата заказа индивидуальных разборов",
+          "displayName": "Индивидуальный разбор",
+          "locale": "ru"
+        },
+        {
+          "description": "Payment for an order of individual readings",
+          "displayName": "Individual reading",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "individual_2790",
+      "referenceName": "individual_2790",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "2810.0",
+      "familyShareable": false,
+      "internalID": "6740000210",
+      "localizations": [
+        {
+          "description": "Оплата заказа индивидуальных разборов",
+          "displayName": "Индивидуальный разбор",
+          "locale": "ru"
+        },
+        {
+          "description": "Payment for an order of individual readings",
+          "displayName": "Individual reading",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "individual_2810",
+      "referenceName": "individual_2810",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "2990.0",
+      "familyShareable": false,
+      "internalID": "6740000211",
+      "localizations": [
+        {
+          "description": "Оплата заказа индивидуальных разборов",
+          "displayName": "Индивидуальный разбор",
+          "locale": "ru"
+        },
+        {
+          "description": "Payment for an order of individual readings",
+          "displayName": "Individual reading",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "individual_2990",
+      "referenceName": "individual_2990",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "3180.0",
+      "familyShareable": false,
+      "internalID": "6740000212",
+      "localizations": [
+        {
+          "description": "Оплата заказа индивидуальных разборов",
+          "displayName": "Индивидуальный разбор",
+          "locale": "ru"
+        },
+        {
+          "description": "Payment for an order of individual readings",
+          "displayName": "Individual reading",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "individual_3180",
+      "referenceName": "individual_3180",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "3200.0",
+      "familyShareable": false,
+      "internalID": "6740000213",
+      "localizations": [
+        {
+          "description": "Оплата заказа индивидуальных разборов",
+          "displayName": "Индивидуальный разбор",
+          "locale": "ru"
+        },
+        {
+          "description": "Payment for an order of individual readings",
+          "displayName": "Individual reading",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "individual_3200",
+      "referenceName": "individual_3200",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "3220.0",
+      "familyShareable": false,
+      "internalID": "6740000214",
+      "localizations": [
+        {
+          "description": "Оплата заказа индивидуальных разборов",
+          "displayName": "Индивидуальный разбор",
+          "locale": "ru"
+        },
+        {
+          "description": "Payment for an order of individual readings",
+          "displayName": "Individual reading",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "individual_3220",
+      "referenceName": "individual_3220",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "3570.0",
+      "familyShareable": false,
+      "internalID": "6740000215",
+      "localizations": [
+        {
+          "description": "Оплата заказа индивидуальных разборов",
+          "displayName": "Индивидуальный разбор",
+          "locale": "ru"
+        },
+        {
+          "description": "Payment for an order of individual readings",
+          "displayName": "Individual reading",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "individual_3570",
+      "referenceName": "individual_3570",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "3590.0",
+      "familyShareable": false,
+      "internalID": "6740000216",
+      "localizations": [
+        {
+          "description": "Оплата заказа индивидуальных разборов",
+          "displayName": "Индивидуальный разбор",
+          "locale": "ru"
+        },
+        {
+          "description": "Payment for an order of individual readings",
+          "displayName": "Individual reading",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "individual_3590",
+      "referenceName": "individual_3590",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "3610.0",
+      "familyShareable": false,
+      "internalID": "6740000217",
+      "localizations": [
+        {
+          "description": "Оплата заказа индивидуальных разборов",
+          "displayName": "Индивидуальный разбор",
+          "locale": "ru"
+        },
+        {
+          "description": "Payment for an order of individual readings",
+          "displayName": "Individual reading",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "individual_3610",
+      "referenceName": "individual_3610",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "3980.0",
+      "familyShareable": false,
+      "internalID": "6740000218",
+      "localizations": [
+        {
+          "description": "Оплата заказа индивидуальных разборов",
+          "displayName": "Индивидуальный разбор",
+          "locale": "ru"
+        },
+        {
+          "description": "Payment for an order of individual readings",
+          "displayName": "Individual reading",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "individual_3980",
+      "referenceName": "individual_3980",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "4000.0",
+      "familyShareable": false,
+      "internalID": "6740000219",
+      "localizations": [
+        {
+          "description": "Оплата заказа индивидуальных разборов",
+          "displayName": "Индивидуальный разбор",
+          "locale": "ru"
+        },
+        {
+          "description": "Payment for an order of individual readings",
+          "displayName": "Individual reading",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "individual_4000",
+      "referenceName": "individual_4000",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "4020.0",
+      "familyShareable": false,
+      "internalID": "6740000220",
+      "localizations": [
+        {
+          "description": "Оплата заказа индивидуальных разборов",
+          "displayName": "Индивидуальный разбор",
+          "locale": "ru"
+        },
+        {
+          "description": "Payment for an order of individual readings",
+          "displayName": "Individual reading",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "individual_4020",
+      "referenceName": "individual_4020",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "4370.0",
+      "familyShareable": false,
+      "internalID": "6740000221",
+      "localizations": [
+        {
+          "description": "Оплата заказа индивидуальных разборов",
+          "displayName": "Индивидуальный разбор",
+          "locale": "ru"
+        },
+        {
+          "description": "Payment for an order of individual readings",
+          "displayName": "Individual reading",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "individual_4370",
+      "referenceName": "individual_4370",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "4390.0",
+      "familyShareable": false,
+      "internalID": "6740000222",
+      "localizations": [
+        {
+          "description": "Оплата заказа индивидуальных разборов",
+          "displayName": "Индивидуальный разбор",
+          "locale": "ru"
+        },
+        {
+          "description": "Payment for an order of individual readings",
+          "displayName": "Individual reading",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "individual_4390",
+      "referenceName": "individual_4390",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "4410.0",
+      "familyShareable": false,
+      "internalID": "6740000223",
+      "localizations": [
+        {
+          "description": "Оплата заказа индивидуальных разборов",
+          "displayName": "Индивидуальный разбор",
+          "locale": "ru"
+        },
+        {
+          "description": "Payment for an order of individual readings",
+          "displayName": "Individual reading",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "individual_4410",
+      "referenceName": "individual_4410",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "4760.0",
+      "familyShareable": false,
+      "internalID": "6740000224",
+      "localizations": [
+        {
+          "description": "Оплата заказа индивидуальных разборов",
+          "displayName": "Индивидуальный разбор",
+          "locale": "ru"
+        },
+        {
+          "description": "Payment for an order of individual readings",
+          "displayName": "Individual reading",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "individual_4760",
+      "referenceName": "individual_4760",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "4780.0",
+      "familyShareable": false,
+      "internalID": "6740000225",
+      "localizations": [
+        {
+          "description": "Оплата заказа индивидуальных разборов",
+          "displayName": "Индивидуальный разбор",
+          "locale": "ru"
+        },
+        {
+          "description": "Payment for an order of individual readings",
+          "displayName": "Individual reading",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "individual_4780",
+      "referenceName": "individual_4780",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "4800.0",
+      "familyShareable": false,
+      "internalID": "6740000226",
+      "localizations": [
+        {
+          "description": "Оплата заказа индивидуальных разборов",
+          "displayName": "Индивидуальный разбор",
+          "locale": "ru"
+        },
+        {
+          "description": "Payment for an order of individual readings",
+          "displayName": "Individual reading",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "individual_4800",
+      "referenceName": "individual_4800",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "5170.0",
+      "familyShareable": false,
+      "internalID": "6740000227",
+      "localizations": [
+        {
+          "description": "Оплата заказа индивидуальных разборов",
+          "displayName": "Индивидуальный разбор",
+          "locale": "ru"
+        },
+        {
+          "description": "Payment for an order of individual readings",
+          "displayName": "Individual reading",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "individual_5170",
+      "referenceName": "individual_5170",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "5190.0",
+      "familyShareable": false,
+      "internalID": "6740000228",
+      "localizations": [
+        {
+          "description": "Оплата заказа индивидуальных разборов",
+          "displayName": "Индивидуальный разбор",
+          "locale": "ru"
+        },
+        {
+          "description": "Payment for an order of individual readings",
+          "displayName": "Individual reading",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "individual_5190",
+      "referenceName": "individual_5190",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "5560.0",
+      "familyShareable": false,
+      "internalID": "6740000229",
+      "localizations": [
+        {
+          "description": "Оплата заказа индивидуальных разборов",
+          "displayName": "Индивидуальный разбор",
+          "locale": "ru"
+        },
+        {
+          "description": "Payment for an order of individual readings",
+          "displayName": "Individual reading",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "individual_5560",
+      "referenceName": "individual_5560",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "5580.0",
+      "familyShareable": false,
+      "internalID": "6740000230",
+      "localizations": [
+        {
+          "description": "Оплата заказа индивидуальных разборов",
+          "displayName": "Индивидуальный разбор",
+          "locale": "ru"
+        },
+        {
+          "description": "Payment for an order of individual readings",
+          "displayName": "Individual reading",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "individual_5580",
+      "referenceName": "individual_5580",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "5950.0",
+      "familyShareable": false,
+      "internalID": "6740000231",
+      "localizations": [
+        {
+          "description": "Оплата заказа индивидуальных разборов",
+          "displayName": "Индивидуальный разбор",
+          "locale": "ru"
+        },
+        {
+          "description": "Payment for an order of individual readings",
+          "displayName": "Individual reading",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "individual_5950",
+      "referenceName": "individual_5950",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "5970.0",
+      "familyShareable": false,
+      "internalID": "6740000232",
+      "localizations": [
+        {
+          "description": "Оплата заказа индивидуальных разборов",
+          "displayName": "Индивидуальный разбор",
+          "locale": "ru"
+        },
+        {
+          "description": "Payment for an order of individual readings",
+          "displayName": "Individual reading",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "individual_5970",
+      "referenceName": "individual_5970",
+      "type": "Consumable"
+    }
+  ],
+  "settings": {
+    "_failTransactionsEnabled": false,
+    "_locale": "ru",
+    "_storefront": "RUS",
+    "_storeKitErrors": []
+  },
+  "subscriptionGroups": [
+    {
+      "id": "21500001",
+      "localizations": [],
+      "name": "Arcana Sense",
+      "subscriptions": [
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "599.0",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "6740000003",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "Все автоматические разборы на 3 месяца",
+              "displayName": "Подписка на 3 месяца",
+              "locale": "ru"
+            },
+            {
+              "description": "All automatic readings for 3 months",
+              "displayName": "3-month subscription",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "month",
+          "recurringSubscriptionPeriod": "P3M",
+          "referenceName": "month",
+          "subscriptionGroupID": "21500001",
+          "type": "RecurringSubscription",
+          "winbackOffers": []
+        }
+      ]
+    }
+  ],
+  "version": {
+    "major": 4,
+    "minor": 0
+  }
+}

@@ -18,6 +18,9 @@ export const TERMS: LegalDocs = {
           ["В договоре и в чеке это называется работой по адаптации web-страницы: программа создаёт "
             + "страницу под ваши данные. Это не консультация и не прогноз, тексты носят "
             + "информационно-развлекательный характер. Ниже — те же условия юридическим языком."],
+          ["Оферта действует для оплаты Т-Банком: на сайте, в приложении из RuStore и в Google Play с российским "
+            + "аккаунтом. Покупки через Google Play с аккаунтом другой страны и через App Store — по ",
+            { link: "/app-purchase-terms", text: "условиям покупок в магазинах приложений" }, ", у них другой продавец."],
         ],
       },
       { h2: "1. Стороны и термины" },
@@ -198,6 +201,9 @@ export const TERMS: LegalDocs = {
           ["In the contract and in the receipt this is called web page adaptation work: the software "
             + "creates a page for your data. It is not a consultation and not a forecast; the texts are for "
             + "information and entertainment. Below are the same terms in legal language."],
+          ["This offer applies to payment by T-Bank: on the website, in the app from RuStore and on Google Play "
+            + "with a Russian account. Purchases through Google Play with an account of another country and through the "
+            + "App Store follow the ", { link: "/app-purchase-terms", text: "app store purchase terms" }, ", which have another seller."],
         ],
       },
       { h2: "1. Parties and terms" },

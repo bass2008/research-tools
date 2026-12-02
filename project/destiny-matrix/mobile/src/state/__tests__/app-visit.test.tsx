@@ -16,7 +16,7 @@ beforeEach(() => { jest.clearAllMocks(); mockInstall = null; mockApi.mockResolve
 it('records a signed-in launch with the app version and where the build came from', async () => {
   mockSession = { token: 't', user: { id: 1, email: 'a@b.ru' } };
   await render(<AppVisit />);
-  expect(mockApi).toHaveBeenCalledWith('/mobile/visit', expect.any(Function), { method: 'POST', body: { app_version: '0.2.0 (3)', source: 'google' } });
+  expect(mockApi).toHaveBeenCalledWith('/mobile/visit', expect.any(Function), { method: 'POST', body: { app_version: '0.2.0', source: 'google' } });
 });
 
 it('records a launch without an account by its install, so the admin sees every phone', async () => {
@@ -24,7 +24,7 @@ it('records a launch without an account by its install, so the admin sees every 
   mockInstall = 'a83e3d46-0433-4965-a4e4-5d1b7c2f9e10';
   await render(<AppVisit />);
   expect(mockApi).toHaveBeenCalledWith('/mobile/visit', expect.any(Function),
-    { method: 'POST', body: { app_version: '0.2.0 (3)', source: 'google', install_id: 'a83e3d46-0433-4965-a4e4-5d1b7c2f9e10' } });
+    { method: 'POST', body: { app_version: '0.2.0', source: 'google', install_id: 'a83e3d46-0433-4965-a4e4-5d1b7c2f9e10' } });
 });
 
 it('sends nothing for a guest when the build cannot name its install', async () => {

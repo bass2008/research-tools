@@ -77,7 +77,7 @@ export function localQuote(order: { persons: { birth?: string; sex: "f" | "m" }[
   const count = order.readings.length;
   const row = table.rows[count - 1];
   const used = new Map<string, keyof Owned>();
-  for (const r of table.after_three ? [] : order.readings) {
+  for (const r of order.readings) {
     const base: keyof Owned = r.kind === "pair" ? "pair" : "personal";
     const who = r.who.map((i) => order.persons[i]);
     if (who.length !== (base === "pair" ? 2 : 1) || !who.every((w) => w?.birth)) continue;
@@ -137,6 +137,8 @@ export interface IndividualTerms {
   owned?: Owned; table?: PriceTable;
   /** New Year sale: the regular ladder and amounts, present only while the sale runs */
   sale?: { last_day: string; prices: Prices; table: PriceTable };
+  /** the app's Google Play build outside Russia or its App Store build: paid in the store, at most `max_order` readings */
+  store?: "google_play" | "app_store"; max_order?: number;
 }
 
 export interface OrderPerson { birth: string; sex: "f" | "m" }

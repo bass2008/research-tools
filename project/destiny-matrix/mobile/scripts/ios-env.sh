@@ -2,7 +2,8 @@
 # Metro on the laptop and prebuild in the VM must share it: Metro serves the manifest and inlines EXPO_PUBLIC_*.
 export ARCANA_MOBILE_LOCAL=1
 export ARCANA_MOBILE_STORE=apple
-export ARCANA_PUSH_PROVIDER=none
+# APNs sandbox: the token request runs as on an iPhone, but the Intel simulator gets no token (references/ios-env.md)
+export ARCANA_PUSH_PROVIDER=apns
 export EXPO_PUBLIC_API_BASE="${EXPO_PUBLIC_API_BASE:-http://192.168.0.95:3000}"
 export ARCANA_MOBILE_VERSION="${ARCANA_MOBILE_VERSION:-0.9.9}"
 export ARCANA_MOBILE_RELEASE="${ARCANA_MOBILE_RELEASE:-mobile@${ARCANA_MOBILE_VERSION}}"

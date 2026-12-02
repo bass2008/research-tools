@@ -10,7 +10,9 @@ import { browserDay } from "@/lib/today";
 // `ladder` only describes the steps in texts; every price a buyer sees comes from `table` (docs/pricing.md)
 export interface Terms { bought: number; ladder: Prices; defaultYear: number; payable: boolean; owned: Owned; table: PriceTable;
   /** the amounts without the New Year sale, crossed out in the form while it runs */
-  saleTable?: PriceTable }
+  saleTable?: PriceTable;
+  /** paid through the app's store (Google Play, the App Store), up to `maxOrder` readings (lib/inApp.ts) */
+  store?: "google_play" | "app_store"; maxOrder?: number }
 
 // One request per language and account for every block on the page; an order changes the count.
 const asked = new Map<string, Promise<IndividualTerms>>();
@@ -30,7 +32,7 @@ export function useIndividualTerms(): Terms {
     if (!asked.has(key)) asked.set(key, localizedApi(L).api.individualTerms());
     asked.get(key)!
       .then((t) => { if (live) setTerms({ bought: t.bought, ladder: t.prices, defaultYear: t.default_year, payable: t.payable !== false,
-        owned: t.owned ?? NO_OWNED, table: tableOf(t), saleTable: t.sale?.table }); })
+        owned: t.owned ?? NO_OWNED, table: tableOf(t), saleTable: t.sale?.table, store: t.store, maxOrder: t.max_order }); })
       .catch(() => asked.delete(key));
     return () => { live = false; };
   }, [status, email, L]);

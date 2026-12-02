@@ -18,7 +18,6 @@ import {
   CHILD_HINT_AGE, CHILD_TAG_MAX_AGE, OWN, ageOn, carryChoices, defaultChoices, defaultYears, problemOf, readingsOf, resolve, slotsOf, type Choices,
 } from "@/lib/individualOrder";
 import { RELATION_CODES, localQuote, workdaysFrom, type Cart, type OrderPreset } from "@/lib/individualPricing";
-import { rub } from "@/lib/individualMoney";
 import type { Sex } from "@/lib/matrix";
 import type { StoredBirth, StoredPair } from "@/lib/storage";
 import type { PaymentProvider } from "@/lib/tariffs";
@@ -26,7 +25,8 @@ import { browserDay, moscowDay } from "@/lib/today";
 import { pairTrio, personalTrio, yearTrio, type Trio } from "@/lib/arcanaTrio";
 import PasswordInput from "@/components/ui/PasswordInput";
 import AppSignIn, { useInApp } from "@/components/pay/AppSignIn";
-import { goToPayment } from "@/lib/inApp";
+import { goToPayment, payInStore } from "@/lib/inApp";
+import { useMoney } from "@/components/pay/useMoney";
 
 const MIN_PASSWORD = 3;
 
@@ -113,6 +113,7 @@ export default function OrderForm({ cart, baseYear, total, amount, was, provider
   const trioKey = trio ? trio.join("-") : "";
   // the price is counted at once from the terms the page has; the server's quote of the same order confirms it
   const terms = useIndividualTerms();
+  const money = useMoney();
   const [quoted, setQuoted] = useState<{ key: string; q: IndividualQuote } | null>(null);
   const shape = { persons: owners.map((o) => ({ ...(people[o] && validDate(people[o].date) ? { birth: isoOf(people[o].date) } : {}),
     sex: people[o]?.sex === "m" ? "m" as const : "f" as const })), readings: readings.map((r) => ({ kind: r.kind, who: r.who })) };
@@ -197,7 +198,14 @@ export default function OrderForm({ cart, baseYear, total, amount, was, provider
         await session.refresh();
       }
       const persons = owners.map((o) => ({ birth: isoOf(people[o].date), sex: people[o].sex === "m" ? "m" as const : "f" as const }));
-      const res = await api.individualOrder({ email: mail, persons, readings, question, expected_total: amount }, provider);
+      const order = { email: mail, persons, readings, question, expected_total: amount };
+      if (terms.store) {
+        // the app buys this order's product in its store and shows the outcome itself
+        if (!payInStore(await api.individualStoreOrder(order))) setError(D.payForm.errors.generic);
+        forgetIndividualTerms();
+        return;
+      }
+      const res = await api.individualOrder(order, provider);
       forgetIndividualTerms();
       if (res.payment_url) {
         goToPayment(res.payment_url);
@@ -283,7 +291,7 @@ export default function OrderForm({ cart, baseYear, total, amount, was, provider
       <div className="lp-pay">
         <p className="lp-mini-sum"><RichText text={summary} /></p>
         {owners.length > 0 && <p className="lp-mini-sum" data-testid="iorder-dates">{T.forDates[L]}: <b>{owners.map(dateOf).join(", ")}</b></p>}
-        {current && current.discount > 0 && <p className="lp-mini-sum lp-discount" data-testid="iorder-discount">{T.discountNote[L](rub(current.discount, L), current.owned_count)}</p>}
+        {current && current.discount > 0 && <p className="lp-mini-sum lp-discount" data-testid="iorder-discount">{T.discountNote[L](money.step(current.full, current.total), current.owned_count)}</p>}
         {repriced && <p className="lp-mini-sum lp-discount" role="status" data-testid="iorder-repriced">{T.repriced[L][repriced]}</p>}
         {!payable && <p className="lp-form-err lp-on" data-testid="iorder-region">{D.pay.regionUnavailable[L]}</p>}
         {error && <p className="lp-form-err lp-on" role="alert" data-testid="iorder-error">{error}

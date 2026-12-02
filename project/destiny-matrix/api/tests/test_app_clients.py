@@ -24,21 +24,22 @@ def test_an_app_visit_is_its_version_sdk_ids_and_country(client, auth, db):
     visit(KZ, appmetrica_id="1234567890", app_version="0.2.1 (4)")  # an update — another group
     visit(KZ)                                                      # no SDK answered
     visit(KZ, source="google", firebase_id="f00dfeed" * 4)
-    assert len(db.scalars(select(AppVisit).where(AppVisit.user_id == uid)).all()) == 6
+    visit(KZ, source="apple", app_version="0.2.2 (5)")
+    assert len(db.scalars(select(AppVisit).where(AppVisit.user_id == uid)).all()) == 7
 
     admin = auth(settings.admins[0])
     mine = client.get(f"/api/admin/users/{uid}/visits", headers=admin).json()
     apps = mine["apps"]
     assert sorted((a["app_version"], a["appmetrica_id"] or "", a["firebase_id"] or "", a["country"]) for a in apps) == [
         ("0.2.0 (3)", "", "", "KZ"), ("0.2.0 (3)", "", "f00dfeed" * 4, "KZ"), ("0.2.0 (3)", "1234567890", "", "KZ"),
-        ("0.2.0 (3)", "1234567890", "", "US"), ("0.2.1 (4)", "1234567890", "", "KZ")]
-    assert {a["source"] for a in apps} == {"rustore", "google"}
+        ("0.2.0 (3)", "1234567890", "", "US"), ("0.2.1 (4)", "1234567890", "", "KZ"), ("0.2.2 (5)", "", "", "KZ")]
+    assert {a["source"] for a in apps} == {"rustore", "google", "apple"}
     assert [a["last_seen_at"] for a in apps] == sorted((a["last_seen_at"] for a in apps), reverse=True)
     us = next(a for a in apps if a["country"] == "US")
     assert us["first_seen_at"] < us["last_seen_at"]
-    assert mine["launches_total"] == 6 and len(mine["launches"]) == 6
+    assert mine["launches_total"] == 7 and len(mine["launches"]) == 7
     details = client.get(f"/api/admin/users/{uid}/details", headers=admin).json()["visits"]
-    assert details["app_versions"] == ["0.2.0 (3)", "0.2.1 (4)"]
+    assert details["app_versions"] == ["0.2.0 (3)", "0.2.1 (4)", "0.2.2 (5)"]
 
 
 def test_an_app_visit_takes_plain_values_and_a_launch_without_an_account_needs_its_install(client, auth, db):
@@ -176,3 +177,42 @@ def test_a_visit_counts_its_time_on_screen_and_a_group_sums_it(client, auth, db)
     assert sorted(i["duration_seconds"] for i in every) == [50, 120]
     group = client.get("/api/admin/app-visits", headers=admin).json()["items"]
     assert [g["duration_seconds"] for g in group] == [170]
+
+
+def test_a_visit_keeps_the_language_of_the_app_and_the_admin_sees_it_beside_the_country(client, auth, db):
+    owner = auth("app-visit-locale@example.ru")
+    uid = db.scalar(select(User.id).where(User.email == "app-visit-locale@example.ru"))
+    for language in ("en", "ru", "en-GB,en;q=0.9", None):
+        headers = {**at(KZ, owner), **({"Accept-Language": language} if language else {})}
+        assert client.post("/api/mobile/visit", json={"app_version": "1.0.0 (1)", "source": "google"}, headers=headers).status_code == 200
+    rows = db.scalars(select(AppVisit).where(AppVisit.user_id == uid).order_by(AppVisit.id)).all()
+    assert [r.locale for r in rows] == ["en", "ru", "en", "ru"]
+    admin = auth(settings.admins[0])
+    mine = client.get(f"/api/admin/users/{uid}/visits", headers=admin).json()
+    assert sorted((a["country"], a["locale"]) for a in mine["apps"]) == [("KZ", "en"), ("KZ", "ru")]
+    assert {launch["locale"] for launch in mine["launches"]} == {"en", "ru"}
+    grouped = client.get("/api/admin/app-visits", headers=admin).json()["items"]
+    assert {(item["locale"], item["user"]["id"]) for item in grouped if item["user"]} >= {("en", uid), ("ru", uid)}
+
+
+def test_the_language_column_is_added_to_existing_visits_which_keep_none(tmp_path, monkeypatch):
+    from sqlalchemy import create_engine
+    from app import schema
+    engine = create_engine(f"sqlite+pysqlite:///{tmp_path / 'before.db'}")
+    with engine.begin() as connection:
+        # a base with users is a live one: migrations run on it (schema.migrate)
+        connection.exec_driver_sql("CREATE TABLE users (id INTEGER NOT NULL PRIMARY KEY)")
+        connection.exec_driver_sql(
+            "CREATE TABLE app_visits (id INTEGER NOT NULL PRIMARY KEY, user_id INTEGER, install_id VARCHAR(64), "
+            "app_version VARCHAR(32) NOT NULL, appmetrica_id VARCHAR(64), firebase_id VARCHAR(128), country VARCHAR(7), "
+            "source VARCHAR(16) NOT NULL, seen_at DATETIME NOT NULL, duration_seconds INTEGER)")
+        connection.exec_driver_sql("INSERT INTO app_visits(app_version, country, source, seen_at) VALUES ('1.0.0', 'RU', 'rustore', '2026-12-01')")
+        connection.exec_driver_sql("CREATE TABLE schema_migrations(id TEXT PRIMARY KEY)")
+        for migration, _ in schema.MIGRATIONS:
+            if migration != "033_visit_locale":
+                connection.exec_driver_sql("INSERT INTO schema_migrations(id) VALUES(?)", (migration,))
+    monkeypatch.setattr(schema, "engine", engine)
+    schema.migrate()
+    with engine.connect() as connection:
+        assert connection.exec_driver_sql("SELECT country, locale FROM app_visits").all() == [("RU", None)]
+    engine.dispose()

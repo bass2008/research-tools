@@ -4,8 +4,7 @@ import { DEFAULT_TABLE, EMPTY_CART, cartQuery, defaultYearFor, localQuote, pairK
 // The rules live in api/app/pricing.py; the site only looks its table up (docs/pricing.md).
 describe("цены индивидуальных разборов", () => {
   const late: PriceTable = { ...DEFAULT_TABLE, after_three: true,
-    rows: DEFAULT_TABLE.rows.map((r) => ({ ...r, mine: r.after_three, per_reading: Math.round(r.after_three / r.n) })),
-    discount: { personal: 0, pair: 0 } };
+    rows: DEFAULT_TABLE.rows.map((r) => ({ ...r, mine: r.after_three, per_reading: Math.round(r.after_three / r.n) })) };
 
   it("сумма набора — строка таблицы сервера по числу разборов", () => {
     const q = quote({ ...EMPTY_CART, personal: 2, pair: 1 }, DEFAULT_TABLE);
@@ -31,7 +30,9 @@ describe("цены индивидуальных разборов", () => {
     const couple = [...twoDates, { kind: "pair" as const, who: [1, 0] }];
     expect(localQuote({ persons: [me, other], readings: couple }, owned, DEFAULT_TABLE)).toMatchObject({ discount: 1170, total: 2420, owned_count: 3 });
     expect(localQuote({ persons: [{ sex: "f" }], readings: selfYear }, owned, DEFAULT_TABLE)).toMatchObject({ discount: 0, total: 2990 });
-    expect(localQuote({ persons: [me], readings: selfYear }, owned, late)).toMatchObject({ discount: 0, total: 2380, owned_count: 0 });
+    // the price after three takes the discount too (docs/pricing.md «Условия»)
+    expect(localQuote({ persons: [me], readings: selfYear }, owned, late)).toMatchObject({ discount: 390, total: 1990, owned_count: 1 });
+    expect(localQuote({ persons: [me], readings: selfYear.slice(0, 1) }, owned, late)).toMatchObject({ full: 1190, total: 800 });
   });
 
   it("ключи купленных разборов совпадают с серверными", () => {

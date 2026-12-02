@@ -179,6 +179,27 @@ export const PRIVACY: LegalDocs = {
         p: ["Новая редакция вступает в силу с момента публикации на этой странице. Существенные "
           + "изменения дополнительно направляются на почту пользователей с аккаунтом."],
       },
+      { h2: "12. Приложение в Google Play и App Store" },
+      {
+        p: ["Разработчик приложения Arcana Sense в Google Play и App Store и продавец покупок в нём через Google Play с "
+          + "аккаунтом не из России и через App Store — ", { legal: "playSeller" }, ", физическое лицо, ",
+          { legal: "playAddress" }, ". Связь: ", { mail: true }, ". Условия таких покупок — ",
+          { link: "/app-purchase-terms", text: "условия покупок в магазинах приложений" }, "."],
+      },
+      {
+        ul: [
+          ["Платёж принимает магазин: данные карты и платёжный адрес получают Google или Apple и обрабатывают их по "
+            + "своим политикам (", { out: "https://policies.google.com/privacy", text: "Google" }, ", ",
+            { out: "https://www.apple.com/legal/privacy/", text: "Apple" }, "); нам они не передаются."],
+          ["От магазина мы получаем сведения о покупке: какой товар куплен, её состояние (оплачена, отменена, "
+            + "возвращена), срок подписки, сумму и валюту платежа и налог в ней. С аккаунтом Arcana Sense покупку "
+            + "связывает обезличенный идентификатор, который приложение передаёт магазину при оплате."],
+          ["Страну аккаунта Google Play приложение узнаёт у Google Play, чтобы выбрать способ оплаты; "
+            + "она не сохраняется."],
+          ["Магазин рассчитывает налог, положенный в стране покупателя, и рассматривает запросы о возврате по "
+            + "своим правилам."],
+        ],
+      },
     ],
   },
   // Перевод российской политики: оператор один на оба домена и все языки.
@@ -362,6 +383,26 @@ export const PRIVACY: LegalDocs = {
       {
         p: ["A new edition comes into force when it is published on this page. Significant changes are "
           + "also sent to the email of users with an account."],
+      },
+      { h2: "12. The app on Google Play and the App Store" },
+      {
+        p: ["The developer of the Arcana Sense app on Google Play and the App Store and the seller of purchases in it "
+          + "through Google Play with an account outside Russia and through the App Store is ", { legal: "playSeller" },
+          ", a natural person, ", { legal: "playAddress" }, ". Contact: ", { mail: true }, ". Such purchases follow the ",
+          { link: "/app-purchase-terms", text: "app store purchase terms" }, "."],
+      },
+      {
+        ul: [
+          ["The store takes the payment: Google or Apple receives the card details and the billing address and "
+            + "processes them under its own policy (", { out: "https://policies.google.com/privacy", text: "Google" },
+            ", ", { out: "https://www.apple.com/legal/privacy/", text: "Apple" }, "); they are not passed to us."],
+          ["From the store we receive the facts of the purchase: which product was bought, its state (paid, cancelled, "
+            + "refunded), the subscription period, the amount and currency paid and the tax in it. The purchase is "
+            + "linked to the Arcana Sense account by an anonymised identifier the app passes to the store at payment."],
+          ["The app asks Google Play for the country of the Google Play account to choose the way of payment; the "
+            + "country is not stored."],
+          ["The store calculates the tax due in the buyer's country and handles refund requests by its own rules."],
+        ],
       },
     ],
   },

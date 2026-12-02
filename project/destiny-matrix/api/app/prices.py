@@ -27,7 +27,7 @@ NEWYEAR = [
     ("newyear_individual_2", "newyear", 189_000),
     ("newyear_individual_3", "newyear", 229_000),
     ("newyear_individual_next", "newyear", 79_000),
-    ("newyear_individual_after_three", "newyear", 79_000),
+    ("newyear_individual_after_three", "newyear", 75_000),
 ]
 SEED = SEED + NEWYEAR
 

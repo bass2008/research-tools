@@ -11,9 +11,10 @@ const FRESH_MS = 6 * 60 * 60 * 1000;
 export function ResumeReading() {
   const path = usePathname();
   const params = useGlobalSearchParams();
-  const here = useRef('');
-  here.current = READING.test(path)
+  const current = READING.test(path)
     ? `${path}?${new URLSearchParams(Object.entries(params).filter((e): e is [string, string] => typeof e[1] === 'string'))}` : '';
+  const here = useRef('');
+  useEffect(() => { here.current = current; }, [current]);
   const nav = useRootNavigationState();
   const restored = useRef(false);
 

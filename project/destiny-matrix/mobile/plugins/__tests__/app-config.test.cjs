@@ -64,15 +64,17 @@ test('the RuStore pre-release talks to the local stand over plain HTTP; the rele
   assert.throws(() => withProps(env), /HTTPS/);
 });
 
-test('the App Store build: iPhone only, the same id as Android, no pushes until APNs, StoreKit through expo-iap', () => {
+test('the App Store build: iPhone only, the same id as Android, pushes through APNs, StoreKit through expo-iap', () => {
   const apple = build({ ARCANA_MOBILE_STORE: 'apple' });
   assert.equal(apple.extra.store, 'apple');
   assert.equal(apple.ios.bundleIdentifier, 'com.arcanasense.app');
   assert.equal(apple.ios.supportsTablet, false);
   assert.equal(apple.ios.infoPlist.ITSAppUsesNonExemptEncryption, false);
   assert.ok(plugins(apple).includes('expo-iap'));
-  const push = apple.plugins.find(plugin => Array.isArray(plugin) && plugin[0] === './plugins/withPush')[1];
-  assert.equal(push.provider, 'none');
+  const push = env => build({ ARCANA_MOBILE_STORE: 'apple', ...env }).plugins.find(plugin => Array.isArray(plugin) && plugin[0] === './plugins/withPush')[1];
+  assert.deepEqual([push({}).provider, push({}).apnsEnvironment], ['apns', 'production']);
+  assert.equal(push({ ARCANA_MOBILE_LOCAL: '1' }).apnsEnvironment, 'sandbox');
+  assert.equal(push({ ARCANA_PUSH_PROVIDER: 'none' }).provider, 'none');
 });
 
 test('plain HTTP on iOS only where Android allows it: a local or HTTP pre-release build', () => {
@@ -84,4 +86,25 @@ test('plain HTTP on iOS only where Android allows it: a local or HTTP pre-releas
 
 test('an unknown store stops the build', () => {
   assert.throws(() => build({ ARCANA_MOBILE_STORE: 'appstore' }), /google, rustore or apple/);
+});
+
+test('the StoreKit file is only for a local App Store build, run from Xcode on the laptop\'s Metro', () => {
+  const storekit = env => build({ ARCANA_MOBILE_STORE: 'apple', ...env }).plugins.find(plugin => Array.isArray(plugin) && plugin[0] === './plugins/withStoreKitTesting');
+  assert.equal(storekit({}), undefined);
+  assert.deepEqual(storekit({ ARCANA_MOBILE_LOCAL: '1' })[1], { metroUrl: 'http://10.0.2.2:8082' });
+  assert.equal(plugins(build({ ARCANA_MOBILE_LOCAL: '1' })).includes('./plugins/withStoreKitTesting'), false);
+  const { addStoreKit } = require('../withStoreKitTesting');
+  const scheme = '<Scheme>\n   <LaunchAction>\n   </LaunchAction>\n</Scheme>';
+  const once = addStoreKit(scheme, '../../storekit/Arcana.storekit', ['--initialUrl', 'http://10.0.2.2:8082']);
+  assert.match(once, /<StoreKitConfigurationFileReference identifier = "..\/..\/storekit\/Arcana.storekit">/);
+  assert.match(once, /argument = "--initialUrl" isEnabled = "YES"/);
+  assert.equal(addStoreKit(once, 'other', []), once);
+});
+
+test('every store build names its store in its update checks, so it gets only its own JS updates', () => {
+  for (const store of ['rustore', 'google', 'apple']) {
+    const config = build({ ARCANA_MOBILE_STORE: store });
+    assert.equal(config.updates.requestHeaders['arcana-store'], store);
+    assert.equal(config.updates.requestHeaders['expo-channel-name'], 'production');
+  }
 });

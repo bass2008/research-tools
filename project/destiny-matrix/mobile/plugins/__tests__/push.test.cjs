@@ -37,6 +37,18 @@ test('RuStore starts its SDK from the project; FCM waits for the sign-in; a buil
 });
 
 test('an unknown channel or a RuStore build without its project stops the build', () => {
-  assert.throws(() => withPush({}, { provider: 'huawei' }), /rustore, fcm or none/);
+  assert.throws(() => withPush({}, { provider: 'huawei' }), /rustore, fcm, apns or none/);
   assert.throws(() => withPush({}, { provider: 'rustore', rustoreProject: '' }), /RuStore push project ID/);
+});
+
+test('APNs: the environment goes to Info.plist for the module and to the entitlement; other channels remove both', () => {
+  const { setApns } = withPush;
+  const plist = {}, entitlements = {};
+  setApns(plist, entitlements, 'sandbox');
+  assert.deepEqual([plist.ArcanaPushEnvironment, entitlements['aps-environment']], ['sandbox', 'development']);
+  setApns(plist, entitlements, 'production');
+  assert.deepEqual([plist.ArcanaPushEnvironment, entitlements['aps-environment']], ['production', 'production']);
+  setApns(plist, entitlements, null);
+  assert.deepEqual([plist, entitlements], [{}, {}]);
+  assert.throws(() => withPush({}, { provider: 'apns', apnsEnvironment: 'staging' }), /sandbox or production/);
 });

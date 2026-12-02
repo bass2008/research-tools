@@ -21,6 +21,7 @@ export function LuxPage({ children, scrollRef, newReading = true }: { children: 
         <ScrollMotion.Provider value={scroll}>
           <View style={s.fill}>
           <Animated.ScrollView ref={top} onScroll={onScroll} scrollEventThrottle={16} keyboardShouldPersistTaps="handled"
+            automaticallyAdjustKeyboardInsets
             contentContainerStyle={[s.page, newReading && { paddingBottom: 150 }]}>
             {children}
           </Animated.ScrollView>

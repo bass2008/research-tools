@@ -17,5 +17,11 @@ google-auth>=2.40,<3
 requests>=2.32,<3
 # signs the mobile app's JS updates (app/app_updates.py)
 cryptography>=42
+# verifies the App Store's signed transactions and notifications (app/payments/app_store.py)
+app-store-server-library>=3.1,<4
+# APNs speaks HTTP/2 only (app/push.py)
+h2>=4.1,<5
+# patches of the app's JS updates, the format of expo-updates' bspatch (app/app_updates.py)
+bsdiff4>=1.2,<2
 # country by IP from the DB-IP base in api/geoip (docs/user-country-ip.md)
 maxminddb>=2.6,<3

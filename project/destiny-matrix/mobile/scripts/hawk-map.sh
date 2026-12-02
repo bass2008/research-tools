@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# The Hermes source map of a JS bundle to Hawk for one release: errors arrive as app:///index.android.bundle 1:<offset>,
-# and Hawk finds the map by that file name, so it goes up as index.android.bundle.map with "file" set.
+# The Hermes source map of a JS bundle to Hawk for one release: errors arrive as app:///index.android.bundle 1:<offset>
+# (on an iPhone app:///main.jsbundle, HAWK_BUNDLE), and Hawk finds the map by that file name, so it goes up as
+# <bundle>.map with "file" set.
 #   scripts/hawk-map.sh <map> <release>    (release: mobile@X.Y.Z or mobile@X.Y.Z+N)
 set -euo pipefail
 MAP="$1" RELEASE="$2"
@@ -8,10 +9,11 @@ ENV="${HAWK_ENV:-$HOME/.config/arcana/hawk.env}"
 if [ ! -f "$ENV" ]; then echo "нет $ENV — карта $RELEASE в Hawk не загружена" >&2; exit 0; fi
 DIR="$(mktemp -d)"
 trap 'rm -rf "$DIR"' EXIT
-python3 - "$MAP" "$DIR/index.android.bundle.map" <<'PY'
+BUNDLE="${HAWK_BUNDLE:-index.android.bundle}"
+python3 - "$MAP" "$DIR/$BUNDLE.map" "$BUNDLE" <<'PY'
 import json, sys
 data = json.load(open(sys.argv[1]))
-data["file"] = "index.android.bundle"
+data["file"] = sys.argv[3]
 json.dump(data, open(sys.argv[2], "w"))
 PY
 # local and phone builds report to the dev mobile project (EXPO_PUBLIC_ERRORS_DSN of scripts/local-env.sh)

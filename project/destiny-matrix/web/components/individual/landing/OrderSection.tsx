@@ -27,7 +27,7 @@ export default function OrderSection({ set, setSet, formKind, setFormKind, custo
   const L = useLocale();
   const T = D.individualSale;
   const TL = D.individualLanding;
-  const { terms, ladder, PW, r, priceOf, plans, kindName } = useSets();
+  const { terms, money, ladder, PW, r, priceOf, plans, kindName } = useSets();
   const [question, setQuestion] = useState("");
   const [topic, setTopic] = useState<number | null>(null);
   const [orderDates, setOrderDates] = useState<string[]>([]);
@@ -96,7 +96,7 @@ export default function OrderSection({ set, setSet, formKind, setFormKind, custo
           </div>}
           {set === "custom" && <div className="lp-fl">
             <span>{TL.buildSet[L]}</span>
-            <Steppers cart={custom} setCart={setCustom} />
+            <Steppers cart={custom} setCart={setCustom} maxTotal={terms.maxOrder} />
             <Ladder count={quote(custom, terms.table).count} late={terms.table.after_three} prices={ladder} />
           </div>}
           <OrderForm cart={cart} baseYear={year} total={total} amount={full - discount} was={crossed} providers={providers} country={country} payable={terms.payable} initialBirth={initialBirth} initialPair={initialPair}
@@ -127,7 +127,7 @@ export default function OrderSection({ set, setSet, formKind, setFormKind, custo
           <h3>{setTitle}</h3>
           <p className="lp-sc-date">{byDates ? byDates.charAt(0).toUpperCase() + byDates.slice(1) : TL.noDate[L]}</p>
           <p className="lp-price" style={{ margin: discount > 0 ? "0 0 6px" : "0 0 14px" }} data-testid="iorder-total">{total}<Strike now={full - discount} was={crossed} /></p>
-          {discount > 0 && <p className="lp-sc-discount" data-testid="iorder-card-discount">{T.discountNote[L](r(discount), fresh?.owned_count)}</p>}
+          {discount > 0 && <p className="lp-sc-discount" data-testid="iorder-card-discount">{T.discountNote[L](money.step(full, full - discount), fresh?.owned_count)}</p>}
           <ul className="lp-guar">{TL.scGuar[L](latest).map((g) => <li key={g}><span><RichText text={g} /></span></li>)}</ul>
           <p className="lp-fine" style={{ marginTop: 12 }}>{TL.aiLine[L]}</p>
         </aside>

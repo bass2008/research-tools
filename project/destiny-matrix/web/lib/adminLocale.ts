@@ -23,6 +23,7 @@ export const forLocale = localized((locale: Lang) => {
   }
   const PROVIDERS: Record<string, string> = {
     mock: "мок", "tbank-test": "тестовый Т-Банк", tbank: "Т-Банк", "robokassa-test": "тест Робокасса", robokassa: "Робокасса",
+    google_play: "Google Play", app_store: "App Store",
   };
   function providerLabel(kind: string | undefined): string {
     return kind ? (PROVIDERS[kind] ? t(PROVIDERS[kind]) : kind) : "—";

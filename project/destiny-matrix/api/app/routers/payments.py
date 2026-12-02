@@ -253,6 +253,8 @@ def _admin_paid(db: Session, payment: Payment, purchase: Purchase) -> list[int]:
             {**notifications.context(), "buyer_email": payment.user.email,
              "buyer_id": payment.user_id, "offer_name": body.get("display_name", body.get("name", "")),
              "amount": payment.amount, "currency": purchase.currency, "payment_id": payment.id,
+             # a store charges in the buyer's currency: beside it the order's own price in roubles and the tax
+             "store": body.get("channel"), "list_price": body.get("price"), "tax": body.get("tax"),
              "external_id": payment.external_id, "purchase_id": purchase.id,
              "order_id": payment.order_id, "paid_at": iso(payment.paid_at)}, notifications.admin_ids(db))
 

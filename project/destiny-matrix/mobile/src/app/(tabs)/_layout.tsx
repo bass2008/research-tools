@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 import { useNavigation } from 'expo-router';
 import { TopTabs } from 'expo-router/js-top-tabs';
 import { TabActions } from 'expo-router/react-navigation';
@@ -9,6 +9,7 @@ import { useDesign } from '../../state/Design';
 import { BrandLogo } from '../../components/BrandArt';
 import { TabBarSlot } from '../../components/tabBarSlot';
 import { SwipeLock } from '../../native/SwipeLock';
+import { tabsKey } from '../../native/tabs';
 import { TopBar } from '../../components/TopBar';
 import { AppTabBar, type TabName } from '../../components/AppTabBar';
 import { NewReadingFab, NewReadingSlot, createNewReadingHost } from '../../components/NewReadingFab';
@@ -44,14 +45,16 @@ function Warmup({ keys, start, go, onDone }: { keys: string[]; start: string; go
 export default function TabLayout() {
   const { t } = useApp();
   const { design } = useDesign();
-  const [warming, setWarming] = useState(!warmed);
+  // the warm-up serves Android's GPU texture cache (docs/mobile-tech.md); on iOS a late pager event left the app on
+  // the last tab it passed
+  const [warming, setWarming] = useState(!warmed && Platform.OS === 'android');
   const [newReading] = useState(createNewReadingHost);
   const navigation = useNavigation();
   return <TabBarSlot.Provider value={<TopBar />}><NewReadingSlot.Provider value={newReading}><View style={{ flex: 1 }}><SwipeLock mode="gate" style={{ flex: 1 }}><TopTabs tabBarPosition="bottom"
     screenLayout={({ children }) => <SwipeLock mode="page" style={{ flex: 1 }}>{children}</SwipeLock>}
     screenOptions={{ swipeEnabled: true, lazy: true, lazyPreloadDistance: 4, animationEnabled: !warming }}
     tabBar={({ state, navigateToTab, emitter, position }) => <>{warming && <Warmup keys={state.routes.map(r => r.name)}
-      start={state.routes[state.index].name} go={name => navigation.dispatch({ ...TabActions.jumpTo(name), target: (state as { key?: string }).key })}
+      start={state.routes[state.index].name} go={name => navigation.dispatch({ ...TabActions.jumpTo(name), target: tabsKey(navigation) })}
       onDone={() => { warmed = true; setWarming(false); }} />}
       <AppTabBar active={state.routes[state.index]?.name ?? null} position={position}
       onSelect={(name: TabName) => {

@@ -1,4 +1,5 @@
 {
-  "platforms": ["android"],
-  "android": { "modules": ["com.arcanasense.daily.ArcanaDailyModule"] }
+  "platforms": ["android", "apple"],
+  "android": { "modules": ["com.arcanasense.daily.ArcanaDailyModule"] },
+  "apple": { "modules": ["ArcanaDailyModule"] }
 }

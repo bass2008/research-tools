@@ -5,11 +5,11 @@ import { createPortal } from "react-dom";
 import { ApiError, type AdminAppLaunch, type AdminAppVisit, type AdminUser, type AdminVisit } from "@/lib/api";
 import { useAdminLocale, useAdminMessage } from "./useAdminLocale";
 
-const SOURCES: Record<string, string> = { rustore: "RuStore", google: "Google Play" };
+const SOURCES: Record<string, string> = { rustore: "RuStore", google: "Google Play", apple: "App Store" };
 
 export function AppVisitHead({ grouped }: { grouped: boolean }) {
   const { t } = useAdminLocale();
-  return <><th>{t("Установка")}</th><th>{t("Версия")}</th><th>AppMetrica ID</th><th>Firebase ID</th><th>{t("Страна")}</th><th>{t("Откуда")}</th>
+  return <><th>{t("Установка")}</th><th>{t("Версия")}</th><th>AppMetrica ID</th><th>Firebase ID</th><th>{t("Страна")}</th><th>{t("Язык")}</th><th>{t("Откуда")}</th>
     {grouped ? <><th>{t("Впервые замечен")}</th><th>{t("Последний раз")}</th></> : <th>{t("Начало")}</th>}
     <th>{t("Длительность")}</th></>;
 }
@@ -27,15 +27,15 @@ export function AppVisitCells({ item }: { item: AdminAppVisit | AdminAppLaunch }
   return <><td>{item.install_id ? <code title={item.install_id}>{item.install_id.slice(0, 8)}</code> : "—"}</td>
     <td>{item.app_version}</td><td>{item.appmetrica_id ? <code>{item.appmetrica_id}</code> : "—"}</td>
     <td>{item.firebase_id ? <code>{item.firebase_id}</code> : "—"}</td><td>{item.country || "—"}</td>
-    <td>{SOURCES[item.source] ?? t("сборка разработчика")}</td>
+    <td data-testid="app-visit-locale">{item.locale || "—"}</td><td>{SOURCES[item.source] ?? t("сборка разработчика")}</td>
     {"seen_at" in item ? <td>{when(item.seen_at)}</td> : <><td>{when(item.first_seen_at)}</td><td>{when(item.last_seen_at)}</td></>}
     <td data-testid="app-visit-duration">{visitDuration(item.duration_seconds, t)}</td></>;
 }
 
 export const appVisitKey = (item: AdminAppVisit | AdminAppLaunch) => "seen_at" in item ? `launch:${item.id}`
-  : `${item.install_id}:${item.app_version}:${item.appmetrica_id}:${item.firebase_id}:${item.country}`;
+  : `${item.install_id}:${item.app_version}:${item.appmetrica_id}:${item.firebase_id}:${item.country}:${item.locale}`;
 
-// «Все» — every launch apart; «По группам» — a row per set of install, account, version, SDK ids and country
+// «Все» — every launch apart; «По группам» — a row per set of install, account, version, SDK ids, country and language
 export function AppVisitView({ grouped, onChange }: { grouped: boolean; onChange: (grouped: boolean) => void }) {
   const { t } = useAdminLocale();
   return <div role="group" aria-label={t("Вид мобильных визитов")} data-testid="app-visit-view"
@@ -49,7 +49,7 @@ export function AppVisitView({ grouped, onChange }: { grouped: boolean; onChange
 export function AppVisitCaption({ grouped }: { grouped: boolean }) {
   const { t } = useAdminLocale();
   return <div className="cap">{grouped
-    ? t("Одна строка — установка, аккаунт, версия приложения, ID AppMetrica, ID Firebase и страна по IP. Запуски без входа видны тоже; после входа они переходят к аккаунту. Даты — первый и последний запуск с этим набором, длительность — сумма его визитов.")
+    ? t("Одна строка — установка, аккаунт, версия приложения, ID AppMetrica, ID Firebase, страна по IP и язык приложения. Запуски без входа видны тоже; после входа они переходят к аккаунту. Даты — первый и последний запуск с этим набором, длительность — сумма его визитов.")
     : t("Одна строка — визит: запуск или возврат в приложение после 10 минут вне его. Длительность — время на экране с точностью до 10 секунд. Запуски без входа видны тоже; после входа они переходят к аккаунту.")}</div>;
 }
 

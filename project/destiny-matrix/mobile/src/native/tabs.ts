@@ -19,6 +19,12 @@ interface StackNavigation {
   goBack(): void;
 }
 
+// The tab bar's state comes from expo-router's standard navigation without the navigator's key: a jumpTo aimed at it
+// reached no navigator. The key is in the stack's state.
+export function tabsKey(navigation: StackNavigation) {
+  return navigation.getState()?.routes.find(route => route.name === '(tabs)')?.state?.key;
+}
+
 // A plain tab press on a screen right above the tabs (the cabinet): the tab is switched underneath as by the tab bar,
 // then the screen closes. Going there by address rebuilt the tabs' routes, and every tab re-rendered with its charts.
 export function returnToTab(navigation: StackNavigation, name: string) {

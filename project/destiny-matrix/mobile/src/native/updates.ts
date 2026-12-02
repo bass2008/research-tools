@@ -18,10 +18,12 @@ export function nativeVersion(): string {
   return Constants.expoConfig?.version ?? '0.0.0';
 }
 
-// «1.2.0+7 (12)»: docs/mobile-requirements.md «Версии и обновления»
+// store build 1.2.0 with JS update 7 is «1.2.7»: the third number belongs to updates (docs/mobile-requirements.md «Версии и обновления»)
 export function versionLabel(): string {
-  const n = updateNumber(), code = Constants.expoConfig?.android?.versionCode;
-  return `${nativeVersion()}${n ? `+${n}` : ''}${code ? ` (${code})` : ''}`;
+  const version = nativeVersion(), n = updateNumber();
+  if (!n) return version;
+  const parts = /^(\d+)\.(\d+)\.(\d+)$/.exec(version);
+  return parts ? `${parts[1]}.${parts[2]}.${Number(parts[3]) + n}` : `${version}+${n}`;
 }
 
 export function releaseName(): string {

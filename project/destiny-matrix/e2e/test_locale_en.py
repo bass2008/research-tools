@@ -23,6 +23,7 @@ PAGES = (
     "/terms",
     "/privacy",
     "/refund",
+    "/app-purchase-terms",
     "/encyclopedia",
     "/encyclopedia/arcanum/7",
     "/encyclopedia/position/money",
@@ -113,7 +114,8 @@ def test_reading_keeps_paid_access_after_switching_language(page: Page):
 
 def test_legal_pages_name_the_seller():
     """Оплата на .com идёт через то же подключение ИП, поэтому английские документы называют его."""
-    for path in ("/terms", "/privacy", "/refund"):
+    # the Google Play seller's data come from the owner: until then ⟨…⟩ stands in their place and stops a release
+    for path in ("/terms", "/privacy", "/refund", "/app-purchase-terms"):
         html = _html(path)
         assert "Borodaenko" in html, f"{path}: продавец не назван"
         assert "⟨" not in html, f"{path}: осталась заглушка реквизитов"

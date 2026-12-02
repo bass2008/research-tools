@@ -1,7 +1,7 @@
-const { withAndroidManifest, withGradleProperties, withProjectBuildGradle } = require('expo/config-plugins');
+const { withAndroidManifest, withEntitlementsPlist, withGradleProperties, withInfoPlist, withProjectBuildGradle } = require('expo/config-plugins');
 
 const REPO = 'https://nexus-external.rustore.ru/repository/maven-rustore-exposed/';
-const PROVIDERS = ['rustore', 'fcm', 'none'];
+const PROVIDERS = ['rustore', 'fcm', 'apns', 'none'];
 
 function addRepository(gradle) {
   if (gradle.includes(REPO)) return gradle;
@@ -31,8 +31,31 @@ function setMeta(app, provider, project) {
   return app;
 }
 
-module.exports = function withPush(config, { provider = 'none', rustoreProject = '' } = {}) {
-  if (!PROVIDERS.includes(provider)) throw new Error(`Push provider is rustore, fcm or none, not ${provider}`);
+// modules/arcana-push/ios reads the APNs environment from Info.plist; the entitlement must match the signing profile
+function setApns(plist, entitlements, environment) {
+  if (environment) {
+    plist.ArcanaPushEnvironment = environment;
+    entitlements['aps-environment'] = environment === 'production' ? 'production' : 'development';
+  } else {
+    delete plist.ArcanaPushEnvironment;
+    delete entitlements['aps-environment'];
+  }
+}
+
+module.exports = function withPush(config, { provider = 'none', rustoreProject = '', apnsEnvironment = 'production' } = {}) {
+  if (!PROVIDERS.includes(provider)) throw new Error(`Push provider is rustore, fcm, apns or none, not ${provider}`);
+  if (!['sandbox', 'production'].includes(apnsEnvironment)) throw new Error('The APNs environment is sandbox or production');
+  const apns = provider === 'apns' ? apnsEnvironment : null;
+  config = withInfoPlist(config, mod => {
+    setApns(mod.modResults, {}, apns);
+    return mod;
+  });
+  config = withEntitlementsPlist(config, mod => {
+    setApns({}, mod.modResults, apns);
+    return mod;
+  });
+  // APNs is iOS only: an Android build of the same config has no channel
+  if (provider === 'apns') provider = 'none';
   if (provider === 'rustore' && !/^[A-Za-z0-9_-]{8,64}$/.test(rustoreProject)) throw new Error('ARCANA_RUSTORE_PUSH_PROJECT must be a RuStore push project ID');
   config = withGradleProperties(config, mod => {
     mod.modResults = setProvider(mod.modResults, provider);
@@ -50,3 +73,4 @@ module.exports = function withPush(config, { provider = 'none', rustoreProject =
 module.exports.addRepository = addRepository;
 module.exports.setProvider = setProvider;
 module.exports.setMeta = setMeta;
+module.exports.setApns = setApns;

@@ -1,5 +1,6 @@
 import type { IndividualPage, IndividualReading, IndividualRequest } from "./individualReading";
 import type { IndividualOrder, IndividualTerms } from "./individualPricing";
+import type { StoreOrder } from "./inApp";
 import { reportBadFormat } from "./errors";
 import { holdingList, type Holding } from "@/lib/holdings";
 import { D } from "./i18n";
@@ -183,7 +184,9 @@ interface AdminAppVisitSet {
   appmetrica_id: string | null;
   firebase_id: string | null;
   country: string | null;
-  /** откуда сборка: rustore, google или local (сборка разработчика) */
+  /** язык приложения, ru или en; null — визит записан до того, как язык начали записывать */
+  locale: string | null;
+  /** откуда сборка: rustore, google, apple или local (сборка разработчика) */
   source: string;
   /** время на экране, кратно 10 с (у группы — сумма); null — запуск записан до того, как его стали считать */
   duration_seconds: number | null;
@@ -223,6 +226,8 @@ export interface AdminAppUpdateEvent {
 
 export interface AdminAppUpdate {
   id: string; runtime_version: string; channel: "test" | "production"; number: number; critical: boolean; note: string;
+  /** чьей сборке: обновление получают только сборки его магазина */
+  store: "rustore" | "google" | "apple";
   /** +N, которое вернул этот откат */
   restores: number | null;
   created_at: string; rolled_back_at: string | null; alerted_at: string | null;
@@ -643,6 +648,9 @@ export const forLocale = localized((L: Locale) => {
     individualOrder: (order: IndividualOrder, provider?: string) =>
       request<PaymentResponse & { order_id: string; payment_url: string | null; status: string }>(
         "/individual-orders/start", { method: "POST", body: JSON.stringify({ ...order, provider }) }),
+    /** The same order paid in the app through Google Play: the server picks the product by its total. */
+    individualStoreOrder: (order: IndividualOrder) =>
+      request<StoreOrder>("/individual-orders/store", { method: "POST", body: JSON.stringify(order) }),
     adminIndividualReadings: (page = 1, status = "") => request<IndividualPage>(`/admin/individual-readings?page=${page}&page_size=20${status ? `&status=${status}` : ""}`),
     createIndividualReading: (payload: IndividualRequest) => request<IndividualReading>("/admin/individual-readings", { method: "POST", body: JSON.stringify(payload) }),
     approveIndividualReading: (id: number) => request<IndividualReading>(`/admin/individual-readings/${id}/approve`, { method: "POST", body: "{}" }),

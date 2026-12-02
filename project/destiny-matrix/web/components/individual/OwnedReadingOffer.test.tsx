@@ -11,7 +11,7 @@ vi.mock("@/components/ui/LocalizedLink", () => ({
 vi.mock("@/components/pay/individualTerms", async (load) => ({
   ...(await load<typeof import("@/components/pay/individualTerms")>()),
   useIndividualTerms: () => ({ bought, prices: DEFAULT_PRICES, defaultYear: 2027, payable: true, owned,
-    table: bought >= 3 ? { after_three: true, rows: DEFAULT_TABLE.rows.map((r) => ({ ...r, mine: r.after_three })), discount: { personal: 0, pair: 0 } }
+    table: bought >= 3 ? { after_three: true, rows: DEFAULT_TABLE.rows.map((r) => ({ ...r, mine: r.after_three })), discount: { personal: 390, pair: 390 } }
       : DEFAULT_TABLE }),
 }));
 
@@ -31,12 +31,12 @@ it("is shown only at the end of a bought reading, with a discount for it", () =>
   expect(page).toContain('<a href="/individual">Подробнее →</a>');
 });
 
-it("gives a discount on the pair reading of a bought couple and none after three readings", () => {
+it("gives a discount on the pair reading of a bought couple, after three readings too", () => {
   owned = { personal: [], pair: ["1990-09-05|1992-08-12"] };
   expect(html(<OwnedReadingOffer pair={{ a: "1992-08-12", b: "1990-09-05" }} />)).toContain("Заказать · 1 600 ₽");
   bought = 3;
   const page = html(<OwnedReadingOffer pair={{ a: "1992-08-12", b: "1990-09-05" }} />);
-  expect(page).toContain("Заказать · 1 190 ₽");
-  expect(page).not.toContain("скидка");
+  expect(page).toContain("Заказать · 800 ₽");
+  expect(page).toContain("скидка 390 ₽");
   bought = 0;
 });

@@ -1,13 +1,17 @@
 import { expect, it, jest } from '@jest/globals';
 
-jest.mock('expo-updates', () => ({ isEnabled: true, isEmbeddedLaunch: false, manifest: { extra: { number: 7, critical: false } } }));
+let mockEmbedded = false;
+jest.mock('expo-updates', () => ({ isEnabled: true, get isEmbeddedLaunch() { return mockEmbedded; }, manifest: { extra: { number: 7, critical: false } } }));
 jest.mock('expo-constants', () => ({ __esModule: true, default: { expoConfig: { version: '1.2.0', android: { versionCode: 12 }, extra: {} } } }));
 jest.mock('../config', () => ({ config: { release: 'mobile@1.2.0' } }));
 
 import { isCritical, releaseName, versionBelow, versionLabel } from '../updates';
 
-it('names the build as native version, JS update and store code', () => {
-  expect(versionLabel()).toBe('1.2.0+7 (12)');
+it('counts JS updates in the third number of the store version, without the store code', () => {
+  mockEmbedded = true;
+  expect(versionLabel()).toBe('1.2.0');
+  mockEmbedded = false;
+  expect(versionLabel()).toBe('1.2.7');
   expect(releaseName()).toBe('mobile@1.2.0+7');
 });
 

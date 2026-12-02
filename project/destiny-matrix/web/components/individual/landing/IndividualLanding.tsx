@@ -4,6 +4,7 @@ import { track } from "@/lib/analytics";
 import Strike from "@/components/ui/Strike";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { arcanumImage } from "@/components/matrix/ArcanumCard";
+import { useMoney } from "@/components/pay/useMoney";
 import { useIndividualTerms } from "@/components/pay/individualTerms";
 import { useLocale } from "@/components/ui/LocaleProvider";
 import Link from "@/components/ui/LocalizedLink";
@@ -11,7 +12,6 @@ import RichText from "@/components/ui/RichText";
 import { D, forLocale as localizedI18n } from "@/lib/i18n";
 import type { LandingData } from "@/lib/individualLanding";
 import { lettersOf, linksOf } from "@/lib/individualLinks";
-import { rub } from "@/lib/individualMoney";
 import { EMPTY_CART, KIND_CARDS, onePrice, oneRegular, oneSaleWas, ownedDiscount, personalKey, setOf, sexOf, workdaysFrom, type Cart, type OrderPreset } from "@/lib/individualPricing";
 import { calculate } from "@/lib/matrix";
 import type { PaymentProvider } from "@/lib/tariffs";
@@ -33,7 +33,7 @@ export default function IndividualLanding({ data, providers, country = null, ser
   const T = D.individualSale;
   const TL = D.individualLanding;
   const { dateLabel } = localizedI18n(L);
-  const r = (n: number) => rub(n, L);
+  const money = useMoney(), r = money.r;
   const terms = useIndividualTerms();
   const one = onePrice(terms.table);
   const year = initialYear || terms.defaultYear || serverYear;
@@ -140,7 +140,7 @@ export default function IndividualLanding({ data, providers, country = null, ser
             <p className="lp-notgpt"><RichText text={TL.notGpt[L](strengthCap)} /></p>
           </div>
           <div className="lp-cmp" role="table" aria-label={TL.cmpLabel[L]}>
-            {TL.cmpHead[L].map(([h, p], i) => <div key={h} className={`lp-hd${i === 1 ? " lp-mid" : ""}`}>{h}<span>{i === 1 ? r(one) : p}</span></div>)}
+            {TL.cmpHead[L].map(([h, p], i) => <div key={h} className={`lp-hd${i === 1 ? " lp-mid" : ""}`}>{h}<span>{i === 1 ? r(one) : !money.store ? p : i === 0 ? money.reading() : ""}</span></div>)}
             {TL.cmpRows[L].flatMap(([label, a, b, c]) => [
               <div key={`${label}-l`} className="lp-rl">{label}</div>, <div key={`${label}-a`}>{a}</div>,
               <div key={`${label}-b`} className="lp-mid">{b}</div>, <div key={`${label}-c`}>{c}</div>,
@@ -170,7 +170,7 @@ export default function IndividualLanding({ data, providers, country = null, ser
       <section className="lp-sec lp-faq" id="faq">
         <div className="lp-wrap" style={{ maxWidth: 820 }}>
           <h2 className="lp-sec-h">{TL.faqTitle[L]}</h2>
-          <div>{T.faq[L].map(([q, a]) => <details key={q}><summary>{q}</summary><div className="lp-a"><p>{a}</p></div></details>)}</div>
+          <div>{T.faq[L].map(([q, a]) => <details key={q}><summary>{money.priced(q)}</summary><div className="lp-a"><p>{money.priced(a)}</p></div></details>)}</div>
         </div>
       </section>
 

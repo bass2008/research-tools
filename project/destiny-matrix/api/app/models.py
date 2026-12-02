@@ -253,6 +253,8 @@ class AppVisit(Base):
     appmetrica_id: Mapped[str | None] = mapped_column(String(64))
     firebase_id: Mapped[str | None] = mapped_column(String(128))
     country: Mapped[str | None] = mapped_column(String(7))
+    # the app's language, from the Accept-Language of the visit; visits before 033 have none
+    locale: Mapped[str | None] = mapped_column(String(2))
     source: Mapped[str] = mapped_column(String(16), nullable=False)
     seen_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
     # time on screen, by the app's ten-second ticks (POST /mobile/visit/{id}/time); NULL — a launch from before it
@@ -261,7 +263,7 @@ class AppVisit(Base):
     def item(self) -> dict:
         return {"id": self.id, "install_id": self.install_id,
                 "app_version": self.app_version, "appmetrica_id": self.appmetrica_id, "firebase_id": self.firebase_id,
-                "country": self.country, "source": self.source, "seen_at": iso(self.seen_at),
+                "country": self.country, "locale": self.locale, "source": self.source, "seen_at": iso(self.seen_at),
                 "duration_seconds": self.duration_seconds}
 
 
@@ -280,7 +282,7 @@ def default_title(birth: dt.date) -> str:
 class AppStoreVersion(Base):
     __tablename__ = "app_store_versions"
 
-    # rustore | google: below min the app shows «Обновите приложение», below latest a banner
+    # rustore | google | apple: below min the app shows «Обновите приложение», below latest a banner
     store: Mapped[str] = mapped_column(String(16), primary_key=True)
     min_version: Mapped[str] = mapped_column(String(32), nullable=False, default="0.0.0")
     latest_version: Mapped[str] = mapped_column(String(32), nullable=False, default="0.0.0")
@@ -297,6 +299,8 @@ class AppUpdate(Base):
     runtime_version: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
     # test sees test and production updates, production only its own
     channel: Mapped[str] = mapped_column(String(16), nullable=False)
+    # the store whose build it is built for and the only one that gets it (app_updates.STORES)
+    store: Mapped[str] = mapped_column(String(16), nullable=False, default="rustore", server_default="rustore")
     number: Mapped[int] = mapped_column(Integer, nullable=False)
     files: Mapped[str] = mapped_column(Text, nullable=False)
     critical: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
@@ -324,6 +328,29 @@ class AppUpdateClient(Base):
     # a marked device gets the test channel's updates on any build (docs/mobile-requirements.md «Версии и обновления»)
     marked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     label: Mapped[str] = mapped_column(String(100), nullable=False, default="")
+
+
+class AppUpdateBase(Base):
+    __tablename__ = "app_update_bases"
+
+    # the JS inside a store build (its embedded update): what a phone runs before its first update, the base of patches
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    runtime_version: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
+    launch_key: Mapped[str] = mapped_column(String(32), nullable=False)
+    store: Mapped[str] = mapped_column(String(16), nullable=False, default="rustore", server_default="rustore")
+    label: Mapped[str] = mapped_column(String(100), nullable=False, default="")
+    created_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class AppUpdatePatch(Base):
+    __tablename__ = "app_update_patches"
+
+    # bsdiff from the launch JS of base_id (an update or a store build) to that of update_id; key names the patch file
+    base_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    update_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    key: Mapped[str] = mapped_column(String(32), nullable=False)
+    size: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
 class AppUpdateFailure(Base):

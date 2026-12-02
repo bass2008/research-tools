@@ -99,7 +99,7 @@ it('shows in «Купить» the price the server counted for this buyer, as th
   const view = await render(<Buy />);
   expect(screen.getByText(/от 1\s990\s₽/)).toBeTruthy();
   await view.unmount();
-  terms.table = { after_three: true, rows: [{ n: 1, mine: 1190 }], discount: { personal: 0, pair: 0 } };
+  terms.table = { after_three: true, rows: [{ n: 1, mine: 1190 }], discount: { personal: 390, pair: 390 } };
   await render(<Buy />);
   expect(screen.getByText(/от 1\s190\s₽/)).toBeTruthy();
   delete terms.table;
@@ -151,7 +151,7 @@ it('crosses the regular price of the gold card after three paid readings, as the
   expect(screen.queryByTestId('buy-individual-was')).toBeNull();
   await view.unmount();
   (TARIFFS['/individual-orders/terms'] as Record<string, unknown>).table = { ...DEFAULT_TABLE, after_three: true,
-    rows: DEFAULT_TABLE.rows.map((r) => ({ ...r, mine: r.after_three })), discount: { personal: 0, pair: 0 } };
+    rows: DEFAULT_TABLE.rows.map((r) => ({ ...r, mine: r.after_three })), discount: { personal: 390, pair: 390 } };
   await render(<Buy />);
   expect(screen.getByTestId('buy-individual')).toHaveTextContent(/от 1\s190/);
   expect(screen.getByTestId('buy-individual-was')).toHaveTextContent(/1\s990/);

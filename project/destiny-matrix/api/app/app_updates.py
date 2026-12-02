@@ -8,6 +8,7 @@ import json
 import mimetypes
 import re
 import uuid
+import zipfile
 from functools import lru_cache
 from pathlib import Path
 
@@ -17,11 +18,17 @@ from sqlalchemy.orm import Session
 
 from . import notifications, sites
 from .config import settings
-from .models import AppUpdate, AppUpdateClient, AppUpdateEvent, AppUpdateFailure, as_utc, iso, utcnow
+from .models import (AppUpdate, AppUpdateBase, AppUpdateClient, AppUpdateEvent, AppUpdateFailure, AppUpdatePatch, as_utc, iso,
+                     utcnow)
 
 # expo-updates protocol v1 (node_modules/expo-updates/android/.../FileDownloader.kt)
 VERSION = re.compile(r"^[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}$")
 CHANNELS = ("test", "production")
+# every store build gets the updates of its own store only: an update carries the store's settings (expoClient: store,
+# Hawk, pushes), and a Google build running RuStore's would sell through T-Bank abroad
+STORES = ("rustore", "google", "apple")
+# the platform each store's build runs on: an update is the JS of that platform (expo export --platform)
+PLATFORMS = {"rustore": "android", "google": "android", "apple": "ios"}
 ALERT_TYPE = "admin_app_update_failing"
 # a file is named by the MD5 of its content, as the APK names its own assets: those already inside are not downloaded
 KEY = re.compile(r"^[0-9a-f]{32}$")
@@ -67,6 +74,15 @@ def read_file(key: str) -> bytes | None:
     return path.read_bytes() if KEY.match(key) and path.is_file() else None
 
 
+def load_file(key: str) -> bytes | None:
+    if settings.app_updates_store == "s3":
+        try:
+            return _s3().get_object(Bucket=settings.s3_updates_bucket, Key=key)["Body"].read()
+        except Exception:
+            return None
+    return read_file(key)
+
+
 def file_url(key: str) -> str:
     if settings.app_updates_store == "s3":
         return _s3().generate_presigned_url("get_object", Params={"Bucket": settings.s3_updates_bucket, "Key": key},
@@ -87,11 +103,13 @@ def _asset(entry: dict) -> dict:
 
 def manifest(update: AppUpdate) -> dict:
     files = json.loads(update.files)
+    # the launch JS always comes through the API, also on prod: only it can answer a phone with a patch (update_file)
+    launch = {**_asset(files["launchAsset"]), "url": f"{sites.current().origin}/api/mobile/updates/files/{files['launchAsset']['key']}"}
     return {
         "id": update.id,
         "createdAt": _stamp(update.created_at),
         "runtimeVersion": update.runtime_version,
-        "launchAsset": _asset(files["launchAsset"]),
+        "launchAsset": launch,
         "assets": [_asset(entry) for entry in files["assets"]],
         "metadata": {},
         # expoClient is the app config of the update: Constants.expoConfig reads it while the app runs this update
@@ -104,20 +122,31 @@ def _channels(channel: str, marked: bool) -> tuple[str, ...]:
     return CHANNELS if channel == "test" or marked else ("production",)
 
 
-def latest(db: Session, runtime: str, channel: str, failed: list[str] | None = None, marked: bool = False) -> AppUpdate | None:
+def client_store(header: str | None, platform: str = "android") -> str:
+    # the build names its store in a header written into it at build time (app.config.ts updates.requestHeaders):
+    # the `build` of Expo-Extra-Params is set by the JS and misses the first check after an install. An Android build
+    # without the header is RuStore's 1.0.0, the only store build before it; an iPhone is the App Store's
+    if header in STORES:
+        return header
+    return "apple" if platform == "ios" else "rustore"
+
+
+def latest(db: Session, runtime: str, channel: str, failed: list[str] | None = None, marked: bool = False,
+           store: str = "rustore") -> AppUpdate | None:
     # an update the device itself reported as failed to launch is not offered to it again
     channels = _channels(channel, marked)
     query = select(AppUpdate).where(AppUpdate.runtime_version == runtime, AppUpdate.channel.in_(channels),
-                                    AppUpdate.rolled_back_at.is_(None))
+                                    AppUpdate.store == store, AppUpdate.rolled_back_at.is_(None))
     if failed:
         query = query.where(AppUpdate.id.not_in(failed))
     return db.scalar(query.order_by(AppUpdate.created_at.desc()).limit(1))
 
 
-def latest_rollback(db: Session, runtime: str, channel: str, marked: bool = False) -> AppUpdate | None:
+def latest_rollback(db: Session, runtime: str, channel: str, marked: bool = False, store: str = "rustore") -> AppUpdate | None:
     # the newest event of the runtime is a rollback with nothing left to fall back to: back to the APK's own JS
     channels = _channels(channel, marked)
-    newest = db.scalar(select(AppUpdate).where(AppUpdate.runtime_version == runtime, AppUpdate.channel.in_(channels))
+    newest = db.scalar(select(AppUpdate).where(AppUpdate.runtime_version == runtime, AppUpdate.channel.in_(channels),
+                                               AppUpdate.store == store)
                        .order_by(func.coalesce(AppUpdate.rolled_back_at, AppUpdate.created_at).desc()).limit(1))
     return newest if newest is not None and newest.rolled_back_at is not None else None
 
@@ -248,7 +277,7 @@ def alert_if_broken(db: Session, update_id: str) -> bool:
     error = db.scalar(select(AppUpdateFailure.error).where(AppUpdateFailure.update_id == update_id, AppUpdateFailure.error != "")
                       .order_by(AppUpdateFailure.created_at.desc()).limit(1)) or ""
     data = {"update_id": update.id, "runtime_version": update.runtime_version, "number": update.number,
-            "channel": update.channel, "failed": failed, "adopted": adopted, "error": error[:300],
+            "channel": update.channel, "store": update.store, "failed": failed, "adopted": adopted, "error": error[:300],
             **notifications.context()}
     ids = notifications.emit(db, ALERT_TYPE, f"app-update:{update.id}", data, notifications.admin_ids(db))
     db.commit()
@@ -256,10 +285,13 @@ def alert_if_broken(db: Session, update_id: str) -> bool:
     return True
 
 
-def publish(db: Session, dist: Path, runtime: str, channel: str, critical: bool = False, note: str = "") -> AppUpdate:
-    if not VERSION.match(runtime) or channel not in CHANNELS:
-        raise ValueError("runtime is X.Y.Z, channel is test or production")
-    meta = json.loads((dist / "metadata.json").read_text())["fileMetadata"]["android"]
+def publish(db: Session, dist: Path, runtime: str, channel: str, critical: bool = False, note: str = "",
+            store: str = "rustore") -> AppUpdate:
+    if not VERSION.match(runtime) or channel not in CHANNELS or store not in STORES:
+        raise ValueError("runtime is X.Y.Z, channel is test or production, store is rustore, google or apple")
+    meta = json.loads((dist / "metadata.json").read_text())["fileMetadata"].get(PLATFORMS[store])
+    if meta is None:
+        raise ValueError(f"the export has no {PLATFORMS[store]} JS for {store}")
 
     def put(relative: str, extension: str, content_type: str) -> dict:
         data = (dist / relative).read_bytes()
@@ -274,13 +306,90 @@ def publish(db: Session, dist: Path, runtime: str, channel: str, critical: bool 
              "assets": [put(item["path"], f".{item['ext']}", mimetypes.types_map.get(f".{item['ext']}",
                                                                                       "application/octet-stream"))
                         for item in meta.get("assets", [])]}
-    return _add(db, runtime, channel, files, critical=critical, note=note)
+    update = _add(db, runtime, channel, files, critical=critical, note=note, store=store)
+    make_patches(db, update)
+    return update
+
+
+# Patches (bsdiff, the format of expo-updates' bspatch): the phone asks for one from the JS it runs to the update's.
+# Bases are the store builds' own JS and the updates phones run now: every pair is not needed, only to the latest.
+# A patch that saves little is not kept: a full download is as good then, and it never fails to apply.
+PATCH_SHARE = 0.7
+
+
+def base_from_apk(apk: Path) -> tuple[str, bytes]:
+    # an APK keeps them under assets/, an AAB (Google Play) under base/assets/, an IPA (App Store) in the .app
+    # under Payload/ (main.jsbundle, EXUpdates.bundle/app.manifest)
+    with zipfile.ZipFile(apk) as archive:
+        names = archive.namelist()
+        manifest = next(n for n in names if n.endswith("assets/app.manifest") or n.endswith("EXUpdates.bundle/app.manifest"))
+        bundle = next(n for n in names if n.endswith("assets/index.android.bundle") or n.endswith(".app/main.jsbundle"))
+        return json.loads(archive.read(manifest))["id"].lower(), archive.read(bundle)
+
+
+def register_base(db: Session, embedded_id: str, bundle: bytes, runtime: str, label: str = "",
+                  store: str = "rustore") -> AppUpdateBase:
+    if not VERSION.match(runtime) or store not in STORES:
+        raise ValueError("runtime is X.Y.Z, store is rustore, google or apple")
+    key = hashlib.md5(bundle).hexdigest()
+    store_file(key, bundle, "application/javascript")
+    row = db.get(AppUpdateBase, embedded_id) or AppUpdateBase(id=embedded_id, created_at=utcnow())
+    row.runtime_version, row.launch_key, row.label, row.store = runtime, key, label[:100], store
+    db.add(row)
+    db.commit()
+    return row
+
+
+def _launch_key(update: AppUpdate) -> str:
+    return json.loads(update.files)["launchAsset"]["key"]
+
+
+def make_patches(db: Session, update: AppUpdate) -> list[AppUpdatePatch]:
+    import bsdiff4
+    # only the store's own builds and updates can be on a phone that gets this update
+    bases = {row.id: row.launch_key for row in db.scalars(select(AppUpdateBase).where(
+        AppUpdateBase.runtime_version == update.runtime_version, AppUpdateBase.store == update.store))}
+    running = db.scalars(select(AppUpdateClient.update_id).where(
+        AppUpdateClient.runtime_version == update.runtime_version, AppUpdateClient.update_id.is_not(None)).distinct())
+    for update_id in running:
+        other = db.get(AppUpdate, update_id)
+        if other is not None and other.id != update.id and other.store == update.store:
+            bases[other.id] = _launch_key(other)
+    target_key = _launch_key(update)
+    target = load_file(target_key) if bases else None
+    made = []
+    for base_id, key in bases.items():
+        if key == target_key or db.get(AppUpdatePatch, (base_id, update.id)):
+            continue
+        source = load_file(key)
+        if target is None or source is None:
+            continue
+        patch = bsdiff4.diff(source, target)
+        if len(patch) > PATCH_SHARE * len(target):
+            continue
+        patch_key = hashlib.md5(patch).hexdigest()
+        store_file(patch_key, patch, "application/octet-stream")
+        row = AppUpdatePatch(base_id=base_id, update_id=update.id, key=patch_key, size=len(patch), created_at=utcnow())
+        db.add(row)
+        made.append(row)
+    db.commit()
+    return made
+
+
+def patch_for(db: Session, key: str, base_id: str | None, update_id: str | None) -> AppUpdatePatch | None:
+    if not base_id or not update_id:
+        return None
+    row = db.get(AppUpdatePatch, (base_id.lower(), update_id.lower()))
+    update = db.get(AppUpdate, update_id.lower()) if row else None
+    # the file asked for must be the requested update's launch JS: a patch builds only that file
+    return row if update is not None and _launch_key(update) == key else None
 
 
 def _add(db: Session, runtime: str, channel: str, files: dict, *, critical: bool = False, note: str = "",
-         restores: str | None = None) -> AppUpdate:
+         restores: str | None = None, store: str = "rustore") -> AppUpdate:
+    # +N runs through the runtime across stores: mobile@1.0.0+N names one update in Hawk and in the admin
     number = (db.scalar(select(func.max(AppUpdate.number)).where(AppUpdate.runtime_version == runtime)) or 0) + 1
-    update = AppUpdate(id=str(uuid.uuid4()), runtime_version=runtime, channel=channel, number=number,
+    update = AppUpdate(id=str(uuid.uuid4()), runtime_version=runtime, channel=channel, store=store, number=number,
                        files=json.dumps(files), critical=critical, note=note[:200], restores=restores,
                        created_at=utcnow())
     db.add(update)
@@ -307,19 +416,21 @@ def roll_back(db: Session, update: AppUpdate) -> AppUpdate | None:
         update.rolled_back_at = utcnow()
     previous = db.scalar(select(AppUpdate).where(
         AppUpdate.runtime_version == update.runtime_version, AppUpdate.channel == update.channel,
-        AppUpdate.rolled_back_at.is_(None), AppUpdate.created_at < update.created_at)
+        AppUpdate.store == update.store, AppUpdate.rolled_back_at.is_(None), AppUpdate.created_at < update.created_at)
         .order_by(AppUpdate.created_at.desc()).limit(1))
     db.commit()
     if previous is None:
         return None
-    return _add(db, update.runtime_version, update.channel, json.loads(previous.files),
-                note=f"откат к +{previous.number}", restores=previous.id)
+    restored = _add(db, update.runtime_version, update.channel, json.loads(previous.files),
+                    note=f"откат к +{previous.number}", restores=previous.id, store=update.store)
+    make_patches(db, restored)
+    return restored
 
 
 def item(db: Session, update: AppUpdate) -> dict:
     adopted, failed = counts(db, update.id)
     restored = db.get(AppUpdate, update.restores) if update.restores else None
-    return {"id": update.id, "runtime_version": update.runtime_version, "channel": update.channel,
+    return {"id": update.id, "runtime_version": update.runtime_version, "channel": update.channel, "store": update.store,
             "number": update.number, "critical": update.critical, "note": update.note,
             "restores": restored.number if restored else None,
             "created_at": iso(update.created_at), "rolled_back_at": iso(update.rolled_back_at),
@@ -335,17 +446,40 @@ def main() -> None:
     pub.add_argument("dist", type=Path)
     pub.add_argument("--runtime", required=True)
     pub.add_argument("--channel", choices=CHANNELS, default="test")
+    pub.add_argument("--store", choices=STORES, default="rustore")
     pub.add_argument("--critical", action="store_true")
     pub.add_argument("--note", default="")
     for name in ("promote", "rollback"):
         sub.add_parser(name).add_argument("number", type=int, help="+N of the update")
         sub.choices[name].add_argument("--runtime", required=True)
     sub.add_parser("list").add_argument("--runtime")
+    base = sub.add_parser("base", help="register the JS inside a store build's APK, the base of patches")
+    base.add_argument("apk", type=Path)
+    base.add_argument("--runtime", required=True)
+    base.add_argument("--label", default="")
+    base.add_argument("--store", choices=STORES, default="rustore")
+    patches = sub.add_parser("patches", help="patches to the latest update of a runtime from every base")
+    patches.add_argument("--runtime", required=True)
+    patches.add_argument("--store", choices=STORES, default="rustore")
     args = parser.parse_args()
     with SessionLocal() as db:
         if args.command == "publish":
-            update = publish(db, args.dist, args.runtime, args.channel, args.critical, args.note)
-            print(f"опубликовано: {update.runtime_version}+{update.number} · {update.channel} · {update.id}")
+            update = publish(db, args.dist, args.runtime, args.channel, args.critical, args.note, args.store)
+            print(f"опубликовано: {update.runtime_version}+{update.number} · {update.channel} · {update.id} · {update.store}")
+            return
+        if args.command == "base":
+            embedded, bundle = base_from_apk(args.apk)
+            row = register_base(db, embedded, bundle, args.runtime, args.label, args.store)
+            print(f"основа {row.id} · {row.runtime_version} · {row.store} · {len(bundle)} байт")
+            return
+        if args.command == "patches":
+            update = db.scalar(select(AppUpdate).where(AppUpdate.runtime_version == args.runtime, AppUpdate.store == args.store,
+                                                       AppUpdate.rolled_back_at.is_(None))
+                               .order_by(AppUpdate.created_at.desc()).limit(1))
+            if update is None:
+                raise SystemExit(f"нет обновлений {args.runtime}")
+            made = make_patches(db, update)
+            print(f"{args.runtime}+{update.number}: патчей {len(made)} · " + ", ".join(f"{p.base_id[:8]} {p.size} байт" for p in made))
             return
         if args.command == "list":
             query = select(AppUpdate).order_by(AppUpdate.created_at.desc())
@@ -354,7 +488,7 @@ def main() -> None:
             for update in db.scalars(query).all():
                 row = item(db, update)
                 state = "откачено" if row["rolled_back_at"] else "активно"
-                print(f"{row['runtime_version']}+{row['number']}\t{row['channel']}\t{state}\tперешли {row['adopted']}"
+                print(f"{row['runtime_version']}+{row['number']}\t{row['store']}\t{row['channel']}\t{state}\tперешли {row['adopted']}"
                       f"\tоткатилось {row['failed']}\t{row['note']}")
             return
         update = db.scalar(select(AppUpdate).where(AppUpdate.runtime_version == args.runtime,
