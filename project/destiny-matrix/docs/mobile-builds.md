@@ -18,7 +18,9 @@ OTA-обновления. Выпуск приложения — [release-process
 | для чего | эмулятор, замеры `perf.py` (журнал перерисовок), OTA канала `test` | телефон владельца: всё как в магазине, кроме AppMetrica и хоста; прод от проверок не трогается | загрузка в RuStore |
 
 Версия и `versionCode` у сборок для магазина:
-`ARCANA_MOBILE_VERSION=1.0.0 ARCANA_MOBILE_VERSION_CODE=1 scripts/store-build.sh rustore [--prerelease]`.
+`ARCANA_MOBILE_VERSION=1.0.0 ARCANA_MOBILE_VERSION_CODE=1 scripts/store-build.sh rustore [--prerelease]` — APK, ключ подписи;
+`ARCANA_MOBILE_VERSION=1.0.0 ARCANA_MOBILE_VERSION_CODE=2 scripts/store-build.sh google [--prerelease]` — AAB, ключ загрузки
+(`~/.config/arcana/google-upload.jks`). `versionCode` общий для магазинов: каждая загрузка в любой магазин +1.
 
 - Пре-релиз в магазин не загружать. Свой релиз в Hawk нужен ему, чтобы его карта исходников не подменила карту
   релиза.

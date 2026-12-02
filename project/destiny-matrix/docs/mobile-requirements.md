@@ -946,8 +946,9 @@ IP компьютера в локальной сети (добавить в `hos
 именем `index.android.bundle.map` с полем `file` — `mobile/scripts/hawk-map.sh`. Релиз — `mobile@X.Y.Z`
 для JS внутри APK (`phone-build.sh`) и `mobile@X.Y.Z+N` для обновления (`ota-publish.sh`). Локальные и
 дев-сборки шлют ошибки в «acrana-sense mobile dev», пре-релиз и релиз RuStore — в «acrana-sense mobile rustore»,
-сборка Google Play и сборка App Store — каждая в свой проект (`HAWK_TOKEN_GOOGLE`, `HAWK_TOKEN_APPLE` в
-`~/.config/arcana/hawk.env`; проектов пока нет, и без токена `store-env.sh` для этого магазина останавливается); карта
+сборка Google Play — в «acrana-sense mobile google» (`HAWK_TOKEN_GOOGLE`, с 02.12.2026), сборка App Store — в свой
+проект (`HAWK_TOKEN_APPLE` в `~/.config/arcana/hawk.env`; его пока нет, и без токена `store-env.sh` для App Store
+останавливается); карта
 уходит в тот же проект, у iPhone — под именем `main.jsbundle`. Три вида сборок — таблица в [mobile-builds.md](mobile-builds.md). Сайт — свои проекты. Служебные кадры асинхронной обвязки ведут в минифицированный
 полифил Expo (`expo/virtual/streams.js`) — это их настоящее место, не сбой карты.
 

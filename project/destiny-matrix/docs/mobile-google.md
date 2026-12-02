@@ -34,7 +34,7 @@ App Store — [mobile-apple.md](mobile-apple.md).
 |---|---|---|---|
 | 1 | личный аккаунт разработчика и платёжный профиль продавца в ОАЭ | есть с 01.12.2026: аккаунт оплачен, верификация пройдена, профиль создан; счёта для выплат нет | владелец |
 | 2 | приложение в Play Console, Play App Signing, ключ загрузки с резервной копией | приложение создано 02.12.2026 (`com.arcanasense.app`, Free, App). Ключ подписи — тот же, что в RuStore (решение владельца 02.12.2026, «Ключ подписи» ниже): загружается при первой сборке | владелец + код |
-| 3 | сборка AAB | нет: `mobile/scripts/store-build.sh` собирает только RuStore | код |
+| 3 | сборка AAB | есть с 02.12.2026: `ARCANA_MOBILE_VERSION=1.0.0 ARCANA_MOBILE_VERSION_CODE=2 mobile/scripts/store-build.sh google` → `Samba/apk/arcana-sense-google-1.0.0.aab`, подписан ключом загрузки, ошибки — в Hawk «acrana-sense mobile google». Пре-релизная сборка пройдена целиком; релизная — из коммита | код |
 | 4 | товары и цены в валютах | нет; создаются после первой загрузки сборки с разрешением `BILLING`. Скрипт готов: `python -m app.play_console` («Товары в консоли»), запуск с записью — по команде владельца | ключ и запуск — владелец, состав — мы |
 | 5 | живая проверка покупок: license tester, проверка сервером, `consume`, подписка, RTDN | код есть, проверен только на моке | код + владелец |
 | 6 | сервисный аккаунт Google Play Developer API, тема Pub/Sub для RTDN | нет | владелец или мы с доступом к `gcloud` |
@@ -323,9 +323,11 @@ App Store — владелец как физлицо (платёжный про�
 Решение владельца 02.12.2026: ключ подписи в Google Play — тот же, что у сборки RuStore
 (`~/.config/arcana/android-release.jks`). Выбирается при первой загрузке AAB и потом не меняется.
 
-- Как: Play Console → App integrity → «Export and upload a key from Java keystore» — ключ шифруется утилитой Google
-  PEPK ключом из консоли и загружается архивом. Сборки в Google потом подписываются отдельным ключом загрузки:
-  если он утечёт, Google его заменит, ключ подписи не трогается.
+- Как: Play Console → App integrity → «Export and upload a key from Java keystore» — консоль даёт ключ шифрования
+  `encryption_public_key.pem`; `mobile/scripts/google-pepk.sh <этот файл>` шифрует им наш ключ утилитой Google PEPK
+  в `~/.config/arcana/google-play-signing-key.zip`, архив загружается в консоль. Сборки в Google подписываются
+  отдельным ключом загрузки — `~/.config/arcana/google-upload.jks` и `google-upload.env` (сертификат для консоли —
+  `google-upload-certificate.pem`, создан 02.12.2026): если он утечёт, Google его заменит, ключ подписи не трогается.
 - Зачем: один отпечаток на обе сборки — ссылки приложения (`web/public/.well-known/assetlinks.json`), VK ID и
   Android-клиент входа через Google настраиваются один раз; человек переходит между магазинами без удаления
   приложения (`versionCode` и так общий).

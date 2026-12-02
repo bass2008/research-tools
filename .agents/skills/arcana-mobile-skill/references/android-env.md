@@ -48,6 +48,7 @@ Samsung S24 Ultra, 1440p: эталон плавности `perf/s24-ultra.json`.
 |---|---|
 | `android/app/debug.keystore` | отладочный ключ дев-сборок. Лежит в сгенерированном `android/`, в git его нет: потеряешь — дев-сборка не встанет поверх установленной |
 | `android-release.jks`, `android-release.env` | релизный ключ (RuStore, Google Play), его берёт `store-build.sh` |
+| `google-upload.jks`, `google-upload.env`, `google-upload-certificate.pem` | ключ загрузки Google Play: им `store-build.sh google` подписывает AAB; ключ подписи для консоли — `scripts/google-pepk.sh` |
 | `rustore-push.env` | RuStore Push: проект дев (отладочный ключ) и прод (релизный), сервисные токены. Проект привязан к SHA-256 подписи |
 | `google-services.json`, `fcm.env` | FCM: файл для сборки и сервисный аккаунт для отправки с сервера |
 | `rustore-api.env` | ключ RuStore Public API (загрузка релиза) |
