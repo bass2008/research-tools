@@ -76,7 +76,8 @@ describe("список адресов", () => {
   const covers = (path: string) =>
     config.matcher.some((pattern) => new RegExp(`^${pattern}$`).test(path));
 
-  it.each(["/", "/o-metode", "/encyclopedia/arcanum/7", "/report", "/sitemap.xml", "/health-other", "/health/nested"])(
+  it.each(["/", "/o-metode", "/encyclopedia/arcanum/7", "/report", "/sitemap.xml", "/health-other", "/health/nested",
+    "/img/arcana/gen-01.webp", "/icon.svg", "/og.png"])(
     "покрывает %s", (path) => expect(covers(path)).toBe(true),
   );
 
@@ -119,6 +120,35 @@ describe("domain and public locale isolation", () => {
     expect(response.headers.get("x-middleware-request-x-arcana-interactive")).toBe("1");
     expect(response.headers.get("x-robots-tag")).toContain("noindex");
     expect(response.headers.get("cache-control")).toContain("no-store");
+  });
+});
+
+describe("Cache-Control", () => {
+  it.each(["arcana-sense.ru", "arcana-sense.com"])("caches public files for a day on %s", (host) => {
+    for (const path of ["/img/arcana/gen-01.webp", "/img/newyear/tree.svg", "/fonts/manrope-400.woff2",
+      "/icon.svg", "/og.png", "/og-en.png", "/og.svg", "/og-en.svg"]) {
+      expect(call({ host }, path).headers.get("cache-control"), path).toBe("public, max-age=86400");
+    }
+  });
+
+  it.each(["arcana-sense.ru", "arcana-sense.com"])("leaves a content page's HTML to Next and keeps the rest private on %s", (host) => {
+    for (const path of ["/ru/encyclopedia/arcanum/7", "/en/encyclopedia/arcanum/7", "/en/contacts", "/ru/privacy"]) {
+      const response = call({ host }, path);
+      expect(new URL(response.headers.get("x-middleware-rewrite")!).pathname, path).toBe(`/${host}${path}`);
+      expect(response.headers.get("cache-control"), path).toBeNull();
+    }
+    // pages with forms stay in app/(live): rendered per request, the typed input survives a language switch
+    for (const [path, target] of [["/en/", "/"], ["/ru/account", "/account"], ["/en/login", "/login"], ["/ru/compatibility", "/compatibility"]]) {
+      const response = call({ host }, path);
+      expect(new URL(response.headers.get("x-middleware-rewrite")!).pathname, path).toBe(target);
+      expect(response.headers.get("cache-control"), path).toBe("private, no-store");
+    }
+    for (const path of ["/api/tariffs", "/ru/img/arcana/gen-01.webp", "/og.png.html", "/images/x.webp", "/img", "/imgx",
+      "/fonts", "/.well-known/assetlinks.json", "/sitemap.xml"]) {
+      expect(call({ host }, path).headers.get("cache-control"), path).toBe("private, no-store");
+    }
+    expect(call({ host, rsc: "1" }, "/ru/encyclopedia").headers.get("cache-control")).toBe("private, no-store");
+    expect(call({ host }, "/api/today").headers.get("cache-control")).toBeNull();
   });
 });
 

@@ -83,6 +83,25 @@ def load_file(key: str) -> bytes | None:
     return read_file(key)
 
 
+_SIZES: dict[str, int] = {}
+
+
+# a file is named by its content, so its size never changes: one look per process; a failed look is not remembered
+def file_size(key: str) -> int | None:
+    if key not in _SIZES:
+        try:
+            if settings.app_updates_store == "s3":
+                _SIZES[key] = int(_s3().head_object(Bucket=settings.s3_updates_bucket, Key=key)["ContentLength"])
+            else:
+                path = Path(settings.app_updates_dir) / key
+                if not (KEY.match(key) and path.is_file()):
+                    return None
+                _SIZES[key] = path.stat().st_size
+        except Exception:
+            return None
+    return _SIZES[key]
+
+
 def file_url(key: str) -> str:
     if settings.app_updates_store == "s3":
         return _s3().generate_presigned_url("get_object", Params={"Bucket": settings.s3_updates_bucket, "Key": key},
@@ -435,7 +454,16 @@ def item(db: Session, update: AppUpdate) -> dict:
             "restores": restored.number if restored else None,
             "created_at": iso(update.created_at), "rolled_back_at": iso(update.rolled_back_at),
             "alerted_at": iso(update.alerted_at),
-            "adopted": adopted, "failed": failed}
+            "adopted": adopted, "failed": failed, "size": file_size(_launch_key(update)), "patches": patches(db, update)}
+
+
+# the patches phones download instead of the update's full JS: from the store build's own JS (from None) or an update
+def patches(db: Session, update: AppUpdate) -> list[dict]:
+    rows = []
+    for patch in db.scalars(select(AppUpdatePatch).where(AppUpdatePatch.update_id == update.id)):
+        source = db.get(AppUpdate, patch.base_id)
+        rows.append({"from": source.number if source else None, "size": patch.size})
+    return sorted(rows, key=lambda row: -1 if row["from"] is None else row["from"])
 
 
 def main() -> None:

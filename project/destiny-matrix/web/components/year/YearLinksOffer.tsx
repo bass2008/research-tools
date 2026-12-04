@@ -14,7 +14,7 @@ import { EMPTY_CART, cartQuery, onePrice, oneRegular, oneSaleWas, ownedDiscount,
 import { alignBirth } from "@/lib/storage";
 import { useBirth } from "@/lib/useBirth";
 import { yearModel } from "@/lib/yearLinks";
-import "@/app/individual/landing.css";
+import "@/app/(live)/individual/landing.css";
 
 // the date of the year example: the sample chart and the example it links to are the same person
 const SAMPLE = "07.10.1988";

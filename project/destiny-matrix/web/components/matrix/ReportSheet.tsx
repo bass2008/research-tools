@@ -3,6 +3,8 @@ import { resolvePrintLinkSite } from "@/lib/siteProfile.config";
 // Разбор, напечатанный сервером: сюда попадают толкования платных разделов, поэтому компонент
 // серверный и вызывается только после того, как кука подтвердила тариф.
 import MatrixResult, { forLocale as localizedMatrixResult } from "@/components/matrix/MatrixResult";
+import ExampleRest from "@/components/matrix/ExampleRest";
+import { EXAMPLE_FIRST } from "@/lib/exampleReading";
 import IndividualLinksOffer from "@/components/individual/IndividualLinksOffer";
 import OwnedReadingOffer from "@/components/individual/OwnedReadingOffer";
 import ReportSections from "@/components/matrix/ReportSections";
@@ -51,6 +53,8 @@ export default async function ReportSheet({ locale: requestedLocale, ...localePr
   showPdf?: boolean;
   /** Opened by a share link: what the owner sees, without the owner's controls and purchases. */
   shared?: boolean;
+  /** The sample reading: the first sections come with the page, the rest as the reader nears them. */
+  example?: boolean;
 }) & { locale?: Locale }) {
   const L = requestedLocale ?? defaultLocale;
   const site = await requestSite();
@@ -65,6 +69,7 @@ export default async function ReportSheet({ locale: requestedLocale, ...localePr
     embedded = false,
     showPdf = true,
     shared = false,
+    example = false,
   } = localeProps;
   const ownId = shared ? undefined : currentId;
   const linkSite = printing ? resolvePrintLinkSite(site, L) : site;
@@ -113,7 +118,8 @@ export default async function ReportSheet({ locale: requestedLocale, ...localePr
 
       {printing || shared ? null : <IndividualLinksOffer matrix={matrix} />}
 
-      <ReportSections site={linkSite} locale={L} sections={sections} matrixId={ownId} printing={printing} />
+      <ReportSections site={linkSite} locale={L} sections={example ? sections.slice(0, EXAMPLE_FIRST) : sections}
+        matrixId={ownId} printing={printing} after={example ? <ExampleRest /> : null} />
 
       {locked.length || printing || shared ? null : <OwnedReadingOffer matrix={{ birth: matrix.birth, sex: matrix.sex }} />}
 

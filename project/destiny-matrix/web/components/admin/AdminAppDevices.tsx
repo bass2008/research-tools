@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ApiError, type AdminAppDevice } from "@/lib/api";
 import { Pagination } from "@/components/account/Notifications";
 import { useAdminLocale, useAdminMessage } from "./useAdminLocale";
+import { appVersionLabel } from "@/lib/appVersion";
 
 const SIZE = 50;
 
@@ -25,7 +26,7 @@ function DeviceRow({ device, tag, onChange }: { device: AdminAppDevice; tag: boo
   return <tr data-testid={`app-device-${device.client_id}`}>
     <td>{device.model || "—"}{tag && device.marked ? <> · <strong>{t("помечено")}</strong></> : null}<br /><code className="dim">{device.client_id.slice(0, 8)}</code></td>
     <td>{device.account ? <>#{device.account.id}<br />{device.account.email ?? "—"}</> : t("без входа")}</td>
-    <td><code>{device.runtime_version}{device.update ? `+${device.update}` : ""}</code></td>
+    <td><code>{appVersionLabel(device.runtime_version, device.update)}</code></td>
     <td>{BUILDS[device.build] ? t(BUILDS[device.build]) : device.channel === "test" ? t("дев") : "—"}</td>
     <td>{when(device.last_seen_at)}</td>
     <td><input value={label} maxLength={100} placeholder={t("подпись")} style={{ width: 190 }}

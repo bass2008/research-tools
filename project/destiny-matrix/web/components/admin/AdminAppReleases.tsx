@@ -5,6 +5,7 @@ import { ApiError, type AdminAppUpdate, type AdminStoreVersion } from "@/lib/api
 import AdminAppDevices from "./AdminAppDevices";
 import AdminAppUpdateLog from "./AdminAppUpdateLog";
 import { useAdminLocale, useAdminMessage } from "./useAdminLocale";
+import { appFileSize, appVersionLabel } from "@/lib/appVersion";
 
 const STORES: Record<string, string> = { rustore: "RuStore", google: "Google Play", apple: "App Store" };
 
@@ -32,7 +33,7 @@ function StoreVersionRow({ row, onSaved }: { row: AdminStoreVersion; onSaved: ()
 
 // «Версии и обновления» of docs/mobile-requirements.md: store versions the app checks, JS updates it downloads
 export default function AdminAppReleases() {
-  const { t, api, when } = useAdminLocale();
+  const { L, t, api, when } = useAdminLocale();
   const [versions, setVersions] = useState<AdminStoreVersion[] | null>(null);
   const [updates, setUpdates] = useState<AdminAppUpdate[] | null>(null);
   const [error, setError] = useAdminMessage();
@@ -44,7 +45,7 @@ export default function AdminAppReleases() {
   }, [api, setError]);
   useEffect(() => { load(); }, [load]);
   const act = async (update: AdminAppUpdate, action: "promote" | "rollback") => {
-    const name = `${update.runtime_version}+${update.number}`;
+    const name = appVersionLabel(update.runtime_version, update.number);
     if (action === "rollback" && !window.confirm(t("Откатить {0}? Приложения вернутся к предыдущему обновлению.", name))) return;
     setBusy(update.id);
     try { await api.admin.appUpdateAction(update.id, action); load(); }
@@ -65,11 +66,14 @@ export default function AdminAppReleases() {
       <h3>{t("Обновления без магазина")}</h3>
       <div className="cap">{t("Новый JS приложения: выкладка — mobile/scripts/ota-publish.sh. Сначала его получают помеченные устройства и сборки разработчика, после «Всем» — все. Обновление получают только сборки его магазина; «Всем» и «Откатить» — тоже в пределах магазина.")}</div>
       {updates === null ? <p role="status">{t("Загрузка…")}</p> : updates.length === 0 ? <p>{t("Обновлений пока не было.")}</p>
-        : <div className="tablewrap"><table className="admtable"><thead><tr><th>{t("Обновление")}</th><th>{t("Магазин")}</th><th>{t("Кому")}</th>
+        : <div className="tablewrap"><table className="admtable"><thead><tr><th>{t("Обновление")}</th><th>{t("Размер")}</th><th>{t("Магазин")}</th><th>{t("Кому")}</th>
           <th>{t("Выложено")}</th><th>{t("Перешли")}</th><th>{t("Не запустилось")}</th><th>{t("Заметка")}</th><th /></tr></thead>
           <tbody>{updates.map((u) => <tr key={u.id} data-testid={`app-update-${u.runtime_version}-${u.number}`}
             className={u.rolled_back_at ? "dim" : undefined}>
-            <td><code>{u.runtime_version}+{u.number}</code>{u.critical ? ` · ${t("критическое")}` : ""}</td>
+            <td><code>{appVersionLabel(u.runtime_version, u.number)}</code>{u.critical ? ` · ${t("критическое")}` : ""}</td>
+            <td data-testid="app-update-size" style={{ whiteSpace: "nowrap" }}>{u.size === null ? "—" : appFileSize(u.size, L)}
+              {u.patches.map((p) => <div key={p.from ?? "build"} className="dim">
+                {t("патч от {0} — {1}", appVersionLabel(u.runtime_version, p.from), appFileSize(p.size, L))}</div>)}</td>
             <td data-testid="app-update-store">{STORES[u.store] ?? u.store}</td>
             <td>{u.channel === "production" ? t("все") : t("помеченные")}</td>
             <td>{when(u.created_at)}{u.rolled_back_at ? <><br />{t("откачено")} {when(u.rolled_back_at)}</> : null}</td>

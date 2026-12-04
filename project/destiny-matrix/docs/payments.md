@@ -128,15 +128,15 @@
 |---|---|
 | адреса «Купить» и «Вернуться к оплате» | `web/lib/readingLinks.ts` (`buyHref`, `payHref`) |
 | «Купить» в шапке по странице | `web/components/ui/BuyButton.tsx` (`buyFor`) |
-| выбор карточек | `web/app/pay/page.tsx`, `web/components/pay/Plans.tsx`, `Subscribed.tsx` (`PayChoice`) |
+| выбор карточек | `web/app/(live)/pay/page.tsx`, `web/components/pay/Plans.tsx`, `Subscribed.tsx` (`PayChoice`) |
 | строка-ссылка на индивидуальный | `web/components/pay/IndividualStrip.tsx` |
 | индивидуальный заказ | форма на лендинге `web/components/individual/landing/OrderForm.tsx`, `api/app/individual_orders.py` |
-| форма | `web/app/pay/[tariff]/page.tsx`, `web/components/pay/PayForm.tsx`, `BirthPicker.tsx` |
+| форма | `web/app/(live)/pay/[tariff]/page.tsx`, `web/components/pay/PayForm.tsx`, `BirthPicker.tsx` |
 | какую запись открыть | `web/components/pay/usePayTarget.ts`, `usePairTarget.ts` |
 | за что платят на сервере | `api/app/routers/payments.py` (`_reading_for`, `_refuse_held`) |
 | чек после банка | `web/components/pay/PayResult.tsx`, `api/app/routers/payments.py` (`sync`, `receipt`) |
 
-Проверки: `web/components/ui/BuyButton.test.tsx`, `web/app/pay/page.test.ts`,
+Проверки: `web/components/ui/BuyButton.test.tsx`, `web/app/(live)/pay/page.test.ts`,
 `web/lib/readingLinks.test.ts`, `e2e/test_buy.py::test_buy_offers_what_the_page_is_about`,
 `e2e/test_individual_order.py::test_an_old_pay_link_with_a_set_opens_the_landing_form`.
 

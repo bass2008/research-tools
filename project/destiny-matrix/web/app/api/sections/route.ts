@@ -5,6 +5,7 @@ import { requestLocale } from "@/lib/i18n/request";
 import { forLocale as matrixForLocale, type Matrix } from "@/lib/matrix";
 import { forLocale as sectionsForLocale } from "@/lib/sections";
 import { NextResponse } from "next/server";
+import { EXAMPLE_BIRTH, EXAMPLE_FIRST, EXAMPLE_SEX } from "@/lib/exampleReading";
 
 export const dynamic = "force-dynamic";
 
@@ -39,6 +40,14 @@ export async function GET(request: Request) {
     return NextResponse.json(
       { schemaVersion: 1, sections: withPositionArticles(matrix, withLockedPreview(matrix, build(matrix, false)))
         .filter((s) => params.get("preview") === "free" || s.locked) },
+      { headers: { "Cache-Control": "private, no-store", "Content-Language": locale } },
+    );
+  }
+  // The public sample reading (/matrix/example): the sections the page does not print itself.
+  if (params.has("example")) {
+    const matrix = matrixForLocale(locale).calculate(EXAMPLE_BIRTH, EXAMPLE_SEX);
+    return NextResponse.json(
+      { schemaVersion: 1, sections: withPositionArticles(matrix, build(matrix, true)).slice(EXAMPLE_FIRST) },
       { headers: { "Cache-Control": "private, no-store", "Content-Language": locale } },
     );
   }

@@ -1,12 +1,15 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { LOCALE_COOKIE, normalizeLocale } from "./lib/i18n/selection";
 import { INTERACTIVE_HEADER, PATH_HEADER, LOCALE_HEADER, selectedLocale } from "./lib/i18n/requestPolicy";
-import { resolveSite } from "./lib/siteProfile.config";
+import { resolveSite, siteKey } from "./lib/siteProfile.config";
 import { rootLocaleOf } from "./lib/siteProfile";
 import { missingContentRoute } from "./lib/contentRoute";
-import { domainMoveTarget, isPublicPath, isUserPath, publicPath, splitPublicPath } from "./lib/publicRouting";
+import { domainMoveTarget, isPublicPath, isRenderedOncePath, isUserPath, publicPath, splitPublicPath } from "./lib/publicRouting";
 import { redirectTarget } from "./lib/redirects";
 import { MAIL_LOGIN_HEADER, MAIL_RETURN_HEADER } from "./lib/mailLogin";
+
+// Images, fonts, og cards and app/icon.svg: names are not versioned, so a day of freshness, then a 304 by ETag.
+const PUBLIC_FILE = /^\/(?:img|fonts)\/|^\/(?:icon\.svg|og(?:-en)?\.(?:png|svg))$/;
 
 // Кроме выбора языка из ссылки, приводим Next к RFC 9110 в двух местах. Условными запросами
 // занимается сам Next: `ETag` он считает от отданного тела, соврать такой отпечаток не может.
@@ -87,17 +90,25 @@ export function middleware(request: NextRequest) {
   }
   // A thrown notFound() inside a dynamic page yields Next's empty SSR error shell.
   // Route absent content through the existing standalone 404 document instead.
+  // Content pages live under app/[site]/[lang]: site and language come with the path, not with headers, so such a
+  // page is rendered once per site and language and repeats get a 304 by Next's ETag. Pages with forms stay in
+  // app/(live), read the language from the request and keep typed input across a language switch.
+  const page = isRenderedOncePath(path) && !missing && site.locales.includes(locale);
   const response = missing
     ? NextResponse.rewrite(new URL("/_missing-content", request.url), {
       status: 404, request: { headers: forward },
     })
-    : parsed.locale
-      ? NextResponse.rewrite(new URL(path + request.nextUrl.search, request.url), { request: { headers: forward } })
-      : NextResponse.next({ request: { headers: forward } });
+    : page
+      ? NextResponse.rewrite(new URL(`/${siteKey(site)}/${locale}${path}${request.nextUrl.search}`, request.url),
+        { request: { headers: forward } })
+      : parsed.locale
+        ? NextResponse.rewrite(new URL(path + request.nextUrl.search, request.url), { request: { headers: forward } })
+        : NextResponse.next({ request: { headers: forward } });
   if (!site.indexable || interactive || (userPage && !publicPage)) response.headers.set("X-Robots-Tag", "noindex, nofollow");
-  // Next renders these routes dynamically. Never share a personalized RSC response.
-  // /api/today is the public corpus of «Сегодня»: the same for everyone, so it keeps its own caching.
-  if (path !== "/api/today") response.headers.set("Cache-Control", "private, no-store");
+  // A page rendered once gets Next's own header with its ETag; everything else, RSC included, is never shared.
+  // /api/today is the public corpus of «Сегодня» with its own caching.
+  if (PUBLIC_FILE.test(incoming)) response.headers.set("Cache-Control", "public, max-age=86400");
+  else if (!(page && !interactive) && path !== "/api/today") response.headers.set("Cache-Control", "private, no-store");
   if (userPage && !publicPage && !missing) response.cookies.set(LOCALE_COOKIE, locale, {
     path: "/", maxAge: 31536000, sameSite: "lax", secure: request.nextUrl.protocol === "https:",
   });

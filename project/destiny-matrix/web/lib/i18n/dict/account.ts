@@ -130,21 +130,24 @@ export const auth = {
 
 export const account = {
   // one account for the site and the app: both say the same about what is deleted and what can be restored
-  deleteShared: { ru: "Удаляется общий аккаунт Arcana Sense — на сайте и в приложении", en: "The shared Arcana Sense account is deleted on the website and in the app" } satisfies Phrase,
-  deleteEmail: { ru: ": ", en: " — " } satisfies Phrase,
+  deleteIntro: { ru: "Здесь можно удалить аккаунт Arcana Sense", en: "Here you can delete your Arcana Sense account" } satisfies Phrase,
+  deleteShared: { ru: "Аккаунт один на сайт и приложение, поэтому удаляется в обоих", en: "It is one account for the website and the app, so it is deleted in both" } satisfies Phrase,
+  deleteEmail: { ru: ": ", en: ": " } satisfies Phrase,
+  deleteStepSignIn: { ru: "Войдите с почтой и паролем.", en: "Sign in with your email and password." } satisfies Phrase,
+  deleteStepConfirm: { ru: "Поставьте галку и нажмите «Удалить аккаунт».", en: "Tick the box and press “Delete account”." } satisfies Phrase,
   deleteTerms: {
-    ru: "Через 30 дней сохранённые даты, пары и разборы сотрутся, а до этого аккаунт можно восстановить, просто войдя в него. Оплаченный период не возвращается, продление Google Play отключается.",
-    en: "Saved dates, couples and readings are erased after 30 days; until then the account can be restored by signing in. The period already paid is not refunded, and Google Play renewal stops.",
+    ru: "Через 30 дней сохранённые даты, пары и разборы сотрутся, а до этого аккаунт можно восстановить, просто войдя в него. Записи о платежах хранятся без ваших персональных данных, как требует закон о бухучёте. Оплаченный период не возвращается, продление Google Play отключается.",
+    en: "Saved dates, couples and readings are erased after 30 days; until then the account can be restored by signing in. Payment records are kept without your personal details, as accounting law requires. The period already paid is not refunded, and Google Play renewal stops.",
   } satisfies Phrase,
   // the RuStore build has no Google Play: the same terms without its renewal
   deleteTermsStore: {
-    ru: "Через 30 дней сохранённые даты, пары и разборы сотрутся, а до этого аккаунт можно восстановить, просто войдя в него. Оплаченный период не возвращается.",
-    en: "Saved dates, couples and readings are erased after 30 days; until then the account can be restored by signing in. The period already paid is not refunded.",
+    ru: "Через 30 дней сохранённые даты, пары и разборы сотрутся, а до этого аккаунт можно восстановить, просто войдя в него. Записи о платежах хранятся без ваших персональных данных, как требует закон о бухучёте. Оплаченный период не возвращается.",
+    en: "Saved dates, couples and readings are erased after 30 days; until then the account can be restored by signing in. Payment records are kept without your personal details, as accounting law requires. The period already paid is not refunded.",
   } satisfies Phrase,
   // Apple lets no one but the person stop an App Store renewal
   deleteTermsApple: {
-    ru: "Через 30 дней сохранённые даты, пары и разборы сотрутся, а до этого аккаунт можно восстановить, просто войдя в него. Оплаченный период не возвращается. Подписку App Store отключите сами: Настройки iPhone → ваше имя → Подписки.",
-    en: "Saved dates, couples and readings are erased after 30 days; until then the account can be restored by signing in. The period already paid is not refunded. Turn off the App Store subscription yourself: iPhone Settings → your name → Subscriptions.",
+    ru: "Через 30 дней сохранённые даты, пары и разборы сотрутся, а до этого аккаунт можно восстановить, просто войдя в него. Записи о платежах хранятся без ваших персональных данных, как требует закон о бухучёте. Оплаченный период не возвращается. Подписку App Store отключите сами: Настройки iPhone → ваше имя → Подписки.",
+    en: "Saved dates, couples and readings are erased after 30 days; until then the account can be restored by signing in. Payment records are kept without your personal details, as accounting law requires. The period already paid is not refunded. Turn off the App Store subscription yourself: iPhone Settings → your name → Subscriptions.",
   } satisfies Phrase,
   signMatrix: { ru: "Подписать матрицу", en: "Name the matrix" } satisfies Phrase,
   save: { ru: "Сохранить", en: "Save" } satisfies Phrase,

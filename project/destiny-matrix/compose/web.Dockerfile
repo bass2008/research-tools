@@ -62,7 +62,9 @@ RUN mkdir /maps && cd .next/static \
          map="$(tail -c 300 "$js" | sed -n 's|^//# sourceMappingURL=\(.*\.map\)$|\1|p')"; \
          if [ -n "$map" ] && [ -f "$dir/$map" ]; then mkdir -p "/maps/$dir" && cp "$dir/$map" "/maps/$dir/$(basename "$js").map"; fi; \
        done \
-    && find . -name '*.map' -delete
+    && find . -name '*.map' -delete \
+    && find . -type f \( -name '*.js' -o -name '*.css' -o -name '*.svg' -o -name '*.json' -o -name '*.txt' \) -size +1k \
+         -exec sh -c 'for f; do gzip -9 -n -c "$f" > "$f.gz"; done' _ {} +
 
 FROM scratch AS maps
 COPY --from=static /maps /

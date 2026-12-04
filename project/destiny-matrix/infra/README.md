@@ -7,6 +7,10 @@
 Chromium для печати PDF (`browser`); nginx — единая точка входа с TLS. На хосте нет ни node, ни
 python. База — файл в томе `api-var`, он переживает пересборку образа. Статику `_next/static`
 web-контейнер выкладывает при старте в `/srv/arcana/static`, откуда её отдаёт nginx с диска.
+Рядом с каждым JS, CSS и SVG больше 1 КБ лежит готовый `.gz` уровня 9 (`compose/web.Dockerfile`):
+nginx отдаёт его через `gzip_static`, не сжимая на запрос. Остальное nginx сжимает сам с уровнем 6
+(`conf.d/arcana-tuning.conf`). Все сайты на 443 работают по HTTP/2 (`listen 443 ssl http2`: nginx 1.24,
+директивы `http2 on` в нём ещё нет).
 Запуск и тома БД — [compose/README.md](../compose/README.md).
 
 **Релиз живёт не здесь, а в `compose/scripts/`:** `release-test.sh` — на оба тестовых домена,

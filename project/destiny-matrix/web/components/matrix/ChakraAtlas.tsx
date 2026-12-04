@@ -83,7 +83,7 @@ export default function ChakraAtlas({ locale: L, rows, field, title, heading: He
       <span className={styles.cards}>
         {columns.map((column) => <span className={styles.card} key={column} data-column={column} data-arcanum={item[column]}
           title={`${columnTitle(column)}: ${item[column]} · ${arcanumTitle(item[column])}`}>
-          <ArcanumCard locale={L} n={item[column]} size="mini" decorative half={printing} eager />
+          <ArcanumCard locale={L} n={item[column]} size="mini" decorative half={printing} eager low={!printing} />
           <span className={styles.cardCopy}><b>{item[column]}</b><span>{arcanumTitle(item[column])}</span></span>
         </span>)}
       </span>

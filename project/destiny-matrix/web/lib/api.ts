@@ -233,6 +233,10 @@ export interface AdminAppUpdate {
   created_at: string; rolled_back_at: string | null; alerted_at: string | null;
   /** устройств на этом обновлении и устройств, где оно не запустилось */
   adopted: number; failed: number;
+  /** байт в целом JS обновления; null — файла не нашлось в хранилище */
+  size: number | null;
+  /** патчи вместо целого файла: from — номер обновления, с которого патч, null — JS самой сборки */
+  patches: { from: number | null; size: number }[];
 }
 
 export interface IndividualQuote { count: number; full: number; discount: number; total: number; separately: number; owned_count?: number }

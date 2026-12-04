@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { PERSONAL_SECTION_KEYS } from "./sectionReadingShared";
 
-const APP = path.join(__dirname, "..", "app", "encyclopedia");
+const APP = path.join(__dirname, "..", "app", "[site]", "[lang]", "encyclopedia");
 // У этих двух разделов свои статические маршруты с конечным реестром троек.
 const OWN_ROUTES: Record<string, string> = { comfort: "comfort/[triple]", profession: "profession/[triple]" };
 

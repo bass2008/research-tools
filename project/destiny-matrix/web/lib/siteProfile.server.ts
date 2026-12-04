@@ -1,8 +1,22 @@
 import { headers } from "next/headers";
+import { site as siteParam } from "next/root-params";
 import { APP_UA } from "./inApp";
-import { resolveSite } from "./siteProfile.config";
+import { resolveSite, resolveSiteKey } from "./siteProfile.config";
+
+/** A root param of app/[site]/[lang]; undefined where there is none: route handlers, actions, global 404. */
+export async function routeParam(get: () => Promise<string | undefined>): Promise<string | undefined> {
+  try {
+    return await get();
+  } catch {
+    return undefined;
+  }
+}
 
 export async function requestSite(request?: Request) {
+  // a page knows its site from the path middleware rewrote it to: the markup stays the same for everyone,
+  // so Next renders it once and answers repeats with a 304 by its ETag
+  const routed = request ? null : resolveSiteKey(await routeParam(siteParam));
+  if (routed) return routed;
   const source = request?.headers ?? await headers();
   // The reverse proxy must preserve Host. Never trust a visitor's X-Forwarded-Host.
   const site = resolveSite(source.get("host") ?? (request ? new URL(request.url).host : null));

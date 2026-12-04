@@ -75,7 +75,12 @@ export default function DeleteAccount() {
         ? <>The account <strong>{email}</strong> will be deleted on {date}. Until then you can restore it: saved dates, couples and readings stay in place.</>
         : <>Аккаунт <strong>{email}</strong> будет удалён {date}. До этой даты его можно восстановить — сохранённые даты, пары и разборы останутся.</>}
       </div> : <div className="sub">
-        {D.account.deleteShared[en ? "en" : "ru"]}{signedIn && <>{D.account.deleteEmail[en ? "en" : "ru"]}<strong>{email}</strong></>}. {D.account.deleteTerms[en ? "en" : "ru"]}
+        {D.account.deleteIntro[en ? "en" : "ru"]}{signedIn && <>{D.account.deleteEmail[en ? "en" : "ru"]}<strong>{email}</strong></>}. {D.account.deleteShared[en ? "en" : "ru"]}.
+        {!signedIn && <ol data-testid="account-delete-steps">
+          <li>{D.account.deleteStepSignIn[en ? "en" : "ru"]}</li>
+          <li>{D.account.deleteStepConfirm[en ? "en" : "ru"]}</li>
+        </ol>}
+        {signedIn && " "}{D.account.deleteTerms[en ? "en" : "ru"]}
       </div>}
       {restored && <p className="okmsg" role="status">{en ? "Account restored. Google Play renewal remains disabled." : "Аккаунт восстановлен. Продление Google Play остаётся выключенным."}</p>}
       {deletion?.renewal_cancellation === "pending" && <p className="hint">{en ? "Cancelling future Google Play charges is still in progress. " : "Отключение будущих списаний Google Play ещё выполняется. "}

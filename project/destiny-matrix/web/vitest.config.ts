@@ -18,6 +18,7 @@ export default defineConfig({
         find: "@/labels-public.json",
         replacement: path.resolve(__dirname, "lib", "__fixtures__", "labels-public", `${lang}.json`),
       },
+      { find: "next/root-params", replacement: path.resolve(__dirname, "lib", "__fixtures__", "rootParams.ts") },
       { find: "@", replacement: path.resolve(__dirname) },
     ],
   },

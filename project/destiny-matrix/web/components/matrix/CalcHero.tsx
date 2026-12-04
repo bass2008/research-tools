@@ -137,7 +137,7 @@ function Fan({ locale: requestedLocale, ...localeProps }: ({ eager: boolean }) &
               zIndex: 20 - Math.round(Math.abs(off) * 2),
             }}
           >
-            <ArcanumCard locale={L} n={n} size="grid" decorative eager={eager} />
+            <ArcanumCard locale={L} n={n} size="grid" medium decorative eager={eager} low />
           </i>
         );
       })}
@@ -166,7 +166,7 @@ function Ring({ locale: requestedLocale, ...localeProps }: ({}) & { locale?: Loc
               transform: `translate(-50%,-50%) rotate(${((i * 360) / RING.length).toFixed(0)}deg)`,
             }}
           >
-            <ArcanumCard locale={L} n={n} size="grid" decorative />
+            <ArcanumCard locale={L} n={n} size="grid" medium decorative />
           </i>
         );
       })}
@@ -316,13 +316,13 @@ export default function CalcHero({ locale: requestedLocale, ...localeProps }: ({
             </div>
             <div className="triwrap">
               <i className="tric">
-                <ArcanumCard locale={L} n={8} size="grid" decorative />
+                <ArcanumCard locale={L} n={8} size="grid" medium decorative />
               </i>
               <i className="tric mid">
-                <ArcanumCard locale={L} n={1} size="grid" decorative />
+                <ArcanumCard locale={L} n={1} size="grid" medium decorative />
               </i>
               <i className="tric">
-                <ArcanumCard locale={L} n={18} size="grid" decorative />
+                <ArcanumCard locale={L} n={18} size="grid" medium decorative />
               </i>
             </div>
             {text(s, on)}
@@ -335,7 +335,7 @@ export default function CalcHero({ locale: requestedLocale, ...localeProps }: ({
               <div className="tape">
                 {TAPE.map((n, j) => (
                   <i className="tapec" key={`${n}-${j}`}>
-                    <ArcanumCard locale={L} n={n} size="grid" decorative />
+                    <ArcanumCard locale={L} n={n} size="grid" medium decorative />
                   </i>
                 ))}
               </div>
@@ -352,7 +352,7 @@ export default function CalcHero({ locale: requestedLocale, ...localeProps }: ({
             <div className="mosaic">
               {MOSAIC.map((n, j) => (
                 <i className="mos" key={`${n}-${j}`}>
-                  <ArcanumCard locale={L} n={n} size="grid" decorative />
+                  <ArcanumCard locale={L} n={n} size="grid" medium decorative />
                 </i>
               ))}
             </div>

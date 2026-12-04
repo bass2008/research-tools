@@ -576,6 +576,21 @@ def update_store(cur: sqlite3.Cursor) -> dict:
     return done
 
 
+def app_version_label(cur: sqlite3.Cursor) -> dict:
+    # versions are three numbers from 03.12.2026: the launches of older apps lose the store's build number
+    if "app_visits" not in _tables(cur):
+        return {}
+    from .app_version import version_label
+    changed = 0
+    for row_id, raw in cur.execute("SELECT id, app_version FROM app_visits WHERE app_version LIKE '%(%' "
+                                   "OR app_version LIKE '%+%'").fetchall():
+        label = version_label(raw)
+        if label != raw:
+            cur.execute("UPDATE app_visits SET app_version = ? WHERE id = ?", (label, row_id))
+            changed += 1
+    return {"app_visits.app_version": f"{changed} строк без номера сборки"} if changed else {}
+
+
 MIGRATIONS: list[tuple[str, Callable[[sqlite3.Cursor], dict]]] = [
     ("001_products", migrate_products),
     ("002_subscription_price", subscription_price),
@@ -609,6 +624,7 @@ MIGRATIONS: list[tuple[str, Callable[[sqlite3.Cursor], dict]]] = [
     ("032_visit_duration", visit_duration),
     ("033_visit_locale", visit_locale),
     ("034_update_store", update_store),
+    ("035_app_version_label", app_version_label),
 ]
 
 

@@ -24,6 +24,7 @@ import { localized } from "@/lib/i18n/localized";
 import type { SectionOut } from "@/lib/publicSpec";
 import { forLocale as localizedSite } from "@/lib/site";
 import Link from "@/components/ui/LocalizedLink";
+import type { ReactNode } from "react";
 
 export const forLocale = localized((L: Locale, site) => {
   const { arcanumTitle } = localizedArcana(L);
@@ -67,6 +68,10 @@ export default function ReportSections({ site = DEFAULT_SITE, locale: requestedL
   matrixId?: number | null;
   /** печать в PDF: разделы раскрыты, кнопок покупки нет */
   printing?: boolean;
+  /** Sections that continue a list already on the page: no heading of their own, none opened. */
+  listOnly?: boolean;
+  /** Rendered after the sections, inside the same list. */
+  after?: ReactNode;
 }) & { locale?: Locale; site?: SiteProfile }) {
   const L = requestedLocale ?? defaultLocale;
   const {
@@ -75,32 +80,18 @@ export default function ReportSections({ site = DEFAULT_SITE, locale: requestedL
     place = "report",
     matrixId,
     printing = false,
+    listOnly = false,
+    after = null,
   } = localeProps;
   const { arcanumTitle, publicHref, gridColumns } = forLocale(L, site);
 
-  const open = sections.filter((s) => !s.locked).length;
-  const locked = sections.length - open;
-
-  return (
-    <div className="section-gap" data-testid="report" data-print-ready="">
-      <div className="rhead">
-        <h2>{D.report.readingTitle[L]}</h2>
-        {/* Счётчик «столько открыто, столько под замком» нужен только там, где замок можно снять
-            деньгами. На витрине без кассы он считал бы то, что откроется само через секунду. */}
-        {locked > 0 && !ALL_FREE ? (
-          <div className="cnt">
-            {D.report.openSections[L](open)} · {D.report.lockedCount[L](locked)}
-          </div>
-        ) : null}
-      </div>
-
-      {sections.map((s, i) => {
+  const list = sections.map((s, i) => {
         return !s.locked ? (
           <details
             className="acc"
             id={s.key}
             key={s.key}
-            open={printing || i === 0}
+            open={printing || (!listOnly && i === 0)}
             data-testid={`section-${s.key}`}
             data-locked="false"
           >
@@ -228,7 +219,27 @@ export default function ReportSections({ site = DEFAULT_SITE, locale: requestedL
             )}
           </div>
         );
-      })}
+      });
+  if (listOnly) return <>{list}</>;
+
+  const open = sections.filter((s) => !s.locked).length;
+  const locked = sections.length - open;
+
+  return (
+    <div className="section-gap" data-testid="report" data-print-ready="">
+      <div className="rhead">
+        <h2>{D.report.readingTitle[L]}</h2>
+        {/* Счётчик «столько открыто, столько под замком» нужен только там, где замок можно снять
+            деньгами. На витрине без кассы он считал бы то, что откроется само через секунду. */}
+        {locked > 0 && !ALL_FREE ? (
+          <div className="cnt">
+            {D.report.openSections[L](open)} · {D.report.lockedCount[L](locked)}
+          </div>
+        ) : null}
+      </div>
+
+      {list}
+      {after}
     </div>
   );
 }

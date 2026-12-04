@@ -13,6 +13,7 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from ..app_version import version_label
 from .. import account_deletion, account_operations, app_updates, audit, geo, play_billing
 from ..db import begin_write, get_db
 from ..deps import current_user, ghost_session, optional_user, writable_user
@@ -252,7 +253,7 @@ def app_visit(payload: AppVisitIn, request: Request, user: User | None = Depends
         return {"ok": True}
     if user is not None and payload.install_id:
         _claim(db, user.id, payload.install_id)
-    visit = AppVisit(user_id=user.id if user else None, install_id=payload.install_id, app_version=payload.app_version,
+    visit = AppVisit(user_id=user.id if user else None, install_id=payload.install_id, app_version=version_label(payload.app_version),
                      appmetrica_id=payload.appmetrica_id, firebase_id=payload.firebase_id, country=country,
                      locale=current_locale(), source=payload.source, seen_at=utcnow(), duration_seconds=0)
     db.add(visit)

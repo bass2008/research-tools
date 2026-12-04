@@ -49,7 +49,7 @@ describe("Release 1 public URL migration", () => {
     const r = response("arcana-sense.com", "/en/encyclopedia/year/16", {
       cookie: "arcana_locale=ru", "x-arcana-path": "/account", rsc: "1",
     });
-    expect(r.headers.get("x-middleware-rewrite")).toBe("https://arcana-sense.com/encyclopedia/year/16");
+    expect(r.headers.get("x-middleware-rewrite")).toBe("https://arcana-sense.com/arcana-sense.com/en/encyclopedia/year/16");
     expect(r.headers.get("x-middleware-request-x-arcana-path")).toBe("/encyclopedia/year/16");
   });
 

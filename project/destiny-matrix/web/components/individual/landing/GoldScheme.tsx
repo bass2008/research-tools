@@ -8,7 +8,7 @@ import { POINT, at, f1, type Size } from "./geometry";
 import { routePath } from "./routes";
 import { Frame, SIZE, YearFrame } from "./schemeParts";
 import { yearAt, yearSize } from "./yearGeometry";
-import "@/app/individual/landing.css";
+import "@/app/(live)/individual/landing.css";
 
 export type SchemeKind = "personal" | "pair" | "year" | "month";
 

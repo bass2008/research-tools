@@ -1,6 +1,7 @@
 import argparse
 import re
 import urllib.error
+import time
 import urllib.request
 
 from protego import Protego
@@ -40,18 +41,19 @@ for origin, pages in (("https://arcana-sense.ru", args.ru), ("https://arcana-sen
     bad += (st != 200) + ("calc-submit" not in body) + ("buy-top" not in body)
     print(f"  главная: {st}, калькулятор={'calc-submit' in body}, «Купить»={'buy-top' in body}")
 
-# pages with the domain profile are rendered per request: no ETag, no-store; 304 applies only once an ETag is back
-url = "https://arcana-sense.ru/encyclopedia/arcanum/7"
-st, hd, _ = get(url)
-etag = hd.get("ETag") or hd.get("etag")
-cache = hd.get("Cache-Control") or hd.get("cache-control") or ""
-if etag:
-    own, stale = get(url, {"If-None-Match": etag})[0], get(url, {"If-None-Match": '"stale"'})[0]
-    bad += (own != 304) + (stale != 200)
-    print(f"ETag есть: свой отпечаток {own}, чужой {stale}")
-else:
-    bad += (st != 200) + ("no-store" not in cache)
-    print(f"ETag нет: {st}, Cache-Control: {cache}")
+# the corpus renders once per site and language (app/[site]/[lang]): Next tags it and answers a repeat with 304
+# right after a deploy the first answer may be a stale copy re-rendered in the background with a new tag: retry
+url = "https://arcana-sense.ru/ru/encyclopedia/arcanum/7"
+for _ in range(3):
+    st, hd, _ = get(url)
+    etag = hd.get("ETag") or hd.get("etag")
+    own = get(url, {"If-None-Match": etag})[0] if etag else None
+    if own == 304:
+        break
+    time.sleep(3)
+stale = get(url, {"If-None-Match": '"stale"'})[0]
+bad += (st != 200) + (not etag) + (own != 304) + (stale != 200)
+print(f"статья корпуса: {st}, ETag {'есть' if etag else 'нет'}, свой отпечаток {own}, чужой {stale}")
 # docs/user-country-ip.md: a public address always has a country, "unknown" here means the server lost the base
 for origin in ("https://arcana-sense.ru", "https://arcana-sense.com"):
     headers = {k.lower(): v for k, v in get(origin + "/api/auth/google/config")[1].items()}
@@ -61,6 +63,9 @@ for origin in ("https://arcana-sense.ru", "https://arcana-sense.com"):
 missing = get("https://arcana-sense.ru/encyclopedia/arcanum/99", {"If-None-Match": "*"})[0]
 bad += missing != 404
 print(f"нет страницы: {missing}")
+img_cache = {k.lower(): v for k, v in get("https://arcana-sense.ru/img/arcana/gen-01.webp")[1].items()}.get("cache-control", "")
+bad += img_cache != "public, max-age=86400"
+print(f"картинка аркана: Cache-Control {img_cache}")
 
 
 def reload_loops() -> int:

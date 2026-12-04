@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { isLang } from "@/lib/i18n/hosts";
 import { requestLocale } from "@/lib/i18n/request";
 import { pairData, pairTexts, todayData } from "@/lib/today/data";
@@ -15,7 +16,22 @@ export async function GET(request: Request) {
   const body = part === "pair" ? pairData(locale, keys(query.get("texts")))
     : part === "pair-texts" ? pairTexts(locale, keys(query.get("texts")))
       : todayData(locale);
-  return Response.json(body, { headers: {
+  const json = JSON.stringify(body);
+  const etag = `"${createHash("sha256").update(json).digest("base64url").slice(0, 27)}"`;
+  const headers = {
     "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400", "Content-Language": locale, "X-Robots-Tag": "noindex",
-  } });
+    ETag: etag,
+  };
+  // the corpus changes only with a release: after the hour a browser revalidates and gets an empty 304
+  if (matches(request.headers.get("if-none-match"), etag)) return new Response(null, { status: 304, headers });
+  return new Response(json, { headers: { ...headers, "Content-Type": "application/json" } });
+}
+
+// weak comparison (RFC 9110): nginx marks the tag W/ when it gzips the body
+function matches(header: string | null, etag: string): boolean {
+  if (!header) return false;
+  return header.split(",").some((tag) => {
+    const t = tag.trim();
+    return t === "*" || t.replace(/^W\//, "") === etag;
+  });
 }

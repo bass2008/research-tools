@@ -13,7 +13,7 @@ import { rub } from "@/lib/individualMoney";
 import { onePrice, oneRegular, oneSaleWas, ownedDiscount, pairKey, personalKey } from "@/lib/individualPricing";
 import type { Matrix } from "@/lib/matrix";
 import { alignBirth, savePair } from "@/lib/storage";
-import "@/app/individual/landing.css";
+import "@/app/(live)/individual/landing.css";
 
 type Couple = { a: string; b: string; names: { a: string; b: string } };
 

@@ -35,7 +35,8 @@ HEAD=$(git rev-parse --short HEAD)
 echo "коммит $HEAD, отчёт $R"
 
 serve() {
-  ss -lptnH "sport = :3399" | grep -oP 'pid=\K[0-9]+' | xargs -r kill
+  # a free port finds no pid: grep's 1 must not end the run under pipefail
+  ss -lptnH "sport = :3399" | grep -oP 'pid=\K[0-9]+' | xargs -r kill || true
   (cd web && PORT=3399 HOSTNAME=127.0.0.1 setsid --fork node .next/standalone/server.js >"$R/standalone.log" 2>&1)
   for _ in $(seq 1 60); do
     curl -sf -o /dev/null -H "Host: arcana-sense.ru" http://127.0.0.1:3399/ && return 0; sleep 1

@@ -15,6 +15,15 @@ export function resolveSite(host: string | null) {
   return siteForHost(host, sites);
 }
 
+// The [site] route segment middleware rewrites every page into: the profile's origin host, path-safe.
+export function siteKey(site: SiteProfile): string {
+  return new URL(site.origin).host.replace(":", "-");
+}
+
+export function resolveSiteKey(key: string | undefined) {
+  return key ? sites.find((site) => siteKey(site) === key) ?? null : null;
+}
+
 export function resolvePrintLinkSite(site: SiteProfile, locale: Lang) {
   return printLinkSite(site, locale, sites);
 }

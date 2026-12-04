@@ -60,10 +60,8 @@ for path in ("/ru/encyclopedia/arcanum/7", "/ru/encyclopedia/position/center", "
     caches[path] = (st, hd.get("Cache-Control") or hd.get("cache-control") or "")
     if et: tested = path; break
 cond = {}
-# without an ETag a page must not be cached by anyone: no-store and 200
-if not et:
-    for path, (st, cache) in caches.items():
-        if path != "/ru/" and (st != 200 or "no-store" not in cache): problems["no_etag_cacheable"].append((path, st, cache))
+# the corpus renders once per site and language (app/[site]/[lang]): a page without an ETag is a regression
+if not et: problems["no_etag"].append(caches)
 if et:
     cond["own"] = get(tested, host, {"If-None-Match": et})[0]
     cond["stale"] = get(tested, host, {"If-None-Match": '"stale"'})[0]

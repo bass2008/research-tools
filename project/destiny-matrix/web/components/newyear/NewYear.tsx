@@ -1,7 +1,7 @@
 "use client";
 
-// New Year 2026–27 layer (api/app/newyear.py): two flags read once per visit. The design marks
-// <html data-ny-design>, the sale <html data-ny-sale>; newyear.css draws by those marks. With both
+// New Year 2026–27 layer (api/app/newyear.py): two flags, read by the server with the page (lib/newyear.server.ts).
+// The design marks <html data-ny-design>, the sale <html data-ny-sale>; newyear.css draws by those marks. With both
 // flags off nothing here renders. In January this folder, newyear.css, public/img/newyear and the
 // few <NyXxx /> calls go away whole.
 import { useLocale } from "@/components/ui/LocaleProvider";
@@ -9,7 +9,8 @@ import { useTariffs } from "@/components/pay/TariffsProvider";
 import { forLocale as localizedTariffs, type Tariff } from "@/lib/tariffs";
 import { createContext, useContext, useEffect, useState } from "react";
 
-interface Flags { design: boolean; sale: boolean }
+import type { NyFlags as Flags } from "@/lib/newyear.server";
+
 const OFF: Flags = { design: false, sale: false };
 const Ctx = createContext<Flags>(OFF);
 
@@ -18,10 +19,11 @@ const onSale = (t: Tariff | undefined): t is Tariff & { regular_price: number } 
 
 const percent = (t: Tariff & { regular_price: number }) => Math.round((1 - t.price / t.regular_price) * 100);
 
-export function NewYearProvider({ children }: { children: React.ReactNode }) {
-  const [flags, setFlags] = useState<Flags>(OFF);
+export function NewYearProvider({ initial, children }: { initial: Flags | null; children: React.ReactNode }) {
+  const [flags, setFlags] = useState<Flags>(initial ?? OFF);
   const single = useTariffs().find((t) => t.id === "single");
   const pct = flags.sale && onSale(single) ? `"−${percent(single)}%"` : "";
+  // the server's flags come with the markup (no flash); the browser still asks, as a page kept for a minute may be older
   useEffect(() => {
     let alive = true;
     fetch("/api/newyear", { cache: "no-store" })

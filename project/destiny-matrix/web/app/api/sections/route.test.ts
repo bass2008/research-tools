@@ -3,6 +3,7 @@ import { forLocale as sectionsForLocale } from "@/lib/sections";
 import { forLocale as matrixForLocale } from "@/lib/matrix";
 import { isMobileSections } from "@/lib/mobileContentContract";
 import type { Lang } from "@/lib/i18n/hosts";
+import { EXAMPLE_BIRTH, EXAMPLE_FIRST, EXAMPLE_SEX } from "@/lib/exampleReading";
 const state = vi.hoisted(() => ({ unlimited: false, unlocked: false, owner: false }));
 vi.mock("@/app/_lib/access", () => ({
   readAccess: async () => ({ unlimited: state.unlimited }),
@@ -34,6 +35,14 @@ for (const locale of ["ru", "en"] as const) describe(`personal report ${locale}`
       for (const position of row.positions) if (position.text && position.text.length > 80) expect(lockedText).not.toContain(position.text);
       for (const chakra of row.longform?.chakraRows ?? []) for (const p of chakra.paragraphs) expect(lockedText).not.toContain(p);
     }
+  });
+  it("gives anyone the sample reading's sections after the ones its page prints", async () => {
+    const response = await GET(request("example=1", locale));
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    const full = sectionsForLocale(locale).build(matrixForLocale(locale).calculate(EXAMPLE_BIRTH, EXAMPLE_SEX), true);
+    expect(body.sections.map((s: { key: string }) => s.key)).toEqual(full.slice(EXAMPLE_FIRST).map((s) => s.key));
+    expect(body.sections.every((s: { locked: boolean }) => !s.locked)).toBe(true);
   });
   it("does not accept an unlocked foreign record or a locked own record", async () => {
     state.unlocked = true;

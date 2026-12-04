@@ -35,7 +35,9 @@ function fetchPage(route) {
     req.setTimeout(30000, () => req.destroy(new Error(`Timeout: ${route}`)));
   });
 }
-const appRoutes = JSON.parse(fs.readFileSync(".next/app-path-routes-manifest.json", "utf8"));
+// pages live under app/[site]/[lang] (the site and language middleware rewrites into the path): drop that prefix
+const appRoutes = Object.fromEntries(Object.entries(JSON.parse(fs.readFileSync(".next/app-path-routes-manifest.json", "utf8")))
+  .map(([file, route]) => [file, route.replace(/^\/\[site\]\/\[lang\](?=\/|$)/, "") || "/"]));
 const publicRoutes = Object.entries(appRoutes)
   .filter(([file, route]) => file.endsWith("/page") && !route.includes("[")
     && !route.startsWith("/_")

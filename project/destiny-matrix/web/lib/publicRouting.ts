@@ -7,6 +7,14 @@ const PUBLIC_ROOTS = new Set([
   "compatibility", "contacts", "support", "terms", "privacy", "refund", "app-purchase-terms", "encyclopedia", "individual",
 ]);
 
+// Sections in app/[site]/[lang]: content without forms, rendered once per site and language and tagged by Next.
+// Everything else lives in app/(live) and keeps per-request rendering and form state across a language switch.
+const RENDERED_ONCE_ROOTS = new Set(["encyclopedia", "contacts", "privacy", "terms", "refund", "app-purchase-terms", "support"]);
+
+export function isRenderedOncePath(path: string): boolean {
+  return RENDERED_ONCE_ROOTS.has(path.split("/")[1] ?? "");
+}
+
 export function splitPublicPath(path: string): { locale?: Lang; path: string } {
   const match = /^\/(ru|en)(?=\/|$)/.exec(path);
   return match ? { locale: match[1] as Lang, path: path.slice(match[0].length) || "/" } : { path };

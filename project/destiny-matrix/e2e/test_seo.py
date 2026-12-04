@@ -276,17 +276,12 @@ def test_corpus_answers_conditional_request(path):
     full = requests.get(f"{BASE}{path}", timeout=30)
     assert full.status_code == 200, (path, full.status_code)
     tag = full.headers.get("ETag")
-    if not tag:
-        # Runtime Host/locale rendering is deliberately not stored in a shared cache.
-        assert full.headers.get("x-nextjs-prerender") != "1"
-        assert "no-store" in full.headers.get("Cache-Control", "")
+    # the corpus renders once per site and language (app/[site]/[lang]), so Next tags it
+    assert tag, f"{path}: страница корпуса без ETag — рисуется на каждый запрос"
 
-    same = requests.get(f"{BASE}{path}", timeout=30, headers={"If-None-Match": tag or '"stale"'})
-    assert same.status_code == (304 if tag else 200), (path, same.status_code)
-    if tag:
-        assert not same.content, f"{path}: 304 пришёл с телом {len(same.content)} байт"
-    else:
-        assert "no-store" in same.headers.get("Cache-Control", "")
+    same = requests.get(f"{BASE}{path}", timeout=30, headers={"If-None-Match": tag})
+    assert same.status_code == 304, (path, same.status_code)
+    assert not same.content, f"{path}: 304 пришёл с телом {len(same.content)} байт"
 
     stale = requests.get(f"{BASE}{path}", timeout=30, headers={"If-None-Match": '"stale"'})
     assert stale.status_code == 200, f"{path}: чужой отпечаток получил 304 — правка спрятана"
@@ -299,14 +294,13 @@ def test_date_does_not_cancel_the_fingerprint(path):
     всякий, у кого в кэше лежит ответ с датой; это и есть главный случай механизма."""
     full = requests.get(f"{BASE}{path}", timeout=30)
     tag = full.headers.get("ETag")
-    if not tag:
-        assert "no-store" in full.headers.get("Cache-Control", "")
+    assert tag, f"{path}: страница корпуса без ETag"
     both = requests.get(
         f"{BASE}{path}",
         timeout=30,
-        headers={"If-None-Match": tag or '"stale"', "If-Modified-Since": "Mon, 01 Sep 2026 00:00:00 GMT"},
+        headers={"If-None-Match": tag, "If-Modified-Since": "Mon, 01 Sep 2026 00:00:00 GMT"},
     )
-    assert both.status_code == (304 if tag else 200), (path, both.status_code)
+    assert both.status_code == 304, (path, both.status_code)
 
 
 def test_missing_page_never_answers_not_modified():

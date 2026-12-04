@@ -416,7 +416,7 @@ describe('shared account deletion', () => {
     mockDeletion.data = { deletion: { renewal_cancellation: 'pending' } };
     mockBilling.status = null;
     await render(<Settings />);
-    expect(screen.getByText(/Удаляется общий аккаунт Arcana Sense — на сайте и в приложении/)).toBeTruthy();
+    expect(screen.getByText(/Аккаунт один на сайт и приложение, поэтому удаляется в обоих/)).toBeTruthy();
     await fireEvent.press(screen.getByTestId('deletion-manage-subscription'));
     expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith('https://play.google.com/store/account/subscriptions?sku=month&package=com.arcanasense.app');
   });
@@ -432,18 +432,18 @@ describe('shared account deletion', () => {
     mockSession!.deletion = { delete_at: '2030-01-01T00:00:00Z', renewal_cancellation: 'pending' };
     mockDeletion.data = { deletion: { renewal_cancellation: 'pending' } };
     await render(<Settings />);
-    expect(screen.getByText(/Удаляется общий аккаунт Arcana Sense/)).toBeTruthy();
+    expect(screen.getByText(/Аккаунт один на сайт и приложение/)).toBeTruthy();
     expect(screen.queryByText(/Google Play|автопродлени/i)).toBeNull();
     expect(screen.queryByTestId('deletion-manage-subscription')).toBeNull();
   });
   it('explains the shared website and app account before confirmation', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     await render(<Settings />);
-    expect(screen.queryByText(/Удаляется общий аккаунт Arcana Sense/)).toBeNull();
+    expect(screen.queryByText(/Аккаунт один на сайт и приложение/)).toBeNull();
     await fireEvent.press(screen.getByTestId('open-delete'));
-    expect(screen.getByText(/Удаляется общий аккаунт Arcana Sense — на сайте и в приложении/)).toBeTruthy();
+    expect(screen.getByText(/Аккаунт один на сайт и приложение, поэтому удаляется в обоих/)).toBeTruthy();
     await fireEvent.press(screen.getByTestId('delete-account'));
-    expect(alert.mock.calls[0][1]).toContain('Удаляется общий аккаунт Arcana Sense — на сайте и в приложении');
+    expect(alert.mock.calls[0][1]).toContain('Аккаунт один на сайт и приложение, поэтому удаляется в обоих');
     alert.mockRestore();
   });
   it('requires explicit confirmation before the local native crash probe', async () => {

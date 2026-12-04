@@ -30,16 +30,17 @@ def test_an_app_visit_is_its_version_sdk_ids_and_country(client, auth, db):
     admin = auth(settings.admins[0])
     mine = client.get(f"/api/admin/users/{uid}/visits", headers=admin).json()
     apps = mine["apps"]
+    # apps before 1.0.1 send the store's build number in brackets: it is not kept, versions are three numbers
     assert sorted((a["app_version"], a["appmetrica_id"] or "", a["firebase_id"] or "", a["country"]) for a in apps) == [
-        ("0.2.0 (3)", "", "", "KZ"), ("0.2.0 (3)", "", "f00dfeed" * 4, "KZ"), ("0.2.0 (3)", "1234567890", "", "KZ"),
-        ("0.2.0 (3)", "1234567890", "", "US"), ("0.2.1 (4)", "1234567890", "", "KZ"), ("0.2.2 (5)", "", "", "KZ")]
+        ("0.2.0", "", "", "KZ"), ("0.2.0", "", "f00dfeed" * 4, "KZ"), ("0.2.0", "1234567890", "", "KZ"),
+        ("0.2.0", "1234567890", "", "US"), ("0.2.1", "1234567890", "", "KZ"), ("0.2.2", "", "", "KZ")]
     assert {a["source"] for a in apps} == {"rustore", "google", "apple"}
     assert [a["last_seen_at"] for a in apps] == sorted((a["last_seen_at"] for a in apps), reverse=True)
     us = next(a for a in apps if a["country"] == "US")
     assert us["first_seen_at"] < us["last_seen_at"]
     assert mine["launches_total"] == 7 and len(mine["launches"]) == 7
     details = client.get(f"/api/admin/users/{uid}/details", headers=admin).json()["visits"]
-    assert details["app_versions"] == ["0.2.0 (3)", "0.2.1 (4)", "0.2.2 (5)"]
+    assert details["app_versions"] == ["0.2.0", "0.2.1", "0.2.2"]
 
 
 def test_an_app_visit_takes_plain_values_and_a_launch_without_an_account_needs_its_install(client, auth, db):
@@ -76,7 +77,7 @@ def test_every_launch_is_a_row_the_groups_are_counted_from_them_and_the_sign_in_
     assert every()["total"] == 4 and [i["user"]["id"] for i in every()["items"]] == [uid] * 4
     assert [i["seen_at"] for i in every()["items"]] == sorted((i["seen_at"] for i in every()["items"]), reverse=True)
     grouped = groups()["items"]
-    assert sorted((i["user"]["id"], i["app_version"]) for i in grouped) == [(uid, "1.0.0 (1)"), (uid, "1.0.0+2 (1)")]
+    assert sorted((i["user"]["id"], i["app_version"]) for i in grouped) == [(uid, "1.0.0"), (uid, "1.0.2")]
     assert all(i["first_seen_at"] < i["last_seen_at"] for i in grouped)
     mine = client.get(f"/api/admin/users/{uid}/visits", headers=admin).json()
     assert {a["install_id"] for a in mine["apps"]} == {INSTALL} and mine["launches_total"] == 4
@@ -216,3 +217,25 @@ def test_the_language_column_is_added_to_existing_visits_which_keep_none(tmp_pat
     with engine.connect() as connection:
         assert connection.exec_driver_sql("SELECT country, locale FROM app_visits").all() == [("RU", None)]
     engine.dispose()
+
+
+def test_a_version_is_three_numbers_whatever_an_older_app_sends():
+    from app.app_version import version_label
+    assert version_label("1.0.0 (1)") == "1.0.0"
+    assert version_label("1.0.0+7 (1)") == "1.0.7"
+    assert version_label("1.2.0+3") == "1.2.3"
+    assert version_label("1.0.1") == "1.0.1"
+    assert version_label("dev (2)") == "dev"
+
+
+def test_the_migration_takes_the_build_number_off_the_launches_already_written():
+    import sqlite3
+    from app import schema
+    con = sqlite3.connect(":memory:")
+    cur = con.cursor()
+    cur.execute("CREATE TABLE app_visits (id INTEGER PRIMARY KEY, app_version VARCHAR(32) NOT NULL)")
+    cur.executemany("INSERT INTO app_visits (app_version) VALUES (?)", [("1.0.0 (1)",), ("0.1.6 (1)",), ("1.0.0+2 (1)",), ("1.0.1",)])
+    assert schema.app_version_label(cur) == {"app_visits.app_version": "3 строк без номера сборки"}
+    assert [r[0] for r in cur.execute("SELECT app_version FROM app_visits ORDER BY id")] == ["1.0.0", "0.1.6", "1.0.2", "1.0.1"]
+    assert schema.app_version_label(cur) == {}
+

@@ -16,7 +16,7 @@ it("a price a buyer sees is read from the server table", () => {
   const offenders = [...sources(path.join(web, "app")), ...sources(path.join(web, "components"))].flatMap((file) => {
     const code = fs.readFileSync(file, "utf8"), at = path.relative(web, file);
     return [
-      ...(/individualPrices\(/.test(code) && at !== path.join("app", "individual", "page.tsx") ? [`${at}: individualPrices()`] : []),
+      ...(/individualPrices\(/.test(code) && at !== path.join("app", "(live)", "individual", "page.tsx") ? [`${at}: individualPrices()`] : []),
       ...(/\bladder\.(first|second|third|next|after_three)\b/.test(code) ? [`${at}: ladder.<step>`] : []),
     ];
   });

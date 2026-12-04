@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ApiError, type AdminAppUpdateEvent } from "@/lib/api";
 import { Pagination } from "@/components/account/Notifications";
 import { useAdminLocale, useAdminMessage } from "./useAdminLocale";
+import { appVersionLabel } from "@/lib/appVersion";
 
 const SIZE = 50;
 
@@ -18,9 +19,9 @@ export default function AdminAppUpdateLog() {
       .catch((err) => setError(err instanceof ApiError ? err : "Не удалось загрузить журнал."));
   }, [api, kind, page, setError]);
   useEffect(() => { load(); }, [load]);
-  const name = (e: AdminAppUpdateEvent, n: number | null) => n === null ? t("JS сборки") : `${e.runtime_version}+${n}`;
+  const name = (e: AdminAppUpdateEvent, n: number | null) => appVersionLabel(e.runtime_version, n);
   const what = (e: AdminAppUpdateEvent) => e.kind === "applied" ? t("перешло на {0}", name(e, e.update))
-    : e.kind === "failed" ? t("не запустилось {0}", name(e, e.update)) : t("вернулось на JS сборки");
+    : e.kind === "failed" ? t("не запустилось {0}", name(e, e.update)) : t("вернулось на {0}", e.runtime_version);
   return <section className="panel section-gap" data-testid="admin-app-update-log">
     <h3>{t("Журнал обновлений")}</h3>
     <div className="cap">{t("Что произошло с обновлениями на каждом устройстве: со слов приложения при проверке обновлений.")}</div>
@@ -38,7 +39,7 @@ export default function AdminAppUpdateLog() {
           <td>{e.account ? <>#{e.account.id}<br />{e.account.email ?? "—"}</> : t("без входа")}</td>
           <td>{what(e)}</td>
           <td>{e.kind === "failed" ? (e.error || "—") : e.previous !== null ? t("было {0}", name(e, e.previous))
-            : e.kind === "applied" ? t("было {0}", t("JS сборки")) : "—"}</td>
+            : e.kind === "applied" ? t("было {0}", e.runtime_version) : "—"}</td>
         </tr>)}</tbody>
       </table></div>}
     {data && data.total > SIZE ? <Pagination page={page} size={SIZE} total={data.total} onChange={setPage} /> : null}

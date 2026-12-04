@@ -411,3 +411,19 @@ def test_the_base_of_an_app_store_build_comes_from_its_ipa(tmp_path):
                          json.dumps({"id": "8DF7A4DD-834C-4588-A710-4CACA003EE8F", "assets": []}))
         archive.writestr("Payload/ArcanaSense.app/main.jsbundle", b"hermes-ios")
     assert app_updates.base_from_apk(ipa) == ("8df7a4dd-834c-4588-a710-4caca003ee8f", b"hermes-ios")
+
+
+def test_the_admin_sees_the_full_size_and_the_patches_phones_download(client, db, auth, key, tmp_path):
+    embedded = "6bf7a4dd-834c-4588-a710-4caca003ee8f"
+    app_updates.register_base(db, embedded, big("store").encode(), RUNTIME, "rustore 1.0.0")
+    first = app_updates.publish(db, dist(tmp_path, big("first")), RUNTIME, "test")
+    ask(client, current=first.id, device="device-2")
+    app_updates.publish(db, dist(tmp_path, big("second")), RUNTIME, "test")
+    items = client.get("/api/admin/app-updates", headers=auth(settings.admins[0])).json()["items"]
+    second, older = items[0], items[1]
+    assert second["size"] == len(big("second")) and older["size"] == len(big("first"))
+    # from the store build's own JS and from the update a phone runs, smaller than the full file
+    assert [p["from"] for p in second["patches"]] == [None, first.number]
+    assert all(0 < p["size"] < second["size"] / 10 for p in second["patches"])
+    assert [p["from"] for p in older["patches"]] == [None]
+

@@ -43,7 +43,12 @@ def test_public_html_and_metadata_depend_only_on_domain(path, host, locale):
         assert canonical.rstrip("/") == f"https://{host}{public_path(path, locale)}".rstrip("/")
         title = re.search(r"<h1[^>]*>(.*?)</h1>", html, re.S).group(1)
         assert bool(re.search("[А-Яа-я]", title)) == (locale == "ru"), title
-        assert "no-store" in headers.get("Cache-Control", "")
+        # content pages render once per site and language (app/[site]/[lang]) and carry an ETag; the home page has
+        # per-visitor prices and stays per request in app/(live)
+        if path == "/":
+            assert "no-store" in headers.get("Cache-Control", "")
+        else:
+            assert headers.get("ETag"), (path, headers.get("Cache-Control"))
         if path == "/encyclopedia/arcanum/4":
             objects = [json.loads(item) for item in re.findall(r'<script type="application/ld\+json">(.*?)</script>', html)]
             article = next(item for item in objects if item.get("@type") == "Article")

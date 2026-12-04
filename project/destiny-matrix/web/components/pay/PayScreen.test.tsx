@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
-import PayScreen from "@/app/pay/PayScreen";
+import PayScreen from "@/app/(live)/pay/PayScreen";
 import { D } from "@/lib/i18n";
 import type { Tariff } from "@/lib/tariffs";
 

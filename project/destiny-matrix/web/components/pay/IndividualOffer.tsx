@@ -17,7 +17,7 @@ import { usePair } from "@/lib/usePair";
 import { yearMatrix } from "@/lib/yearMatrix";
 import { moscowDay } from "@/lib/today";
 import type { PaymentProvider } from "@/lib/tariffs";
-import "@/app/individual/landing.css";
+import "@/app/(live)/individual/landing.css";
 
 const PLACE = { selfYear: "self-year", couple: "couple", custom: "builder" } as const;
 
