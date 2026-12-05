@@ -16,7 +16,7 @@
   передаёт приложению ссылку на оплату Т-Банком (`web/lib/inApp.ts`).
 - Сумму заказа считает сервер (`/api/individual-orders/quote`); список товаров Google по суммам —
   `pricing.play_products()` (`individual_<сумма>`, 25 штук для заказов до 5 разборов).
-- Покупки Google для `single`, `pair`, `month` сделаны: `api/app/play_billing.py`, `mobile/src/state/Billing.tsx`
+- Покупки Google для `single`, `pair`, `month` сделаны: `api/app/store_billing.py`, `mobile/src/state/Billing.tsx`
   (проверены на моке, живой консоли ещё нет).
 - Разбор в приложении читается своей читалкой; права и заказы общие с сайтом.
 

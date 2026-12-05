@@ -8,13 +8,14 @@
 # update is one version in every store — the last one plus one (1.0.1 → 1.0.2), written as three numbers
 # --skip-checks: build, crawl and gate already passed for this code, and later commits changed no site code.
 # --clear-hawk: empty both Hawk projects after prod; only when the owner asks for it.
-# --payments none: no payments on the test bank; only when the owner says so.
+# --payments 8,13: payments on the test bank; none by default — only when asked, when the release touched them or
+# may have (docs/release-process.md §5).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 ROOT=$PWD
 PY="${PY:-/home/sergey/miniconda3/envs/research3.12/bin/python}"
 SSH="${ARCANA_SSH_USER:-root}@${ARCANA_PROD_IP:-45.80.130.166}"
-CHECKS=1 NEW=() PAYMENTS=8,13 OTA="" CLEAR_HAWK=0
+CHECKS=1 NEW=() PAYMENTS=none OTA="" CLEAR_HAWK=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --skip-checks) CHECKS=0; shift ;;
@@ -88,7 +89,7 @@ accept() { "$PY" compose/scripts/release-acceptance.py "$R" 2>&1 | tee "$R/accep
 accept || { echo "повтор приёмки"; accept; } || stop "приёмка теста ($R/acceptance.log)"
 
 if [ "$PAYMENTS" = none ]; then
-  step "5. оплаты на тестовом банке пропущены (--payments none)"
+  step "5. оплаты на тестовом банке не выбраны"
 else
   step "5. оплаты на тестовом банке: $PAYMENTS"
   COMBOS="$PAYMENTS" "$PY" compose/scripts/release-payments.py "$R" 2>&1 | tee "$R/payments.log" | tail -2

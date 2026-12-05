@@ -257,10 +257,10 @@ def me(user: User = Depends(current_user), db: Session = Depends(get_db)) -> dic
     used = db.scalar(select(func.count(Reading.id)).where(Reading.user_id == user.id,
                                                           Reading.product == "personal", Reading.removed_at.is_(None))) or 0
     rights = access.summary(db, user)
-    from ..models import PlayOrder, PlayPurchase
-    from ..play_billing import result as play_result
-    subscriptions = db.scalars(select(PlayPurchase).join(PlayOrder).where(
-        PlayOrder.user_id == user.id, PlayOrder.product_id == "month")).all()
+    from ..models import StoreOrder, StorePurchase
+    from ..store_billing import result as store_result
+    subscriptions = db.scalars(select(StorePurchase).join(StoreOrder).where(
+        StoreOrder.user_id == user.id, StoreOrder.product_id == "month")).all()
     return {
         "user": user.public(),
         "pending_email_change": operations.pending(db, user.id),
@@ -274,7 +274,7 @@ def me(user: User = Depends(current_user), db: Session = Depends(get_db)) -> dic
         "can_store": rights["can_store"],
         "unlimited": rights["unlimited_matrices"],
         "until": rights["until"],
-        "google_play_subscriptions": [play_result(db, row) for row in subscriptions],
+        "google_play_subscriptions": [store_result(db, row) for row in subscriptions],
         "vk": vk_id.profile(db, user),
         # an account without a password names the sign-in it really has (VK ID, Google or none left)
         "google": db.scalar(select(GoogleIdentity.subject).where(GoogleIdentity.user_id == user.id)) is not None,

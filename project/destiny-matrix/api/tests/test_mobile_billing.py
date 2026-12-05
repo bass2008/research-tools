@@ -6,10 +6,10 @@ from dataclasses import replace
 import pytest
 from sqlalchemy import func, select
 
-from app import account_deletion, mail, play_billing, store
+from app import account_deletion, mail, store_billing, store
 from app.config import settings
 from app.models import (AccountOperation, AppVisit, Entitlement, MetrikaClient, Notification,
-                        NotificationDelivery, Payment, PlayOrder, PlayPurchase, Purchase, PushToken, Reading,
+                        NotificationDelivery, Payment, StoreOrder, StorePurchase, Purchase, PushToken, Reading,
                         ReportJob, SecurityAudit, User, utcnow)
 from app.payments import google_play as google
 
@@ -148,15 +148,15 @@ def test_failed_cancellation_is_durable_and_retried_after_restore(client, auth, 
     headers = auth()
     checkout = order(client, headers, "month")
     simulate(client, headers, checkout)
-    cancel = play_billing.cancel
-    monkeypatch.setattr(play_billing, "cancel", lambda *args: False)
+    cancel = store_billing.cancel
+    monkeypatch.setattr(store_billing, "cancel", lambda *args: False)
     payload = client.post("/api/mobile/account/delete", headers=headers, json={"current_password": "secret123"}).json()
     assert payload["deletion"]["renewal_cancellation"] == "pending"
     restricted = {"Authorization": "Bearer " + payload["token"]}
     assert client.post("/api/mobile/account/restore", headers=restricted, json={}).status_code == 200
-    monkeypatch.setattr(play_billing, "cancel", cancel)
+    monkeypatch.setattr(store_billing, "cancel", cancel)
     assert account_deletion.sweep(db)["canceled"] == 1
-    assert db.scalar(select(PlayPurchase)).cancellation_pending is False
+    assert db.scalar(select(StorePurchase)).cancellation_pending is False
 
 
 def test_purge_cleans_personal_data_and_keeps_financial_ledger(client, auth, db):
@@ -196,7 +196,7 @@ def test_purge_cleans_personal_data_and_keeps_financial_ledger(client, auth, db)
     assert db.scalar(select(func.count(AppVisit.id))) == 0
     assert db.scalar(select(func.count(Purchase.id))) == 1
     assert db.scalar(select(func.count(Payment.id))) == 1
-    assert db.scalar(select(func.count(PlayPurchase.id))) == 1
+    assert db.scalar(select(func.count(StorePurchase.id))) == 1
     assert all(a.email in (None, f"deleted-{uid}@invalid") and a.ip is None for a in db.scalars(select(SecurityAudit)))
     assert "1987-06-14" not in db.get(Purchase, purchase.id).offer_body
     assert not list(store.store().root.rglob("*.pdf"))
@@ -259,7 +259,7 @@ def test_real_provider_rejects_account_or_profile_mismatch(client, auth, db, mon
         "product_id": "single", "purchase_token": "google-token", "order_id": checkout["order_id"]})
     assert response.status_code == 409
     assert db.scalar(select(func.count(Entitlement.id))) == 0
-    assert db.scalar(select(func.count(PlayPurchase.id))) == 0
+    assert db.scalar(select(func.count(StorePurchase.id))) == 0
 
 
 def test_repeated_and_stale_rtdn_query_current_state(client, auth, db, monkeypatch):

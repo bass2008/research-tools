@@ -20,6 +20,7 @@ import AdminNotifications from "./AdminNotifications";
 import AdminIndividualReadings from "./AdminIndividualReadings";
 import AdminSettings from "@/components/admin/AdminSettings";
 import UserActions from "@/components/admin/UserActions";
+import { USER_SEEN_HEADS, UserSeenCells } from "./UserSeen";
 import Tabs from "@/components/ui/Tabs";
 
 const USER_SIZES = [10, 25, 50, 100];
@@ -238,7 +239,7 @@ function accessLine(u: AdminUser): string {
     setUsersPage(1);
   };
   const userHead = (key: AdminUserSort, label: string) => (
-    <th aria-sort={usersSort === key ? (usersOrder === "asc" ? "ascending" : "descending") : undefined}>
+    <th key={key} aria-sort={usersSort === key ? (usersOrder === "asc" ? "ascending" : "descending") : undefined}>
       <button type="button" className="sorter" data-testid={`users-sort-${key}`} onClick={() => sortUsers(key)}>
         {label}{usersSort === key ? (usersOrder === "asc" ? " ↑" : " ↓") : ""}
       </button>
@@ -313,7 +314,7 @@ function accessLine(u: AdminUser): string {
                     {userHead("payments", t("Платежей"))}
                     {userHead("spent", t("Уплачено"))}
                     {userHead("access", t("Доступ"))}
-                    {userHead("last_seen_at", t("Последнее появление"))}
+                    {USER_SEEN_HEADS.map(([key, label]) => userHead(key, t(label)))}
                     {userHead("created_at", t("Зарегистрирован"))}
                     <th className="act">{t("Действия")}</th>
                   </tr>
@@ -321,7 +322,7 @@ function accessLine(u: AdminUser): string {
                 <tbody>
                   {users === null ? (
                     <tr>
-                      <td colSpan={8} className="skeleton">
+                      <td colSpan={9} className="skeleton">
                         {t("Загружаем…")}</td>
                     </tr>
                   ) : (
@@ -335,7 +336,7 @@ function accessLine(u: AdminUser): string {
                         <td>{u.payments}</td>
                         <td className="num">{money(u.spent)} ₽</td>
                         <td className="acc">{accessLine(u)}</td>
-                        <td className="small">{when(u.last_seen_at)}</td>
+                        <UserSeenCells user={u} />
                         <td className="small">{when(u.created_at)}</td>
                         <td className="act">
                           <UserActions user={u} onGranted={reloadUsers} notices={notices} />

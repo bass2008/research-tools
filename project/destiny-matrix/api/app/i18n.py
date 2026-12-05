@@ -56,6 +56,7 @@ PHRASES: dict[str, dict[str, str]] = {
     "admin.not_found": {"ru": 'Не найдено', "en": 'Not found'},
     "admin.update_uncommitted": {"ru": 'Обновление собрано из незакоммиченного кода, всем его не выкладывают. Закоммитьте правки и выложите заново.', "en": 'This update was built from uncommitted code and cannot go to everyone. Commit the changes and publish again.'},
     "admin.no_user": {"ru": 'Пользователь не найден', "en": 'User not found'},
+    "admin.min_above_latest": {"ru": 'Минимальная версия выше последней', "en": 'The minimum version is above the latest one'},
     "admin.cancel_unavailable": {"ru": 'Этот платёж отменить нельзя: способ оплаты недоступен', "en": 'This payment cannot be canceled: the payment method is unavailable'},
     "admin.no_job": {"ru": 'Задача печати не найдена', "en": 'Print job not found'},
     "admin.no_file": {"ru": 'Файла нет: печать не завершилась', "en": 'No file: printing has not finished'},

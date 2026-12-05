@@ -314,3 +314,34 @@ def test_a_device_row_lists_its_accounts_the_longest_in_the_app_first_and_its_la
     assert rows[other]["users"] == []
     launches = client.get(f"/api/admin/app-visits?grouped=false&device={phone}", headers=admin).json()
     assert launches["total"] == 3 and {i["device_id"] for i in launches["items"]} == {phone}
+
+
+def test_all_visits_of_an_open_page_still_find_an_install_that_got_its_device_since(client, auth):
+    admin = auth(settings.admins[0])
+    visit = {"app_version": "1.0.0", "source": "google", "install_id": INSTALL}
+    client.post("/api/mobile/visit", json=visit)
+    key = client.get("/api/admin/app-visits", headers=admin).json()["items"][0]["device"]
+    assert key == INSTALL
+    client.post("/api/mobile/visit", json={**visit, "device_id": "1cafb202a3851e4a"})
+    other = "d83e3d46-0433-4965-a4e4-5d1b7c2f9e10"                            # the same phone, reinstalled
+    client.post("/api/mobile/visit", json={**visit, "install_id": other, "device_id": "1cafb202a3851e4a"})
+    stale = client.get(f"/api/admin/app-visits?grouped=false&device={key}", headers=admin).json()
+    fresh = client.get("/api/admin/app-visits?grouped=false&device=1cafb202a3851e4a", headers=admin).json()
+    assert stale["total"] == fresh["total"] == 3
+    page = client.get("/api/admin/app-visits?grouped=false&device=1cafb202a3851e4a&page=2&page_size=2", headers=admin).json()
+    assert page["total"] == 3 and len(page["items"]) == 1
+
+
+def test_device_rows_go_by_first_launch_or_by_the_latest_one(client, auth, db):
+    import datetime as dt
+    admin = auth(settings.admins[0])
+    old, new = "f83e3d46-0433-4965-a4e4-5d1b7c2f9e10", "f93e3d46-0433-4965-a4e4-5d1b7c2f9e10"
+    for install in (old, new):
+        client.post("/api/mobile/visit", json={"app_version": "1.0.0", "source": "google", "install_id": install})
+    first = db.scalars(select(AppVisit).where(AppVisit.install_id == old)).one()
+    first.seen_at = first.seen_at - dt.timedelta(days=2)
+    db.commit()
+    client.post("/api/mobile/visit", json={"app_version": "1.0.0", "source": "google", "install_id": old})  # back today
+    order = lambda sort: [i["install_ids"][0] for i in client.get(f"/api/admin/app-visits?sort={sort}", headers=admin).json()["items"]]
+    assert order("first") == [new, old], "the phone first seen latest goes first"
+    assert order("last") == [old, new], "the phone back most recently goes first"

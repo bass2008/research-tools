@@ -14,21 +14,25 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..app_version import version_label
-from .. import account_deletion, account_operations, app_updates, audit, geo, play_billing
+from .. import account_deletion, account_operations, app_updates, audit, geo, store_billing
 from ..db import begin_write, get_db
 from ..deps import current_user, ghost_session, optional_user, writable_user
 from ..http_errors import LocalizedHTTPException, error
 from ..i18n import current_locale
-from ..models import AppStoreVersion, AppVisit, as_utc, PlayNotification, PlayOrder, PlayPurchase, PushToken, User, utcnow
+from ..models import AppStoreVersion, AppVisit, as_utc, StoreNotification, StoreOrder, StorePurchase, PushToken, User, utcnow
 from ..payments import app_store as apple, google_play as google
 from ..config import settings
 
 router = APIRouter(prefix="/mobile", tags=["mobile"])
 
 
+# the stores that sell through their own billing; RuStore builds pay by T-Bank on the site
+BillingStore = Literal["google", "apple"]
+
+
 class OrderIn(BaseModel):
     product_id: Literal["single", "pair", "month"]
-    store: Literal["google", "apple"] = "google"
+    store: BillingStore = "google"
     reading_id: int | None = Field(default=None, gt=0)
     inputs: dict | None = None
 
@@ -39,12 +43,12 @@ class ReceiptIn(BaseModel):
     # Google Play's purchase token, or the App Store's signed transaction
     purchase_token: str = Field(min_length=1, max_length=16384)
     order_id: str | None = Field(default=None, max_length=48)
-    store: Literal["google", "apple"] = "google"
+    store: BillingStore = "google"
 
 
 class RestoreIn(BaseModel):
     purchases: list[ReceiptIn] = Field(default_factory=list, max_length=100)
-    store: Literal["google", "apple"] = "google"
+    store: BillingStore = "google"
 
 
 class AppStoreNoticeIn(BaseModel):
@@ -79,30 +83,30 @@ def rejected(exc: apple.StoreError):
 
 
 @router.get("/billing/status")
-def billing_status(store: Literal["google", "apple"] = "google", user: User | None = Depends(optional_user),
+def billing_status(store: BillingStore = "google", user: User | None = Depends(optional_user),
                    db: Session = Depends(get_db)) -> dict:
-    mode = play_billing.provider(store)
-    receipts = db.scalars(select(PlayPurchase).join(PlayOrder).where(
-        PlayOrder.user_id == user.id, PlayOrder.product_id == "month")).all() if user else []
-    # `sku` is what the store sells for it today, `offer` the subscription's sale offer (play_billing.play_sku)
+    mode = store_billing.provider(store)
+    receipts = db.scalars(select(StorePurchase).join(StoreOrder).where(
+        StoreOrder.user_id == user.id, StoreOrder.product_id == "month")).all() if user else []
+    # `sku` is what the store sells for it today, `offer` the subscription's sale offer (store_billing.selling_sku)
     return {"provider": mode, "products": [{"product_id": sku, "type": "subs" if sku == "month" else "in-app",
-                                            "sku": play_billing.play_sku(db, sku, store),
-                                            **({"offer": offer} if (offer := play_billing.play_offer(db, sku, store)) else {})}
-            for sku in play_billing.PRODUCTS] if mode else [],
-            "subscriptions": [play_billing.result(db, row) for row in receipts]}
+                                            "sku": store_billing.selling_sku(db, sku, store),
+                                            **({"offer": offer} if (offer := store_billing.selling_offer(db, sku, store)) else {})}
+            for sku in store_billing.PRODUCTS] if mode else [],
+            "subscriptions": [store_billing.result(db, row) for row in receipts]}
 
 
 @router.post("/billing/orders", dependencies=[Depends(no_ghost)])
 def order(payload: OrderIn, user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict:
-    return play_billing.create_order(db, user, payload.product_id, payload.reading_id, payload.inputs, payload.store)
+    return store_billing.create_order(db, user, payload.product_id, payload.reading_id, payload.inputs, payload.store)
 
 
 @router.post("/billing/verify", dependencies=[Depends(no_ghost)])
 def verify(payload: ReceiptIn, user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict:
     try:
         if payload.store == "apple":
-            return play_billing.verify_apple(db, payload.purchase_token, payload.product_id, user.id, payload.order_id)
-        return play_billing.verify(db, payload.purchase_token, payload.product_id, user.id, payload.order_id)
+            return store_billing.verify_apple(db, payload.purchase_token, payload.product_id, user.id, payload.order_id)
+        return store_billing.verify(db, payload.purchase_token, payload.product_id, user.id, payload.order_id)
     except google.PlayError as exc:
         raise unavailable(exc) from exc
     except apple.StoreError as exc:
@@ -111,7 +115,7 @@ def verify(payload: ReceiptIn, user: User = Depends(current_user), db: Session =
 
 @router.post("/billing/mock", dependencies=[Depends(no_ghost)])
 def mock(payload: MockIn, user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict:
-    return play_billing.simulate(db, user, payload.order_id, payload.state)
+    return store_billing.simulate(db, user, payload.order_id, payload.state)
 
 
 @router.post("/billing/restore", dependencies=[Depends(no_ghost)])
@@ -122,19 +126,19 @@ def restore_purchases(payload: RestoreIn, user: User = Depends(current_user), db
         results, failed = [], 0
         for item in payload.purchases:
             try:
-                results.append(play_billing.verify_apple(db, item.purchase_token, item.product_id, uid))
+                results.append(store_billing.verify_apple(db, item.purchase_token, item.product_id, uid))
             except Exception:
                 db.rollback()
                 failed += 1
         return {"items": results, "failed": failed}
-    receipts = {row.token: row.order.product_id for row in db.scalars(select(PlayPurchase).join(PlayOrder).where(
-        PlayOrder.user_id == uid, PlayOrder.provider != "app_store"))}
+    receipts = {row.token: row.order.product_id for row in db.scalars(select(StorePurchase).join(StoreOrder).where(
+        StoreOrder.user_id == uid, StoreOrder.provider != "app_store"))}
     receipts.update({r.purchase_token: r.product_id for r in payload.purchases})
     results = []
     failed = 0
     for token, sku in receipts.items():
         try:
-            results.append(play_billing.verify(db, token, sku, uid))
+            results.append(store_billing.verify(db, token, sku, uid))
         except Exception:
             db.rollback()
             failed += 1
@@ -157,22 +161,22 @@ def rtdn(request: Request, payload: dict, db: Session = Depends(get_db)) -> dict
             raise ValueError("Wrong package")
     except (ValueError, KeyError, TypeError) as exc:
         raise error(400, "Некорректное уведомление.", "Invalid notification.") from exc
-    if db.get(PlayNotification, message_id):
+    if db.get(StoreNotification, message_id):
         return {"ok": True, "duplicate": True}
     notice = body.get("subscriptionNotification") or body.get("oneTimeProductNotification") or body.get("voidedPurchaseNotification")
     if notice:
         token = notice.get("purchaseToken", "")
-        receipt = db.scalar(select(PlayPurchase).where(PlayPurchase.token_hash == play_billing.token_hash(token)))
+        receipt = db.scalar(select(StorePurchase).where(StorePurchase.token_hash == store_billing.token_hash(token)))
         sku = receipt.order.product_id if receipt else notice.get("sku") or notice.get("subscriptionId") or "month"
         try:
-            play_billing.verify(db, token, sku)
+            store_billing.verify(db, token, sku)
             if body.get("voidedPurchaseNotification"):
-                play_billing.reconcile_voided(db)
+                store_billing.reconcile_voided(db)
         except google.PlayError as exc:
             raise unavailable(exc) from exc
     elif not body.get("testNotification"):
         raise error(400, "Неизвестное уведомление.", "Unknown notification.")
-    db.add(PlayNotification(message_id=message_id))
+    db.add(StoreNotification(message_id=message_id))
     try:
         db.commit()
     except IntegrityError:
@@ -184,7 +188,7 @@ def rtdn(request: Request, payload: dict, db: Session = Depends(get_db)) -> dict
 def app_store_notification(payload: AppStoreNoticeIn, db: Session = Depends(get_db)) -> dict:
     # Apple signs the notification itself: its chain is the only sender check
     try:
-        return play_billing.notify_apple(db, payload.signedPayload)
+        return store_billing.notify_apple(db, payload.signedPayload)
     except apple.StoreError as exc:
         raise rejected(exc) from exc
 
@@ -235,7 +239,7 @@ class AppVisitIn(BaseModel):
     install_id: str | None = Field(default=None, pattern=INSTALL_ID)
     appmetrica_id: str | None = Field(default=None, pattern=r"^[0-9A-Za-z-]{1,64}$")
     device_id: str | None = Field(default=None, pattern=r"^[0-9A-Za-z-]{8,64}$")
-    source: Literal["rustore", "google", "apple", "local"]
+    source: Literal[app_updates.Store, "local"]
 
 
 def _claim(db: Session, user_id: int, install_id: str) -> None:
@@ -326,7 +330,7 @@ def push_token_delete(payload: PushTokenDrop, db: Session = Depends(get_db)):
 
 
 @router.get("/version")
-def app_version(store: Literal["rustore", "google", "apple"] = Query(...), db: Session = Depends(get_db)) -> dict:
+def app_version(store: app_updates.Store = Query(...), db: Session = Depends(get_db)) -> dict:
     row = db.get(AppStoreVersion, store)
     return {"min": row.min_version if row else "0.0.0", "latest": row.latest_version if row else "0.0.0",
             "url": row.url if row else ""}

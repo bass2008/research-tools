@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useState, type ReactNode } from "react";
 import { ApiError, type AdminUser, type AdminUserDetails } from "@/lib/api";
 import { useAdminLocale, useAdminMessage } from "./useAdminLocale";
+import AdminModal from "./AdminModal";
 
 const OPERATIONS: Record<string, string> = { change_email: "смена почты", verify_email: "подтверждение почты", deletion: "удаление" };
 const STATUSES: Record<string, string> = { pending: "в работе", review: "на проверке", done: "готов" };
@@ -13,10 +13,6 @@ export default function UserDetails({ user, onClose }: { user: AdminUser; onClos
   const { t, api, when } = useAdminLocale();
   const [data, setData] = useState<AdminUserDetails | null>(null);
   const [error, setError] = useAdminMessage();
-  const dialog = useRef<HTMLDivElement>(null);
-  const close = useRef(onClose);
-  close.current = onClose;
-  const titleId = useId();
 
   useEffect(() => {
     let active = true;
@@ -24,20 +20,6 @@ export default function UserDetails({ user, onClose }: { user: AdminUser; onClos
       .catch((err) => { if (active) setError(err instanceof ApiError ? err : "Не удалось загрузить сведения."); });
     return () => { active = false; };
   }, [api, user.id]);
-
-  useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null;
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    dialog.current?.focus();
-    const key = (event: KeyboardEvent) => { if (event.key === "Escape") close.current(); };
-    document.addEventListener("keydown", key);
-    return () => {
-      document.removeEventListener("keydown", key);
-      document.body.style.overflow = overflow;
-      if (previous?.isConnected) previous.focus();
-    };
-  }, []);
 
   const yes = (at: string | null, no: string) => at ? t("да, {0}", when(at)) : no;
   const rows = (d: AdminUserDetails): [string, [string, ReactNode][]][] => [
@@ -76,11 +58,8 @@ export default function UserDetails({ user, onClose }: { user: AdminUser; onClos
     ]],
   ];
 
-  return createPortal(
-    <div className="modal-back" onMouseDown={() => onClose()}>
-      <div className="modal visits-modal" role="dialog" aria-modal="true" aria-labelledby={titleId}
-        tabIndex={-1} ref={dialog} data-testid="user-details-dialog" onMouseDown={(event) => event.stopPropagation()}>
-        <h4 id={titleId}>{t("Сведения: {0}", user.email)}</h4>
+  return (
+    <AdminModal title={t("Сведения: {0}", user.email)} testId="user-details-dialog" onClose={onClose}>
         {error ? <p className="err" role="alert">{error}</p> : data === null ? <p role="status">{t("Загрузка…")}</p>
           : <div className="visits-scroll"><table className="admin-table details-table"><tbody>
             {rows(data).map(([group, items]) => [
@@ -89,7 +68,6 @@ export default function UserDetails({ user, onClose }: { user: AdminUser; onClos
             ])}
           </tbody></table></div>}
         <button type="button" className="btn ghost sm" onClick={onClose}>{t("Закрыть")}</button>
-      </div>
-    </div>, document.body,
+    </AdminModal>
   );
 }

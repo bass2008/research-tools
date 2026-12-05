@@ -43,8 +43,8 @@ def dist(tmp_path, text: str):
 
 
 def ask(client, channel="test", current=None, embedded="11111111-1111-1111-1111-111111111111", device="device-1",
-        failed=None, fatal=None, runtime=RUNTIME, extra=None):
-    headers = {"expo-platform": "android", "expo-runtime-version": runtime, "expo-channel-name": channel,
+        failed=None, fatal=None, runtime=RUNTIME, extra=None, platform="android"):
+    headers = {"expo-platform": platform, "expo-runtime-version": runtime, "expo-channel-name": channel,
                "eas-client-id": device, "expo-embedded-update-id": embedded}
     if current:
         headers["expo-current-update-id"] = current
@@ -131,7 +131,11 @@ def test_store_versions_are_set_by_an_admin_and_read_by_the_app(client, auth):
     body = {"min_version": "1.0.0", "latest_version": "1.2.0", "url": "https://www.rustore.ru/catalog/app/com.arcanasense.app"}
     assert client.put("/api/admin/app-versions/rustore", json=body, headers=admin).status_code == 200
     assert client.get("/api/mobile/version?store=rustore").json() == {"min": "1.0.0", "latest": "1.2.0", "url": body["url"]}
-    assert client.put("/api/admin/app-versions/rustore", json={**body, "min_version": "2.0.0"}, headers=admin).status_code == 422
+    above = client.put("/api/admin/app-versions/rustore", json={**body, "min_version": "2.0.0"}, headers=admin)
+    assert above.status_code == 422 and above.json()["detail"] == "Минимальная версия выше последней"
+    above = client.put("/api/admin/app-versions/rustore", json={**body, "min_version": "2.0.0"},
+                       headers={**admin, "Accept-Language": "en"})
+    assert above.json()["detail"] == "The minimum version is above the latest one"
     assert client.put("/api/admin/app-versions/appstore", json=body, headers=admin).status_code == 422
     assert client.get("/api/mobile/version?store=apple").json() == {"min": "0.0.0", "latest": "0.0.0", "url": ""}
     assert client.put("/api/admin/app-versions/apple", json=body, headers=admin).status_code == 200
@@ -271,10 +275,14 @@ def test_every_install_shows_the_kind_of_build_it_says_it_is(client, auth):
     ask(client, channel="production", device="pre", extra='model="SM-S928B", build="rustore-prerelease"')
     ask(client, channel="production", device="rel", extra='build="rustore-release"')
     ask(client, channel="test", device="dev", extra='build="dev"')
+    ask(client, channel="production", device="play", extra='build="google-release"')
+    ask(client, channel="production", device="iphone", extra='build="apple-release"', platform="ios")
+    ask(client, channel="production", device="iphone-pre", extra='build="apple-prerelease"', platform="ios")
     ask(client, channel="production", device="old")                        # a build from before it said
     ask(client, channel="production", device="odd", extra='build="<script>"')
     items = {d["client_id"]: d["build"] for d in installs(client.get("/api/admin/app-devices", headers=admin))}
-    assert items == {"pre": "rustore-prerelease", "rel": "rustore-release", "dev": "dev", "old": "", "odd": ""}
+    assert items == {"pre": "rustore-prerelease", "rel": "rustore-release", "dev": "dev", "play": "google-release",
+                     "iphone": "apple-release", "iphone-pre": "apple-prerelease", "old": "", "odd": ""}
 
 
 def test_extra_params_are_read_as_the_app_sends_them():

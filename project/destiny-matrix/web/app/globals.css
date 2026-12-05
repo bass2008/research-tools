@@ -1137,6 +1137,8 @@ select:focus, input:focus { outline: 2px solid rgba(14, 143, 136, 0.45); outline
 }
 .actions-menu button:hover { background: var(--card2); }
 .actions-menu .popover-line { padding: 6px 10px; white-space: nowrap; }
+.th-sort { all: unset; cursor: pointer; white-space: nowrap; }
+.th-sort:hover, .th-sort[aria-pressed="true"] { color: var(--ink); }
 /* Колонка действий прилипает к правому краю: таблица людей шире экрана, и без этого кнопка
    пряталась в горизонтальной прокрутке — до неё нужно было доскроллить. */
 .admtable td.act, .admtable th.act, .admin-table td.act, .admin-table th.act {

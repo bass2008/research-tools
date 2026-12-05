@@ -598,9 +598,9 @@ class Payment(Base):
 PAYMENT_STATES = ("new", "paid", "refunded", "failed", "abandoned")
 
 
-class PlayOrder(Base):
+class StoreOrder(Base):
     """The profile ID passed to Billing binds one purchase to one server-side subject."""
-    __tablename__ = "play_orders"
+    __tablename__ = "store_orders"
     id: Mapped[str] = mapped_column(String(48), primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
     purchase_id: Mapped[int] = mapped_column(ForeignKey("purchases.id"), nullable=False, unique=True)
@@ -611,11 +611,11 @@ class PlayOrder(Base):
     purchase: Mapped[Purchase] = relationship()
 
 
-class PlayPurchase(Base):
+class StorePurchase(Base):
     """Tokens are private provider credentials: never included in history/status responses."""
-    __tablename__ = "play_purchases"
+    __tablename__ = "store_purchases"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    order_id: Mapped[str] = mapped_column(ForeignKey("play_orders.id"), nullable=False, unique=True)
+    order_id: Mapped[str] = mapped_column(ForeignKey("store_orders.id"), nullable=False, unique=True)
     token_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
     token: Mapped[str] = mapped_column(Text, nullable=False)
     state: Mapped[str] = mapped_column(String(24), nullable=False, default="pending")
@@ -627,11 +627,11 @@ class PlayPurchase(Base):
     checked_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
     # Only the isolated mock provider writes these normalized, non-personal fields.
     mock_snapshot: Mapped[str | None] = mapped_column(Text)
-    order: Mapped[PlayOrder] = relationship()
+    order: Mapped[StoreOrder] = relationship()
 
 
-class PlayNotification(Base):
-    __tablename__ = "play_notifications"
+class StoreNotification(Base):
+    __tablename__ = "store_notifications"
     message_id: Mapped[str] = mapped_column(String(200), primary_key=True)
     processed_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
 

@@ -22,6 +22,12 @@ describe("мобильные визиты в админке через BFF", () 
     expect(await path("page=2&page_size=50")).toBe("/admin/app-visits?page=2&page_size=50&grouped=true");
   });
 
+  it("сортировка по последнему визиту доходит до API, по умолчанию — по первому", async () => {
+    expect(await path("page=1&page_size=50&sort=last")).toBe("/admin/app-visits?page=1&page_size=50&grouped=true&sort=last");
+    forward.mockClear();
+    expect(await path("page=1&page_size=50&sort=evil")).toBe("/admin/app-visits?page=1&page_size=50&grouped=true");
+  });
+
   it("чужие символы в ключе в API не идут", async () => {
     expect(await path("grouped=false&device=a%26grouped%3Dtrue")).toBe("/admin/app-visits");
   });

@@ -146,7 +146,7 @@ def euros(rub: int) -> int:
 
 def play_products(db: Session) -> list[dict]:
     # one Google Play product per amount the app can charge, regular and New Year ones alike; equal amounts share
-    # a product. Which of them is sold now the server decides (play_billing.play_sku)
+    # a product. Which of them is sold now the server decides (store_billing.selling_sku)
     per = discount_per(db)
     single, pair, month = (offers.get(db, oid) for oid in (offers.SINGLE_ID, offers.PAIR_ID, offers.MONTH_ID))
     rows = [{"sku": "single", "price": single.price // 100}, {"sku": "pair", "price": pair.price // 100},

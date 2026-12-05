@@ -166,7 +166,7 @@ def test_admin_sees_lists_and_stranger_does_not(page, mail):
     page.goto(f"{BASE}/admin", wait_until="domcontentloaded")
     page.wait_for_timeout(1500)
     expect(page.get_by_test_id("admin-users")).to_be_visible()
-    expect(page.get_by_test_id("admin-users")).to_contain_text("Последнее появление")
+    expect(page.get_by_test_id("admin-users")).to_contain_text("В приложении")
     page.locator("#tab-payments").click()
     expect(page.get_by_test_id("admin-payments")).to_contain_text(mail)
     page.locator("#tab-reports").click()

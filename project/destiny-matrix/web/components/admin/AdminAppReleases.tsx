@@ -6,8 +6,7 @@ import AdminAppDevices from "./AdminAppDevices";
 import AdminAppUpdateLog from "./AdminAppUpdateLog";
 import { useAdminLocale, useAdminMessage } from "./useAdminLocale";
 import { appFileSize, appVersionLabel } from "@/lib/appVersion";
-
-const STORES: Record<string, string> = { rustore: "RuStore", google: "Google Play", apple: "App Store" };
+import { STORE_NAMES } from "./stores";
 
 function StoreVersionRow({ row, onSaved }: { row: AdminStoreVersion; onSaved: () => void }) {
   const { t, api } = useAdminLocale();
@@ -24,7 +23,7 @@ function StoreVersionRow({ row, onSaved }: { row: AdminStoreVersion; onSaved: ()
     <input value={form[key]} style={{ width }} data-testid={`store-${row.store}-${key}`}
       onChange={(e) => setForm({ ...form, [key]: e.target.value })} /></label>;
   return <tr data-testid={`store-version-${row.store}`}>
-    <td>{STORES[row.store]}</td>
+    <td>{STORE_NAMES[row.store]}</td>
     <td>{field("min_version", "", 80)}</td><td>{field("latest_version", "", 80)}</td><td>{field("url", "", 320)}</td>
     <td><button type="button" className="btn sm" disabled={busy} onClick={() => void save()}
       data-testid={`store-${row.store}-save`}>{t("Сохранить")}</button>{error ? <p className="err" role="alert">{error}</p> : null}</td>
@@ -74,7 +73,7 @@ export default function AdminAppReleases() {
             <td data-testid="app-update-size" style={{ whiteSpace: "nowrap" }}>{u.size === null ? "—" : appFileSize(u.size, L)}
               {u.patches.map((p) => <div key={p.from ?? "build"} className="dim">
                 {t("патч от {0} — {1}", appVersionLabel(u.runtime_version, p.from), appFileSize(p.size, L))}</div>)}</td>
-            <td data-testid="app-update-store">{STORES[u.store] ?? u.store}</td>
+            <td data-testid="app-update-store">{STORE_NAMES[u.store] ?? u.store}</td>
             <td>{u.channel === "production" ? t("все") : t("дев-сборки")}</td>
             <td>{when(u.created_at)}{u.rolled_back_at ? <><br />{t("откачено")} {when(u.rolled_back_at)}</> : null}</td>
             <td>{u.adopted}</td><td>{u.failed}{u.alerted_at ? ` · ${t("админам сообщено")}` : ""}</td>

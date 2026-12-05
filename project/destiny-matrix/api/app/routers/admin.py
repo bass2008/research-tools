@@ -9,17 +9,17 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select, or_
 from sqlalchemy.orm import Session
 
-from .. import access, app_updates, audit, grants, monitor, notifications, offers, printing, products, readings
+from .. import access, app_updates, app_visits as mobile_visits, audit, grants, monitor, notifications, offers, printing, products, readings
 from .. import reports as report_store
 from .. import payments as gateway
 from ..routers.payments import apply as apply_payment
 from ..config import settings
 from ..db import begin_write, get_db
 from ..deps import current_user
-from ..i18n import current_locale, using_locale, say
+from ..i18n import using_locale, say
 from ..http_errors import LocalizedHTTPException
 from ..models import (Payment, PaymentSweep, Purchase, Reading, ReportJob, SecurityAudit,
-                      User, MetrikaClient, AppStoreVersion, AppUpdate, AppUpdateClient, AppVisit, iso, utcnow)
+                      User, MetrikaClient, AppStoreVersion, AppUpdate, AppVisit, iso, utcnow)
 from ..schemas import BirthIn, ReadingIn
 from ..security import create_token
 
@@ -57,6 +57,7 @@ def _row(db: Session, user: User) -> dict:
         "created_at": iso(user.created_at),
         "last_seen_at": iso(user.last_seen_at),
         "last_seen_country": user.last_seen_country,
+        "app_seen_at": iso(db.scalar(select(func.max(AppVisit.seen_at)).where(AppVisit.user_id == user.id))),
         "is_admin": settings.is_admin(user.email),
         "matrices": access.saved_count(db, user),
         "payments": int(paid[0]),
@@ -75,6 +76,8 @@ def _row(db: Session, user: User) -> dict:
 # latest appearance, otherwise a fresh buyer sinks to the bottom of the list.
 USER_COLUMNS = {"id": User.id, "email": User.email,
                 "last_seen_at": func.coalesce(User.last_seen_at, User.created_at),
+                "app_seen_at": select(func.max(AppVisit.seen_at)).where(AppVisit.user_id == User.id)
+                .correlate(User).scalar_subquery(),
                 "created_at": User.created_at}
 # Counted per row, so these sort the computed rows rather than SQL.
 USER_COMPUTED = {"matrices": lambda r: r["matrices"], "payments": lambda r: r["payments"],
@@ -85,7 +88,7 @@ USER_COMPUTED = {"matrices": lambda r: r["matrices"], "payments": lambda r: r["p
 @router.get("/users")
 def users(page: int = 1, page_size: int = 10, search: str = "",
           sort: Literal["id", "email", "matrices", "payments", "spent", "access",
-                        "last_seen_at", "created_at"] = "last_seen_at",
+                        "last_seen_at", "app_seen_at", "created_at"] = "last_seen_at",
           order: Literal["asc", "desc"] = "desc",
           _: User = Depends(admin_user), db: Session = Depends(get_db)) -> dict:
     page = max(1, page)
@@ -413,7 +416,7 @@ def clear_security_audit(_: User = Depends(admin_user), db: Session = Depends(ge
 @router.get("/users/{user_id}/details")
 def user_details(user_id: int, _: User = Depends(admin_user), db: Session = Depends(get_db)) -> dict:
     from .. import pricing
-    from ..models import AccountOperation, GoogleIdentity, IndividualReading, NotificationDelivery, TodayPerson, utcnow
+    from ..models import AccountOperation, GoogleIdentity, NotificationDelivery, TodayPerson, utcnow
     user = db.get(User, user_id)
     if user is None:
         raise LocalizedHTTPException(404, detail=lambda: say("admin.not_found"))
@@ -459,115 +462,27 @@ def user_details(user_id: int, _: User = Depends(admin_user), db: Session = Depe
     }
 
 
-USER_LAUNCHES = 200
-# a group of launches: one set of device, language and source, its version the latest one it launched; its accounts,
-# installs, AppMetrica ids (both new on a reinstall) and countries are listed; every version of every launch is in
-# «Все визиты». A launch from before the app sent its device stands for its install
-APP_VISIT_KEYS = ("locale", "source")
-
-
-def app_visit_device(visits):
-    return func.coalesce(visits.c.device_id, visits.c.install_id)
-
-
-def app_visit_groups(where=None):
-    visits = select(AppVisit)
-    if where is not None:
-        visits = visits.where(where)
-    # ordered by time, so a group's countries come in the order of their first launch
-    v = visits.order_by(AppVisit.seen_at, AppVisit.id).subquery()
-    keys = [app_visit_device(v), *(v.c[name] for name in APP_VISIT_KEYS)]
-    listed = lambda column: func.group_concat(func.coalesce(column, ""), ",")
-    return select(app_visit_device(v).label("device"), *keys[1:], func.max(v.c.device_id).label("device_id"),
-                  listed(v.c.app_version).label("versions"), listed(v.c.install_id).label("installs"),
-                  listed(v.c.appmetrica_id).label("appmetrica_ids"), listed(v.c.country).label("countries"),
-                  func.min(v.c.seen_at).label("first_seen_at"), func.max(v.c.seen_at).label("last_seen_at"),
-                  func.sum(v.c.duration_seconds).label("duration_seconds"),
-                  func.max(v.c.id).label("newest")).group_by(*keys)
-
-
-def app_visit_accounts(db: Session) -> dict[tuple, list[dict]]:
-    # the accounts of each group, the longest time in the app first; a launch without one is not an account
-    v = select(AppVisit).subquery()
-    keys = [app_visit_device(v), *(v.c[name] for name in APP_VISIT_KEYS)]
-    seconds = func.coalesce(func.sum(v.c.duration_seconds), 0)
-    rows = db.execute(select(*keys, User.id, User.email).join(User, User.id == v.c.user_id)
-                      .group_by(*keys, User.id, User.email).order_by(seconds.desc(), func.max(v.c.seen_at).desc())).all()
-    accounts: dict[tuple, list[dict]] = {}
-    for *key, user_id, email in rows:
-        accounts.setdefault(tuple(key), []).append({"id": user_id, "email": email})
-    return accounts
-
-
-def app_visit_models(db: Session, installs: set[str]) -> dict[str, str]:
-    # the phone's model comes with update checks (Expo-Extra-Params), not with visits: by install, the latest first
-    rows = db.execute(select(AppUpdateClient.client_id, AppUpdateClient.model).where(
-        AppUpdateClient.client_id.in_(installs), AppUpdateClient.model != "")).all() if installs else []
-    return dict(rows)
-
-
-def with_models(db: Session, items: list[dict]) -> list[dict]:
-    models = app_visit_models(db, {i for item in items for i in (item.get("install_ids") or [item.get("install_id")]) if i})
-    for item in items:
-        installs = item.get("install_ids") or [item.get("install_id")]
-        item["model"] = next((models[i] for i in reversed(installs) if i in models), None)
-    return items
-
-
-def _listed(text: str | None) -> list[str]:
-    return list(dict.fromkeys(item for item in (text or "").split(",") if item))
-
-
-def app_visit_group(row) -> dict:
-    return {"device": row.device, "device_id": row.device_id, "install_ids": _listed(row.installs),
-            "app_version": (row.versions or "").split(",")[-1],
-            "appmetrica_ids": _listed(row.appmetrica_ids), "country": ", ".join(_listed(row.countries)) or None, "locale": row.locale, "source": row.source,
-            "first_seen_at": iso(row.first_seen_at), "last_seen_at": iso(row.last_seen_at),
-            "duration_seconds": row.duration_seconds}
-
-
 @router.get("/users/{user_id}/visits")
 def user_visits(user_id: int, _: User = Depends(admin_user), db: Session = Depends(get_db)) -> dict:
     if db.get(User, user_id) is None:
         raise LocalizedHTTPException(404, detail=lambda: say("admin.not_found"))
     rows = db.scalars(select(MetrikaClient).where(MetrikaClient.user_id == user_id)
                       .order_by(MetrikaClient.last_seen_at.desc(), MetrikaClient.client_id)).all()
-    groups = app_visit_groups(AppVisit.user_id == user_id).subquery()
-    apps = db.execute(select(groups).order_by(groups.c.last_seen_at.desc(), groups.c.newest.desc())).all()
-    launches = db.scalars(select(AppVisit).where(AppVisit.user_id == user_id)
-                          .order_by(AppVisit.seen_at.desc(), AppVisit.id.desc()).limit(USER_LAUNCHES)).all()
-    launches_total = int(db.scalar(select(func.count()).select_from(AppVisit).where(AppVisit.user_id == user_id)) or 0)
-    return {"items": [row.item() for row in rows], "apps": with_models(db, [app_visit_group(row) for row in apps]),
-            "launches": with_models(db, [row.item() for row in launches]), "launches_total": launches_total}
+    return {"items": [row.item() for row in rows], **mobile_visits.of_user(db, user_id)}
 
 
 @router.get("/app-visits")
 def app_visits(page: int = Query(1, ge=1), page_size: int = Query(50, ge=1, le=200), grouped: bool = True,
-               device: str | None = Query(None, max_length=64),
+               device: str | None = Query(None, max_length=64), sort: Literal["first", "last"] = "first",
                _: User = Depends(admin_user), db: Session = Depends(get_db)) -> dict:
-    # the «Мобильное» tab: a row per device group, its accounts listed; «Все визиты» — every launch of one device
     if not grouped:
-        mine = func.coalesce(AppVisit.device_id, AppVisit.install_id) == device if device else True
-        total = int(db.scalar(select(func.count()).select_from(AppVisit).where(mine)) or 0)
-        launches = db.execute(select(AppVisit, User.email).outerjoin(User, User.id == AppVisit.user_id).where(mine)
-                              .order_by(AppVisit.seen_at.desc(), AppVisit.id.desc())
-                              .offset((page - 1) * page_size).limit(page_size)).all()
-        return {"items": with_models(db, [{**row.item(), "user": {"id": row.user_id, "email": email} if row.user_id else None}
-                                          for row, email in launches]),
-                "total": total, "page": page, "page_size": page_size}
-    groups = app_visit_groups().subquery()
-    total = int(db.scalar(select(func.count()).select_from(groups)) or 0)
-    rows = db.execute(select(groups).order_by(groups.c.last_seen_at.desc(), groups.c.newest.desc())
-                      .offset((page - 1) * page_size).limit(page_size)).all()
-    accounts = app_visit_accounts(db)
-    return {"items": with_models(db, [{**app_visit_group(row), "users": accounts.get((row.device, row.locale, row.source), [])}
-                                      for row in rows]),
-            "total": total, "page": page, "page_size": page_size}
+        return mobile_visits.device_launches(db, device, page, page_size)
+    return mobile_visits.grouped(db, page, page_size, sort)
 
 
 class AppStoreVersionIn(BaseModel):
-    min_version: str = Field(pattern=r"^[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}$")
-    latest_version: str = Field(pattern=r"^[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}$")
+    min_version: str = Field(pattern=app_updates.VERSION.pattern)
+    latest_version: str = Field(pattern=app_updates.VERSION.pattern)
     url: str = Field(default="", max_length=300, pattern=r"^(https://\S+)?$")
 
 
@@ -578,15 +493,14 @@ def app_store_versions(_: User = Depends(admin_user), db: Session = Depends(get_
                        "latest_version": rows[store].latest_version if store in rows else "0.0.0",
                        "url": rows[store].url if store in rows else "",
                        "updated_at": iso(rows[store].updated_at) if store in rows else None}
-                      for store in ("rustore", "google", "apple")]}
+                      for store in app_updates.STORES]}
 
 
 @router.put("/app-versions/{store}")
-def set_app_store_version(store: Literal["rustore", "google", "apple"], payload: AppStoreVersionIn,
+def set_app_store_version(store: app_updates.Store, payload: AppStoreVersionIn,
                           _: User = Depends(admin_user), db: Session = Depends(get_db)) -> dict:
     if app_updates.version_tuple(payload.min_version) > app_updates.version_tuple(payload.latest_version):
-        raise LocalizedHTTPException(422, detail=lambda: "Минимальная версия выше последней" if current_locale() == "ru"
-                                     else "The minimum version is above the latest one")
+        raise LocalizedHTTPException(422, detail=lambda: say("admin.min_above_latest"))
     row = db.get(AppStoreVersion, store) or AppStoreVersion(store=store)
     row.min_version, row.latest_version, row.url, row.updated_at = (payload.min_version, payload.latest_version,
                                                                     payload.url, utcnow())

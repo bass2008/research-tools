@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import individual_orders as orders, offers, payments, play_billing, pricing, sites
+from .. import individual_orders as orders, offers, payments, store_billing, pricing, sites
 from ..config import settings
 from ..db import get_db
 from ..deps import current_user, optional_user
@@ -107,7 +107,7 @@ def start(payload: orders.OrderIn, user: User | None = Depends(optional_user), d
 @router.post("/store", dependencies=[Depends(no_ghost)])
 def start_store(payload: orders.OrderIn, store: Literal["google_play", "app_store"] = "google_play",
                 user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict:
-    return play_billing.create_individual_order(db, user, payload, "apple" if store == "app_store" else "google")
+    return store_billing.create_individual_order(db, user, payload, "apple" if store == "app_store" else "google")
 
 
 @router.post("/mock")

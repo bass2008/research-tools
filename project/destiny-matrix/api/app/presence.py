@@ -24,6 +24,8 @@ FLUSH_INTERVAL_SECONDS = settings.presence_flush_seconds
 
 ROBOT = re.compile(r"bot|crawler|spider|headless|phantom|curl|wget|python-requests|go-http|scan",
                    re.I)
+# the app's WebView (mobile/src/components/WebPage.tsx): time there is the app's, its launches are in app_visits
+APP_AGENT = "ArcanaSenseApp/"
 
 _lock = threading.Lock()
 _seen: dict[tuple[str, str], tuple[float, str, bool, str]] = {}

@@ -109,10 +109,12 @@ def create_app() -> FastAPI:
 
         Админ, вошедший под чужим аккаунтом, появлением этого человека не считается: иначе
         «последнее появление» в админке показывало бы визит админа вместо визита покупателя.
+        Страница сайта внутри приложения — появление в приложении, а не на сайте.
         """
         country = geo.country(request)
-        presence.touch(body.visitor, body.path, request.headers.get("user-agent", ""), tab=body.tab)
-        if user is not None and not ghost:
+        agent = request.headers.get("user-agent", "")
+        presence.touch(body.visitor, body.path, agent, tab=body.tab)
+        if user is not None and not ghost and presence.APP_AGENT not in agent:
             presence.touch_user(user.id, country=country)
         return {"ok": True}
 

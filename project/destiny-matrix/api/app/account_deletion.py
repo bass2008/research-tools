@@ -14,14 +14,14 @@ from fastapi.security import HTTPAuthorizationCredentials
 from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
-from . import account_operations, audit, mail, play_billing, sites
+from . import account_operations, audit, mail, store_billing, sites
 from .config import settings
 from .db import begin_write, get_db
 from .deps import bearer
 from .http_errors import error
 from .i18n import current_locale, using_locale
 from .models import (AccountOperation, AppUpdateClient, AppVisit, AppUpdateEvent, Entitlement, GoogleAuthChallenge, GoogleIdentity, IndividualReading, MetrikaClient, Notification,
-                     NotificationDelivery, Payment, PaymentSweep, PlayOrder, PlayPurchase, PushToken,
+                     NotificationDelivery, Payment, PaymentSweep, StoreOrder, StorePurchase, PushToken,
                      Purchase, Reading, ReportJob, SecurityAudit, TodayChoice, TodayPerson, User, VkAuthChallenge, VkIdentity,
                      LetterWait, as_utc, iso, utcnow)
 from .security import (create_mail_login_token, create_restore_token, create_token, password_fingerprint,
@@ -38,8 +38,8 @@ def deadline(user: User) -> dt.datetime | None:
 
 
 def status(db: Session, user: User) -> dict:
-    pending = db.scalar(select(PlayPurchase.id).join(PlayOrder).where(
-        PlayOrder.user_id == user.id, PlayPurchase.cancellation_pending.is_(True)).limit(1))
+    pending = db.scalar(select(StorePurchase.id).join(StoreOrder).where(
+        StoreOrder.user_id == user.id, StorePurchase.cancellation_pending.is_(True)).limit(1))
     return {"requested_at": iso(user.deletion_requested_at), "delete_at": iso(deadline(user)),
             "renewal_cancellation": "pending" if pending else "complete"}
 
@@ -73,8 +73,8 @@ def request_deletion(db: Session, user: User, password: str) -> dict:
     user.deletion_locale, user.deletion_origin = current_locale(), sites.current().origin
     user.auth_version += 1
     account_operations.cancel_pending(db, user.id)
-    subscriptions = list(db.scalars(select(PlayPurchase).join(PlayOrder).where(
-        PlayOrder.user_id == user.id, PlayOrder.product_id == "month")))
+    subscriptions = list(db.scalars(select(StorePurchase).join(StoreOrder).where(
+        StoreOrder.user_id == user.id, StoreOrder.product_id == "month")))
     # Apple lets no server stop a renewal: the person does it on the iPhone, the letter says how
     renewing_apple = any(r.order.provider == "app_store" and r.auto_renewing for r in subscriptions)
     subscriptions = [r for r in subscriptions if r.order.provider != "app_store"]
@@ -83,7 +83,7 @@ def request_deletion(db: Session, user: User, password: str) -> dict:
         receipt.cancellation_pending = True
     db.commit()  # Never lose the deletion/cancellation request if Google is unavailable.
     for receipt in subscriptions:
-        play_billing.cancel(db, receipt)
+        store_billing.cancel(db, receipt)
     reply = session_response(db, user)
     en = user.deletion_locale == "en"
     pending = reply["deletion"]["renewal_cancellation"] == "pending"
@@ -132,7 +132,7 @@ def restore(db: Session, user: User) -> dict:
 PURGED = (ReportJob, Entitlement, IndividualReading, Reading, AccountOperation, MetrikaClient, AppVisit, PushToken,
           GoogleAuthChallenge, GoogleIdentity, VkIdentity, LetterWait, TodayPerson, TodayChoice)
 CLEARED = (NotificationDelivery, AppUpdateClient, AppUpdateEvent)
-KEPT = (Purchase, Payment, PlayOrder)
+KEPT = (Purchase, Payment, StoreOrder)
 TRANSIENT = (VkAuthChallenge,)
 
 
@@ -191,7 +191,7 @@ def purge(db: Session, user_id: int) -> bool:
     db.execute(update(AppUpdateClient).where(AppUpdateClient.account_id == uid).values(account_id=None))
     db.execute(update(AppUpdateEvent).where(AppUpdateEvent.account_id == uid).values(account_id=None))
     # the row stays only as the buyer of the money it paid: purchases, payments and Play orders keep their user
-    if purchases or payment_ids or db.scalar(select(PlayOrder.id).where(PlayOrder.user_id == uid).limit(1)):
+    if purchases or payment_ids or db.scalar(select(StoreOrder.id).where(StoreOrder.user_id == uid).limit(1)):
         user.email, user.password_hash = f"deleted-{uid}@invalid", "!deleted"
         user.has_password = False
         user.last_seen_at = user.email_verified_at = user.last_seen_country = None
@@ -208,8 +208,8 @@ def purge(db: Session, user_id: int) -> bool:
 
 def sweep(db: Session) -> dict:
     result = {"canceled": 0, "purged": 0, "failed": 0}
-    for receipt in db.scalars(select(PlayPurchase).where(PlayPurchase.cancellation_pending.is_(True))).all():
-        if play_billing.cancel(db, receipt):
+    for receipt in db.scalars(select(StorePurchase).where(StorePurchase.cancellation_pending.is_(True))).all():
+        if store_billing.cancel(db, receipt):
             result["canceled"] += 1
     ids = list(db.scalars(select(User.id).where(User.deletion_requested_at.is_not(None), User.deleted_at.is_(None))))
     for uid in ids:

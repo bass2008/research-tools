@@ -205,10 +205,10 @@ def forget_presence():
     presence.forget()
 
 
-def beat(client, token: str, visitor: str) -> None:
+def beat(client, token: str, visitor: str, agent: str = "testclient") -> None:
     answer = client.post("/api/pulse",
                          json={"visitor": visitor, "tab": visitor, "path": "/account"},
-                         headers={"Authorization": f"Bearer {token}"})
+                         headers={"Authorization": f"Bearer {token}", "User-Agent": agent})
     assert answer.status_code == 200, answer.text
 
 
@@ -224,6 +224,16 @@ def test_own_visit_moves_last_seen(client, db, db_engine, forget_presence):
     assert presence.flush(maker) == 1
     db.refresh(user)
     assert user.last_seen_at is not None and as_utc(user.last_seen_at) >= before
+
+
+def test_site_page_inside_the_app_is_not_a_site_visit(client, db, db_engine, forget_presence):
+    """Страница сайта в окне приложения — время в приложении: «на сайте» она не двигает."""
+    token = buyer(client)["token"]
+    maker = sessionmaker(bind=db_engine, autoflush=False, expire_on_commit=False)
+    beat(client, token, "в-приложении", agent="Mozilla/5.0 (Linux; Android 14; wv) ArcanaSenseApp/1 ArcanaSenseTbank")
+
+    assert presence.flush(maker) == 0, "окно приложения попало в появление на сайте"
+    assert db.get(User, user_id(db)).last_seen_at is None
 
 
 def test_impersonated_visit_leaves_last_seen_alone(client, auth, db, db_engine, forget_presence):

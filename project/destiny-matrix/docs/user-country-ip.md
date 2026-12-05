@@ -279,7 +279,7 @@ e2e-стенд (`compose/docker-compose.localized.yml`) запущен с `GEO_L
 | пульс и почасовой пакет | `pulse` в `api/app/main.py`, `api/app/presence.py` |
 | колонка и миграция | `User.last_seen_country`, `026_last_seen_country` в `api/app/schema.py` |
 | визиты | `MetrikaClient`, `027_visit_country`, `metrika_client` в `api/app/routers/auth.py`, `web/lib/metrikaClient.ts` |
-| админка | `_row`, `user_details`, `user_visits` в `api/app/routers/admin.py`; `AdminUserView.tsx`, `UserVisits.tsx`, `UserDetails.tsx` |
+| админка | `_row`, `user_details`, `user_visits` в `api/app/routers/admin.py`, мобильные визиты — `api/app/app_visits.py`; `AdminUserView.tsx`, `UserVisits.tsx`, `UserDetails.tsx` |
 | BFF: заголовок и адрес пульса | `web/app/api/_lib/upstream.ts`, `web/app/api/pulse/route.ts` |
 | приложение прячет блок Google | `mobile/src/native/useGoogleAvailable.ts`, `mobile/src/components/AuthForm.tsx` |
 | обновление базы | `compose/scripts/update-geoip.py` |

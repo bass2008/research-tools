@@ -5,7 +5,7 @@ import datetime as dt
 import pytest
 from sqlalchemy import func, select
 
-from app import newyear, play_billing
+from app import newyear, store_billing
 from app.config import settings
 from app.models import Entitlement, IndividualReading, Notification, Payment, Price, Purchase
 from app.payments import google_play as google
@@ -143,7 +143,7 @@ def test_the_app_closed_before_the_grant_gets_it_on_restore(client, auth, db, mo
     assert db.scalar(select(Purchase.refunded_at).where(Purchase.offer_id == "individual")) is not None
     # the written requests stay: what to do with them the admin decides, as after a bank refund
     assert requests(db) == 1
-    assert play_billing.base("individual_1990") == "individual" and play_billing.base("individual_0199") is None
+    assert store_billing.base("individual_1990") == "individual" and store_billing.base("individual_0199") is None
 
 
 def test_googles_order_says_what_the_buyer_paid(monkeypatch):

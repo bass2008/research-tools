@@ -6,15 +6,18 @@ import { Pagination } from "@/components/account/Notifications";
 import { useAdminLocale, useAdminMessage } from "./useAdminLocale";
 import { appVersionLabel } from "@/lib/appVersion";
 import { InstallList } from "./UserVisits";
+import { buildLabel } from "./stores";
 
 const SIZE = 50;
 
-// docs/mobile-builds.md: what the app says it is; older builds say nothing
-const BUILDS: Record<string, string> = { dev: "дев", "rustore-prerelease": "RuStore пре-релиз", "rustore-release": "RuStore релиз",
-  "google-prerelease": "Google Play пре-релиз", "google-release": "Google Play релиз" };
+// docs/mobile-builds.md: what the app says it is; older builds say nothing, a dev one is told by its channel
+export function buildText(build: string, channel: string, t: (text: string) => string): string {
+  const label = buildLabel(build);
+  return label ? t(label) : channel === "test" ? t("дев") : "—";
+}
 
 // a row per phone: its newest install's version and account; the installs icon lists every install of it
-function DeviceRow({ group }: { group: AdminAppDeviceGroup }) {
+export function DeviceRow({ group }: { group: AdminAppDeviceGroup }) {
   const { t, when } = useAdminLocale();
   const device = group.installs[0];
   return <tr data-testid={`app-device-${device.client_id}`}>
@@ -25,7 +28,7 @@ function DeviceRow({ group }: { group: AdminAppDeviceGroup }) {
       {device.model ? <span className="dim">{device.model}</span> : null}</td>
     <td>{device.account ? <>#{device.account.id}<br />{device.account.email ?? "—"}</> : t("без входа")}</td>
     <td><code>{appVersionLabel(device.runtime_version, device.update)}</code></td>
-    <td>{BUILDS[device.build] ? t(BUILDS[device.build]) : device.channel === "test" ? t("дев") : "—"}</td>
+    <td>{buildText(device.build, device.channel, t)}</td>
     <td>{device.installed_at ? when(device.installed_at) : "—"}</td>
     <td>{when(device.last_seen_at)}</td>
   </tr>;

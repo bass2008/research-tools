@@ -13,7 +13,7 @@ from sqlalchemy import select
 
 from app import mail
 from app.config import settings
-from app.models import Entitlement, Payment, PlayOrder, PlayPurchase, Purchase
+from app.models import Entitlement, Payment, StoreOrder, StorePurchase, Purchase
 from app.payments import app_store
 
 APP_ID = 1234567890
@@ -116,11 +116,11 @@ def test_an_app_store_purchase_is_checked_by_apples_signature_and_bound_to_its_o
     assert answer.status_code == 200, answer.text
     assert answer.json()["access"] is True and answer.json()["state"] == "purchased" and answer.json()["finalized"] is True
     assert verify(client, headers, signed).json()["order_id"] == checkout["order_id"]
-    play_order = db.get(PlayOrder, checkout["order_id"])
+    play_order = db.get(StoreOrder, checkout["order_id"])
     assert db.scalar(select(Payment.provider).where(Payment.purchase_id == play_order.purchase_id)) == "app_store"
     assert db.scalar(select(Entitlement.note).where(Entitlement.purchase_id == play_order.purchase_id)) == "App Store"
     assert db.get(Purchase, play_order.purchase_id).channel == "app_store"
-    assert db.scalar(select(PlayPurchase.token).where(PlayPurchase.order_id == play_order.id)).startswith("apple:")
+    assert db.scalar(select(StorePurchase.token).where(StorePurchase.order_id == play_order.id)).startswith("apple:")
 
     other = order(client, headers, birth="1990-01-01")
     assert verify(client, headers, apple.sign(transaction(str(uuid.uuid4())))).status_code == 409
@@ -131,7 +131,7 @@ def test_an_app_store_purchase_is_checked_by_apples_signature_and_bound_to_its_o
     assert verify(client, headers, ".".join((head, forged, tail))).status_code == 400
     assert verify(client, headers, Signer().sign(transaction(other["app_account_token"]))).status_code == 400
     assert verify(client, headers, "not-a-jws").status_code == 400
-    assert db.scalar(select(PlayPurchase.id).where(PlayPurchase.order_id == other["order_id"])) is None
+    assert db.scalar(select(StorePurchase.id).where(StorePurchase.order_id == other["order_id"])) is None
 
 
 def test_sandbox_is_accepted_xcode_only_on_a_stand_and_production_needs_the_app_id(client, auth, monkeypatch, apple):
@@ -186,7 +186,7 @@ def test_a_subscription_renews_stops_renewing_and_is_refunded_through_apples_not
     client.post("/api/mobile/billing/app-store", json={"signedPayload": notice(apple, "REFUND", apple.sign(refunded))})
     receipt = client.get("/api/mobile/billing/status?store=apple", headers=headers).json()["subscriptions"][0]
     assert (receipt["state"], receipt["access"]) == ("refunded", False)
-    right = db.scalar(select(Entitlement).where(Entitlement.purchase_id == db.get(PlayOrder, checkout["order_id"]).purchase_id))
+    right = db.scalar(select(Entitlement).where(Entitlement.purchase_id == db.get(StoreOrder, checkout["order_id"]).purchase_id))
     assert right.revoked_at is not None
 
 
@@ -213,7 +213,7 @@ def test_deletion_tells_an_app_store_subscriber_to_turn_renewal_off_on_the_iphon
     assert deleted.status_code == 200, deleted.text
     assert deleted.json()["deletion"]["renewal_cancellation"] == "complete"
     assert "Подписку App Store отключите на iPhone" in sent[-1] and "Google Play" not in sent[-1]
-    assert db.scalar(select(PlayPurchase.cancellation_pending)) is False
+    assert db.scalar(select(StorePurchase.cancellation_pending)) is False
 
 
 def test_an_individual_order_is_paid_through_the_app_store_as_through_the_bank(client, auth, db, apple):
@@ -234,7 +234,7 @@ def test_an_individual_order_is_paid_through_the_app_store_as_through_the_bank(c
         paid = verify(client, headers, signed, sku="individual_1990")
         assert paid.status_code == 200, paid.text
         assert paid.json()["access"] is True and paid.json()["reading_id"] is None
-    order_row = db.get(PlayOrder, checkout["order_id"])
+    order_row = db.get(StoreOrder, checkout["order_id"])
     purchase = db.get(Purchase, order_row.purchase_id)
     assert purchase.paid_at is not None and purchase.channel == "app_store"
     # what the buyer paid comes with Apple's transaction (milliunits): the order and the admin's letter carry it

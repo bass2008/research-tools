@@ -162,7 +162,7 @@ export interface PaymentItem {
   provider_kind?: string;
 }
 
-export type AdminUserSort = "id" | "email" | "matrices" | "payments" | "spent" | "access" | "last_seen_at" | "created_at";
+export type AdminUserSort = "id" | "email" | "matrices" | "payments" | "spent" | "access" | "last_seen_at" | "app_seen_at" | "created_at";
 
 /** Строка списка пользователей в админке. */
 export interface AdminVisit {
@@ -208,12 +208,18 @@ export interface AdminAppLaunch extends AdminAppVisitSet {
 }
 
 /** аккаунты группы, первым — с наибольшим временем в приложении; пусто — только запуски без входа */
-export type AdminAppVisitGroupRow = AdminAppVisit & { users: { id: number; email: string }[] };
+/** аккаунт в списках визитов админки */
+export type AdminLogin = { id: number; email: string };
+
+export type AdminAppVisitGroupRow = AdminAppVisit & { users: AdminLogin[] };
 
 /** user null — запуск без входа */
-export type AdminAppLaunchRow = AdminAppLaunch & { user: { id: number; email: string } | null };
+export type AdminAppLaunchRow = AdminAppLaunch & { user: AdminLogin | null };
 
-export interface AdminStoreVersion { store: "rustore" | "google"; min_version: string; latest_version: string; url: string; updated_at: string | null }
+/** магазин сборки, как его называет API (`api/app/app_updates.py` STORES) */
+export type AppStore = "rustore" | "google" | "apple";
+
+export interface AdminStoreVersion { store: AppStore; min_version: string; latest_version: string; url: string; updated_at: string | null }
 
 export interface AdminAppDevice {
   client_id: string;
@@ -221,7 +227,7 @@ export interface AdminAppDevice {
   /** аккаунт, под которым приложение вошло, — со слов самого приложения */
   account: { id: number; email: string | null } | null;
   model: string; runtime_version: string; channel: "test" | "production";
-  /** dev, rustore-prerelease, rustore-release; "" — сборка, которая ещё не сообщала свой вид */
+  /** dev или «магазин-prerelease» / «магазин-release»; "" — сборка, которая ещё не сообщала свой вид */
   build: string;
   /** номер обновления, на котором работает (2 у «1.0.2» на сборке 1.0.0); null — на JS из самой сборки */
   update: number | null;
@@ -241,13 +247,13 @@ export interface AdminAppUpdateEvent {
   account: { id: number; email: string | null } | null;
   update: number | null; previous: number | null; error: string;
   /** канал — магазин обновления (обновления собираются под магазин); null — у события нет обновления */
-  store: "rustore" | "google" | "apple" | null;
+  store: AppStore | null;
 }
 
 export interface AdminAppUpdate {
   id: string; runtime_version: string; channel: "test" | "production"; number: number; critical: boolean; note: string;
   /** чьей сборке: обновление получают только сборки его магазина */
-  store: "rustore" | "google" | "apple";
+  store: AppStore;
   /** номер обновления, которое вернул этот откат */
   restores: number | null;
   created_at: string; rolled_back_at: string | null; alerted_at: string | null;
@@ -283,6 +289,8 @@ export interface AdminUser {
   last_seen_at: string | null;
   /** страна последнего визита по IP: код ISO или "unknown"; null — визитов с пульсом ещё не было */
   last_seen_country?: string | null;
+  /** последний запуск приложения (`app_visits`); null — запусков под этим аккаунтом нет */
+  app_seen_at: string | null;
   is_admin: boolean;
   matrices: number;
   payments: number;
@@ -712,10 +720,10 @@ export const forLocale = localized((L: Locale) => {
       },
       visits: (id: number) => request<{ items: AdminVisit[]; apps: AdminAppVisit[]; launches: AdminAppLaunch[]; launches_total: number }>(
         `/admin/users/${id}/visits`),
-      appVisits: (page = 1, pageSize = 50) => request<{ items: AdminAppVisitGroupRow[]; total: number; page: number; page_size: number }>(
-        `/admin/app-visits?page=${page}&page_size=${pageSize}`),
-      deviceVisits: (device: string, pageSize = 200) => request<{ items: AdminAppLaunchRow[]; total: number }>(
-        `/admin/app-visits?grouped=false&page_size=${pageSize}&device=${encodeURIComponent(device)}`),
+      appVisits: (page = 1, pageSize = 50, sort: "first" | "last" = "first") => request<{ items: AdminAppVisitGroupRow[]; total: number; page: number; page_size: number }>(
+        `/admin/app-visits?page=${page}&page_size=${pageSize}${sort === "last" ? "&sort=last" : ""}`),
+      deviceVisits: (device: string, page = 1, pageSize = 20) => request<{ items: AdminAppLaunchRow[]; total: number }>(
+        `/admin/app-visits?grouped=false&page=${page}&page_size=${pageSize}&device=${encodeURIComponent(device)}`),
       storeVersions: () => request<{ items: AdminStoreVersion[] }>("/admin/app-versions"),
       setStoreVersion: (store: string, body: { min_version: string; latest_version: string; url: string }) =>
         request<{ ok: boolean }>(`/admin/app-versions/${store}`, { method: "PUT", body: JSON.stringify(body) }),

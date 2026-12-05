@@ -5,8 +5,7 @@ import { ApiError, type AdminAppUpdateEvent } from "@/lib/api";
 import { Pagination } from "@/components/account/Notifications";
 import { useAdminLocale, useAdminMessage } from "./useAdminLocale";
 import { appVersionLabel } from "@/lib/appVersion";
-
-const STORES: Record<string, string> = { rustore: "RuStore", google: "Google Play", apple: "App Store" };
+import { STORE_NAMES } from "./stores";
 
 const SIZE = 50;
 
@@ -39,7 +38,7 @@ export default function AdminAppUpdateLog() {
           <td>{when(e.created_at)}</td>
           <td>{e.model || "—"}<br /><code className="dim">{e.client_id.slice(0, 8)}</code></td>
           <td>{e.account ? <>#{e.account.id}<br />{e.account.email ?? "—"}</> : t("без входа")}</td>
-          <td data-testid="app-update-event-channel">{e.store ? STORES[e.store] : "—"}</td>
+          <td data-testid="app-update-event-channel">{e.store ? STORE_NAMES[e.store] : "—"}</td>
           <td>{what(e)}</td>
           <td>{e.kind === "failed" ? (e.error || "—") : e.previous !== null ? t("было {0}", name(e, e.previous))
             : e.kind === "applied" ? t("было {0}", e.runtime_version) : "—"}</td>

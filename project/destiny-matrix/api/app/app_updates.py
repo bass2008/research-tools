@@ -11,6 +11,7 @@ import uuid
 import zipfile
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal, get_args
 
 from sqlalchemy import func, select, update
 from sqlalchemy.dialects.sqlite import insert
@@ -27,7 +28,8 @@ VERSION = re.compile(r"^[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}$")
 CHANNELS = ("test", "production")
 # every store build gets the updates of its own store only: an update carries the store's settings (expoClient: store,
 # Hawk, pushes), and a Google build running RuStore's would sell through T-Bank abroad
-STORES = ("rustore", "google", "apple")
+Store = Literal["rustore", "google", "apple"]
+STORES: tuple[str, ...] = get_args(Store)
 # the platform each store's build runs on: an update is the JS of that platform (expo export --platform)
 PLATFORMS = {"rustore": "android", "google": "android", "apple": "ios"}
 ALERT_TYPE = "admin_app_update_failing"
@@ -208,7 +210,7 @@ def bind_device(db: Session, install_id: str, device_id: str) -> None:
 
 
 # what the app calls its build in Expo-Extra-Params (mobile/src/native/build.ts)
-BUILDS = {"dev", "rustore-prerelease", "rustore-release", "google-prerelease", "google-release"}
+BUILDS = {"dev", *(f"{store}-{kind}" for store in STORES for kind in ("prerelease", "release"))}
 
 
 def record_check(db: Session, client_id: str | None, runtime: str, channel: str, current: str | None,

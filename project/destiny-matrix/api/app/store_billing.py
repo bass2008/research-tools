@@ -17,7 +17,7 @@ from .i18n import current_locale, using_locale
 from .config import settings
 from .db import begin_write
 from .http_errors import LocalizedHTTPException, error
-from .models import Entitlement, Payment, PlayNotification, PlayOrder, PlayPurchase, Purchase, User, as_utc, iso, utcnow
+from .models import Entitlement, Payment, StoreNotification, StoreOrder, StorePurchase, Purchase, User, as_utc, iso, utcnow
 from .payments import Outcome, Update, app_store as apple, google_play as google
 
 PRODUCTS = {"single": "personal", "pair": "pair", "month": "*"}
@@ -35,16 +35,16 @@ def base(sku: str) -> str | None:
     return INDIVIDUAL if amount != sku and amount.isdigit() and not amount.startswith("0") else None
 
 
-def individual(order: PlayOrder) -> bool:
+def individual(order: StoreOrder) -> bool:
     return base(order.product_id) == INDIVIDUAL
 
 
-def play_sku(db: Session, sku: str, store: str = "google") -> str:
+def selling_sku(db: Session, sku: str, store: str = "google") -> str:
     # the App Store has no sale products; Google Play sells the sale's own while it lasts
     return pricing.PLAY_SALE.get(sku, sku) if store != "apple" and newyear.sale(db) else sku
 
 
-def play_offer(db: Session, sku: str, store: str = "google") -> str | None:
+def selling_offer(db: Session, sku: str, store: str = "google") -> str | None:
     return pricing.PLAY_SALE_OFFER if sku == "month" and store != "apple" and newyear.sale(db) else None
 
 
@@ -67,7 +67,7 @@ def token_hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def order_body(order: PlayOrder) -> dict:
+def order_body(order: StoreOrder) -> dict:
     return {"order_id": order.id, "product_id": order.product_id, "offer": order.purchase.body().get("offer"),
             "provider": order.provider, "obfuscated_account_id": order.account_id, "obfuscated_profile_id": order.id,
             "app_account_token": apple.account_token(order.id), "reading_id": order.purchase.reading_id}
@@ -89,7 +89,7 @@ def create_order(db: Session, user: User, sku: str, reading_id: int | None, inpu
     channel = "app_store" if store == "apple" else "google_play"
     if sku not in PRODUCTS:
         raise error(400, "Неизвестный товар.", "Unknown product.")
-    store_sku, offer = play_sku(db, sku, store), play_offer(db, sku, store)
+    store_sku, offer = selling_sku(db, sku, store), selling_offer(db, sku, store)
     uid = user.id
     begin_write(db)
     user = db.get(User, uid, populate_existing=True)
@@ -110,11 +110,11 @@ def create_order(db: Session, user: User, sku: str, reading_id: int | None, inpu
     if access.covering(access.active_rights(db, user), body, row):
         raise error(409, "Этот доступ уже открыт.", "This access is already available.")
     # Retry of the same checkout reuses its immutable subject; two different dates get distinct profiles.
-    existing = db.scalars(select(PlayOrder).join(Purchase).where(PlayOrder.user_id == uid,
-        PlayOrder.product_id == store_sku, PlayOrder.provider == mode, Purchase.paid_at.is_(None),
-        Purchase.reading_id == (row.id if row else None)).order_by(PlayOrder.created_at.desc())).first()
+    existing = db.scalars(select(StoreOrder).join(Purchase).where(StoreOrder.user_id == uid,
+        StoreOrder.product_id == store_sku, StoreOrder.provider == mode, Purchase.paid_at.is_(None),
+        Purchase.reading_id == (row.id if row else None)).order_by(StoreOrder.created_at.desc())).first()
     if existing:
-        receipt = db.scalar(select(PlayPurchase).where(PlayPurchase.order_id == existing.id))
+        receipt = db.scalar(select(StorePurchase).where(StorePurchase.order_id == existing.id))
         if (receipt is None or receipt.state == "pending") and existing.purchase.body().get("offer") == body.get("offer"):
             db.commit()
             return order_body(existing)
@@ -123,7 +123,7 @@ def create_order(db: Session, user: User, sku: str, reading_id: int | None, inpu
     purchase = Purchase(user_id=uid, offer_id=sku, offer_body=json.dumps(body),
                         reading_id=row.id if row else None, amount=amount, currency="EUR", channel=channel)
     db.add(purchase); db.flush()
-    order = PlayOrder(id=secrets.token_hex(24), user_id=uid, purchase_id=purchase.id,
+    order = StoreOrder(id=secrets.token_hex(24), user_id=uid, purchase_id=purchase.id,
                       product_id=store_sku, provider=mode, account_id=_account(uid))
     db.add(order); db.commit()
     return order_body(order)
@@ -162,10 +162,10 @@ def create_individual_order(db: Session, user: User, payload: "individual_orders
     if sku not in {p["sku"] for p in pricing.play_products(db)}:
         raise error(409, "Такой заказ в приложении пока не оплатить.", "This order cannot be paid in the app yet.")
     fingerprint = individual_orders.fingerprint(order)
-    existing = db.scalars(select(PlayOrder).join(Purchase).where(PlayOrder.user_id == uid, PlayOrder.product_id == sku,
-        PlayOrder.provider == mode, Purchase.paid_at.is_(None)).order_by(PlayOrder.created_at.desc())).all()
+    existing = db.scalars(select(StoreOrder).join(Purchase).where(StoreOrder.user_id == uid, StoreOrder.product_id == sku,
+        StoreOrder.provider == mode, Purchase.paid_at.is_(None)).order_by(StoreOrder.created_at.desc())).all()
     for row in existing:
-        receipt = db.scalar(select(PlayPurchase).where(PlayPurchase.order_id == row.id))
+        receipt = db.scalar(select(StorePurchase).where(StorePurchase.order_id == row.id))
         if row.purchase.body().get("fingerprint") == fingerprint and (receipt is None or receipt.state == "pending"):
             db.commit()
             return order_body(row)
@@ -179,13 +179,13 @@ def create_individual_order(db: Session, user: User, payload: "individual_orders
     purchase = Purchase(user_id=uid, offer_id=offer.id, offer_body=json.dumps(body, ensure_ascii=False), reading_id=None,
                         amount=_mock_amount(db, sku) if mode == "mock" else 0, currency="EUR", channel=channel)
     db.add(purchase); db.flush()
-    play = PlayOrder(id=secrets.token_hex(24), user_id=uid, purchase_id=purchase.id, product_id=sku, provider=mode,
+    play = StoreOrder(id=secrets.token_hex(24), user_id=uid, purchase_id=purchase.id, product_id=sku, provider=mode,
                      account_id=_account(uid))
     db.add(play); db.commit()
     return {**order_body(play), "amount": quote["total"]}
 
 
-def mock_state(receipt: PlayPurchase) -> google.State:
+def mock_state(receipt: StorePurchase) -> google.State:
     data = json.loads(receipt.mock_snapshot or "{}")
     expiry = dt.datetime.fromisoformat(data["expires_at"]) if data.get("expires_at") else None
     return google.State(data.get("state", "pending"), receipt.order.account_id, receipt.order.id,
@@ -193,7 +193,7 @@ def mock_state(receipt: PlayPurchase) -> google.State:
                         auto_renewing=bool(data.get("auto_renewing")), finalized=receipt.finalized)
 
 
-def result(db: Session, receipt: PlayPurchase) -> dict:
+def result(db: Session, receipt: StorePurchase) -> dict:
     order = receipt.order
     right = db.scalar(select(Entitlement).where(Entitlement.purchase_id == order.purchase_id))
     user = db.get(User, order.user_id)
@@ -206,7 +206,7 @@ def result(db: Session, receipt: PlayPurchase) -> dict:
             "finalized": receipt.finalized}
 
 
-def _record_paid(db: Session, order: PlayOrder, state: google.State | apple.State) -> None:
+def _record_paid(db: Session, order: StoreOrder, state: google.State | apple.State) -> None:
     # what the buyer really paid, once the store says it: the order and its payment keep it instead of the zero
     # «not confirmed» (the admin's letter and table show it)
     purchase, body = order.purchase, order.purchase.body()
@@ -219,7 +219,7 @@ def _record_paid(db: Session, order: PlayOrder, state: google.State | apple.Stat
         payment.amount = purchase.amount
 
 
-def _google_paid(state: google.State, order: PlayOrder) -> google.State:
+def _google_paid(state: google.State, order: StoreOrder) -> google.State:
     # Google's purchase check carries no amount: the order it names does, asked once per purchase
     if order.provider != "google_play" or not state.access or not state.order_id or order.purchase.body().get("amount_confirmed"):
         return state
@@ -229,7 +229,7 @@ def _google_paid(state: google.State, order: PlayOrder) -> google.State:
         return state
 
 
-def _individual_state(db: Session, receipt: PlayPurchase, state: google.State) -> None:
+def _individual_state(db: Session, receipt: StorePurchase, state: google.State) -> None:
     order = receipt.order
     _record_paid(db, order, state)
     receipt.state = "refunded" if order.purchase.refunded_at or state.state == "refunded" else state.state
@@ -249,7 +249,7 @@ def _individual_state(db: Session, receipt: PlayPurchase, state: google.State) -
 
 # a paid individual order goes the bank's way (routers.payments.apply): its requests are written once, the admin hears
 # of it, a refund marks the order. Called after the receipt is committed, before Google consumes it
-def settle(db: Session, receipt: PlayPurchase) -> None:
+def settle(db: Session, receipt: StorePurchase) -> None:
     if not individual(receipt.order):
         return
     from .routers import payments as pay
@@ -259,7 +259,7 @@ def settle(db: Session, receipt: PlayPurchase) -> None:
         pay.apply(db, payment, Update(payment.external_id, receipt.order.id, outcome, receipt.state.upper()))
 
 
-def apply_state(db: Session, receipt: PlayPurchase, state: google.State | apple.State) -> list[int]:
+def apply_state(db: Session, receipt: StorePurchase, state: google.State | apple.State) -> list[int]:
     if individual(receipt.order):
         _individual_state(db, receipt, state)
         return []
@@ -297,7 +297,7 @@ def apply_state(db: Session, receipt: PlayPurchase, state: google.State | apple.
     payment.paid_at, payment.refunded_at = order.purchase.paid_at, order.purchase.refunded_at
     # A replacement token may only retire the same Arcana account's previous subscription.
     if state.linked_token:
-        old = db.scalar(select(PlayPurchase).where(PlayPurchase.token_hash == token_hash(state.linked_token)))
+        old = db.scalar(select(StorePurchase).where(StorePurchase.token_hash == token_hash(state.linked_token)))
         if old and old.id != receipt.id:
             if old.order.user_id != order.user_id:
                 raise error(409, "Покупка связана с другим аккаунтом.", "The purchase belongs to another account.")
@@ -324,7 +324,7 @@ def verify(db: Session, token: str, sku: str, user_id: int | None = None, order_
         raise error(400, "Некорректная покупка.", "Invalid purchase.")
     # Serialize query + apply, so two workers cannot apply an older query after a newer one.
     begin_write(db)
-    receipt = db.scalar(select(PlayPurchase).where(PlayPurchase.token_hash == token_hash(token)))
+    receipt = db.scalar(select(StorePurchase).where(StorePurchase.token_hash == token_hash(token)))
     if receipt:
         order = receipt.order
         if (user_id is not None and order.user_id != user_id) or (order_id and order.id != order_id) or order.product_id != sku:
@@ -339,12 +339,12 @@ def verify(db: Session, token: str, sku: str, user_id: int | None = None, order_
             state = google.verify(sku, token)
     else:
         state = google.verify(sku, token)
-        order = db.get(PlayOrder, order_id or state.profile_id)
+        order = db.get(StoreOrder, order_id or state.profile_id)
         if not order or order.provider != "google_play" or order.product_id != sku or (user_id is not None and order.user_id != user_id):
             raise error(409, "Заказ покупки не найден.", "The purchase order was not found.")
-        if db.scalar(select(PlayPurchase.id).where(PlayPurchase.order_id == order.id)):
+        if db.scalar(select(StorePurchase.id).where(StorePurchase.order_id == order.id)):
             raise error(409, "Заказ уже связан с покупкой.", "The order already has a purchase.")
-        receipt = PlayPurchase(order=order, order_id=order.id, token_hash=token_hash(token), token=token)
+        receipt = StorePurchase(order=order, order_id=order.id, token_hash=token_hash(token), token=token)
         db.add(receipt)
     if not state.account_id or state.account_id != order.account_id or state.profile_id != order.id:
         raise error(409, "Покупка не соответствует аккаунту и заказу.", "Purchase account or order does not match.")
@@ -373,17 +373,17 @@ def simulate(db: Session, user: User, order_id: str, state: str) -> dict:
         raise error(404, "Не найдено.", "Not found.")
     uid = user.id
     begin_write(db)
-    order = db.get(PlayOrder, order_id)
+    order = db.get(StoreOrder, order_id)
     if not order or order.user_id != uid or order.provider != "mock":
         raise error(404, "Заказ не найден.", "Order not found.")
     if state not in {"purchased", "pending", "canceled", "refunded", "renewed", "grace", "hold", "expired"}:
         raise error(400, "Неизвестное состояние.", "Unknown state.")
     if order.product_id != "month" and state in {"renewed", "grace", "hold", "expired"}:
         raise error(400, "Это не подписка.", "This is not a subscription.")
-    receipt = db.scalar(select(PlayPurchase).where(PlayPurchase.order_id == order.id))
+    receipt = db.scalar(select(StorePurchase).where(StorePurchase.order_id == order.id))
     if receipt is None:
         token = "mock-" + secrets.token_urlsafe(48)
-        receipt = PlayPurchase(order_id=order.id, token=token, token_hash=token_hash(token), finalized=False)
+        receipt = StorePurchase(order_id=order.id, token=token, token_hash=token_hash(token), finalized=False)
         db.add(receipt)
     subscription = order.product_id == "month"
     expiry = as_utc(receipt.expires_at) if receipt.expires_at else utcnow() + dt.timedelta(days=90)
@@ -399,7 +399,7 @@ def simulate(db: Session, user: User, order_id: str, state: str) -> dict:
     return {**verify(db, token, sku, uid, order_id), "purchase_token": token}
 
 
-def cancel(db: Session, receipt: PlayPurchase) -> bool:
+def cancel(db: Session, receipt: StorePurchase) -> bool:
     """Durable flag survives outages. A successful cancellation never re-enables renewal."""
     try:
         if receipt.order.provider == "google_play":
@@ -434,7 +434,7 @@ def reconcile(db: Session) -> dict:
             reconcile_voided(db)
         except google.PlayError:
             db.rollback()
-    rows = [(r.token, r.order.product_id) for r in db.scalars(select(PlayPurchase).join(PlayOrder).where(PlayOrder.provider != "app_store"))]
+    rows = [(r.token, r.order.product_id) for r in db.scalars(select(StorePurchase).join(StoreOrder).where(StoreOrder.provider != "app_store"))]
     checked = failed = 0
     for token, sku in rows:
         try:
@@ -451,7 +451,7 @@ def reconcile_voided(db: Session) -> int:
     if not hashes:
         return 0
     begin_write(db)
-    rows = db.scalars(select(PlayPurchase).where(PlayPurchase.token_hash.in_(hashes))).all()
+    rows = db.scalars(select(StorePurchase).where(StorePurchase.token_hash.in_(hashes))).all()
     for row in rows:
         # A subscription token spans renewal orders: a voided historical charge must not
         # revoke a later paid period. subscriptionsv2 remains authoritative for subscriptions.
@@ -464,13 +464,13 @@ def reconcile_voided(db: Session) -> int:
     return len(rows)
 
 
-def _apple_order(db: Session, tx, order_id: str | None) -> PlayOrder | None:
+def _apple_order(db: Session, tx, order_id: str | None) -> StoreOrder | None:
     if order_id:
-        return db.get(PlayOrder, order_id)
+        return db.get(StoreOrder, order_id)
     token = (tx.appAccountToken or "").replace("-", "").lower()
     if len(token) != 32:
         return None
-    return db.scalar(select(PlayOrder).where(PlayOrder.id.startswith(token), PlayOrder.provider == "app_store"))
+    return db.scalar(select(StoreOrder).where(StoreOrder.id.startswith(token), StoreOrder.provider == "app_store"))
 
 
 def verify_apple(db: Session, signed: str, sku: str, user_id: int | None = None, order_id: str | None = None) -> dict:
@@ -481,7 +481,7 @@ def verify_apple(db: Session, signed: str, sku: str, user_id: int | None = None,
         raise error(409, "Покупка не соответствует товару.", "The purchase does not match the product.")
     key = apple.receipt_key(tx)
     begin_write(db)
-    receipt = db.scalar(select(PlayPurchase).where(PlayPurchase.token_hash == token_hash(key)))
+    receipt = db.scalar(select(StorePurchase).where(StorePurchase.token_hash == token_hash(key)))
     order = receipt.order if receipt else _apple_order(db, tx, order_id)
     if (not order or order.provider != "app_store" or order.product_id != sku
             or (user_id is not None and order.user_id != user_id) or (receipt is None and order_id and order.id != order_id)):
@@ -489,9 +489,9 @@ def verify_apple(db: Session, signed: str, sku: str, user_id: int | None = None,
     if tx.appAccountToken != apple.account_token(order.id):
         raise error(409, "Покупка не соответствует аккаунту и заказу.", "Purchase account or order does not match.")
     if receipt is None:
-        if db.scalar(select(PlayPurchase.id).where(PlayPurchase.order_id == order.id)):
+        if db.scalar(select(StorePurchase.id).where(StorePurchase.order_id == order.id)):
             raise error(409, "Заказ уже связан с покупкой.", "The order already has a purchase.")
-        receipt = PlayPurchase(order=order, order_id=order.id, token_hash=token_hash(key), token=key)
+        receipt = StorePurchase(order=order, order_id=order.id, token_hash=token_hash(key), token=key)
         db.add(receipt)
     elif apple.subscription(tx) and not tx.revocationDate and receipt.expires_at and apple.state(tx).expires_at < as_utc(receipt.expires_at):
         # a restore may bring an older renewal of the same subscription: it never shortens a known period
@@ -514,24 +514,24 @@ def notify_apple(db: Session, signed_payload: str) -> dict:
     body = apple.notification(signed_payload)
     kind = body.rawNotificationType or ""
     message_id = f"as-{body.notificationUUID}"
-    if not body.notificationUUID or db.get(PlayNotification, message_id):
+    if not body.notificationUUID or db.get(StoreNotification, message_id):
         return {"ok": True, "duplicate": bool(body.notificationUUID)}
     data = body.data
     if kind not in APPLE_IGNORED and data and data.signedTransactionInfo:
         tx = apple.transaction(data.signedTransactionInfo)
         info = apple.renewal(data.signedRenewalInfo) if data.signedRenewalInfo else None
         begin_write(db)
-        receipt = db.scalar(select(PlayPurchase).where(PlayPurchase.token_hash == token_hash(apple.receipt_key(tx))))
+        receipt = db.scalar(select(StorePurchase).where(StorePurchase.token_hash == token_hash(apple.receipt_key(tx))))
         # a purchase the app has not reported yet: its own verification will record it
         if receipt is not None and receipt.order.product_id == tx.productId:
             mail_ids = apply_state(db, receipt, apple.state(tx, info, receipt.auto_renewing))
-            db.add(PlayNotification(message_id=message_id))
+            db.add(StoreNotification(message_id=message_id))
             db.commit()
             settle(db, receipt)
             if mail_ids:
                 notifications.deliver_emails(db, mail_ids)
             return {"ok": True}
-    db.add(PlayNotification(message_id=message_id))
+    db.add(StoreNotification(message_id=message_id))
     try:
         db.commit()
     except IntegrityError:

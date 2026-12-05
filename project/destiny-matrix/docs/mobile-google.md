@@ -159,9 +159,9 @@ App Store — [mobile-apple.md](mobile-apple.md).
 | 1. канал | `mobile/src/state/Billing.tsx` | страна аккаунта Google Play не Россия → `channel = 'google'` |
 | 2. подпись окна | `mobile/src/components/WebPage.tsx` | окно сайта подписано `ArcanaSenseApp/1 ArcanaSenseGooglePlay` (`APP_PAYS_GOOGLE` в `web/lib/inApp.ts`) |
 | 3. условия | BFF `web/app/api/individual-orders/terms` → `/individual-orders/terms?store=google_play` | `payable` — есть ли Google Play на сервере, Т-Банк не предлагается; `store`, `max_order: 5` |
-| 4. заказ | форма сайта → `/individual-orders/store` (`play_billing.create_individual_order`) | сервер проверяет заказ и сумму с кнопки (`price_changed`), как для банка; товар — `individual_<итог>` из `pricing.play_products()`; больше 5 разборов — отказ 422 |
+| 4. заказ | форма сайта → `/individual-orders/store` (`store_billing.create_individual_order`) | сервер проверяет заказ и сумму с кнопки (`price_changed`), как для банка; товар — `individual_<итог>` из `pricing.play_products()`; больше 5 разборов — отказ 422 |
 | 5. покупка | сайт → приложение сообщением `arcana-store-order` (`payInStore`) → `Billing.purchaseOrder` | приложение покупает товар заказа с `obfuscatedAccountId`/`ProfileId` заказа |
-| 6. выдача | `/mobile/billing/verify` → `play_billing.settle` → `routers.payments.apply` | заказ оплачен **так же, как после Т-Банка**: заявки на разборы и подарочные автоматические (`individual_orders.fulfil`), письмо «заказ принят», письмо админу; прав доступа у самого заказа нет |
+| 6. выдача | `/mobile/billing/verify` → `store_billing.settle` → `routers.payments.apply` | заказ оплачен **так же, как после Т-Банка**: заявки на разборы и подарочные автоматические (`individual_orders.fulfil`), письмо «заказ принят», письмо админу; прав доступа у самого заказа нет |
 | 7. итог | приложение → `/payment?order=<заказ>` | экран оплаты читает `/payments/sync`, как после банка |
 
 - Покупку Google расходует (`consume`) только после записи заявок: падение между ними оставляет

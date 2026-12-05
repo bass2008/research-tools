@@ -24,6 +24,7 @@ def test_admin_sees_users_and_payments(client, auth, db):
     assert by_mail["buyer@example.ru"]["spent"] == 39_000
     assert by_mail["buyer@example.ru"]["owned"] == 1
     assert by_mail["buyer@example.ru"]["last_seen_at"] is None
+    assert by_mail["buyer@example.ru"]["app_seen_at"] is None
 
     payments = client.get("/api/admin/payments", headers=admin).json()["items"]
     assert [p["email"] for p in payments] == ["buyer@example.ru"]
@@ -32,6 +33,21 @@ def test_admin_sees_users_and_payments(client, auth, db):
                       headers=admin).json()
     assert [m["access"] for m in card["matrices"]] == ["forever"]
     assert len(card["payments"]) == 1 and card["user"]["email"] == "buyer@example.ru"
+
+
+def test_app_launch_is_the_apps_last_seen_and_not_the_sites(client, auth):
+    in_app = auth("in-app@example.ru")
+    auth("site-only@example.ru")
+    launch = client.post("/api/mobile/visit", json={"app_version": "1.0.0", "source": "rustore"}, headers=in_app)
+    assert launch.status_code == 200, launch.text
+
+    admin = auth(settings.admins[0])
+    rows = client.get("/api/admin/users", params={"sort": "app_seen_at"}, headers=admin).json()["items"]
+    assert rows[0]["email"] == "in-app@example.ru"
+    assert rows[0]["app_seen_at"] and rows[0]["last_seen_at"] is None
+    assert all(r["app_seen_at"] is None for r in rows[1:])
+    card = client.get(f"/api/admin/users/{rows[0]['id']}", headers=admin).json()
+    assert card["user"]["app_seen_at"] == rows[0]["app_seen_at"]
 
 
 def test_admin_is_hidden_from_everyone_else(client, auth):

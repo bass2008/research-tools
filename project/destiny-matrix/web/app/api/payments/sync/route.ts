@@ -8,7 +8,7 @@ export async function POST(req: Request) {
   const L = await requestLocale(req);
   const body = await readJson(req);
   const orderId = String(body.order_id ?? "");
-  // a bank order, or an order paid through Google Play (api/app/play_billing.py, 48 hex)
+  // a bank order, or an order paid through Google Play (api/app/store_billing.py, 48 hex)
   if (!/^(arcana-\d+(-[0-9a-f]{4,16})?|[0-9a-f]{48})$/.test(orderId)) {
     return jsonError(D.bffErrors.badOrder, L, 400);
   }

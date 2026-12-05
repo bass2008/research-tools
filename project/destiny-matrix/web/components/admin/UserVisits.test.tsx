@@ -115,3 +115,12 @@ describe("логины группы мобильных визитов", () => {
     for (const user of users) expect(login).toContain(user.email);
   });
 });
+
+describe("сортировка мобильных визитов", () => {
+  it("по умолчанию — «Впервые замечен», можно выбрать «Последний раз»", () => {
+    const html = renderToStaticMarkup(<table><thead><tr><AppVisitHead grouped sort="first" onSort={() => {}} /></tr></thead></table>);
+    expect(html).toContain('data-testid="visit-sort-first" aria-pressed="true"');
+    expect(html).toContain('data-testid="visit-sort-last" aria-pressed="false"');
+    expect(html).toContain("Впервые замечен ▼");
+  });
+});

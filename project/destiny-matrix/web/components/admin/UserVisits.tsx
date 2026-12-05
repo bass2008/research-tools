@@ -1,18 +1,24 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { createPortal } from "react-dom";
-import { ApiError, type AdminAppLaunch, type AdminAppVisit, type AdminUser, type AdminVisit } from "@/lib/api";
+import { useEffect, useState, type ReactNode } from "react";
+import { ApiError, type AdminAppLaunch, type AdminAppVisit, type AdminLogin, type AdminUser, type AdminVisit } from "@/lib/api";
 import { useAdminLocale, useAdminMessage } from "./useAdminLocale";
 import ActionsMenu, { Popover, type MenuAction } from "./ActionsMenu";
 import VisitDetails from "./VisitDetails";
+import { storeName } from "./stores";
+import AdminModal from "./AdminModal";
 
-const SOURCES: Record<string, string> = { rustore: "RuStore", google: "Google Play", apple: "App Store" };
+export type VisitSort = "first" | "last";
 
-export function AppVisitHead({ grouped, device = true }: { grouped: boolean; device?: boolean }) {
+export function AppVisitHead({ grouped, device = true, sort, onSort }: {
+  grouped: boolean; device?: boolean; sort?: VisitSort; onSort?: (sort: VisitSort) => void;
+}) {
   const { t } = useAdminLocale();
+  const seen = (key: VisitSort, label: string) => <th aria-sort={onSort && sort === key ? "descending" : undefined}>{onSort
+    ? <button type="button" className="th-sort" data-testid={`visit-sort-${key}`} aria-pressed={sort === key} onClick={() => onSort(key)}>
+      {t(label)}{sort === key ? " ▼" : ""}</button> : t(label)}</th>;
   return <>{device ? <th>{t("Устройство")}</th> : null}<th>{t("Установка")}</th><th>{t("Версия")}</th><th>{t("Страна")}</th><th>{t("Язык")}</th><th>{t("Откуда")}</th>
-    {grouped ? <><th>{t("Впервые замечен")}</th><th>{t("Последний раз")}</th></> : <th>{t("Начало")}</th>}
+    {grouped ? <>{seen("first", "Впервые замечен")}{seen("last", "Последний раз")}</> : <th>{t("Начало")}</th>}
     <th>{t("Длительность")}</th><th className="act">{t("Действия")}</th></>;
 }
 
@@ -39,12 +45,10 @@ export function DeviceId({ id }: { id: string | null }) {
   </Popover>;
 }
 
-type Login = { id: number; email: string };
-
 // a device group's accounts, the longest in the app first; past two — the first, the rest behind the eye
-export function Logins({ users }: { users: Login[] }) {
+export function Logins({ users }: { users: AdminLogin[] }) {
   const { t } = useAdminLocale();
-  const login = (user: Login) => <>#{user.id}<br />{user.email}</>;
+  const login = (user: AdminLogin) => <>#{user.id}<br />{user.email}</>;
   if (!users.length) return <span className="muted">{t("без входа")}</span>;
   if (users.length <= 2) return <>{users.map((user) => <div key={user.id}>{login(user)}</div>)}</>;
   return <div style={{ display: "flex", gap: 6, alignItems: "center" }}><div>{login(users[0])} …</div>
@@ -66,7 +70,7 @@ export function InstallList({ ids, testId = "visit-installs", label }: { ids: st
 
 // AppMetrica ID and the full install id live in «Сведения»: the table keeps what is read at a glance
 export function AppVisitCells({ item, user, actions = [], device = true }: {
-  item: AdminAppVisit | AdminAppLaunch; user?: Login | Login[] | null; actions?: MenuAction[]; device?: boolean;
+  item: AdminAppVisit | AdminAppLaunch; user?: AdminLogin | AdminLogin[] | null; actions?: MenuAction[]; device?: boolean;
 }) {
   const { t, when } = useAdminLocale();
   const [details, setDetails] = useState(false);
@@ -75,7 +79,7 @@ export function AppVisitCells({ item, user, actions = [], device = true }: {
     <td>{"seen_at" in item ? item.install_id ? <code title={item.install_id}>{item.install_id.slice(0, 8)}</code> : "—"
       : <InstallList ids={item.install_ids} />}</td>
     <td>{item.app_version}</td><td>{item.country || "—"}</td>
-    <td data-testid="app-visit-locale">{item.locale || "—"}</td><td>{SOURCES[item.source] ?? t("сборка разработчика")}</td>
+    <td data-testid="app-visit-locale">{item.locale || "—"}</td><td>{storeName(item.source) ?? t("сборка разработчика")}</td>
     {"seen_at" in item ? <td>{when(item.seen_at)}</td> : <><td>{when(item.first_seen_at)}</td><td>{when(item.last_seen_at)}</td></>}
     <td data-testid="app-visit-duration">{visitDuration(item.duration_seconds, t)}</td>
     <td className="act"><ActionsMenu testId="visit-actions" actions={[{ label: t("Сведения"), testId: "visit-action-details", onSelect: () => setDetails(true) }, ...actions]} />
@@ -112,10 +116,6 @@ export default function UserVisits({ user, onClose }: { user: AdminUser; onClose
   const [error, setError] = useAdminMessage();
   const [copied, setCopied] = useState<string | null>(null);
   const [copyFailed, setCopyFailed] = useState(false);
-  const dialog = useRef<HTMLDivElement>(null);
-  const close = useRef(onClose);
-  close.current = onClose;
-  const titleId = useId();
 
   useEffect(() => {
     let active = true;
@@ -132,42 +132,14 @@ export default function UserVisits({ user, onClose }: { user: AdminUser; onClose
     return () => { active = false; };
   }, [api, user.id]);
 
-  useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null;
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    dialog.current?.focus();
-    const key = (event: KeyboardEvent) => {
-      if (event.key === "Escape") close.current();
-      if (event.key !== "Tab") return;
-      const buttons = dialog.current?.querySelectorAll<HTMLButtonElement>("button");
-      if (!buttons?.length) return;
-      const first = buttons[0], last = buttons[buttons.length - 1];
-      if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog.current)) {
-        event.preventDefault(); last.focus();
-      } else if (!event.shiftKey && (document.activeElement === last || document.activeElement === dialog.current)) {
-        event.preventDefault(); first.focus();
-      }
-    };
-    document.addEventListener("keydown", key);
-    return () => {
-      document.removeEventListener("keydown", key);
-      document.body.style.overflow = overflow;
-      if (previous?.isConnected) previous.focus();
-    };
-  }, []);
-
   const copy = async (value: string) => {
     setCopyFailed(false);
     try { await navigator.clipboard.writeText(value); setCopied(value); }
     catch { setCopyFailed(true); }
   };
 
-  return createPortal(
-    <div className="modal-back" onMouseDown={() => onClose()}>
-      <div className="modal visits-modal" role="dialog" aria-modal="true" aria-labelledby={titleId}
-        tabIndex={-1} ref={dialog} data-testid="user-visits-dialog" onMouseDown={(event) => event.stopPropagation()}>
-        <h4 id={titleId}>{t("Визиты: {0}", user.email)}</h4>
+  return (
+    <AdminModal title={t("Визиты: {0}", user.email)} testId="user-visits-dialog" onClose={onClose}>
         <p className="cap">{t("Одна строка — ClientID браузера и страна по IP. Даты показывают первое и последнее обнаружение на сайте, а не отдельные визиты Метрики.")}</p>
         {error ? <p className="err" role="alert">{error}</p> : items === null ? <p role="status">{t("Загрузка…")}</p>
           : items.length === 0 ? <p>{t("Визитов пока нет. Они появятся после посещения с авторизацией.")}</p>
@@ -198,7 +170,6 @@ export default function UserVisits({ user, onClose }: { user: AdminUser; onClose
         </> : null}
         {copyFailed ? <p role="status">{t("Не удалось скопировать. Выделите ClientID и скопируйте вручную.")}</p> : null}
         <button type="button" className="btn ghost sm" onClick={onClose}>{t("Закрыть")}</button>
-      </div>
-    </div>, document.body,
+    </AdminModal>
   );
 }

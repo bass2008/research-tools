@@ -360,7 +360,7 @@ def mobile_accounts(cur: sqlite3.Cursor) -> dict:
                         "deletion_locale": "VARCHAR(2)", "deletion_origin": "VARCHAR(200)"}.items():
         if column not in existing:
             cur.execute(f"ALTER TABLE users ADD COLUMN {column} {ddl}")
-    for table in ("play_orders", "play_purchases", "play_notifications"):
+    for table in ("store_orders", "store_purchases", "store_notifications"):
         if table not in _tables(cur):
             _create(cur, table)
     return {"mobile_accounts": "created"}
@@ -634,6 +634,20 @@ def drop_device_marks(cur: sqlite3.Cursor) -> dict:
     return done
 
 
+def store_billing_tables(cur: sqlite3.Cursor) -> dict:
+    # the App Store's purchases share these tables with Google Play's: they are the stores', not Play's
+    have, done = _tables(cur), {}
+    for old, new in (("play_orders", "store_orders"), ("play_purchases", "store_purchases"),
+                     ("play_notifications", "store_notifications")):
+        if old in have:
+            cur.execute(f"ALTER TABLE {old} RENAME TO {new}")
+            done[old] = new
+    cur.execute("DROP INDEX IF EXISTS ix_play_orders_user_id")
+    for ddl in _index_ddl("store_orders"):
+        cur.execute(ddl.replace("CREATE INDEX ", "CREATE INDEX IF NOT EXISTS ", 1))
+    return done or {"store_orders": "уже"}
+
+
 MIGRATIONS: list[tuple[str, Callable[[sqlite3.Cursor], dict]]] = [
     ("001_products", migrate_products),
     ("002_subscription_price", subscription_price),
@@ -672,6 +686,7 @@ MIGRATIONS: list[tuple[str, Callable[[sqlite3.Cursor], dict]]] = [
     ("037_update_client_first_seen", update_client_first_seen),
     ("038_device_ids", device_ids),
     ("039_drop_device_marks", drop_device_marks),
+    ("040_store_billing_tables", store_billing_tables),
 ]
 
 

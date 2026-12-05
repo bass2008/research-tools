@@ -377,6 +377,10 @@ with sync_playwright() as pw:
         expect(p.get_by_test_id("admin-users")).to_be_visible(timeout=30_000)
         row = p.locator("[data-testid=admin-user-row]", has_text=email).first
         expect(row).to_be_visible()
+        # the headings are capitalised by CSS: read the markup's text, not the rendered one
+        heads = p.get_by_test_id("admin-users").locator("thead").text_content()
+        assert "На сайте" in heads and "В приложении" in heads, heads
+        expect(row.get_by_test_id("user-seen-app")).to_be_visible()
         sources = p.get_by_test_id("audit-source").all_inner_texts()
         assert "сайт" in sources, sources[:5]
         actions = p.get_by_test_id("audit-action").all_inner_texts()
@@ -385,6 +389,14 @@ with sync_playwright() as pw:
         row.get_by_test_id("user-actions").click()
         p.get_by_test_id("action-details").click()
         expect(p.get_by_test_id("user-details-dialog")).to_contain_text("Индивидуальных оплачено", timeout=30_000)
+        p.keyboard.press("Escape")
+        expect(p.get_by_test_id("user-details-dialog")).to_have_count(0)
+        row.get_by_test_id("user-actions").click()
+        p.get_by_test_id("action-visits").click()
+        visits = p.get_by_test_id("user-visits-dialog")
+        expect(visits).to_contain_text("Мобильные визиты", timeout=30_000)
+        visits.get_by_role("button", name="Закрыть", exact=True).click()
+        expect(visits).to_have_count(0)
         # an unnamed reading's default title is «Матрица <дата>»: the label must not repeat the date after it
         p.goto(f"{RU}/admin?tab=payments", wait_until="domcontentloaded")
         # the admin loads every payment at once: 6–12 s on the test server, past 30 s while the acceptance loads it
@@ -393,7 +405,8 @@ with sync_playwright() as pw:
         twice = [t for t in targets if re.fullmatch(r"(.+?), \S+ · Матрица \1", t)]
         assert not twice, f"дата в подписи платежа дважды: {twice[:3]}"
         a.close()
-        return (f"админка открывается, новый пользователь в списке, «Сведения» открываются; журнал безопасности: источник и "
+        return (f"админка открывается, новый пользователь в списке, колонки «На сайте» и «В приложении», «Сведения» "
+                f"закрываются по Escape, «Визиты» открываются и закрываются; журнал безопасности: источник и "
                 f"подпись события у {len(sources)} строк; подписи {len(targets)} платежей без повтора даты")
     def vk_sign_in():
         # real VK refuses headless browsers and needs the owner's account: the release relies on the e2e stand-in
