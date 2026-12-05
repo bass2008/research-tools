@@ -12,7 +12,7 @@ import zipfile
 from functools import lru_cache
 from pathlib import Path
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.orm import Session
 
@@ -195,6 +195,17 @@ def extra_params(header: str | None) -> dict[str, str]:
     return {key: value.replace('\\"', '"') for key, value in re.findall(r'([a-z][a-z0-9_-]*)="((?:[^"\\]|\\.)*)"', header or "")}
 
 
+DEVICE_ID = re.compile(r"^[0-9A-Za-z-]{8,64}$")
+
+
+def bind_device(db: Session, install_id: str, device_id: str) -> None:
+    # the id comes with the app version that sends it: the install's earlier launches and checks get it too
+    from .models import AppVisit
+    db.execute(update(AppVisit).where(AppVisit.install_id == install_id, AppVisit.device_id.is_(None)).values(device_id=device_id))
+    db.execute(update(AppUpdateClient).where(AppUpdateClient.client_id == install_id, AppUpdateClient.device_id.is_(None))
+               .values(device_id=device_id))
+
+
 # what the app calls its build in Expo-Extra-Params (mobile/src/native/build.ts)
 BUILDS = {"dev", "rustore-prerelease", "rustore-release", "google-prerelease", "google-release"}
 
@@ -207,6 +218,7 @@ def record_check(db: Session, client_id: str | None, runtime: str, channel: str,
     account = int(extra["account"]) if extra.get("account", "").isdigit() else None
     model = extra.get("model", "")[:64]
     build = extra.get("build", "") if extra.get("build", "") in BUILDS else ""
+    device = extra.get("device") if DEVICE_ID.match(extra.get("device", "")) else None
     stamp = utcnow()
     on_update = current if current and current != embedded else None
     before = db.get(AppUpdateClient, client_id)
@@ -216,11 +228,14 @@ def record_check(db: Session, client_id: str | None, runtime: str, channel: str,
         db.add(AppUpdateEvent(**event, kind="applied" if on_update else "embedded", update_id=on_update,
                               previous_id=before.update_id))
     row = insert(AppUpdateClient).values(client_id=client_id, runtime_version=runtime, channel=channel,
-                                         update_id=on_update, last_seen_at=stamp, account_id=account, model=model,
-                                         build=build)
+                                         update_id=on_update, last_seen_at=stamp, first_seen_at=stamp, account_id=account,
+                                         model=model, build=build, device_id=device)
     db.execute(row.on_conflict_do_update(index_elements=["client_id"], set_={
         "runtime_version": runtime, "channel": channel, "update_id": on_update, "last_seen_at": stamp,
-        "account_id": account, "model": model, "build": build}))
+        "account_id": account, "model": model, "build": build,
+        "device_id": func.coalesce(row.excluded.device_id, AppUpdateClient.device_id)}))
+    if device:
+        bind_device(db, client_id, device)
     known = set(db.scalars(select(AppUpdate.id).where(AppUpdate.id.in_(failed)))) if failed else set()
     for update_id in known:
         added = db.execute(insert(AppUpdateFailure).values(update_id=update_id, client_id=client_id, error=error[:1024],
@@ -235,25 +250,39 @@ def record_check(db: Session, client_id: str | None, runtime: str, channel: str,
 
 
 def devices(db: Session, marked: bool | None, page: int, size: int) -> dict:
-    from .models import User
-    query = select(AppUpdateClient, User.email, AppUpdate.number).outerjoin(User, User.id == AppUpdateClient.account_id) \
-        .outerjoin(AppUpdate, AppUpdate.id == AppUpdateClient.update_id)
-    count = select(func.count()).select_from(AppUpdateClient)
-    if marked is not None:
-        query, count = query.where(AppUpdateClient.marked.is_(marked)), count.where(AppUpdateClient.marked.is_(marked))
-    rows = db.execute(query.order_by(AppUpdateClient.last_seen_at.desc()).offset((page - 1) * size).limit(size)).all()
-    return {"items": [{"client_id": row.client_id, "account": {"id": row.account_id, "email": email} if row.account_id else None,
-                       "model": row.model, "runtime_version": row.runtime_version, "channel": row.channel,
-                       "build": row.build, "update": number, "marked": row.marked, "label": row.label, "last_seen_at": iso(row.last_seen_at)}
-                      for row, email, number in rows],
-            "total": int(db.scalar(count) or 0), "page": page, "page_size": size}
+    from .models import AppVisit, User
+    # the account rides in Expo-Extra-Params, which Expo sends only from the check after it was set: until then
+    # the install's own launches (same EAS-Client-ID) already know who signed in
+    visitor = select(AppVisit.user_id).where(AppVisit.install_id == AppUpdateClient.client_id, AppVisit.user_id.is_not(None)) \
+        .order_by(AppVisit.seen_at.desc()).limit(1).correlate(AppUpdateClient).scalar_subquery()
+    account = func.coalesce(AppUpdateClient.account_id, visitor)
+    # a row per phone, its installs inside; an install from before the app sent its device stands alone
+    key = func.coalesce(AppUpdateClient.device_id, AppUpdateClient.client_id)
+    chosen = AppUpdateClient.marked.is_(marked) if marked is not None else True
+    groups = select(key.label("key"), func.max(AppUpdateClient.last_seen_at).label("seen")).where(chosen).group_by(key).subquery()
+    total = int(db.scalar(select(func.count()).select_from(groups)) or 0)
+    keys = list(db.scalars(select(groups.c.key).order_by(groups.c.seen.desc()).offset((page - 1) * size).limit(size)))
+    query = select(AppUpdateClient, account.label("account"), User.email, AppUpdate.number).select_from(AppUpdateClient) \
+        .outerjoin(User, User.id == account) \
+        .outerjoin(AppUpdate, AppUpdate.id == AppUpdateClient.update_id) \
+        .where(chosen, key.in_(keys))
+    installs: dict[str, list[dict]] = {k: [] for k in keys}
+    for row, owner, email, number in db.execute(query.order_by(AppUpdateClient.last_seen_at.desc())).all():
+        installs[row.device_id or row.client_id].append({
+            "client_id": row.client_id, "device_id": row.device_id, "account": {"id": owner, "email": email} if owner else None,
+            "model": row.model, "runtime_version": row.runtime_version, "channel": row.channel,
+            "build": row.build, "update": number, "marked": row.marked, "label": row.label,
+            "installed_at": iso(row.first_seen_at) if row.first_seen_at else None, "last_seen_at": iso(row.last_seen_at)})
+    return {"items": [{"device_id": items[0]["device_id"], "installs": items} for items in installs.values() if items],
+            "total": total, "page": page, "page_size": size}
 
 
 def events(db: Session, kind: str | None, page: int, size: int) -> dict:
     from sqlalchemy.orm import aliased
     from .models import User
     update, previous = aliased(AppUpdate), aliased(AppUpdate)
-    query = select(AppUpdateEvent, User.email, update.number, previous.number, AppUpdateClient.label) \
+    query = select(AppUpdateEvent, User.email, update.number, previous.number, AppUpdateClient.label,
+                   func.coalesce(update.store, previous.store)) \
         .outerjoin(User, User.id == AppUpdateEvent.account_id).outerjoin(update, update.id == AppUpdateEvent.update_id) \
         .outerjoin(previous, previous.id == AppUpdateEvent.previous_id) \
         .outerjoin(AppUpdateClient, AppUpdateClient.client_id == AppUpdateEvent.client_id)
@@ -265,8 +294,11 @@ def events(db: Session, kind: str | None, page: int, size: int) -> dict:
     return {"items": [{"id": row.id, "kind": row.kind, "created_at": iso(row.created_at), "client_id": row.client_id,
                        "model": row.model, "label": label or "", "runtime_version": row.runtime_version,
                        "account": {"id": row.account_id, "email": email} if row.account_id else None,
-                       "update": number, "previous": before, "error": row.error}
-                      for row, email, number, before, label in rows],
+                       "update": number, "previous": before, "error": row.error,
+                       # the channel is the store: updates are built per store (rustore, google, apple); a return to
+                       # the JS built into the app has no update of its own and takes the store of the one it left
+                       "store": store}
+                      for row, email, number, before, label, store in rows],
             "total": int(db.scalar(count) or 0), "page": page, "page_size": size}
 
 

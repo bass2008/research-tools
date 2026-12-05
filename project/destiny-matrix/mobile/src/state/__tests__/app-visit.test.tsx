@@ -9,9 +9,10 @@ jest.mock('../AppState', () => ({ useApp: () => ({ session: mockSession, api: mo
 jest.mock('expo-constants', () => ({ __esModule: true, default: { expoConfig: { version: '0.2.0', android: { versionCode: 3 }, extra: {} } } }));
 jest.mock('../../native/config', () => ({ config: { local: false, store: 'google' } }));
 let mockInstall: string | null = null;
-jest.mock('../../native/install', () => ({ installId: () => mockInstall }));
+let mockDevice: string | null = null;
+jest.mock('../../native/install', () => ({ installId: () => mockInstall, deviceId: async () => mockDevice }));
 
-beforeEach(() => { jest.clearAllMocks(); mockInstall = null; mockApi.mockResolvedValue({ ok: true }); });
+beforeEach(() => { jest.clearAllMocks(); mockInstall = null; mockDevice = null; mockApi.mockResolvedValue({ ok: true }); });
 
 it('records a signed-in launch with the app version and where the build came from', async () => {
   mockSession = { token: 't', user: { id: 1, email: 'a@b.ru' } };
@@ -25,6 +26,16 @@ it('records a launch without an account by its install, so the admin sees every 
   await render(<AppVisit />);
   expect(mockApi).toHaveBeenCalledWith('/mobile/visit', expect.any(Function),
     { method: 'POST', body: { app_version: '0.2.0', source: 'google', install_id: 'a83e3d46-0433-4965-a4e4-5d1b7c2f9e10' } });
+});
+
+it('names the phone too, so the admin sees one device across reinstalls', async () => {
+  mockSession = null;
+  mockInstall = 'a83e3d46-0433-4965-a4e4-5d1b7c2f9e10';
+  mockDevice = '0a1b2c3d4e5f6071';
+  await render(<AppVisit />);
+  await act(async () => { await Promise.resolve(); });
+  expect(mockApi).toHaveBeenCalledWith('/mobile/visit', expect.any(Function), { method: 'POST',
+    body: { app_version: '0.2.0', source: 'google', install_id: 'a83e3d46-0433-4965-a4e4-5d1b7c2f9e10', device_id: '0a1b2c3d4e5f6071' } });
 });
 
 it('sends nothing for a guest when the build cannot name its install', async () => {

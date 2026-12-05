@@ -135,3 +135,17 @@ def test_encyclopedia_navigation_has_no_legacy_links(host, locale):
     assert links
     assert f"/{locale}/encyclopedia/arcanum" in links
     assert not any(href.startswith("/encyclopedia") for href in links)
+
+
+def test_international_domain_opens_in_russian_at_root():
+    """Owner's decision 05.12.2026: arcana-sense.com/ is the Russian home, English only at /en/."""
+    def raw(path):
+        request = urllib.request.Request(BASE + path, headers={"Host": "arcana-sense.com", "Accept-Language": "en",
+                                                               "Cookie": "arcana_locale=en"})
+        with urllib.request.urlopen(request, timeout=45) as response:
+            return response.status, response.read().decode()
+    status, html = raw("/")
+    assert status == 200 and re.search(r'<html[^>]*lang="ru"', html)
+    assert re.search(r'<link rel="canonical" href="https://arcana-sense.ru/?"', html), "the Russian home is canonical on .ru"
+    status, html = raw("/en/")
+    assert status == 200 and re.search(r'<html[^>]*lang="en"', html)

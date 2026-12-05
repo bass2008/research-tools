@@ -234,7 +234,7 @@ class AppVisitIn(BaseModel):
     # EAS-Client-ID of the install (expo-eas-client), the same id its update checks send
     install_id: str | None = Field(default=None, pattern=INSTALL_ID)
     appmetrica_id: str | None = Field(default=None, pattern=r"^[0-9A-Za-z-]{1,64}$")
-    firebase_id: str | None = Field(default=None, pattern=r"^[0-9A-Za-z_-]{1,128}$")
+    device_id: str | None = Field(default=None, pattern=r"^[0-9A-Za-z-]{8,64}$")
     source: Literal["rustore", "google", "apple", "local"]
 
 
@@ -253,8 +253,10 @@ def app_visit(payload: AppVisitIn, request: Request, user: User | None = Depends
         return {"ok": True}
     if user is not None and payload.install_id:
         _claim(db, user.id, payload.install_id)
-    visit = AppVisit(user_id=user.id if user else None, install_id=payload.install_id, app_version=version_label(payload.app_version),
-                     appmetrica_id=payload.appmetrica_id, firebase_id=payload.firebase_id, country=country,
+    if payload.install_id and payload.device_id:
+        app_updates.bind_device(db, payload.install_id, payload.device_id)
+    visit = AppVisit(user_id=user.id if user else None, install_id=payload.install_id, device_id=payload.device_id,
+                     app_version=version_label(payload.app_version), appmetrica_id=payload.appmetrica_id, country=country,
                      locale=current_locale(), source=payload.source, seen_at=utcnow(), duration_seconds=0)
     db.add(visit)
     db.commit()

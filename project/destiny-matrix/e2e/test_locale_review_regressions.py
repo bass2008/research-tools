@@ -39,7 +39,7 @@ def test_global_404_switches_url_without_navigation_loop(page, initial, width):
     page.wait_for_timeout(500)
     assert len(documents) == 2 + len(choices), documents
     assert flights == []
-    page.locator("main a[href='/ru/']").click()
+    page.locator("main a[href='/']").click()
     expect(page.locator("#d")).to_be_visible()
     expect(page.locator("html")).to_have_attribute("lang", "ru")
 

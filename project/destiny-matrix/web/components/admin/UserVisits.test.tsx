@@ -3,15 +3,17 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/components/ui/LocaleProvider", () => ({ useLocale: () => "ru" }));
 
-import type { AdminAppVisit } from "@/lib/api";
-import { AppVisitCells, AppVisitHead, appVisitKey } from "./UserVisits";
+import type { AdminAppLaunch, AdminAppVisit } from "@/lib/api";
+import { AppVisitCells, AppVisitHead, Logins, appVisitKey } from "./UserVisits";
+import { visitDetailRows } from "./VisitDetails";
 
 const visit = (locale: string | null): AdminAppVisit => ({
-  install_id: "a1b2c3d4e5f6", app_version: "1.0.0", appmetrica_id: null, firebase_id: null, country: "DE", locale,
+  device: "0a1b2c3d4e5f6071", device_id: "0a1b2c3d4e5f6071", install_ids: ["a1b2c3d4e5f6", "f6e5d4c3b2a1"], app_version: "1.0.0",
+  appmetrica_ids: ["1234567890", "9876543210"], country: "DE", locale,
   source: "google", duration_seconds: 70, first_seen_at: "2026-12-01T10:00:00Z", last_seen_at: "2026-12-01T11:00:00Z",
 });
 
-const cells = (html: string) => [...html.matchAll(/<t[hd][^>]*>(.*?)<\/t[hd]>/g)].map(match => match[1]);
+const cells = (html: string) => [...html.matchAll(/<t[hd](?:\s[^>]*)?>(.*?)<\/t[hd]>/g)].map(match => match[1]);
 
 describe("язык мобильного визита в админке", () => {
   it("стоит сразу за страной", () => {
@@ -30,5 +32,85 @@ describe("язык мобильного визита в админке", () => {
 
   it("разные языки — разные группы", () => {
     expect(appVisitKey(visit("ru"))).not.toBe(appVisitKey(visit("en")));
+  });
+});
+
+describe("сведения мобильного визита", () => {
+  it("таблица не показывает AppMetrica ID и Firebase ID, в строке — меню «Действия»", () => {
+    const head = cells(renderToStaticMarkup(<table><thead><tr><AppVisitHead grouped={false} /></tr></thead></table>));
+    const html = renderToStaticMarkup(<table><tbody><tr><AppVisitCells item={visit("ru")} /></tr></tbody></table>);
+    expect(head).not.toContain("AppMetrica ID");
+    expect(head).not.toContain("Firebase ID");
+    expect(head.at(-1)).toBe("Действия");
+    expect(html).not.toContain("1234567890");
+    expect(html).toContain('data-testid="visit-actions"');
+  });
+
+  it("«Сведения» несут все поля визита, AppMetrica ID и полную установку тоже", () => {
+    const t = (text: string, ...values: (string | number)[]) => values.reduce<string>((s, v, i) => s.replace(`{${i}}`, String(v)), text);
+    const rows = visitDetailRows(visit("en"), { id: 7, email: "a@example.ru" }, t, (iso) => iso);
+    const labels = rows.map(([label]) => label);
+    expect(labels).toEqual(["Логин", "Устройство", "Установки", "Версия", "AppMetrica ID", "Страна", "Язык", "Откуда", "Впервые замечен", "Последний раз", "Длительность"]);
+    const html = renderToStaticMarkup(<table><tbody>{rows.map(([l, v]) => <tr key={l}><td>{l}</td><td>{v}</td></tr>)}</tbody></table>);
+    for (const id of ["0a1b2c3d4e5f6071", "a1b2c3d4e5f6", "f6e5d4c3b2a1", "1234567890", "9876543210"]) expect(html).toContain(id);
+    expect(html).toContain("#7 a@example.ru");
+    expect(html).toContain("Google Play");
+  });
+});
+
+describe("устройство мобильного визита", () => {
+  it("в группе ID устройства и установки спрятаны за значками", () => {
+    const head = cells(renderToStaticMarkup(<table><thead><tr><AppVisitHead grouped /></tr></thead></table>));
+    const html = renderToStaticMarkup(<table><tbody><tr><AppVisitCells item={visit("ru")} /></tr></tbody></table>);
+    const row = cells(html);
+    expect(head.slice(0, 2)).toEqual(["Устройство", "Установка"]);
+    expect(row[0]).toContain('data-testid="visit-device"');
+    expect(html).not.toContain("0a1b2c3d4e5f6071");
+    expect(row[1]).toContain('data-testid="visit-installs"');
+    expect(row[1]).toMatch(/>2<\/span><\/button>/);
+    expect(html).not.toContain("f6e5d4c3");
+  });
+
+  it("у запуска — его установка, у старого запуска без ID устройства — пусто", () => {
+    const launch: AdminAppLaunch = { id: 1, seen_at: "2026-12-01T10:00:00Z", device_id: null, install_id: "a1b2c3d4e5f6",
+      appmetrica_id: null, app_version: "1.0.0", country: null, locale: "ru", source: "google", duration_seconds: 10 };
+    const row = cells(renderToStaticMarkup(<table><tbody><tr><AppVisitCells item={launch} /></tr></tbody></table>));
+    expect(row[0]).toBe("");
+    expect(row[1]).toContain("a1b2c3d4");
+  });
+
+  it("установки одного телефона — одна группа", () => {
+    expect(appVisitKey(visit("ru"))).toBe(appVisitKey({ ...visit("ru"), install_ids: ["another"] }));
+  });
+});
+
+describe("логины группы мобильных визитов", () => {
+  const users = [{ id: 1, email: "long@example.ru" }, { id: 2, email: "short@example.ru" }, { id: 3, email: "third@example.ru" }];
+  const html = (list: typeof users) => renderToStaticMarkup(<Logins users={list} />);
+
+  it("без логинов — «без входа»", () => {
+    expect(html([])).toContain("без входа");
+  });
+
+  it("один или два — все, без «без входа»", () => {
+    expect(html(users.slice(0, 2))).toContain("long@example.ru");
+    expect(html(users.slice(0, 2))).toContain("short@example.ru");
+    expect(html(users.slice(0, 2))).not.toContain("без входа");
+    expect(html(users.slice(0, 2))).not.toContain('data-testid="visit-logins"');
+  });
+
+  it("больше двух — первый, многоточие и глазик", () => {
+    const three = html(users);
+    expect(three).toContain("long@example.ru");
+    expect(three).toContain("…");
+    expect(three).not.toContain("short@example.ru");
+    expect(three).toContain('data-testid="visit-logins"');
+  });
+
+  it("«Сведения» группы перечисляют все логины", () => {
+    const t = (text: string) => text;
+    const rows = visitDetailRows(visit("ru"), users, t, (iso) => iso);
+    const login = renderToStaticMarkup(<>{rows[0][1]}</>);
+    for (const user of users) expect(login).toContain(user.email);
   });
 });

@@ -48,6 +48,8 @@ const productionSites = (["ru", "en"] as const).map((locale): HostedSite => ({
   defaultLocale: locale,
   locales: locale === "ru" ? ["ru", "en"] : ["en", "ru"],
   indexable: true,
+  // the international domain opens in Russian at «/»; English is /en/ (owner's decision 05.12.2026)
+  ...(locale === "en" ? { rootLocale: "ru" as const } : {}),
 }));
 
 function isDsn(value: unknown): boolean {
@@ -92,6 +94,7 @@ export function configuredSites(raw?: string): readonly HostedSite[] {
       metrikaId: value.metrikaId,
       errorsDsn: value.errorsDsn || undefined,
       movedTo: value.movedTo || undefined,
+      rootLocale: isLang(value.rootLocale) && value.locales.includes(value.rootLocale) ? value.rootLocale : undefined,
     });
   }
   for (const site of profiles.values()) {

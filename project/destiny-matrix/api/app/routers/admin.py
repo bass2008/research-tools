@@ -460,21 +460,51 @@ def user_details(user_id: int, _: User = Depends(admin_user), db: Session = Depe
 
 
 USER_LAUNCHES = 200
-# a group of launches: one set of account, install, version, SDK ids, country, language and source
-APP_VISIT_SET = (AppVisit.user_id, AppVisit.install_id, AppVisit.app_version, AppVisit.appmetrica_id,
-                 AppVisit.firebase_id, AppVisit.country, AppVisit.locale, AppVisit.source)
+# a group of launches: one set of device, version, language and source; its accounts, installs, AppMetrica ids
+# (both new on a reinstall) and countries are listed. A launch from before the app sent its device stands for its install
+APP_VISIT_KEYS = ("app_version", "locale", "source")
+
+
+def app_visit_device(visits):
+    return func.coalesce(visits.c.device_id, visits.c.install_id)
 
 
 def app_visit_groups(where=None):
-    first, last = func.min(AppVisit.seen_at).label("first_seen_at"), func.max(AppVisit.seen_at).label("last_seen_at")
-    query = select(*APP_VISIT_SET, first, last, func.sum(AppVisit.duration_seconds).label("duration_seconds"),
-                   func.max(AppVisit.id).label("newest")).group_by(*APP_VISIT_SET)
-    return query.where(where) if where is not None else query
+    visits = select(AppVisit)
+    if where is not None:
+        visits = visits.where(where)
+    # ordered by time, so a group's countries come in the order of their first launch
+    v = visits.order_by(AppVisit.seen_at, AppVisit.id).subquery()
+    keys = [app_visit_device(v), *(v.c[name] for name in APP_VISIT_KEYS)]
+    listed = lambda column: func.group_concat(func.coalesce(column, ""), ",")
+    return select(app_visit_device(v).label("device"), *keys[1:], func.max(v.c.device_id).label("device_id"),
+                  listed(v.c.install_id).label("installs"),
+                  listed(v.c.appmetrica_id).label("appmetrica_ids"), listed(v.c.country).label("countries"),
+                  func.min(v.c.seen_at).label("first_seen_at"), func.max(v.c.seen_at).label("last_seen_at"),
+                  func.sum(v.c.duration_seconds).label("duration_seconds"),
+                  func.max(v.c.id).label("newest")).group_by(*keys)
+
+
+def app_visit_accounts(db: Session) -> dict[tuple, list[dict]]:
+    # the accounts of each group, the longest time in the app first; a launch without one is not an account
+    v = select(AppVisit).subquery()
+    keys = [app_visit_device(v), *(v.c[name] for name in APP_VISIT_KEYS)]
+    seconds = func.coalesce(func.sum(v.c.duration_seconds), 0)
+    rows = db.execute(select(*keys, User.id, User.email).join(User, User.id == v.c.user_id)
+                      .group_by(*keys, User.id, User.email).order_by(seconds.desc(), func.max(v.c.seen_at).desc())).all()
+    accounts: dict[tuple, list[dict]] = {}
+    for *key, user_id, email in rows:
+        accounts.setdefault(tuple(key), []).append({"id": user_id, "email": email})
+    return accounts
+
+
+def _listed(text: str | None) -> list[str]:
+    return list(dict.fromkeys(item for item in (text or "").split(",") if item))
 
 
 def app_visit_group(row) -> dict:
-    return {"install_id": row.install_id, "app_version": row.app_version, "appmetrica_id": row.appmetrica_id,
-            "firebase_id": row.firebase_id, "country": row.country, "locale": row.locale, "source": row.source,
+    return {"device": row.device, "device_id": row.device_id, "install_ids": _listed(row.installs), "app_version": row.app_version,
+            "appmetrica_ids": _listed(row.appmetrica_ids), "country": ", ".join(_listed(row.countries)) or None, "locale": row.locale, "source": row.source,
             "first_seen_at": iso(row.first_seen_at), "last_seen_at": iso(row.last_seen_at),
             "duration_seconds": row.duration_seconds}
 
@@ -496,11 +526,13 @@ def user_visits(user_id: int, _: User = Depends(admin_user), db: Session = Depen
 
 @router.get("/app-visits")
 def app_visits(page: int = Query(1, ge=1), page_size: int = Query(50, ge=1, le=200), grouped: bool = True,
+               device: str | None = Query(None, max_length=64),
                _: User = Depends(admin_user), db: Session = Depends(get_db)) -> dict:
-    # the «Мобильное» tab: the same rows as a person's visits, of every account and of launches without one, newest first
+    # the «Мобильное» tab: a row per device group, its accounts listed; «Все визиты» — every launch of one device
     if not grouped:
-        total = int(db.scalar(select(func.count()).select_from(AppVisit)) or 0)
-        launches = db.execute(select(AppVisit, User.email).outerjoin(User, User.id == AppVisit.user_id)
+        mine = func.coalesce(AppVisit.device_id, AppVisit.install_id) == device if device else True
+        total = int(db.scalar(select(func.count()).select_from(AppVisit).where(mine)) or 0)
+        launches = db.execute(select(AppVisit, User.email).outerjoin(User, User.id == AppVisit.user_id).where(mine)
                               .order_by(AppVisit.seen_at.desc(), AppVisit.id.desc())
                               .offset((page - 1) * page_size).limit(page_size)).all()
         return {"items": [{**row.item(), "user": {"id": row.user_id, "email": email} if row.user_id else None}
@@ -508,10 +540,10 @@ def app_visits(page: int = Query(1, ge=1), page_size: int = Query(50, ge=1, le=2
                 "total": total, "page": page, "page_size": page_size}
     groups = app_visit_groups().subquery()
     total = int(db.scalar(select(func.count()).select_from(groups)) or 0)
-    rows = db.execute(select(groups, User.email).outerjoin(User, User.id == groups.c.user_id)
-                      .order_by(groups.c.last_seen_at.desc(), groups.c.newest.desc())
+    rows = db.execute(select(groups).order_by(groups.c.last_seen_at.desc(), groups.c.newest.desc())
                       .offset((page - 1) * page_size).limit(page_size)).all()
-    return {"items": [{**app_visit_group(row), "user": {"id": row.user_id, "email": row.email} if row.user_id else None}
+    accounts = app_visit_accounts(db)
+    return {"items": [{**app_visit_group(row), "users": accounts.get((row.device, row.app_version, row.locale, row.source), [])}
                       for row in rows],
             "total": total, "page": page, "page_size": page_size}
 

@@ -63,10 +63,10 @@ export default function AdminAppReleases() {
       </table></div> : <p role="status">{t("Загрузка…")}</p>}
     </section>
     <section className="panel section-gap" data-testid="admin-app-updates">
-      <h3>{t("Обновления без магазина")}</h3>
+      <h3>{t("Expo Updates")}</h3>
       <div className="cap">{t("Новый JS приложения: выкладка — mobile/scripts/ota-publish.sh. Сначала его получают помеченные устройства и сборки разработчика, после «Всем» — все. Обновление получают только сборки его магазина; «Всем» и «Откатить» — тоже в пределах магазина.")}</div>
       {updates === null ? <p role="status">{t("Загрузка…")}</p> : updates.length === 0 ? <p>{t("Обновлений пока не было.")}</p>
-        : <div className="tablewrap"><table className="admtable"><thead><tr><th>{t("Обновление")}</th><th>{t("Размер")}</th><th>{t("Магазин")}</th><th>{t("Кому")}</th>
+        : <div className="tablewrap"><table className="admtable"><thead><tr><th>{t("Обновление")}</th><th>{t("Размер")}</th><th>{t("Канал")}</th><th>{t("Кому")}</th>
           <th>{t("Выложено")}</th><th>{t("Перешли")}</th><th>{t("Не запустилось")}</th><th>{t("Заметка")}</th><th /></tr></thead>
           <tbody>{updates.map((u) => <tr key={u.id} data-testid={`app-update-${u.runtime_version}-${u.number}`}
             className={u.rolled_back_at ? "dim" : undefined}>

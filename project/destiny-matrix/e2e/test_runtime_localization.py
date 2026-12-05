@@ -29,10 +29,12 @@ def test_public_switch_navigates_to_language_home(page, width):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(BASE + "/")
-    expect(page.locator("html")).to_have_attribute("lang", "en")
-    assert page.url == BASE + "/en/"
+    expect(page.locator("html")).to_have_attribute("lang", "ru")
+    assert page.url == BASE + "/"
+    switch(page, "en")
+    page.wait_for_url(BASE + "/en/")
     switch(page, "ru")
-    page.wait_for_url(BASE + "/ru/")
+    page.wait_for_url(BASE + "/")
     page.locator("#d").select_option("31")
     page.locator("#m").select_option("3")
     page.locator("#y").select_option("1993")

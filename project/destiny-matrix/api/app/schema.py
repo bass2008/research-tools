@@ -533,7 +533,8 @@ def app_visits(cur: sqlite3.Cursor) -> dict:
         _create(cur, "app_visits")
     groups = _count(cur, "app_clients")
     before = _count(cur, "app_visits")
-    columns = "user_id, install_id, app_version, appmetrica_id, firebase_id, country, source"
+    # firebase_id is left behind: the app never sent one and 036 drops the column
+    columns = "user_id, install_id, app_version, appmetrica_id, country, source"
     for stamp, only in (("first_seen_at", ""), ("last_seen_at", "AND c.last_seen_at != c.first_seen_at")):
         cur.execute(f"INSERT INTO app_visits ({columns}, seen_at) SELECT {columns}, c.{stamp} FROM app_clients c "
                     f"WHERE NOT EXISTS (SELECT 1 FROM app_visits v WHERE v.seen_at = c.{stamp} "
@@ -591,6 +592,36 @@ def app_version_label(cur: sqlite3.Cursor) -> dict:
     return {"app_visits.app_version": f"{changed} строк без номера сборки"} if changed else {}
 
 
+def drop_visit_firebase_id(cur: sqlite3.Cursor) -> dict:
+    # the app never sent a Firebase id: the column stayed empty on every row
+    if "app_visits" not in _tables(cur) or "firebase_id" not in {r[1] for r in cur.execute("PRAGMA table_info(app_visits)")}:
+        return {}
+    cur.execute("ALTER TABLE app_visits DROP COLUMN firebase_id")
+    return {"app_visits.firebase_id": "снята"}
+
+
+def update_client_first_seen(cur: sqlite3.Cursor) -> dict:
+    # an install's date: its first update check from now on; an older install gets its earliest launch, else its last check
+    if "app_update_clients" not in _tables(cur):
+        return {}
+    if "first_seen_at" in {r[1] for r in cur.execute("PRAGMA table_info(app_update_clients)")}:
+        return {}
+    cur.execute("ALTER TABLE app_update_clients ADD COLUMN first_seen_at DATETIME")
+    visits = "(SELECT min(v.seen_at) FROM app_visits v WHERE v.install_id = app_update_clients.client_id)" \
+        if "app_visits" in _tables(cur) else "NULL"
+    cur.execute(f"UPDATE app_update_clients SET first_seen_at = min(coalesce({visits}, last_seen_at), last_seen_at)")
+    return {"app_update_clients.first_seen_at": f"{_count(cur, 'app_update_clients')} установок"}
+
+
+def device_ids(cur: sqlite3.Cursor) -> dict:
+    done = {}
+    for table in ("app_visits", "app_update_clients"):
+        if table in _tables(cur) and "device_id" not in {r[1] for r in cur.execute(f"PRAGMA table_info({table})")}:
+            cur.execute(f"ALTER TABLE {table} ADD COLUMN device_id VARCHAR(64)")
+            done[f"{table}.device_id"] = "добавлена"
+    return done
+
+
 MIGRATIONS: list[tuple[str, Callable[[sqlite3.Cursor], dict]]] = [
     ("001_products", migrate_products),
     ("002_subscription_price", subscription_price),
@@ -625,6 +656,9 @@ MIGRATIONS: list[tuple[str, Callable[[sqlite3.Cursor], dict]]] = [
     ("033_visit_locale", visit_locale),
     ("034_update_store", update_store),
     ("035_app_version_label", app_version_label),
+    ("036_drop_visit_firebase_id", drop_visit_firebase_id),
+    ("037_update_client_first_seen", update_client_first_seen),
+    ("038_device_ids", device_ids),
 ]
 
 

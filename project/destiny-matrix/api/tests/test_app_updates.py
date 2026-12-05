@@ -170,6 +170,79 @@ def test_the_update_time_is_utc_as_stored_whatever_the_server_zone(db, key, tmp_
         time.tzset()
 
 
+def installs(response) -> list[dict]:
+    return [install for device in response.json()["items"] for install in device["installs"]]
+
+
+def test_installs_of_one_phone_are_one_row_with_its_installs_inside(client, auth):
+    admin = auth(settings.admins[0])
+    phone = 'device="a1b2c3d4e5f60708", model="SM-S928B"'
+    ask(client, channel="production", device="first", extra=phone)
+    ask(client, channel="production", device="other", extra='device="0f0e0d0c0b0a0908"')
+    ask(client, channel="production", device="second", extra=phone)
+    ask(client, channel="production", device="old")                           # an app from before it sent its device
+    ask(client, channel="production", device="first", extra='device="<script>"')  # a bad id keeps the known one
+    page = client.get("/api/admin/app-devices", headers=admin).json()
+    assert page["total"] == 3
+    assert [(d["device_id"], [i["client_id"] for i in d["installs"]]) for d in page["items"]] == [
+        ("a1b2c3d4e5f60708", ["first", "second"]), (None, ["old"]), ("0f0e0d0c0b0a0908", ["other"])]
+    one = client.get("/api/admin/app-devices?page=2&page_size=1", headers=admin).json()
+    assert one["total"] == 3 and [d["device_id"] for d in one["items"]] == [None]
+
+
+def test_the_first_visit_with_the_device_names_the_install_for_its_earlier_launches_and_checks(client, auth):
+    admin = auth(settings.admins[0])
+    install = "5a5a5a5a-0000-4000-8000-000000000001"
+    ask(client, channel="production", device=install)
+    visit = {"app_version": "1.0.0", "source": "google", "install_id": install}
+    client.post("/api/mobile/visit", json=visit)
+    client.post("/api/mobile/visit", json={**visit, "device_id": "a1b2c3d4e5f60708"})
+    assert [(d["device_id"], [i["client_id"] for i in d["installs"]])
+            for d in client.get("/api/admin/app-devices", headers=admin).json()["items"]] == [("a1b2c3d4e5f60708", [install])]
+    launches = client.get("/api/admin/app-visits?grouped=false", headers=admin).json()["items"]
+    assert [v["device_id"] for v in launches] == ["a1b2c3d4e5f60708"] * 2
+
+
+def test_an_install_shows_who_signed_in_before_its_checks_carry_the_account(client, auth):
+    # Expo sends extra params only from the check after they were set: the install's launches know the account first
+    install = "ee6599ad-0b97-40cd-917b-96c0b640ec8d"
+    person = auth("signed-in-install@example.ru")
+    admin = auth(settings.admins[0])
+    assert ask(client, channel="production", device=install).status_code == 204
+    shown = lambda: next(d for d in installs(client.get("/api/admin/app-devices", headers=admin)) if d["client_id"] == install)
+    assert shown()["account"] is None, "no launch with an account yet"
+    assert client.post("/api/mobile/visit", json={"app_version": "1.0.1", "source": "rustore", "install_id": install},
+                       headers=person).status_code in (200, 201)
+    me = client.get("/api/auth/me", headers=person).json()["user"]["id"]
+    assert shown()["account"] == {"id": me, "email": "signed-in-install@example.ru"}
+
+
+def test_an_install_keeps_the_date_of_its_first_check(client, auth):
+    install = "1d2c3b4a-0000-4000-8000-000000000001"
+    admin = auth(settings.admins[0])
+    shown = lambda: next(d for d in installs(client.get("/api/admin/app-devices", headers=admin)) if d["client_id"] == install)
+    ask(client, channel="production", device=install)
+    first = shown()
+    assert first["installed_at"] and first["installed_at"] == first["last_seen_at"]
+    ask(client, channel="production", device=install)
+    again = shown()
+    assert again["installed_at"] == first["installed_at"] and again["last_seen_at"] >= first["last_seen_at"]
+
+
+def test_the_update_log_tells_the_store_channel_the_update_came_through(client, db, auth, tmp_path):
+    admin = auth(settings.admins[0])
+    rustore = app_updates.publish(db, dist(tmp_path, "rustore"), RUNTIME, "production")
+    google = app_updates.publish(db, dist(tmp_path, "google"), RUNTIME, "production", store="google")
+    ask(client, channel="production", device="rustore-phone")
+    ask(client, channel="production", device="rustore-phone", current=rustore.id)
+    ask(client, channel="production", device="google-phone")
+    ask(client, channel="production", device="google-phone", current=google.id)
+    ask(client, channel="production", device="google-phone")
+    log = client.get("/api/admin/app-update-events", headers=admin).json()["items"]
+    assert {(e["client_id"], e["kind"], e["store"]) for e in log} == {
+        ("rustore-phone", "applied", "rustore"), ("google-phone", "applied", "google"), ("google-phone", "embedded", "google")}
+
+
 def test_a_device_is_not_offered_again_the_update_that_failed_on_it(client, db, key, tmp_path):
     good = app_updates.publish(db, dist(tmp_path, "good"), RUNTIME, "production")
     bad = app_updates.publish(db, dist(tmp_path, "bad"), RUNTIME, "production")
@@ -185,15 +258,14 @@ def test_a_marked_device_gets_test_updates_on_a_production_build_and_admins_see_
     trial = app_updates.publish(db, dist(tmp_path, "trial"), RUNTIME, "test")
     extra = f'account="{owner_id}", model="Pixel 7"'
     assert ask(client, channel="production", device="phone", extra=extra).status_code == 204
-    devices = client.get("/api/admin/app-devices", headers=admin).json()
-    phone = next(d for d in devices["items"] if d["client_id"] == "phone")
+    phone = next(d for d in installs(client.get("/api/admin/app-devices", headers=admin)) if d["client_id"] == "phone")
     assert phone["account"] == {"id": owner_id, "email": "marked-owner@example.ru"} and phone["model"] == "Pixel 7"
     assert phone["marked"] is False and phone["channel"] == "production"
     assert client.post("/api/admin/app-devices/phone", json={"marked": True, "label": "телефон владельца"},
                        headers=admin).json() == {"ok": True}
     assert part(ask(client, channel="production", device="phone", extra=extra), key)[1]["id"] == trial.id
     assert ask(client, channel="production", device="other").status_code == 204, "an unmarked device waits for production"
-    marked = client.get("/api/admin/app-devices?marked=true", headers=admin).json()["items"]
+    marked = installs(client.get("/api/admin/app-devices?marked=true", headers=admin))
     assert [(d["client_id"], d["label"]) for d in marked] == [("phone", "телефон владельца")]
     client.post("/api/admin/app-devices/phone", json={"marked": False, "label": "x"}, headers=admin)
     assert ask(client, channel="production", device="phone").status_code == 204
@@ -208,7 +280,7 @@ def test_every_install_shows_the_kind_of_build_it_says_it_is(client, auth):
     ask(client, channel="test", device="dev", extra='build="dev"')
     ask(client, channel="production", device="old")                        # a build from before it said
     ask(client, channel="production", device="odd", extra='build="<script>"')
-    items = {d["client_id"]: d["build"] for d in client.get("/api/admin/app-devices", headers=admin).json()["items"]}
+    items = {d["client_id"]: d["build"] for d in installs(client.get("/api/admin/app-devices", headers=admin))}
     assert items == {"pre": "rustore-prerelease", "rel": "rustore-release", "dev": "dev", "old": "", "odd": ""}
 
 

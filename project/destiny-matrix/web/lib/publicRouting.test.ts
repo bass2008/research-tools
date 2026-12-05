@@ -12,10 +12,19 @@ function response(host: string, path: string, headers = {}) {
 }
 
 describe("Release 1 public URL migration", () => {
+  it("serves the Russian home at «/» of the international domain and keeps English at /en/", () => {
+    const root = response("arcana-sense.com", "/", { cookie: "arcana_locale=en", "accept-language": "en" });
+    expect(root.status).toBe(200);
+    expect(root.headers.get("x-middleware-request-x-arcana-locale")).toBe("ru");
+    expect(response("arcana-sense.com", "/en/").headers.get("x-middleware-request-x-arcana-locale")).toBe("en");
+  });
+
   it.each([
     ["arcana-sense.ru", "/", 200, null],
     ["arcana-sense.ru", "/ru/", 302, "https://arcana-sense.ru/"],
-    ["arcana-sense.com", "/", 302, "https://arcana-sense.com/en/"],
+    // the international domain opens in Russian at «/», English is /en/ (owner's decision 05.12.2026)
+    ["arcana-sense.com", "/", 200, null],
+    ["arcana-sense.com", "/ru/", 302, "https://arcana-sense.com/"],
     ["arcana-sense.ru", "/encyclopedia/year/16?tab=x", 301, "https://arcana-sense.ru/ru/encyclopedia/year/16?tab=x"],
     ["arcana-sense.com", "/encyclopedia/arcanum/4", 301, "https://arcana-sense.com/en/encyclopedia/arcanum/4"],
     ["arcana-sense.com", "/en/", 200, null],
@@ -157,7 +166,7 @@ it.each(configuredSites())("serves public translations on the same host: $origin
     expect(r.headers.get("x-middleware-request-x-arcana-locale")).toBe(locale);
     expect(navigationHref("/encyclopedia/position/comfort_west?tab=x#text", site, locale))
       .toBe(`${path}?tab=x#text`);
-    const home = locale === "ru" && site.defaultLocale === "ru" ? "/" : `/${locale}/`;
+    const home = locale === "ru" && (site.defaultLocale === "ru" || site.rootLocale === "ru") ? "/" : `/${locale}/`;
     expect(navigationHref("/", site, locale)).toBe(home);
     expect(response(new URL(site.origin).host, home).status).toBe(200);
   }

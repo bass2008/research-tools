@@ -6,6 +6,8 @@ import { Pagination } from "@/components/account/Notifications";
 import { useAdminLocale, useAdminMessage } from "./useAdminLocale";
 import { appVersionLabel } from "@/lib/appVersion";
 
+const STORES: Record<string, string> = { rustore: "RuStore", google: "Google Play", apple: "App Store" };
+
 const SIZE = 50;
 
 export default function AdminAppUpdateLog() {
@@ -32,11 +34,12 @@ export default function AdminAppUpdateLog() {
     {error ? <p className="err" role="alert">{error}</p> : null}
     {data === null ? <p role="status">{t("Загрузка…")}</p> : data.items.length === 0 ? <p>{t("Событий пока нет.")}</p>
       : <div className="tablewrap"><table className="admtable"><thead><tr><th>{t("Время")}</th><th>{t("Устройство")}</th>
-        <th>{t("Аккаунт")}</th><th>{t("Событие")}</th><th>{t("Подробности")}</th></tr></thead>
+        <th>{t("Аккаунт")}</th><th>{t("Канал")}</th><th>{t("Событие")}</th><th>{t("Подробности")}</th></tr></thead>
         <tbody>{data.items.map((e) => <tr key={e.id} data-testid={`app-update-event-${e.kind}`} className={e.kind === "failed" ? "err" : undefined}>
           <td>{when(e.created_at)}</td>
           <td>{e.label || e.model || "—"}<br /><code className="dim">{e.client_id.slice(0, 8)}</code></td>
           <td>{e.account ? <>#{e.account.id}<br />{e.account.email ?? "—"}</> : t("без входа")}</td>
+          <td data-testid="app-update-event-channel">{e.store ? STORES[e.store] : "—"}</td>
           <td>{what(e)}</td>
           <td>{e.kind === "failed" ? (e.error || "—") : e.previous !== null ? t("было {0}", name(e, e.previous))
             : e.kind === "applied" ? t("было {0}", e.runtime_version) : "—"}</td>

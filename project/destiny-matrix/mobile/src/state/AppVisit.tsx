@@ -5,7 +5,7 @@ import { config } from '../native/config';
 import { ApiError, isRecord } from '../native/http';
 import { versionLabel } from '../native/updates';
 import { analyticsDeviceId } from '../native/analytics';
-import { installId } from '../native/install';
+import { deviceId, installId } from '../native/install';
 
 // a return after ten minutes away is a new visit; the time on screen is counted in ten-second ticks and sent each minute
 const AGAIN_MS = 10 * 60 * 1000;
@@ -49,9 +49,9 @@ export function AppVisit() {
     };
     const start = () => {
       begun = true; visit = null; seconds = 0; sent = 0; quiet = 0;
-      void analyticsDeviceId().then(appmetrica => latest.current('/mobile/visit', isRecord, { method: 'POST',
-        body: { app_version: appVersion(), source: appSource(), ...(install ? { install_id: install } : {}),
-          ...(appmetrica ? { appmetrica_id: appmetrica } : {}) } }))
+      void Promise.all([analyticsDeviceId(), deviceId()]).then(([appmetrica, device]) => latest.current('/mobile/visit', isRecord, {
+        method: 'POST', body: { app_version: appVersion(), source: appSource(), ...(install ? { install_id: install } : {}),
+          ...(appmetrica ? { appmetrica_id: appmetrica } : {}), ...(device ? { device_id: device } : {}) } }))
         .then(answer => { visit = typeof answer.visit_id === 'number' ? answer.visit_id : null; send(); })
         .catch(() => { begun = false; });
     };

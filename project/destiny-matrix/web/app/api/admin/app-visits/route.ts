@@ -4,6 +4,9 @@ export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const page = searchParams.get("page") ?? "1", size = searchParams.get("page_size") ?? "50";
   const grouped = searchParams.get("grouped") === "false" ? "false" : "true";
-  if (!/^\d{1,6}$/.test(page) || !/^\d{1,3}$/.test(size)) return forward("/admin/app-visits", { source: req, auth: true });
-  return forward(`/admin/app-visits?page=${page}&page_size=${size}&grouped=${grouped}`, { source: req, auth: true });
+  const device = searchParams.get("device");
+  if (!/^\d{1,6}$/.test(page) || !/^\d{1,3}$/.test(size) || (device !== null && !/^[0-9A-Za-z-]{1,64}$/.test(device)))
+    return forward("/admin/app-visits", { source: req, auth: true });
+  return forward(`/admin/app-visits?page=${page}&page_size=${size}&grouped=${grouped}${device ? `&device=${device}` : ""}`,
+    { source: req, auth: true });
 }

@@ -177,12 +177,9 @@ export interface AdminVisit {
 }
 
 interface AdminAppVisitSet {
-  /** EAS-Client-ID установки; null — строка записана до того, как приложение стало его присылать */
-  install_id: string | null;
+  /** ANDROID_ID телефона или id iPhone из связки ключей — переживает переустановку; null — приложение его ещё не присылало */
+  device_id: string | null;
   app_version: string;
-  /** null — в сборке нет этого SDK (в RuStore нет Firebase) или он не ответил */
-  appmetrica_id: string | null;
-  firebase_id: string | null;
   country: string | null;
   /** язык приложения, ru или en; null — визит записан до того, как язык начали записывать */
   locale: string | null;
@@ -192,19 +189,33 @@ interface AdminAppVisitSet {
   duration_seconds: number | null;
 }
 
-/** группа: одно сочетание и его первый и последний запуск */
-export interface AdminAppVisit extends AdminAppVisitSet { first_seen_at: string; last_seen_at: string }
+/** группа: аккаунт, устройство, версия, язык и откуда; установки и AppMetrica ID (новые при переустановке) — списком */
+export interface AdminAppVisit extends AdminAppVisitSet {
+  /** ключ устройства: device_id, а у визитов без него — установка; по нему «Все визиты» */
+  device: string | null;
+  install_ids: string[]; appmetrica_ids: string[]; first_seen_at: string; last_seen_at: string;
+}
 
 /** один запуск */
-export interface AdminAppLaunch extends AdminAppVisitSet { id: number; seen_at: string }
+export interface AdminAppLaunch extends AdminAppVisitSet {
+  id: number; seen_at: string;
+  /** EAS-Client-ID установки; null — строка записана до того, как приложение стало его присылать */
+  install_id: string | null;
+  /** null — в сборке нет SDK AppMetrica или он не ответил */
+  appmetrica_id: string | null;
+}
+
+/** аккаунты группы, первым — с наибольшим временем в приложении; пусто — только запуски без входа */
+export type AdminAppVisitGroupRow = AdminAppVisit & { users: { id: number; email: string }[] };
 
 /** user null — запуск без входа */
-export type AdminAppVisitRow = (AdminAppVisit | AdminAppLaunch) & { user: { id: number; email: string } | null };
+export type AdminAppLaunchRow = AdminAppLaunch & { user: { id: number; email: string } | null };
 
 export interface AdminStoreVersion { store: "rustore" | "google"; min_version: string; latest_version: string; url: string; updated_at: string | null }
 
 export interface AdminAppDevice {
   client_id: string;
+  device_id: string | null;
   /** аккаунт, под которым приложение вошло, — со слов самого приложения */
   account: { id: number; email: string | null } | null;
   model: string; runtime_version: string; channel: "test" | "production";
@@ -213,7 +224,12 @@ export interface AdminAppDevice {
   /** +N обновления, на котором работает; null — на JS из самой сборки */
   update: number | null;
   marked: boolean; label: string; last_seen_at: string;
+  /** первая проверка обновлений установки — её первый запуск; null — нет данных */
+  installed_at: string | null;
 }
+
+/** телефон и его установки, свежие сверху; установка без device_id — сама себе устройство */
+export interface AdminAppDeviceGroup { device_id: string | null; installs: AdminAppDevice[] }
 
 export interface AdminAppUpdateEvent {
   id: number;
@@ -222,6 +238,8 @@ export interface AdminAppUpdateEvent {
   created_at: string; client_id: string; model: string; label: string; runtime_version: string;
   account: { id: number; email: string | null } | null;
   update: number | null; previous: number | null; error: string;
+  /** канал — магазин обновления (обновления собираются под магазин); null — у события нет обновления */
+  store: "rustore" | "google" | "apple" | null;
 }
 
 export interface AdminAppUpdate {
@@ -692,15 +710,17 @@ export const forLocale = localized((L: Locale) => {
       },
       visits: (id: number) => request<{ items: AdminVisit[]; apps: AdminAppVisit[]; launches: AdminAppLaunch[]; launches_total: number }>(
         `/admin/users/${id}/visits`),
-      appVisits: (page = 1, pageSize = 50, grouped = true) => request<{ items: AdminAppVisitRow[]; total: number; page: number; page_size: number }>(
-        `/admin/app-visits?page=${page}&page_size=${pageSize}&grouped=${grouped}`),
+      appVisits: (page = 1, pageSize = 50) => request<{ items: AdminAppVisitGroupRow[]; total: number; page: number; page_size: number }>(
+        `/admin/app-visits?page=${page}&page_size=${pageSize}`),
+      deviceVisits: (device: string, pageSize = 200) => request<{ items: AdminAppLaunchRow[]; total: number }>(
+        `/admin/app-visits?grouped=false&page_size=${pageSize}&device=${encodeURIComponent(device)}`),
       storeVersions: () => request<{ items: AdminStoreVersion[] }>("/admin/app-versions"),
       setStoreVersion: (store: string, body: { min_version: string; latest_version: string; url: string }) =>
         request<{ ok: boolean }>(`/admin/app-versions/${store}`, { method: "PUT", body: JSON.stringify(body) }),
       appUpdates: () => request<{ items: AdminAppUpdate[] }>("/admin/app-updates"),
       appUpdateEvents: (kind: string, page = 1, pageSize = 50) => request<{ items: AdminAppUpdateEvent[]; total: number }>(
         `/admin/app-update-events?page=${page}&page_size=${pageSize}${kind ? `&kind=${kind}` : ""}`),
-      appDevices: (marked: boolean | null, page = 1, pageSize = 50) => request<{ items: AdminAppDevice[]; total: number }>(
+      appDevices: (marked: boolean | null, page = 1, pageSize = 50) => request<{ items: AdminAppDeviceGroup[]; total: number }>(
         `/admin/app-devices?page=${page}&page_size=${pageSize}${marked === null ? "" : `&marked=${marked}`}`),
       markAppDevice: (id: string, marked: boolean, label: string) =>
         request<{ ok: boolean }>(`/admin/app-devices/${encodeURIComponent(id)}`, { method: "POST", body: JSON.stringify({ marked, label }) }),

@@ -1125,7 +1125,8 @@ select:focus, input:focus { outline: 2px solid rgba(14, 143, 136, 0.45); outline
 /* Действия над пользователем: список вместо ряда кнопок — в строке таблицы места нет. */
 .actions { position: relative; display: inline-flex; align-items: center; gap: 8px; text-align: left; }
 .actions-menu {
-  position: fixed; z-index: 65; min-width: 190px;
+  /* above .modal-back (70): the menu also opens inside a dialog, e.g. a visit's «Сведения» in «Посмотреть визиты» */
+  position: fixed; z-index: 80; min-width: 190px;
   display: flex; flex-direction: column; padding: 4px; gap: 2px;
   background: var(--card); border: 1px solid var(--line); border-radius: 10px;
   box-shadow: 0 10px 24px rgba(0,0,0,.12);
@@ -1135,14 +1136,15 @@ select:focus, input:focus { outline: 2px solid rgba(14, 143, 136, 0.45); outline
   background: transparent; color: inherit; font: inherit; cursor: pointer;
 }
 .actions-menu button:hover { background: var(--card2); }
+.actions-menu .popover-line { padding: 6px 10px; white-space: nowrap; }
 /* Колонка действий прилипает к правому краю: таблица людей шире экрана, и без этого кнопка
    пряталась в горизонтальной прокрутке — до неё нужно было доскроллить. */
-.admtable td.act, .admtable th.act {
+.admtable td.act, .admtable th.act, .admin-table td.act, .admin-table th.act {
   position: sticky; right: 0; z-index: 5; text-align: right; white-space: nowrap;
   background: var(--card); box-shadow: -8px 0 12px -10px rgba(0,0,0,.35);
 }
 
-.admtable tr:hover td.act { background: var(--card2); }
+.admtable tr:hover td.act, .admin-table tr:hover td.act { background: var(--card2); }
 /* «куплено 2 навсегда» ломалось на три строки и растило высоту каждой строки таблицы. */
 /* длинная строка «Доступ» переносится: в одну строку её конец уходил под закреплённую колонку
    «Действия» */

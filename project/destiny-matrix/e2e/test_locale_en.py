@@ -16,7 +16,7 @@ CYRILLIC = re.compile(r"[а-яёА-ЯЁ]")
 # Страницы, на которых кириллица означает непереведённую строку. Разбор матрицы сюда не входит
 # намеренно: его тексты приходят из корпуса, и их проверяет `content.validate`.
 PAGES = (
-    "/",
+    "/en/",
     "/encyclopedia/method",
     "/encyclopedia/author",
     "/contacts",
@@ -53,7 +53,8 @@ def _html(path: str) -> str:
 
 @pytest.fixture(scope="module", autouse=True)
 def only_english():
-    if '<html lang="en"' not in _get("/").text:
+    # the root of the English domain is Russian (rootLocale): the profile shows in pages without a language prefix
+    if '<html lang="en"' not in _get("/encyclopedia").text:
         pytest.skip("нужен английский профиль: E2E_URL=http://127.0.0.1:<порт стенда>")
 
 
@@ -72,7 +73,7 @@ def test_page_has_no_russian_left(path):
     assert not found, f"{path}: на странице осталась кириллица ({''.join(found)[:40]})"
 
 
-@pytest.mark.parametrize("path", ("/", "/encyclopedia"))
+@pytest.mark.parametrize("path", ("/en/", "/encyclopedia"))
 def test_html_lang_and_locale(path):
     html = _html(path)
     assert '<html lang="en"' in html, f"{path}: язык страницы не английский"
@@ -82,7 +83,7 @@ def test_html_lang_and_locale(path):
 def test_other_language_version_is_linked():
     """hreflang links the canonical language origins, including local stand profiles."""
     # Next печатает атрибут как `hrefLang`; в HTML регистр имени атрибута значения не имеет.
-    html = _html("/").lower()
+    html = _html("/en/").lower()
     links = dict(re.findall(r'<link rel="alternate" hreflang="([^"]+)" href="([^"]+)"', html))
     local = BASE.startswith("http://127.0.0.1:")
     ru_origin = BASE.replace("127.0.0.1", "localhost") if local else "https://arcana-sense.ru"

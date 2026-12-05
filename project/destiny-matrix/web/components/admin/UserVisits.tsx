@@ -1,17 +1,19 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ApiError, type AdminAppLaunch, type AdminAppVisit, type AdminUser, type AdminVisit } from "@/lib/api";
 import { useAdminLocale, useAdminMessage } from "./useAdminLocale";
+import ActionsMenu, { Popover, type MenuAction } from "./ActionsMenu";
+import VisitDetails from "./VisitDetails";
 
 const SOURCES: Record<string, string> = { rustore: "RuStore", google: "Google Play", apple: "App Store" };
 
-export function AppVisitHead({ grouped }: { grouped: boolean }) {
+export function AppVisitHead({ grouped, device = true }: { grouped: boolean; device?: boolean }) {
   const { t } = useAdminLocale();
-  return <><th>{t("Установка")}</th><th>{t("Версия")}</th><th>AppMetrica ID</th><th>Firebase ID</th><th>{t("Страна")}</th><th>{t("Язык")}</th><th>{t("Откуда")}</th>
+  return <>{device ? <th>{t("Устройство")}</th> : null}<th>{t("Установка")}</th><th>{t("Версия")}</th><th>{t("Страна")}</th><th>{t("Язык")}</th><th>{t("Откуда")}</th>
     {grouped ? <><th>{t("Впервые замечен")}</th><th>{t("Последний раз")}</th></> : <th>{t("Начало")}</th>}
-    <th>{t("Длительность")}</th></>;
+    <th>{t("Длительность")}</th><th className="act">{t("Действия")}</th></>;
 }
 
 export function visitDuration(seconds: number | null, t: (text: string, ...values: (string | number)[]) => string): string {
@@ -22,20 +24,64 @@ export function visitDuration(seconds: number | null, t: (text: string, ...value
   return t("{0} с", rest);
 }
 
-export function AppVisitCells({ item }: { item: AdminAppVisit | AdminAppLaunch }) {
+const EyeIcon = () => <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+  <path d="M1 8s2.5-5 7-5 7 5 7 5-2.5 5-7 5-7-5-7-5Z" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
+  <circle cx="8" cy="8" r="2" fill="none" stroke="currentColor" strokeWidth="1.3" /></svg>;
+
+export function DeviceId({ id }: { id: string | null }) {
+  const { t } = useAdminLocale();
+  if (!id) return null;
+  return <Popover testId="visit-device" title={t("ID устройства")} label={<EyeIcon />}>
+    {() => <code className="popover-line">{id}</code>}
+  </Popover>;
+}
+
+type Login = { id: number; email: string };
+
+// a device group's accounts, the longest in the app first; past two — the first, the rest behind the eye
+export function Logins({ users }: { users: Login[] }) {
+  const { t } = useAdminLocale();
+  const login = (user: Login) => <>#{user.id}<br />{user.email}</>;
+  if (!users.length) return <span className="muted">{t("без входа")}</span>;
+  if (users.length <= 2) return <>{users.map((user) => <div key={user.id}>{login(user)}</div>)}</>;
+  return <div style={{ display: "flex", gap: 6, alignItems: "center" }}><div>{login(users[0])} …</div>
+    <Popover testId="visit-logins" title={t("Логины: {0}", users.length)} label={<EyeIcon />}>
+      {() => users.map((user) => <span key={user.id} className="popover-line">#{user.id} {user.email}</span>)}
+    </Popover></div>;
+}
+
+// a reinstall is a new install: a phone's installs open in a popup from an icon with their count
+export function InstallList({ ids, testId = "visit-installs", label }: { ids: string[]; testId?: string; label?: ReactNode }) {
+  const { t } = useAdminLocale();
+  if (!ids.length) return <>—</>;
+  return <Popover testId={testId} title={t("Установки: {0}", ids.length)} label={label ?? <span style={{ display: "inline-flex", gap: 4, alignItems: "center" }}>
+    <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 1.5 5 8 8.5 14.5 5ZM1.5 8 8 11.5 14.5 8M1.5 11 8 14.5 14.5 11"
+      fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" /></svg>{ids.length}</span>}>
+    {() => ids.map((id) => <code key={id} className="popover-line">{id}</code>)}
+  </Popover>;
+}
+
+// AppMetrica ID and the full install id live in «Сведения»: the table keeps what is read at a glance
+export function AppVisitCells({ item, user, actions = [], device = true }: {
+  item: AdminAppVisit | AdminAppLaunch; user?: Login | Login[] | null; actions?: MenuAction[]; device?: boolean;
+}) {
   const { t, when } = useAdminLocale();
-  return <><td>{item.install_id ? <code title={item.install_id}>{item.install_id.slice(0, 8)}</code> : "—"}</td>
-    <td>{item.app_version}</td><td>{item.appmetrica_id ? <code>{item.appmetrica_id}</code> : "—"}</td>
-    <td>{item.firebase_id ? <code>{item.firebase_id}</code> : "—"}</td><td>{item.country || "—"}</td>
+  const [details, setDetails] = useState(false);
+  return <>{device ? <td data-testid="app-visit-device"><DeviceId id={item.device_id} /></td> : null}
+    <td>{"seen_at" in item ? item.install_id ? <code title={item.install_id}>{item.install_id.slice(0, 8)}</code> : "—"
+      : <InstallList ids={item.install_ids} />}</td>
+    <td>{item.app_version}</td><td>{item.country || "—"}</td>
     <td data-testid="app-visit-locale">{item.locale || "—"}</td><td>{SOURCES[item.source] ?? t("сборка разработчика")}</td>
     {"seen_at" in item ? <td>{when(item.seen_at)}</td> : <><td>{when(item.first_seen_at)}</td><td>{when(item.last_seen_at)}</td></>}
-    <td data-testid="app-visit-duration">{visitDuration(item.duration_seconds, t)}</td></>;
+    <td data-testid="app-visit-duration">{visitDuration(item.duration_seconds, t)}</td>
+    <td className="act"><ActionsMenu testId="visit-actions" actions={[{ label: t("Сведения"), testId: "visit-action-details", onSelect: () => setDetails(true) }, ...actions]} />
+      {details ? <VisitDetails item={item} user={user} onClose={() => setDetails(false)} /> : null}</td></>;
 }
 
 export const appVisitKey = (item: AdminAppVisit | AdminAppLaunch) => "seen_at" in item ? `launch:${item.id}`
-  : `${item.install_id}:${item.app_version}:${item.appmetrica_id}:${item.firebase_id}:${item.country}:${item.locale}`;
+  : `${item.device ?? ""}:${item.app_version}:${item.locale}:${item.source}`;
 
-// «Все» — every launch apart; «По группам» — a row per set of install, account, version, SDK ids, country and language
+// «Все» — every launch apart; «По группам» — a row per set of device, account, version and language, its installs listed
 export function AppVisitView({ grouped, onChange }: { grouped: boolean; onChange: (grouped: boolean) => void }) {
   const { t } = useAdminLocale();
   return <div role="group" aria-label={t("Вид мобильных визитов")} data-testid="app-visit-view"
@@ -49,7 +95,7 @@ export function AppVisitView({ grouped, onChange }: { grouped: boolean; onChange
 export function AppVisitCaption({ grouped }: { grouped: boolean }) {
   const { t } = useAdminLocale();
   return <div className="cap">{grouped
-    ? t("Одна строка — установка, аккаунт, версия приложения, ID AppMetrica, ID Firebase, страна по IP и язык приложения. Запуски без входа видны тоже; после входа они переходят к аккаунту. Даты — первый и последний запуск с этим набором, длительность — сумма его визитов.")
+    ? t("Одна строка — устройство, аккаунт, версия приложения и язык приложения; его установки (новая при каждой переустановке) — по значку, в «Стране» — все страны запусков по IP. Запуски без входа видны тоже; после входа они переходят к аккаунту. Даты — первый и последний запуск с этим набором, длительность — сумма его визитов.")
     : t("Одна строка — визит: запуск или возврат в приложение после 10 минут вне его. Длительность — время на экране с точностью до 10 секунд. Запуски без входа видны тоже; после входа они переходят к аккаунту.")}</div>;
 }
 

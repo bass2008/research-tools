@@ -241,7 +241,7 @@ class PushToken(Base):
 
 
 # metrika_clients of the mobile app: every launch it reports (POST /mobile/visit, at most every ten minutes) with the
-# install, account, app version, AppMetrica and Firebase device ids and country by IP. A launch without an account
+# install, device, account, app version, AppMetrica id and country by IP. A launch without an account
 # is a row too (user_id NULL): the admin sees every install; its «По группам» groups these rows on the fly.
 class AppVisit(Base):
     __tablename__ = "app_visits"
@@ -249,9 +249,10 @@ class AppVisit(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     install_id: Mapped[str | None] = mapped_column(String(64), index=True)
+    # the phone, unlike install_id it outlives a reinstall (mobile/src/native/install.ts); NULL — an app from before 038
+    device_id: Mapped[str | None] = mapped_column(String(64))
     app_version: Mapped[str] = mapped_column(String(32), nullable=False)
     appmetrica_id: Mapped[str | None] = mapped_column(String(64))
-    firebase_id: Mapped[str | None] = mapped_column(String(128))
     country: Mapped[str | None] = mapped_column(String(7))
     # the app's language, from the Accept-Language of the visit; visits before 033 have none
     locale: Mapped[str | None] = mapped_column(String(2))
@@ -261,8 +262,8 @@ class AppVisit(Base):
     duration_seconds: Mapped[int | None] = mapped_column(Integer)
 
     def item(self) -> dict:
-        return {"id": self.id, "install_id": self.install_id,
-                "app_version": self.app_version, "appmetrica_id": self.appmetrica_id, "firebase_id": self.firebase_id,
+        return {"id": self.id, "install_id": self.install_id, "device_id": self.device_id,
+                "app_version": self.app_version, "appmetrica_id": self.appmetrica_id,
                 "country": self.country, "locale": self.locale, "source": self.source, "seen_at": iso(self.seen_at),
                 "duration_seconds": self.duration_seconds}
 
@@ -316,10 +317,13 @@ class AppUpdateClient(Base):
 
     # EAS-Client-ID: one install, signed in or not; update_id NULL — runs the JS built into the APK
     client_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    device_id: Mapped[str | None] = mapped_column(String(64))
     runtime_version: Mapped[str] = mapped_column(String(32), nullable=False)
     channel: Mapped[str] = mapped_column(String(16), nullable=False)
     update_id: Mapped[str | None] = mapped_column(String(36), index=True)
     last_seen_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    # the install's first update check, i.e. its first launch; set once, never moved (037 filled the older installs)
+    first_seen_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
     # what the app itself says in Expo-Extra-Params: the signed-in account and the phone model, to recognise a device
     account_id: Mapped[int | None] = mapped_column(Integer, index=True)
     model: Mapped[str] = mapped_column(String(64), nullable=False, default="")

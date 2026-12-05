@@ -5,6 +5,7 @@ import { useApp } from './AppState';
 import { reportError } from '../native/errors';
 import { isCritical } from '../native/updates';
 import { buildKind } from '../native/build';
+import { deviceId } from '../native/install';
 import { fonts } from '../components/ui';
 
 const AGAIN_MS = 10 * 60 * 1000;
@@ -26,6 +27,7 @@ export function UpdatesWatcher() {
     const model = String((Platform.constants as { Model?: unknown }).Model ?? '').replace(/[^\x20-\x7e]/g, '').slice(0, 64);
     if (Updates.isEnabled && model) void Updates.setExtraParamAsync('model', model).catch(() => undefined);
     if (Updates.isEnabled) void Updates.setExtraParamAsync('build', buildKind()).catch(() => undefined);
+    if (Updates.isEnabled) void deviceId().then(id => id ? Updates.setExtraParamAsync('device', id) : undefined).catch(() => undefined);
   }, []);
   const critical = isUpdatePending && isCritical(downloadedUpdate?.manifest);
   const last = useRef(0);

@@ -9,7 +9,7 @@ import { DEFAULT_SITE, rootLocaleOf, type SiteProfile } from "./siteProfile";
 import type { Lang } from "./i18n/hosts";
 import { buildSettings } from "./settings/build";
 import { DAY_HREF, ENERGY_FIELD_HREF, MONTH_HREF } from "./readingTypes";
-import { publicUrl } from "./publicRouting";
+import { languageOrigin, publicUrl } from "./publicRouting";
 import { EXAMPLE_SLUGS, individualExample } from "./individualExamples";
 
 // По решению владельца от 27.09.2026 все адреса снова получают общую дату релиза, как до
@@ -27,9 +27,11 @@ const RELEASE_MODIFIED = buildSettings.get("buildIso") || new Date().toISOString
 
 export function sitemapForSite(site: SiteProfile = DEFAULT_SITE): MetadataRoute.Sitemap {
   if (!site.indexable || site.movedTo) return [];
-  // a host that took over a moved domain also lists the moved language (its home is at «/»)
+  // a host that took over a moved domain also lists the moved language (its home is at «/»); a root language whose
+  // pages live on another domain (.com opening in Russian at «/», canonical on .ru) stays in that domain's map
   const root = rootLocaleOf(site);
-  const langs = root && root !== site.defaultLocale ? [site.defaultLocale, root] : [site.defaultLocale];
+  const langs = root && root !== site.defaultLocale && languageOrigin(site, root) === site.origin
+    ? [site.defaultLocale, root] : [site.defaultLocale];
   return unique(langs.flatMap((L) => entriesFor(site, L)));
 }
 

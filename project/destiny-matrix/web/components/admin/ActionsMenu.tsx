@@ -4,19 +4,20 @@ import { useAdminLocale } from "./useAdminLocale";
 
 // Действия над строкой таблицы списком, а не рядом кнопок: в строке каждая новая кнопка съедает
 // колонку с данными.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 export type MenuAction = { label: string; testId: string; onSelect: () => void };
 
-export default function ActionsMenu({ actions, busy, testId, label, className }: {
-  actions: MenuAction[];
+export function Popover({ busy, testId, label, title, className, role = "dialog", children }: {
   busy?: boolean;
   testId: string;
-  label?: string;
+  label: ReactNode;
+  title?: string;
   className?: string;
+  role?: string;
+  children: (close: () => void) => ReactNode;
 }) {
-  const { t } = useAdminLocale();
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   // Координаты меню считаем от кнопки: список живёт в body, потому что обёртка таблицы прокручивает
@@ -70,6 +71,7 @@ export default function ActionsMenu({ actions, busy, testId, label, className }:
         data-testid={testId}
         ref={trigger}
         aria-expanded={open}
+        aria-label={title}
         disabled={busy}
         onClick={() => {
           const rect = trigger.current?.getBoundingClientRect();
@@ -77,17 +79,30 @@ export default function ActionsMenu({ actions, busy, testId, label, className }:
           setOpen((was) => !was);
         }}
       >
-        {label ?? t("Действия ▾")}</button>
+        {label}</button>
       {open && mounted && at ? createPortal(
-        <div className="actions-menu" role="menu" style={at}>
-          {actions.map((action) => (
-            <button key={action.testId} type="button" role="menuitem" data-testid={action.testId}
-                    onClick={() => { setOpen(false); action.onSelect(); }}>
-              {action.label}</button>
-          ))}
+        <div className="actions-menu" role={role} style={at} data-testid={`${testId}-popover`}>
+          {children(() => setOpen(false))}
         </div>,
         document.body,
       ) : null}
     </>
   );
+}
+
+export default function ActionsMenu({ actions, busy, testId, label, className }: {
+  actions: MenuAction[];
+  busy?: boolean;
+  testId: string;
+  label?: string;
+  className?: string;
+}) {
+  const { t } = useAdminLocale();
+  return <Popover busy={busy} testId={testId} className={className} label={label ?? t("Действия ▾")} role="menu">
+    {(close) => actions.map((action) => (
+      <button key={action.testId} type="button" role="menuitem" data-testid={action.testId}
+              onClick={() => { close(); action.onSelect(); }}>
+        {action.label}</button>
+    ))}
+  </Popover>;
 }

@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { ApiError, type AdminAppDevice } from "@/lib/api";
+import { ApiError, type AdminAppDeviceGroup } from "@/lib/api";
 import { Pagination } from "@/components/account/Notifications";
 import { useAdminLocale, useAdminMessage } from "./useAdminLocale";
 import { appVersionLabel } from "@/lib/appVersion";
+import { InstallList } from "./UserVisits";
 
 const SIZE = 50;
 
@@ -12,8 +13,10 @@ const SIZE = 50;
 const BUILDS: Record<string, string> = { dev: "дев", "rustore-prerelease": "RuStore пре-релиз", "rustore-release": "RuStore релиз",
   "google-prerelease": "Google Play пре-релиз", "google-release": "Google Play релиз" };
 
-function DeviceRow({ device, tag, onChange }: { device: AdminAppDevice; tag: boolean; onChange: () => void }) {
+// a row per phone: its newest install's version, account, mark and label; the installs icon lists every install of it
+function DeviceRow({ group, tag, onChange }: { group: AdminAppDeviceGroup; tag: boolean; onChange: () => void }) {
   const { t, api, when } = useAdminLocale();
+  const device = group.installs[0];
   const [label, setLabel] = useState(device.label);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useAdminMessage();
@@ -24,10 +27,15 @@ function DeviceRow({ device, tag, onChange }: { device: AdminAppDevice; tag: boo
     finally { setBusy(false); }
   };
   return <tr data-testid={`app-device-${device.client_id}`}>
-    <td>{device.model || "—"}{tag && device.marked ? <> · <strong>{t("помечено")}</strong></> : null}<br /><code className="dim">{device.client_id.slice(0, 8)}</code></td>
+    <td><div style={{ display: "flex", gap: 6, alignItems: "center", whiteSpace: "nowrap" }}>
+      <code data-testid="app-device-id" title={group.device_id ?? undefined} style={{ display: "inline-block", minWidth: "16ch" }}>
+        {group.device_id && group.device_id.length > 16 ? `${group.device_id.slice(0, 8)}…` : group.device_id}</code>
+      <InstallList ids={group.installs.map((install) => install.client_id)} testId="app-device-installs" /></div>
+      {device.model ? <span className="dim">{device.model}</span> : null}{tag && device.marked ? <> · <strong>{t("помечено")}</strong></> : null}</td>
     <td>{device.account ? <>#{device.account.id}<br />{device.account.email ?? "—"}</> : t("без входа")}</td>
     <td><code>{appVersionLabel(device.runtime_version, device.update)}</code></td>
     <td>{BUILDS[device.build] ? t(BUILDS[device.build]) : device.channel === "test" ? t("дев") : "—"}</td>
+    <td>{device.installed_at ? when(device.installed_at) : "—"}</td>
     <td>{when(device.last_seen_at)}</td>
     <td><input value={label} maxLength={100} placeholder={t("подпись")} style={{ width: 190 }}
       onChange={(e) => setLabel(e.target.value)} data-testid="app-device-label" /></td>
@@ -39,19 +47,20 @@ function DeviceRow({ device, tag, onChange }: { device: AdminAppDevice; tag: boo
   </tr>;
 }
 
-function DeviceTable({ items, tag = false, onChange }: { items: AdminAppDevice[]; tag?: boolean; onChange: () => void }) {
+function DeviceTable({ items, tag = false, onChange }: { items: AdminAppDeviceGroup[]; tag?: boolean; onChange: () => void }) {
   const { t } = useAdminLocale();
   return <div className="tablewrap"><table className="admtable"><thead><tr><th>{t("Устройство")}</th><th>{t("Аккаунт")}</th>
-    <th>{t("Версия")}</th><th>{t("Сборка")}</th><th>{t("Последний раз")}</th><th>{t("Подпись")}</th><th /></tr></thead>
-    <tbody>{items.map((d) => <DeviceRow key={`${d.client_id}:${d.marked}:${d.label}`} device={d} tag={tag} onChange={onChange} />)}</tbody>
+    <th>{t("Версия")}</th><th>{t("Сборка")}</th><th>{t("Установлено")}</th><th>{t("Последний раз")}</th><th>{t("Подпись")}</th><th /></tr></thead>
+    <tbody>{items.map((g) => <DeviceRow key={`${g.device_id ?? ""}:${g.installs[0].client_id}:${g.installs[0].marked}:${g.installs[0].label}`}
+      group={g} tag={tag} onChange={onChange} />)}</tbody>
   </table></div>;
 }
 
 // marked devices get the updates of the test channel on any build: the first wave before everyone
 export default function AdminAppDevices() {
   const { t, api } = useAdminLocale();
-  const [marked, setMarked] = useState<AdminAppDevice[] | null>(null);
-  const [all, setAll] = useState<{ items: AdminAppDevice[]; total: number } | null>(null);
+  const [marked, setMarked] = useState<AdminAppDeviceGroup[] | null>(null);
+  const [all, setAll] = useState<{ items: AdminAppDeviceGroup[]; total: number } | null>(null);
   const [page, setPage] = useState(1);
   const [error, setError] = useAdminMessage();
   const load = useCallback(() => {
@@ -69,7 +78,7 @@ export default function AdminAppDevices() {
   </section>
   <section className="panel section-gap" data-testid="admin-app-devices-all">
     <h3>{t("Установки приложения")}</h3>
-    <div className="cap">{t("Каждая установка приложения, которая проверяла обновления, свежие сверху. Здесь устройство помечают.")}</div>
+    <div className="cap">{t("Строка — телефон, свежие сверху; значок установок открывает их список (новая при каждой переустановке). В строке — последняя установка: её помечают здесь. Установки из версий приложения без ID устройства — по строке на каждую.")}</div>
     {all === null ? <p role="status">{t("Загрузка…")}</p> : all.items.length === 0 ? <p>{t("Устройства появятся после первой проверки обновлений.")}</p>
       : <DeviceTable items={all.items} tag onChange={load} />}
     {all && all.total > SIZE ? <Pagination page={page} size={SIZE} total={all.total} onChange={setPage} /> : null}

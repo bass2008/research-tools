@@ -196,7 +196,7 @@ def test_pair_is_open_in_english(browser):
     en = BASE.replace("localhost", "127.0.0.1")
     context = browser.new_context(locale="en-US")
     page = context.new_page()
-    page.goto(en, wait_until="domcontentloaded")
+    page.goto(f"{en}/en/", wait_until="domcontentloaded")
     expect(page.locator("header .hnav a[href='/en/compatibility']")).to_have_count(1)
     assert page.goto(f"{en}/compatibility").status == 200
     expect(page.get_by_test_id("pair-report")).to_be_visible()
