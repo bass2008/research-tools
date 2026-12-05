@@ -10,8 +10,8 @@ describe("appVersionLabel", () => {
     expect(appVersionLabel("1.0.0", null)).toBe("1.0.0");
     expect(appVersionLabel("1.0.0", 0)).toBe("1.0.0");
   });
-  it("keeps the plus for a version it cannot count in", () => {
-    expect(appVersionLabel("dev", 3)).toBe("dev+3");
+  it("never writes a plus: a version it cannot count in stays as it is", () => {
+    expect(appVersionLabel("dev", 3)).toBe("dev");
   });
 });
 

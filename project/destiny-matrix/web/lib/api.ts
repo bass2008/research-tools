@@ -179,6 +179,8 @@ export interface AdminVisit {
 interface AdminAppVisitSet {
   /** ANDROID_ID телефона или id iPhone из связки ключей — переживает переустановку; null — приложение его ещё не присылало */
   device_id: string | null;
+  /** модель телефона из проверок обновлений его установки; null — установка не сообщала */
+  model: string | null;
   app_version: string;
   country: string | null;
   /** язык приложения, ru или en; null — визит записан до того, как язык начали записывать */
@@ -221,9 +223,9 @@ export interface AdminAppDevice {
   model: string; runtime_version: string; channel: "test" | "production";
   /** dev, rustore-prerelease, rustore-release; "" — сборка, которая ещё не сообщала свой вид */
   build: string;
-  /** +N обновления, на котором работает; null — на JS из самой сборки */
+  /** номер обновления, на котором работает (2 у «1.0.2» на сборке 1.0.0); null — на JS из самой сборки */
   update: number | null;
-  marked: boolean; label: string; last_seen_at: string;
+  last_seen_at: string;
   /** первая проверка обновлений установки — её первый запуск; null — нет данных */
   installed_at: string | null;
 }
@@ -235,7 +237,7 @@ export interface AdminAppUpdateEvent {
   id: number;
   /** applied — перешло на обновление, failed — не запустилось, embedded — вернулось на JS из сборки */
   kind: "applied" | "failed" | "embedded";
-  created_at: string; client_id: string; model: string; label: string; runtime_version: string;
+  created_at: string; client_id: string; model: string; runtime_version: string;
   account: { id: number; email: string | null } | null;
   update: number | null; previous: number | null; error: string;
   /** канал — магазин обновления (обновления собираются под магазин); null — у события нет обновления */
@@ -246,7 +248,7 @@ export interface AdminAppUpdate {
   id: string; runtime_version: string; channel: "test" | "production"; number: number; critical: boolean; note: string;
   /** чьей сборке: обновление получают только сборки его магазина */
   store: "rustore" | "google" | "apple";
-  /** +N, которое вернул этот откат */
+  /** номер обновления, которое вернул этот откат */
   restores: number | null;
   created_at: string; rolled_back_at: string | null; alerted_at: string | null;
   /** устройств на этом обновлении и устройств, где оно не запустилось */
@@ -720,10 +722,8 @@ export const forLocale = localized((L: Locale) => {
       appUpdates: () => request<{ items: AdminAppUpdate[] }>("/admin/app-updates"),
       appUpdateEvents: (kind: string, page = 1, pageSize = 50) => request<{ items: AdminAppUpdateEvent[]; total: number }>(
         `/admin/app-update-events?page=${page}&page_size=${pageSize}${kind ? `&kind=${kind}` : ""}`),
-      appDevices: (marked: boolean | null, page = 1, pageSize = 50) => request<{ items: AdminAppDeviceGroup[]; total: number }>(
-        `/admin/app-devices?page=${page}&page_size=${pageSize}${marked === null ? "" : `&marked=${marked}`}`),
-      markAppDevice: (id: string, marked: boolean, label: string) =>
-        request<{ ok: boolean }>(`/admin/app-devices/${encodeURIComponent(id)}`, { method: "POST", body: JSON.stringify({ marked, label }) }),
+      appDevices: (page = 1, pageSize = 50) => request<{ items: AdminAppDeviceGroup[]; total: number }>(
+        `/admin/app-devices?page=${page}&page_size=${pageSize}`),
       appUpdateAction: (id: string, action: "promote" | "rollback") =>
         request<{ ok: boolean; restored: number | null }>(`/admin/app-updates/${id}/${action}`, { method: "POST", body: "{}" }),
       details: (id: number) => request<AdminUserDetails>(`/admin/users/${id}/details`),

@@ -622,6 +622,18 @@ def device_ids(cur: sqlite3.Cursor) -> dict:
     return done
 
 
+def drop_device_marks(cur: sqlite3.Cursor) -> dict:
+    if "app_update_clients" not in _tables(cur):
+        return {}
+    columns = {r[1] for r in cur.execute("PRAGMA table_info(app_update_clients)")}
+    done = {}
+    for column in ("marked", "label"):
+        if column in columns:
+            cur.execute(f"ALTER TABLE app_update_clients DROP COLUMN {column}")
+            done[f"app_update_clients.{column}"] = "снята"
+    return done
+
+
 MIGRATIONS: list[tuple[str, Callable[[sqlite3.Cursor], dict]]] = [
     ("001_products", migrate_products),
     ("002_subscription_price", subscription_price),
@@ -659,6 +671,7 @@ MIGRATIONS: list[tuple[str, Callable[[sqlite3.Cursor], dict]]] = [
     ("036_drop_visit_firebase_id", drop_visit_firebase_id),
     ("037_update_client_first_seen", update_client_first_seen),
     ("038_device_ids", device_ids),
+    ("039_drop_device_marks", drop_device_marks),
 ]
 
 

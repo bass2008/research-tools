@@ -8,7 +8,7 @@ import { AppVisitCells, AppVisitHead, Logins, appVisitKey } from "./UserVisits";
 import { visitDetailRows } from "./VisitDetails";
 
 const visit = (locale: string | null): AdminAppVisit => ({
-  device: "0a1b2c3d4e5f6071", device_id: "0a1b2c3d4e5f6071", install_ids: ["a1b2c3d4e5f6", "f6e5d4c3b2a1"], app_version: "1.0.0",
+  device: "0a1b2c3d4e5f6071", device_id: "0a1b2c3d4e5f6071", model: "SM-S928B", install_ids: ["a1b2c3d4e5f6", "f6e5d4c3b2a1"], app_version: "1.0.0",
   appmetrica_ids: ["1234567890", "9876543210"], country: "DE", locale,
   source: "google", duration_seconds: 70, first_seen_at: "2026-12-01T10:00:00Z", last_seen_at: "2026-12-01T11:00:00Z",
 });
@@ -50,7 +50,7 @@ describe("сведения мобильного визита", () => {
     const t = (text: string, ...values: (string | number)[]) => values.reduce<string>((s, v, i) => s.replace(`{${i}}`, String(v)), text);
     const rows = visitDetailRows(visit("en"), { id: 7, email: "a@example.ru" }, t, (iso) => iso);
     const labels = rows.map(([label]) => label);
-    expect(labels).toEqual(["Логин", "Устройство", "Установки", "Версия", "AppMetrica ID", "Страна", "Язык", "Откуда", "Впервые замечен", "Последний раз", "Длительность"]);
+    expect(labels).toEqual(["Логин", "Устройство", "Модель", "Установки", "Версия", "AppMetrica ID", "Страна", "Язык", "Откуда", "Впервые замечен", "Последний раз", "Длительность"]);
     const html = renderToStaticMarkup(<table><tbody>{rows.map(([l, v]) => <tr key={l}><td>{l}</td><td>{v}</td></tr>)}</tbody></table>);
     for (const id of ["0a1b2c3d4e5f6071", "a1b2c3d4e5f6", "f6e5d4c3b2a1", "1234567890", "9876543210"]) expect(html).toContain(id);
     expect(html).toContain("#7 a@example.ru");
@@ -65,6 +65,7 @@ describe("устройство мобильного визита", () => {
     const row = cells(html);
     expect(head.slice(0, 2)).toEqual(["Устройство", "Установка"]);
     expect(row[0]).toContain('data-testid="visit-device"');
+    expect(row[0]).toContain("SM-S928B");
     expect(html).not.toContain("0a1b2c3d4e5f6071");
     expect(row[1]).toContain('data-testid="visit-installs"');
     expect(row[1]).toMatch(/>2<\/span><\/button>/);
@@ -72,7 +73,7 @@ describe("устройство мобильного визита", () => {
   });
 
   it("у запуска — его установка, у старого запуска без ID устройства — пусто", () => {
-    const launch: AdminAppLaunch = { id: 1, seen_at: "2026-12-01T10:00:00Z", device_id: null, install_id: "a1b2c3d4e5f6",
+    const launch: AdminAppLaunch = { id: 1, seen_at: "2026-12-01T10:00:00Z", device_id: null, model: null, install_id: "a1b2c3d4e5f6",
       appmetrica_id: null, app_version: "1.0.0", country: null, locale: "ru", source: "google", duration_seconds: 10 };
     const row = cells(renderToStaticMarkup(<table><tbody><tr><AppVisitCells item={launch} /></tr></tbody></table>));
     expect(row[0]).toBe("");

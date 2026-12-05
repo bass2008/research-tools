@@ -3,7 +3,7 @@
 export function appVersionLabel(runtime: string, update: number | null | undefined): string {
   if (!update) return runtime;
   const parts = /^(\d+)\.(\d+)\.(\d+)$/.exec(runtime);
-  return parts ? `${parts[1]}.${parts[2]}.${Number(parts[3]) + update}` : `${runtime}+${update}`;
+  return parts ? `${parts[1]}.${parts[2]}.${Number(parts[3]) + update}` : runtime;
 }
 
 // «7,4 МБ», «747 КБ» in thousands, as Android shows sizes: how much a phone downloads

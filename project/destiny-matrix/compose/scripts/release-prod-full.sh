@@ -1,22 +1,27 @@
 #!/usr/bin/env bash
 # The whole release of a committed tree to prod (docs/release-process.md §1–8), one command:
-# build, sitemap crawl, gate, manifest, test contour with acceptance and bank payments, prod, Hawk, prod checks,
+# build, sitemap crawl, gate, manifest, test contour with acceptance and bank payments, prod, prod checks,
 # test contour off, cleanup; with --ota also the app's JS update to the channel test. Stops at the first failure.
 #   compose/scripts/release-prod-full.sh [--skip-checks] [--new /ru/page --new /en/page] [--payments 8,13,4]
-#                                        [--ota 1.0.0[:rustore|google|apple]]
+#                                        [--ota 1.0.0[:rustore,google]]
+# --ota: the app's JS update for the store build 1.0.0, to RuStore and Google Play unless the stores are named; one
+# update is one version in every store — the last one plus one (1.0.1 → 1.0.2), written as three numbers
 # --skip-checks: build, crawl and gate already passed for this code, and later commits changed no site code.
+# --clear-hawk: empty both Hawk projects after prod; only when the owner asks for it.
+# --payments none: no payments on the test bank; only when the owner says so.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 ROOT=$PWD
 PY="${PY:-/home/sergey/miniconda3/envs/research3.12/bin/python}"
 SSH="${ARCANA_SSH_USER:-root}@${ARCANA_PROD_IP:-45.80.130.166}"
-CHECKS=1 NEW=() PAYMENTS=8,13 OTA=""
+CHECKS=1 NEW=() PAYMENTS=8,13 OTA="" CLEAR_HAWK=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --skip-checks) CHECKS=0; shift ;;
     --new) NEW+=("$2"); shift 2 ;;
     --payments) PAYMENTS="$2"; shift 2 ;;
     --ota) OTA="$2"; shift 2 ;;
+    --clear-hawk) CLEAR_HAWK=1; shift ;;
     *) echo "неизвестный ключ: $1" >&2; exit 2 ;;
   esac
 done
@@ -51,13 +56,10 @@ if [ "$CHECKS" = 1 ]; then
   step "1. перебор карты сайта"
   ARGS=(); for n in "${NEW[@]}"; do ARGS+=(--new "$n"); done
   "$PY" compose/scripts/release-crawl.py "$R/crawl.json" "${ARGS[@]}" | tee "$R/crawl.log"
-  # the missing crumbs on /compatibility are known and the owner's call (release 01.12); anything else stops the release
   "$PY" - "$R/crawl.json" <<'PY' || stop "перебор нашёл дефекты ($R/crawl.json)"
 import json, sys
-problems = json.load(open(sys.argv[1]))["problems"]
-left = {k: [p for p in v if not (k == "crumbs" and str(p[-1]).endswith("/compatibility"))] for k, v in problems.items()}
-left = {k: v for k, v in left.items() if v}
-print("дефекты перебора:", left or "нет (кроме известных крошек /compatibility)")
+left = {k: v for k, v in json.load(open(sys.argv[1]))["problems"].items() if v}
+print("дефекты перебора:", left or "нет")
 sys.exit(1 if left else 0)
 PY
   "$PY" ../../tools/seo/build-position-arcanum.py --check
@@ -85,17 +87,23 @@ accept() { "$PY" compose/scripts/release-acceptance.py "$R" 2>&1 | tee "$R/accep
 # one repeat: a single timeout of the cabinet passed on repeat before (release 01.12)
 accept || { echo "повтор приёмки"; accept; } || stop "приёмка теста ($R/acceptance.log)"
 
-step "5. оплаты на тестовом банке: $PAYMENTS"
-COMBOS="$PAYMENTS" "$PY" compose/scripts/release-payments.py "$R" 2>&1 | tee "$R/payments.log" | tail -2
-grep "^PAYMENTS DONE" "$R/payments.log" | awk '{ exit !($3 == $5) }' || stop "оплаты ($R/payments.log)"
+if [ "$PAYMENTS" = none ]; then
+  step "5. оплаты на тестовом банке пропущены (--payments none)"
+else
+  step "5. оплаты на тестовом банке: $PAYMENTS"
+  COMBOS="$PAYMENTS" "$PY" compose/scripts/release-payments.py "$R" 2>&1 | tee "$R/payments.log" | tail -2
+  grep "^PAYMENTS DONE" "$R/payments.log" | awk '{ exit !($3 == $5) }' || stop "оплаты ($R/payments.log)"
+fi
 
 step "5. прод"
 (cd compose && ./scripts/release-prod.sh) 2>&1 | tee "$R/release-prod.log"
 
-step "5. очистка Hawk"
-(set -a; . ~/.config/arcana/hawk.env; set +a
- for p in "acrana-sense.ru prod" "acrana-sense.ru test"; do "$PY" compose/scripts/hawk-clear.py "$p" --apply | tail -1; done) \
-  2>&1 | tee "$R/hawk.log"
+if [ "$CLEAR_HAWK" = 1 ]; then
+  step "5. очистка Hawk"
+  (set -a; . ~/.config/arcana/hawk.env; set +a
+   for p in "acrana-sense.ru prod" "acrana-sense.ru test"; do "$PY" compose/scripts/hawk-clear.py "$p" --apply | tail -1; done) \
+    2>&1 | tee "$R/hawk.log"
+fi
 
 step "6. приёмка прода"
 curl -s -m 20 https://arcana-sense.ru/version/current.txt | tee "$R/prod-version.txt" | grep -q "$HEAD" || stop "на проде не $HEAD"
@@ -115,8 +123,8 @@ ssh "$SSH" 'cd /srv/arcana && docker compose -p arcana-test -f docker-compose.te
 echo "контейнеров теста: $(ssh "$SSH" 'docker ps --filter label=com.docker.compose.project=arcana-test -q | wc -l' 2>/dev/null)"
 
 if [ -n "$OTA" ]; then
-  VERSION="${OTA%%:*}" STORE=rustore; [ "$OTA" = "$VERSION" ] || STORE="${OTA#*:}"
-  step "обновление приложения: сборка $VERSION, магазин $STORE, канал test"
+  VERSION="${OTA%%:*}" STORE=rustore,google; [ "$OTA" = "$VERSION" ] || STORE="${OTA#*:}"
+  step "обновление приложения: сборка $VERSION, магазины $STORE, канал test"
   (cd mobile && ARCANA_MOBILE_VERSION="$VERSION" scripts/ota-publish.sh --prod --store "$STORE") 2>&1 | tee "$R/ota.log"
   ssh "$SSH" "cd /srv/arcana && docker compose exec -T api python -m app.app_updates list --runtime $VERSION" 2>&1 | grep -v '^\*\*'
 fi

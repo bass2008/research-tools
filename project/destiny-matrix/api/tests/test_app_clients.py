@@ -21,8 +21,8 @@ def test_an_app_visit_is_its_version_sdk_ids_and_country(client, auth, db):
     assert visit(US, appmetrica_id="1234567890").headers[geo.HEADER] == "US"
     visit(US, appmetrica_id="1234567890")                          # the same set — the same group
     visit(KZ, appmetrica_id="1234567890")                          # another country — the same group, a second country
-    visit(KZ, appmetrica_id="1234567890", app_version="0.2.1 (4)")  # an update — another group
-    visit(KZ)                                                      # no SDK answered
+    visit(KZ, appmetrica_id="1234567890", app_version="0.2.1 (4)")  # an update — the same group, now on 0.2.1
+    visit(KZ)                                                      # no SDK answered; the latest launch, on 0.2.0
     visit(KZ, source="google")
     visit(KZ, source="apple", app_version="0.2.2 (5)")
     assert len(db.scalars(select(AppVisit).where(AppVisit.user_id == uid)).all()) == 7
@@ -31,10 +31,10 @@ def test_an_app_visit_is_its_version_sdk_ids_and_country(client, auth, db):
     mine = client.get(f"/api/admin/users/{uid}/visits", headers=admin).json()
     apps = mine["apps"]
     # apps before 1.0.1 send the store's build number in brackets: it is not kept, versions are three numbers
-    # neither a country nor an AppMetrica id (new on a reinstall) is a group of its own: the group lists them
+    # neither a country, an AppMetrica id (new on a reinstall) nor a version is a group of its own: the group lists
+    # them and shows the version of its latest launch
     assert sorted((a["app_version"], ",".join(a["appmetrica_ids"]), a["country"], a["source"]) for a in apps) == [
-        ("0.2.0", "", "KZ", "google"), ("0.2.0", "1234567890", "US, KZ", "rustore"),
-        ("0.2.1", "1234567890", "KZ", "rustore"), ("0.2.2", "", "KZ", "apple")]
+        ("0.2.0", "", "KZ", "google"), ("0.2.0", "1234567890", "US, KZ", "rustore"), ("0.2.2", "", "KZ", "apple")]
     assert all("firebase_id" not in a for a in apps)
     assert {a["source"] for a in apps} == {"rustore", "google", "apple"}
     assert [a["last_seen_at"] for a in apps] == sorted((a["last_seen_at"] for a in apps), reverse=True)
@@ -67,9 +67,9 @@ def test_every_launch_is_a_row_the_groups_are_counted_from_them_and_the_sign_in_
     groups = lambda: client.get("/api/admin/app-visits", headers=admin).json()
     visit()
     visit()
-    visit(app_version="1.0.0+2 (1)")                         # an update before the sign-in
-    assert every()["total"] == 3 and groups()["total"] == 2
-    assert [(i["users"], i["install_ids"]) for i in groups()["items"]] == [([], [INSTALL]), ([], [INSTALL])]
+    visit(app_version="1.0.0+2 (1)")                         # an update before the sign-in: the same group, on 1.0.2
+    assert every()["total"] == 3 and groups()["total"] == 1
+    assert [(i["users"], i["install_ids"], i["app_version"]) for i in groups()["items"]] == [([], [INSTALL], "1.0.2")]
 
     owner = auth("app-install@example.ru")
     uid = db.scalar(select(User.id).where(User.email == "app-install@example.ru"))
@@ -79,14 +79,14 @@ def test_every_launch_is_a_row_the_groups_are_counted_from_them_and_the_sign_in_
     assert every()["total"] == 4 and [i["user"]["id"] for i in every()["items"]] == [uid] * 4
     assert [i["seen_at"] for i in every()["items"]] == sorted((i["seen_at"] for i in every()["items"]), reverse=True)
     grouped = groups()["items"]
-    assert sorted(([u["id"] for u in i["users"]], i["app_version"]) for i in grouped) == [([uid], "1.0.0"), ([uid], "1.0.2")]
+    assert [([u["id"] for u in i["users"]], i["app_version"]) for i in grouped] == [([uid], "1.0.2")]
     assert all(i["first_seen_at"] < i["last_seen_at"] for i in grouped)
     mine = client.get(f"/api/admin/users/{uid}/visits", headers=admin).json()
-    assert [a["install_ids"] for a in mine["apps"]] == [[INSTALL]] * 2 and mine["launches_total"] == 4
+    assert [a["install_ids"] for a in mine["apps"]] == [[INSTALL]] and mine["launches_total"] == 4
 
-    visit()                                                  # signed out on the same phone: a launch without an account again
-    # the same group: a launch without an account is not listed among its accounts
-    assert groups()["total"] == 2 and all([u["id"] for u in i["users"]] == [uid] for i in groups()["items"])
+    visit()                                                  # signed out on the same phone, back on 1.0.0
+    # the same group: a launch without an account is not listed among its accounts; the version is the latest launch's
+    assert [([u["id"] for u in i["users"]], i["app_version"]) for i in groups()["items"]] == [([uid], "1.0.0")]
 
 
 def test_the_mobile_tab_lists_app_visits_of_every_account_with_its_login(client, auth):

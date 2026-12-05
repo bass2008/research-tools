@@ -355,15 +355,14 @@ def update_manifest(request: Request, db: Session = Depends(get_db),
     if app_updates.PLATFORMS[store] != platform or not app_updates.VERSION.match(runtime) or channel not in app_updates.CHANNELS:
         return Response(status_code=400, headers=headers)
     broken = _structured_list(failed)
-    marked = app_updates.record_check(db, client, runtime, channel, current, embedded, broken, fatal or "",
-                                      app_updates.extra_params(extra))
-    update = app_updates.latest(db, runtime, channel, [i.lower() for i in broken], marked, store)
+    app_updates.record_check(db, client, runtime, channel, current, embedded, broken, fatal or "", app_updates.extra_params(extra))
+    update = app_updates.latest(db, runtime, channel, [i.lower() for i in broken], store)
     if update is not None:
         if current and current.lower() == update.id:
             return Response(status_code=204, headers=headers)
         body, kind = app_updates.multipart("manifest", app_updates.manifest(update))
         return Response(content=body, media_type=kind, headers=headers)
-    rolled = app_updates.latest_rollback(db, runtime, channel, marked, store)
+    rolled = app_updates.latest_rollback(db, runtime, channel, store)
     if rolled is not None and current and current != embedded:
         body, kind = app_updates.multipart("directive", app_updates.rollback_directive(rolled))
         return Response(content=body, media_type=kind, headers=headers)

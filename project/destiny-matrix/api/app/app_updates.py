@@ -17,6 +17,7 @@ from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.orm import Session
 
 from . import notifications, sites
+from .app_version import update_label
 from .config import settings
 from .models import (AppUpdate, AppUpdateBase, AppUpdateClient, AppUpdateEvent, AppUpdateFailure, AppUpdatePatch, as_utc, iso,
                      utcnow)
@@ -137,8 +138,8 @@ def manifest(update: AppUpdate) -> dict:
     }
 
 
-def _channels(channel: str, marked: bool) -> tuple[str, ...]:
-    return CHANNELS if channel == "test" or marked else ("production",)
+def _channels(channel: str) -> tuple[str, ...]:
+    return CHANNELS if channel == "test" else ("production",)
 
 
 def client_store(header: str | None, platform: str = "android") -> str:
@@ -150,10 +151,10 @@ def client_store(header: str | None, platform: str = "android") -> str:
     return "apple" if platform == "ios" else "rustore"
 
 
-def latest(db: Session, runtime: str, channel: str, failed: list[str] | None = None, marked: bool = False,
+def latest(db: Session, runtime: str, channel: str, failed: list[str] | None = None,
            store: str = "rustore") -> AppUpdate | None:
     # an update the device itself reported as failed to launch is not offered to it again
-    channels = _channels(channel, marked)
+    channels = _channels(channel)
     query = select(AppUpdate).where(AppUpdate.runtime_version == runtime, AppUpdate.channel.in_(channels),
                                     AppUpdate.store == store, AppUpdate.rolled_back_at.is_(None))
     if failed:
@@ -161,9 +162,9 @@ def latest(db: Session, runtime: str, channel: str, failed: list[str] | None = N
     return db.scalar(query.order_by(AppUpdate.created_at.desc()).limit(1))
 
 
-def latest_rollback(db: Session, runtime: str, channel: str, marked: bool = False, store: str = "rustore") -> AppUpdate | None:
+def latest_rollback(db: Session, runtime: str, channel: str, store: str = "rustore") -> AppUpdate | None:
     # the newest event of the runtime is a rollback with nothing left to fall back to: back to the APK's own JS
-    channels = _channels(channel, marked)
+    channels = _channels(channel)
     newest = db.scalar(select(AppUpdate).where(AppUpdate.runtime_version == runtime, AppUpdate.channel.in_(channels),
                                                AppUpdate.store == store)
                        .order_by(func.coalesce(AppUpdate.rolled_back_at, AppUpdate.created_at).desc()).limit(1))
@@ -211,9 +212,9 @@ BUILDS = {"dev", "rustore-prerelease", "rustore-release", "google-prerelease", "
 
 
 def record_check(db: Session, client_id: str | None, runtime: str, channel: str, current: str | None,
-                 embedded: str | None, failed: list[str], error: str, extra: dict[str, str] | None = None) -> bool:
+                 embedded: str | None, failed: list[str], error: str, extra: dict[str, str] | None = None) -> None:
     if not client_id or len(client_id) > 64:
-        return False
+        return
     extra = extra or {}
     account = int(extra["account"]) if extra.get("account", "").isdigit() else None
     model = extra.get("model", "")[:64]
@@ -246,10 +247,9 @@ def record_check(db: Session, client_id: str | None, runtime: str, channel: str,
     db.commit()
     for update_id in known:
         alert_if_broken(db, update_id)
-    return bool(db.scalar(select(AppUpdateClient.marked).where(AppUpdateClient.client_id == client_id)))
 
 
-def devices(db: Session, marked: bool | None, page: int, size: int) -> dict:
+def devices(db: Session, page: int, size: int) -> dict:
     from .models import AppVisit, User
     # the account rides in Expo-Extra-Params, which Expo sends only from the check after it was set: until then
     # the install's own launches (same EAS-Client-ID) already know who signed in
@@ -258,20 +258,19 @@ def devices(db: Session, marked: bool | None, page: int, size: int) -> dict:
     account = func.coalesce(AppUpdateClient.account_id, visitor)
     # a row per phone, its installs inside; an install from before the app sent its device stands alone
     key = func.coalesce(AppUpdateClient.device_id, AppUpdateClient.client_id)
-    chosen = AppUpdateClient.marked.is_(marked) if marked is not None else True
-    groups = select(key.label("key"), func.max(AppUpdateClient.last_seen_at).label("seen")).where(chosen).group_by(key).subquery()
+    groups = select(key.label("key"), func.max(AppUpdateClient.last_seen_at).label("seen")).group_by(key).subquery()
     total = int(db.scalar(select(func.count()).select_from(groups)) or 0)
     keys = list(db.scalars(select(groups.c.key).order_by(groups.c.seen.desc()).offset((page - 1) * size).limit(size)))
     query = select(AppUpdateClient, account.label("account"), User.email, AppUpdate.number).select_from(AppUpdateClient) \
         .outerjoin(User, User.id == account) \
         .outerjoin(AppUpdate, AppUpdate.id == AppUpdateClient.update_id) \
-        .where(chosen, key.in_(keys))
+        .where(key.in_(keys))
     installs: dict[str, list[dict]] = {k: [] for k in keys}
     for row, owner, email, number in db.execute(query.order_by(AppUpdateClient.last_seen_at.desc())).all():
         installs[row.device_id or row.client_id].append({
             "client_id": row.client_id, "device_id": row.device_id, "account": {"id": owner, "email": email} if owner else None,
             "model": row.model, "runtime_version": row.runtime_version, "channel": row.channel,
-            "build": row.build, "update": number, "marked": row.marked, "label": row.label,
+            "build": row.build, "update": number,
             "installed_at": iso(row.first_seen_at) if row.first_seen_at else None, "last_seen_at": iso(row.last_seen_at)})
     return {"items": [{"device_id": items[0]["device_id"], "installs": items} for items in installs.values() if items],
             "total": total, "page": page, "page_size": size}
@@ -281,34 +280,23 @@ def events(db: Session, kind: str | None, page: int, size: int) -> dict:
     from sqlalchemy.orm import aliased
     from .models import User
     update, previous = aliased(AppUpdate), aliased(AppUpdate)
-    query = select(AppUpdateEvent, User.email, update.number, previous.number, AppUpdateClient.label,
-                   func.coalesce(update.store, previous.store)) \
+    query = select(AppUpdateEvent, User.email, update.number, previous.number, func.coalesce(update.store, previous.store)) \
         .outerjoin(User, User.id == AppUpdateEvent.account_id).outerjoin(update, update.id == AppUpdateEvent.update_id) \
-        .outerjoin(previous, previous.id == AppUpdateEvent.previous_id) \
-        .outerjoin(AppUpdateClient, AppUpdateClient.client_id == AppUpdateEvent.client_id)
+        .outerjoin(previous, previous.id == AppUpdateEvent.previous_id)
     count = select(func.count()).select_from(AppUpdateEvent)
     if kind:
         query, count = query.where(AppUpdateEvent.kind == kind), count.where(AppUpdateEvent.kind == kind)
     rows = db.execute(query.order_by(AppUpdateEvent.created_at.desc(), AppUpdateEvent.id.desc())
                       .offset((page - 1) * size).limit(size)).all()
     return {"items": [{"id": row.id, "kind": row.kind, "created_at": iso(row.created_at), "client_id": row.client_id,
-                       "model": row.model, "label": label or "", "runtime_version": row.runtime_version,
+                       "model": row.model, "runtime_version": row.runtime_version,
                        "account": {"id": row.account_id, "email": email} if row.account_id else None,
                        "update": number, "previous": before, "error": row.error,
                        # the channel is the store: updates are built per store (rustore, google, apple); a return to
                        # the JS built into the app has no update of its own and takes the store of the one it left
                        "store": store}
-                      for row, email, number, before, label, store in rows],
+                      for row, email, number, before, store in rows],
             "total": int(db.scalar(count) or 0), "page": page, "page_size": size}
-
-
-def mark(db: Session, client_id: str, marked: bool, label: str) -> bool:
-    row = db.get(AppUpdateClient, client_id)
-    if row is None:
-        return False
-    row.marked, row.label = marked, label[:100] if marked else ""
-    db.commit()
-    return True
 
 
 def counts(db: Session, update_id: str) -> tuple[int, int]:
@@ -337,7 +325,7 @@ def alert_if_broken(db: Session, update_id: str) -> bool:
 
 
 def publish(db: Session, dist: Path, runtime: str, channel: str, critical: bool = False, note: str = "",
-            store: str = "rustore") -> AppUpdate:
+            store: str = "rustore", number: int | None = None) -> AppUpdate:
     if not VERSION.match(runtime) or channel not in CHANNELS or store not in STORES:
         raise ValueError("runtime is X.Y.Z, channel is test or production, store is rustore, google or apple")
     meta = json.loads((dist / "metadata.json").read_text())["fileMetadata"].get(PLATFORMS[store])
@@ -357,7 +345,7 @@ def publish(db: Session, dist: Path, runtime: str, channel: str, critical: bool 
              "assets": [put(item["path"], f".{item['ext']}", mimetypes.types_map.get(f".{item['ext']}",
                                                                                       "application/octet-stream"))
                         for item in meta.get("assets", [])]}
-    update = _add(db, runtime, channel, files, critical=critical, note=note, store=store)
+    update = _add(db, runtime, channel, files, critical=critical, note=note, store=store, number=number)
     make_patches(db, update)
     return update
 
@@ -437,9 +425,14 @@ def patch_for(db: Session, key: str, base_id: str | None, update_id: str | None)
 
 
 def _add(db: Session, runtime: str, channel: str, files: dict, *, critical: bool = False, note: str = "",
-         restores: str | None = None, store: str = "rustore") -> AppUpdate:
-    # +N runs through the runtime across stores: mobile@1.0.0+N names one update in Hawk and in the admin
-    number = (db.scalar(select(func.max(AppUpdate.number)).where(AppUpdate.runtime_version == runtime)) or 0) + 1
+         restores: str | None = None, store: str = "rustore", number: int | None = None) -> AppUpdate:
+    # one counter per runtime across stores, and one update is one number in every store: update 2 on build 1.0.0 is
+    # «1.0.2» for RuStore and Google Play alike; the second store reuses the number the first one got
+    if number is None:
+        number = (db.scalar(select(func.max(AppUpdate.number)).where(AppUpdate.runtime_version == runtime)) or 0) + 1
+    elif db.scalar(select(AppUpdate.id).where(AppUpdate.runtime_version == runtime, AppUpdate.number == number,
+                                              AppUpdate.store == store)):
+        raise ValueError(f"{store} already has {update_label(runtime, number)}")
     update = AppUpdate(id=str(uuid.uuid4()), runtime_version=runtime, channel=channel, store=store, number=number,
                        files=json.dumps(files), critical=critical, note=note[:200], restores=restores,
                        created_at=utcnow())
@@ -473,7 +466,8 @@ def roll_back(db: Session, update: AppUpdate) -> AppUpdate | None:
     if previous is None:
         return None
     restored = _add(db, update.runtime_version, update.channel, json.loads(previous.files),
-                    note=f"откат к +{previous.number}", restores=previous.id, store=update.store)
+                    note=f"откат к {update_label(update.runtime_version, previous.number)}", restores=previous.id,
+                    store=update.store)
     make_patches(db, restored)
     return restored
 
@@ -509,8 +503,9 @@ def main() -> None:
     pub.add_argument("--store", choices=STORES, default="rustore")
     pub.add_argument("--critical", action="store_true")
     pub.add_argument("--note", default="")
+    pub.add_argument("--number", type=int, help="the number the same update already got in another store")
     for name in ("promote", "rollback"):
-        sub.add_parser(name).add_argument("number", type=int, help="+N of the update")
+        sub.add_parser(name).add_argument("number", type=int, help="the update's number: 2 for 1.0.2 on runtime 1.0.0")
         sub.choices[name].add_argument("--runtime", required=True)
     sub.add_parser("list").add_argument("--runtime")
     base = sub.add_parser("base", help="register the JS inside a store build's APK, the base of patches")
@@ -524,8 +519,9 @@ def main() -> None:
     args = parser.parse_args()
     with SessionLocal() as db:
         if args.command == "publish":
-            update = publish(db, args.dist, args.runtime, args.channel, args.critical, args.note, args.store)
-            print(f"опубликовано: {update.runtime_version}+{update.number} · {update.channel} · {update.id} · {update.store}")
+            update = publish(db, args.dist, args.runtime, args.channel, args.critical, args.note, args.store, args.number)
+            print(f"опубликовано: {update_label(update.runtime_version, update.number)} · номер {update.number} · "
+                  f"{update.channel} · {update.id} · {update.store}")
             return
         if args.command == "base":
             embedded, bundle = base_from_apk(args.apk)
@@ -539,7 +535,7 @@ def main() -> None:
             if update is None:
                 raise SystemExit(f"нет обновлений {args.runtime}")
             made = make_patches(db, update)
-            print(f"{args.runtime}+{update.number}: патчей {len(made)} · " + ", ".join(f"{p.base_id[:8]} {p.size} байт" for p in made))
+            print(f"{update_label(args.runtime, update.number)}: патчей {len(made)} · " + ", ".join(f"{p.base_id[:8]} {p.size} байт" for p in made))
             return
         if args.command == "list":
             query = select(AppUpdate).order_by(AppUpdate.created_at.desc())
@@ -548,23 +544,27 @@ def main() -> None:
             for update in db.scalars(query).all():
                 row = item(db, update)
                 state = "откачено" if row["rolled_back_at"] else "активно"
-                print(f"{row['runtime_version']}+{row['number']}\t{row['store']}\t{row['channel']}\t{state}\tперешли {row['adopted']}"
+                print(f"{update_label(row['runtime_version'], row['number'])}\t{row['store']}\t{row['channel']}\t{state}\tперешли {row['adopted']}"
                       f"\tоткатилось {row['failed']}\t{row['note']}")
             return
-        update = db.scalar(select(AppUpdate).where(AppUpdate.runtime_version == args.runtime,
-                                                   AppUpdate.number == args.number))
-        if update is None:
-            raise SystemExit(f"нет обновления {args.runtime}+{args.number}")
-        if args.command == "promote":
-            try:
-                promote(db, update)
-            except ValueError:
-                raise SystemExit(f"{args.runtime}+{args.number} собрано из незакоммиченного кода: всем не выкладывается")
-            print(f"{args.runtime}+{args.number} → production")
-        else:
-            restored = roll_back(db, update)
-            print(f"{args.runtime}+{args.number} откачено; " + (f"активно +{restored.number} ({restored.note})"
-                                                            if restored else "приложение вернётся к своему JS"))
+        # one number is one update in every store: «Всем» and a rollback take all of them
+        name = update_label(args.runtime, args.number)
+        updates = db.scalars(select(AppUpdate).where(AppUpdate.runtime_version == args.runtime,
+                                                     AppUpdate.number == args.number)).all()
+        if not updates:
+            raise SystemExit(f"нет обновления {name}")
+        for update in updates:
+            if args.command == "promote":
+                try:
+                    promote(db, update)
+                except ValueError:
+                    raise SystemExit(f"{name} собрано из незакоммиченного кода: всем не выкладывается")
+                print(f"{name} {update.store} → production")
+            else:
+                restored = roll_back(db, update)
+                print(f"{name} {update.store} откачено; " + (
+                    f"активно {update_label(args.runtime, restored.number)} ({restored.note})" if restored
+                    else "приложение вернётся к своему JS"))
 
 
 if __name__ == "__main__":

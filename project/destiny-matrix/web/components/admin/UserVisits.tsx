@@ -24,7 +24,10 @@ export function visitDuration(seconds: number | null, t: (text: string, ...value
   return t("{0} с", rest);
 }
 
-const EyeIcon = () => <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+// the global «svg { max-width: 100% }» let a squeezed cell shrink the icon to nothing
+const ICON = { flex: "none", maxWidth: "none" } as const;
+
+const EyeIcon = () => <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style={ICON}>
   <path d="M1 8s2.5-5 7-5 7 5 7 5-2.5 5-7 5-7-5-7-5Z" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
   <circle cx="8" cy="8" r="2" fill="none" stroke="currentColor" strokeWidth="1.3" /></svg>;
 
@@ -55,7 +58,7 @@ export function InstallList({ ids, testId = "visit-installs", label }: { ids: st
   const { t } = useAdminLocale();
   if (!ids.length) return <>—</>;
   return <Popover testId={testId} title={t("Установки: {0}", ids.length)} label={label ?? <span style={{ display: "inline-flex", gap: 4, alignItems: "center" }}>
-    <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 1.5 5 8 8.5 14.5 5ZM1.5 8 8 11.5 14.5 8M1.5 11 8 14.5 14.5 11"
+    <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" style={ICON}><path d="M8 1.5 1.5 5 8 8.5 14.5 5ZM1.5 8 8 11.5 14.5 8M1.5 11 8 14.5 14.5 11"
       fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" /></svg>{ids.length}</span>}>
     {() => ids.map((id) => <code key={id} className="popover-line">{id}</code>)}
   </Popover>;
@@ -67,7 +70,8 @@ export function AppVisitCells({ item, user, actions = [], device = true }: {
 }) {
   const { t, when } = useAdminLocale();
   const [details, setDetails] = useState(false);
-  return <>{device ? <td data-testid="app-visit-device"><DeviceId id={item.device_id} /></td> : null}
+  return <>{device ? <td data-testid="app-visit-device"><DeviceId id={item.device_id} />
+    {item.model ? <div className="dim">{item.model}</div> : null}</td> : null}
     <td>{"seen_at" in item ? item.install_id ? <code title={item.install_id}>{item.install_id.slice(0, 8)}</code> : "—"
       : <InstallList ids={item.install_ids} />}</td>
     <td>{item.app_version}</td><td>{item.country || "—"}</td>
@@ -79,9 +83,9 @@ export function AppVisitCells({ item, user, actions = [], device = true }: {
 }
 
 export const appVisitKey = (item: AdminAppVisit | AdminAppLaunch) => "seen_at" in item ? `launch:${item.id}`
-  : `${item.device ?? ""}:${item.app_version}:${item.locale}:${item.source}`;
+  : `${item.device ?? ""}:${item.locale}:${item.source}`;
 
-// «Все» — every launch apart; «По группам» — a row per set of device, account, version and language, its installs listed
+// «Все» — every launch apart; «По группам» — a row per device and language, the version its latest launch's
 export function AppVisitView({ grouped, onChange }: { grouped: boolean; onChange: (grouped: boolean) => void }) {
   const { t } = useAdminLocale();
   return <div role="group" aria-label={t("Вид мобильных визитов")} data-testid="app-visit-view"
@@ -95,7 +99,7 @@ export function AppVisitView({ grouped, onChange }: { grouped: boolean; onChange
 export function AppVisitCaption({ grouped }: { grouped: boolean }) {
   const { t } = useAdminLocale();
   return <div className="cap">{grouped
-    ? t("Одна строка — устройство, аккаунт, версия приложения и язык приложения; его установки (новая при каждой переустановке) — по значку, в «Стране» — все страны запусков по IP. Запуски без входа видны тоже; после входа они переходят к аккаунту. Даты — первый и последний запуск с этим набором, длительность — сумма его визитов.")
+    ? t("Одна строка — устройство и язык приложения, версия — последнего запуска; его установки (новая при каждой переустановке) — по значку, в «Стране» — все страны запусков по IP. Запуски без входа видны тоже; после входа они переходят к аккаунту. Даты — первый и последний запуск с этим набором, длительность — сумма его визитов.")
     : t("Одна строка — визит: запуск или возврат в приложение после 10 минут вне его. Длительность — время на экране с точностью до 10 секунд. Запуски без входа видны тоже; после входа они переходят к аккаунту.")}</div>;
 }
 

@@ -13,6 +13,7 @@ from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.orm import Session
 
 from . import mail, push, sites
+from .app_version import update_label
 from .config import settings
 from .i18n import current_locale, using_locale
 from .db import SessionLocal, begin_write
@@ -167,7 +168,7 @@ def render(notification: Notification, locale: str, *, email: bool = False,
         href, action = "/admin#payments", "View payment" if en else "Посмотреть оплату"
     elif kind == "admin_app_update_failing":
         title = "App update does not launch" if en else "Обновление приложения не запускается"
-        name = f"{d.get('runtime_version')}+{d.get('number')} ({d.get('channel')})"
+        name = f"{update_label(str(d.get('runtime_version')), d.get('number'))} ({d.get('channel')})"
         body = (f"{name}: failed to launch on {d.get('failed')} devices, {d.get('adopted')} run it. The app fell back "
                 "to the previous code by itself." if en else
                 f"{name}: не запустилось на {d.get('failed')} устройствах, работает у {d.get('adopted')}. Приложение "

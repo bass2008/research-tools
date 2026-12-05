@@ -19,7 +19,7 @@ from ..deps import current_user
 from ..i18n import current_locale, using_locale, say
 from ..http_errors import LocalizedHTTPException
 from ..models import (Payment, PaymentSweep, Purchase, Reading, ReportJob, SecurityAudit,
-                      User, MetrikaClient, AppStoreVersion, AppUpdate, AppVisit, iso, utcnow)
+                      User, MetrikaClient, AppStoreVersion, AppUpdate, AppUpdateClient, AppVisit, iso, utcnow)
 from ..schemas import BirthIn, ReadingIn
 from ..security import create_token
 
@@ -460,9 +460,10 @@ def user_details(user_id: int, _: User = Depends(admin_user), db: Session = Depe
 
 
 USER_LAUNCHES = 200
-# a group of launches: one set of device, version, language and source; its accounts, installs, AppMetrica ids
-# (both new on a reinstall) and countries are listed. A launch from before the app sent its device stands for its install
-APP_VISIT_KEYS = ("app_version", "locale", "source")
+# a group of launches: one set of device, language and source, its version the latest one it launched; its accounts,
+# installs, AppMetrica ids (both new on a reinstall) and countries are listed; every version of every launch is in
+# «Все визиты». A launch from before the app sent its device stands for its install
+APP_VISIT_KEYS = ("locale", "source")
 
 
 def app_visit_device(visits):
@@ -478,7 +479,7 @@ def app_visit_groups(where=None):
     keys = [app_visit_device(v), *(v.c[name] for name in APP_VISIT_KEYS)]
     listed = lambda column: func.group_concat(func.coalesce(column, ""), ",")
     return select(app_visit_device(v).label("device"), *keys[1:], func.max(v.c.device_id).label("device_id"),
-                  listed(v.c.install_id).label("installs"),
+                  listed(v.c.app_version).label("versions"), listed(v.c.install_id).label("installs"),
                   listed(v.c.appmetrica_id).label("appmetrica_ids"), listed(v.c.country).label("countries"),
                   func.min(v.c.seen_at).label("first_seen_at"), func.max(v.c.seen_at).label("last_seen_at"),
                   func.sum(v.c.duration_seconds).label("duration_seconds"),
@@ -498,12 +499,28 @@ def app_visit_accounts(db: Session) -> dict[tuple, list[dict]]:
     return accounts
 
 
+def app_visit_models(db: Session, installs: set[str]) -> dict[str, str]:
+    # the phone's model comes with update checks (Expo-Extra-Params), not with visits: by install, the latest first
+    rows = db.execute(select(AppUpdateClient.client_id, AppUpdateClient.model).where(
+        AppUpdateClient.client_id.in_(installs), AppUpdateClient.model != "")).all() if installs else []
+    return dict(rows)
+
+
+def with_models(db: Session, items: list[dict]) -> list[dict]:
+    models = app_visit_models(db, {i for item in items for i in (item.get("install_ids") or [item.get("install_id")]) if i})
+    for item in items:
+        installs = item.get("install_ids") or [item.get("install_id")]
+        item["model"] = next((models[i] for i in reversed(installs) if i in models), None)
+    return items
+
+
 def _listed(text: str | None) -> list[str]:
     return list(dict.fromkeys(item for item in (text or "").split(",") if item))
 
 
 def app_visit_group(row) -> dict:
-    return {"device": row.device, "device_id": row.device_id, "install_ids": _listed(row.installs), "app_version": row.app_version,
+    return {"device": row.device, "device_id": row.device_id, "install_ids": _listed(row.installs),
+            "app_version": (row.versions or "").split(",")[-1],
             "appmetrica_ids": _listed(row.appmetrica_ids), "country": ", ".join(_listed(row.countries)) or None, "locale": row.locale, "source": row.source,
             "first_seen_at": iso(row.first_seen_at), "last_seen_at": iso(row.last_seen_at),
             "duration_seconds": row.duration_seconds}
@@ -516,12 +533,12 @@ def user_visits(user_id: int, _: User = Depends(admin_user), db: Session = Depen
     rows = db.scalars(select(MetrikaClient).where(MetrikaClient.user_id == user_id)
                       .order_by(MetrikaClient.last_seen_at.desc(), MetrikaClient.client_id)).all()
     groups = app_visit_groups(AppVisit.user_id == user_id).subquery()
-    apps = db.execute(select(groups).order_by(groups.c.last_seen_at.desc(), groups.c.app_version)).all()
+    apps = db.execute(select(groups).order_by(groups.c.last_seen_at.desc(), groups.c.newest.desc())).all()
     launches = db.scalars(select(AppVisit).where(AppVisit.user_id == user_id)
                           .order_by(AppVisit.seen_at.desc(), AppVisit.id.desc()).limit(USER_LAUNCHES)).all()
     launches_total = int(db.scalar(select(func.count()).select_from(AppVisit).where(AppVisit.user_id == user_id)) or 0)
-    return {"items": [row.item() for row in rows], "apps": [app_visit_group(row) for row in apps],
-            "launches": [row.item() for row in launches], "launches_total": launches_total}
+    return {"items": [row.item() for row in rows], "apps": with_models(db, [app_visit_group(row) for row in apps]),
+            "launches": with_models(db, [row.item() for row in launches]), "launches_total": launches_total}
 
 
 @router.get("/app-visits")
@@ -535,16 +552,16 @@ def app_visits(page: int = Query(1, ge=1), page_size: int = Query(50, ge=1, le=2
         launches = db.execute(select(AppVisit, User.email).outerjoin(User, User.id == AppVisit.user_id).where(mine)
                               .order_by(AppVisit.seen_at.desc(), AppVisit.id.desc())
                               .offset((page - 1) * page_size).limit(page_size)).all()
-        return {"items": [{**row.item(), "user": {"id": row.user_id, "email": email} if row.user_id else None}
-                          for row, email in launches],
+        return {"items": with_models(db, [{**row.item(), "user": {"id": row.user_id, "email": email} if row.user_id else None}
+                                          for row, email in launches]),
                 "total": total, "page": page, "page_size": page_size}
     groups = app_visit_groups().subquery()
     total = int(db.scalar(select(func.count()).select_from(groups)) or 0)
     rows = db.execute(select(groups).order_by(groups.c.last_seen_at.desc(), groups.c.newest.desc())
                       .offset((page - 1) * page_size).limit(page_size)).all()
     accounts = app_visit_accounts(db)
-    return {"items": [{**app_visit_group(row), "users": accounts.get((row.device, row.app_version, row.locale, row.source), [])}
-                      for row in rows],
+    return {"items": with_models(db, [{**app_visit_group(row), "users": accounts.get((row.device, row.locale, row.source), [])}
+                                      for row in rows]),
             "total": total, "page": page, "page_size": page_size}
 
 
@@ -584,15 +601,10 @@ def app_update_list(_: User = Depends(admin_user), db: Session = Depends(get_db)
     return {"items": [app_updates.item(db, row) for row in rows]}
 
 
-class AppDeviceMarkIn(BaseModel):
-    marked: bool
-    label: str = Field(default="", max_length=100)
-
-
 @router.get("/app-devices")
-def app_devices(marked: bool | None = None, page: int = Query(1, ge=1), page_size: int = Query(50, ge=1, le=200),
+def app_devices(page: int = Query(1, ge=1), page_size: int = Query(50, ge=1, le=200),
                 _: User = Depends(admin_user), db: Session = Depends(get_db)) -> dict:
-    return app_updates.devices(db, marked, page, page_size)
+    return app_updates.devices(db, page, page_size)
 
 
 @router.get("/app-update-events")
@@ -600,14 +612,6 @@ def app_update_events(kind: Literal["applied", "failed", "embedded"] | None = No
                       page_size: int = Query(50, ge=1, le=200), _: User = Depends(admin_user),
                       db: Session = Depends(get_db)) -> dict:
     return app_updates.events(db, kind, page, page_size)
-
-
-@router.post("/app-devices/{client_id}")
-def mark_app_device(client_id: str, payload: AppDeviceMarkIn, _: User = Depends(admin_user),
-                    db: Session = Depends(get_db)) -> dict:
-    if not app_updates.mark(db, client_id, payload.marked, payload.label.strip()):
-        raise LocalizedHTTPException(404, detail=lambda: say("admin.not_found"))
-    return {"ok": True}
 
 
 @router.post("/app-updates/{update_id}/{action}")

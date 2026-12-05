@@ -157,6 +157,27 @@ def test_admin_downloads_any_report(page, mail):
         file.headers.get("content-disposition", "")), "в заголовке нет даты разбора"
 
 
+def test_actions_of_a_row_at_the_window_bottom_open_above_it_and_stay_on_screen(page, mail):
+    """Строка у нижнего края окна: меню вниз уходило за экран, и его пункты нельзя было нажать."""
+    flows.buy(page, mail, 6, 6, 1996)
+    flows.logout(page)
+    flows.login(page, *ADMIN)
+    page.goto(f"{BASE}/admin", wait_until="domcontentloaded")
+    button = page.locator("[data-testid=admin-user-row]", has_text=mail).first.get_by_test_id("user-actions")
+    expect(button).to_be_visible(timeout=20_000)
+    height = page.viewport_size["height"]
+    page.mouse.wheel(0, button.bounding_box()["y"] - (height - 60))
+    page.wait_for_timeout(500)
+    assert button.bounding_box()["y"] > height - 120, "the row did not reach the window's bottom edge"
+    button.click()
+    menu = page.locator(".actions-menu")
+    expect(menu).to_be_visible()
+    box = menu.bounding_box()
+    assert box["y"] >= 0 and box["y"] + box["height"] <= height, box
+    page.get_by_test_id("action-grant").click()
+    expect(page.get_by_test_id("grant-dialog")).to_be_visible()
+
+
 def test_dialog_closes_by_escape_and_by_click_outside(page, mail):
     """Модалка обязана закрываться привычными способами: Escape и клик мимо."""
     flows.buy(page, mail, 5, 5, 1995)

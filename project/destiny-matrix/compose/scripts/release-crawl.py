@@ -43,7 +43,9 @@ for host, origin in HOSTS.items():
         if st != 200: problems["status"].append((host, path, st))
         if h1 != 1: problems["h1"].append((host, path, h1))
         if (canon or '').rstrip('/') != u.rstrip('/'): problems["canonical"].append((host, path, canon))
-        if path not in ("/", "/en/", "/ru/", "/en", "/ru") and not crumbs: problems["crumbs"].append((host, path))
+        # no crumbs on the home page, nor on the compatibility calculator (docs/decisions.md, Decision 44)
+        no_crumbs = path in ("/", "/en/", "/ru/", "/en", "/ru") or path.rstrip("/").endswith("/compatibility")
+        if not no_crumbs and not crumbs: problems["crumbs"].append((host, path))
         if not rp.can_fetch(u, "*"): problems["robots_blocks_sitemap"].append((host, path))
     closed = [f"{origin}/ru/report?birth=1990-01-01", f"{origin}/report?birth=1990-01-01", f"{origin}/ru/matrix/individual/1", f"{origin}/ru/today", f"{origin}/en/today"]
     for c in closed:

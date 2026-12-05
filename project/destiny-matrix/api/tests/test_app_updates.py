@@ -90,7 +90,7 @@ def test_a_rollback_brings_the_previous_update_back_under_a_new_id_or_the_apk_ow
     first = app_updates.publish(db, dist(tmp_path, "one"), RUNTIME, "production")
     second = app_updates.publish(db, dist(tmp_path, "two"), RUNTIME, "production")
     restored = app_updates.roll_back(db, second)
-    assert restored.number == 3 and restored.restores == first.id and restored.note == "откат к +1"
+    assert restored.number == 3 and restored.restores == first.id and restored.note == "откат к 1.0.1"
     _, manifest = part(ask(client, channel="production", current=second.id), key)
     assert manifest["id"] == restored.id
     assert client.get(manifest["launchAsset"]["url"].replace("http://testserver", "")).content == b"one"
@@ -251,25 +251,18 @@ def test_a_device_is_not_offered_again_the_update_that_failed_on_it(client, db, 
     assert part(ask(client, channel="production", device="q"), key)[1]["id"] == bad.id, "other devices still get it"
 
 
-def test_a_marked_device_gets_test_updates_on_a_production_build_and_admins_see_whose_it_is(client, db, auth, key, tmp_path):
-    owner = auth("marked-owner@example.ru")
+def test_a_store_build_waits_for_production_and_admins_see_whose_phone_it_is(client, db, auth, key, tmp_path):
+    owner = auth("phone-owner@example.ru")
     owner_id = client.get("/api/auth/me", headers=owner).json()["user"]["id"]
     admin = auth(settings.admins[0])
     trial = app_updates.publish(db, dist(tmp_path, "trial"), RUNTIME, "test")
     extra = f'account="{owner_id}", model="Pixel 7"'
-    assert ask(client, channel="production", device="phone", extra=extra).status_code == 204
+    assert ask(client, channel="production", device="phone", extra=extra).status_code == 204, "the test channel is not a store build's"
+    assert part(ask(client, channel="test", device="dev-phone"), key)[1]["id"] == trial.id
     phone = next(d for d in installs(client.get("/api/admin/app-devices", headers=admin)) if d["client_id"] == "phone")
-    assert phone["account"] == {"id": owner_id, "email": "marked-owner@example.ru"} and phone["model"] == "Pixel 7"
-    assert phone["marked"] is False and phone["channel"] == "production"
-    assert client.post("/api/admin/app-devices/phone", json={"marked": True, "label": "телефон владельца"},
-                       headers=admin).json() == {"ok": True}
-    assert part(ask(client, channel="production", device="phone", extra=extra), key)[1]["id"] == trial.id
-    assert ask(client, channel="production", device="other").status_code == 204, "an unmarked device waits for production"
-    marked = installs(client.get("/api/admin/app-devices?marked=true", headers=admin))
-    assert [(d["client_id"], d["label"]) for d in marked] == [("phone", "телефон владельца")]
-    client.post("/api/admin/app-devices/phone", json={"marked": False, "label": "x"}, headers=admin)
-    assert ask(client, channel="production", device="phone").status_code == 204
-    assert client.post("/api/admin/app-devices/nobody", json={"marked": True}, headers=admin).status_code == 404
+    assert phone["account"] == {"id": owner_id, "email": "phone-owner@example.ru"} and phone["model"] == "Pixel 7"
+    assert "marked" not in phone and "label" not in phone
+    assert client.post("/api/admin/app-devices/phone", json={"marked": True}, headers=admin).status_code in (404, 405)
     assert client.get("/api/admin/app-devices", headers=owner).status_code == 404
 
 
@@ -298,10 +291,10 @@ def test_the_admin_log_shows_updates_applied_failed_and_back_to_embedded_per_dev
     second = app_updates.publish(db, dist(tmp_path, "two"), RUNTIME, "production")
     extra = f'account="{owner_id}", model="SM-S928B"'
     ask(client, channel="production", device="s24", extra=extra)                      # a new install: no event
-    ask(client, channel="production", device="s24", current=first.id, extra=extra)     # now runs +1
+    ask(client, channel="production", device="s24", current=first.id, extra=extra)     # now runs 1.0.1
     ask(client, channel="production", device="s24", current=first.id, extra=extra)     # the same: no event
     ask(client, channel="production", device="s24", current=first.id, failed=[second.id],
-        fatal="TypeError: boom", extra=extra)                                          # +2 failed to start
+        fatal="TypeError: boom", extra=extra)                                          # 1.0.2 failed to start
     ask(client, channel="production", device="s24", current=first.id, failed=[second.id], extra=extra)  # told again
     ask(client, channel="production", device="s24", extra=extra)                       # back on its own JS
     log = client.get("/api/admin/app-update-events", headers=admin).json()
@@ -499,3 +492,41 @@ def test_the_admin_sees_the_full_size_and_the_patches_phones_download(client, db
     assert all(0 < p["size"] < second["size"] / 10 for p in second["patches"])
     assert [p["from"] for p in older["patches"]] == [None]
 
+
+
+def test_one_update_is_one_version_in_every_store(db, tmp_path):
+    google = app_updates.publish(db, dist(tmp_path, "google"), RUNTIME, "test", store="google")
+    rustore = app_updates.publish(db, dist(tmp_path, "rustore"), RUNTIME, "test", store="rustore", number=google.number)
+    assert google.number == rustore.number
+    assert app_updates.update_label(RUNTIME, google.number) == app_updates.update_label(RUNTIME, rustore.number)
+    with pytest.raises(ValueError):
+        app_updates.publish(db, dist(tmp_path, "again"), RUNTIME, "test", store="rustore", number=google.number)
+    assert app_updates.publish(db, dist(tmp_path, "next"), RUNTIME, "test", store="google").number == google.number + 1
+
+
+def test_versions_are_three_numbers_without_a_plus():
+    from app.app_version import update_label
+    assert update_label("1.0.0", 2) == "1.0.2" and update_label("1.2.0", 7) == "1.2.7" and update_label("1.0.0", None) == "1.0.0"
+
+
+def test_a_visit_shows_the_phone_model_its_install_reported_in_update_checks(client, auth):
+    admin = auth(settings.admins[0])
+    install = "6b6b6b6b-0000-4000-8000-000000000001"
+    ask(client, channel="production", device=install, extra='model="SM-S928B"')
+    client.post("/api/mobile/visit", json={"app_version": "1.0.0", "source": "google", "install_id": install})
+    group = client.get("/api/admin/app-visits", headers=admin).json()["items"][0]
+    launch = client.get("/api/admin/app-visits?grouped=false", headers=admin).json()["items"][0]
+    assert group["model"] == launch["model"] == "SM-S928B"
+
+
+def test_the_migration_drops_device_marks_and_labels():
+    import sqlite3
+    from app import schema
+    cur = sqlite3.connect(":memory:").cursor()
+    cur.execute("CREATE TABLE app_update_clients (client_id TEXT PRIMARY KEY, model TEXT, marked BOOLEAN NOT NULL DEFAULT 0, "
+                "label VARCHAR(100) NOT NULL DEFAULT '')")
+    cur.execute("INSERT INTO app_update_clients VALUES ('phone', 'Pixel 7', 1, 'owner')")
+    assert schema.drop_device_marks(cur) == {"app_update_clients.marked": "снята", "app_update_clients.label": "снята"}
+    assert [r[1] for r in cur.execute("PRAGMA table_info(app_update_clients)")] == ["client_id", "model"]
+    assert cur.execute("SELECT * FROM app_update_clients").fetchall() == [("phone", "Pixel 7")]
+    assert schema.drop_device_marks(cur) == {}

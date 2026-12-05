@@ -12,7 +12,7 @@ it('counts JS updates in the third number of the store version, without the stor
   expect(versionLabel()).toBe('1.2.0');
   mockEmbedded = false;
   expect(versionLabel()).toBe('1.2.7');
-  expect(releaseName()).toBe('mobile@1.2.0+7');
+  expect(releaseName()).toBe('mobile@1.2.7');
 });
 
 it.each([

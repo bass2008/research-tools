@@ -5,7 +5,7 @@ import { config } from './config';
 type Extra = { number?: unknown; critical?: unknown };
 const extraOf = (manifest: unknown): Extra => (manifest as { extra?: Extra } | undefined)?.extra ?? {};
 
-// +N of the JS update this launch runs; null — the JS built into the APK
+// the number of the JS update this launch runs (2 of «1.0.2» on build 1.0.0); null — the JS built into the APK
 export function updateNumber(): number | null {
   if (!Updates.isEnabled || Updates.isEmbeddedLaunch) return null;
   const number = extraOf(Updates.manifest).number;
@@ -23,12 +23,12 @@ export function versionLabel(): string {
   const version = nativeVersion(), n = updateNumber();
   if (!n) return version;
   const parts = /^(\d+)\.(\d+)\.(\d+)$/.exec(version);
-  return parts ? `${parts[1]}.${parts[2]}.${Number(parts[3]) + n}` : `${version}+${n}`;
+  return parts ? `${parts[1]}.${parts[2]}.${Number(parts[3]) + n}` : version;
 }
 
+// Hawk's release of this launch: «mobile@1.0.2» for update 2 on build 1.0.0, as ota-publish.sh names its source maps
 export function releaseName(): string {
-  const n = updateNumber();
-  return n ? `${config.release}+${n}` : config.release;
+  return updateNumber() ? config.release.replace(/\d+\.\d+\.\d+/, versionLabel()) : config.release;
 }
 
 export function versionBelow(version: string, than: string): boolean {

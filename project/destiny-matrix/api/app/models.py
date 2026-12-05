@@ -329,9 +329,6 @@ class AppUpdateClient(Base):
     model: Mapped[str] = mapped_column(String(64), nullable=False, default="")
     # dev, rustore-prerelease, rustore-release (docs/mobile-builds.md); "" — a build from before the app said it
     build: Mapped[str] = mapped_column(String(24), nullable=False, default="")
-    # a marked device gets the test channel's updates on any build (docs/mobile-requirements.md «Версии и обновления»)
-    marked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
-    label: Mapped[str] = mapped_column(String(100), nullable=False, default="")
 
 
 class AppUpdateBase(Base):

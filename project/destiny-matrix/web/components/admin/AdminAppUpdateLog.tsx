@@ -37,7 +37,7 @@ export default function AdminAppUpdateLog() {
         <th>{t("Аккаунт")}</th><th>{t("Канал")}</th><th>{t("Событие")}</th><th>{t("Подробности")}</th></tr></thead>
         <tbody>{data.items.map((e) => <tr key={e.id} data-testid={`app-update-event-${e.kind}`} className={e.kind === "failed" ? "err" : undefined}>
           <td>{when(e.created_at)}</td>
-          <td>{e.label || e.model || "—"}<br /><code className="dim">{e.client_id.slice(0, 8)}</code></td>
+          <td>{e.model || "—"}<br /><code className="dim">{e.client_id.slice(0, 8)}</code></td>
           <td>{e.account ? <>#{e.account.id}<br />{e.account.email ?? "—"}</> : t("без входа")}</td>
           <td data-testid="app-update-event-channel">{e.store ? STORES[e.store] : "—"}</td>
           <td>{what(e)}</td>

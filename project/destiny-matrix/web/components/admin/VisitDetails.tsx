@@ -20,6 +20,7 @@ export function visitDetailRows(item: AdminAppVisit | AdminAppLaunch, user: Logi
   return [
     ...(user !== undefined ? [[t("Логин"), logins(user, t)] as [string, ReactNode]] : []),
     [t("Устройство"), code(item.device_id)],
+    [t("Модель"), item.model || "—"],
     launch ? [t("Установка"), code(item.install_id)] : [t("Установки"), codes(item.install_ids)],
     [t("Версия"), item.app_version],
     ["AppMetrica ID", launch ? code(item.appmetrica_id) : codes(item.appmetrica_ids)],

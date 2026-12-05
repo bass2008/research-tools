@@ -2,7 +2,7 @@
 # The Hermes source map of a JS bundle to Hawk for one release: errors arrive as app:///index.android.bundle 1:<offset>
 # (on an iPhone app:///main.jsbundle, HAWK_BUNDLE), and Hawk finds the map by that file name, so it goes up as
 # <bundle>.map with "file" set.
-#   scripts/hawk-map.sh <map> <release>    (release: mobile@X.Y.Z or mobile@X.Y.Z+N)
+#   scripts/hawk-map.sh <map> <release>    (release: mobile@1.0.0 for a store build, mobile@1.0.2 for its update 2)
 set -euo pipefail
 MAP="$1" RELEASE="$2"
 ENV="${HAWK_ENV:-$HOME/.config/arcana/hawk.env}"

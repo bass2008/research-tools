@@ -4,7 +4,7 @@ import { useAdminLocale } from "./useAdminLocale";
 
 // Действия над строкой таблицы списком, а не рядом кнопок: в строке каждая новая кнопка съедает
 // колонку с данными.
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 export type MenuAction = { label: string; testId: string; onSelect: () => void };
@@ -25,11 +25,23 @@ export function Popover({ busy, testId, label, title, className, role = "dialog"
   const [at, setAt] = useState<{ top: number; left?: number; right?: number } | null>(null);
   // Кнопка в левой половине экрана — меню от её левого края, иначе от правого. Только от правого
   // оно на телефоне уходило за левый край в карточке пользователя, где кнопка стоит слева.
-  const place = (rect: DOMRect) => rect.left + rect.width / 2 < window.innerWidth / 2
-    ? { top: rect.bottom + 4, left: rect.left }
-    : { top: rect.bottom + 4, right: window.innerWidth - rect.right };
+  const menu = useRef<HTMLDivElement>(null);
+  const place = (rect: DOMRect) => {
+    // no room under a button at the window's bottom edge: the list opens above it, or its lower items are off screen
+    const height = menu.current?.offsetHeight ?? 0;
+    const above = rect.top - 4 - height;
+    const top = rect.bottom + 4 + height > window.innerHeight && above >= 0 ? above : rect.bottom + 4;
+    return rect.left + rect.width / 2 < window.innerWidth / 2
+      ? { top, left: rect.left }
+      : { top, right: window.innerWidth - rect.right };
+  };
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
+  // the list's height is known only once it is drawn: placed again before the browser paints it
+  useLayoutEffect(() => {
+    const rect = open ? trigger.current?.getBoundingClientRect() : null;
+    if (rect) setAt(place(rect));
+  }, [open]);
 
   // Клик мимо закрывает меню: без этого открытых списков в таблице набирается сколько угодно.
   // Меню вынесено в body, поэтому «мимо» — это мимо и кнопки, и самого списка.
@@ -81,7 +93,7 @@ export function Popover({ busy, testId, label, title, className, role = "dialog"
       >
         {label}</button>
       {open && mounted && at ? createPortal(
-        <div className="actions-menu" role={role} style={at} data-testid={`${testId}-popover`}>
+        <div className="actions-menu" role={role} style={at} ref={menu} data-testid={`${testId}-popover`}>
           {children(() => setOpen(false))}
         </div>,
         document.body,
