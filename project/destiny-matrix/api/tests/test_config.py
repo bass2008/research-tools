@@ -10,7 +10,7 @@ def test_defaults_are_dev_friendly():
     assert s.jwt_ttl_days == 30
     assert s.mock_payments is False      # включается только явно: см. test_payments
     assert s.api_prefix == "/api"
-    assert s.presence_flush_seconds == 3600
+    assert s.presence_flush_seconds == 1800   # Decision 3: visits and launches reach the base every half hour
     assert len(s.jwt_secret.encode()) >= 32   # иначе PyJWT предупреждает про слабый ключ
     s.check()
 

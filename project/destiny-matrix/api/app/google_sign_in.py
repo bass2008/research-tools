@@ -282,7 +282,7 @@ def _sign_in(db: Session, request: Request, payload: CredentialIn, seen: dict) -
         raise error(409, "Не удалось связать аккаунт. Начните вход заново.",
                     "The account could not be linked. Please start sign-in again.") from None
     _audit(request, "google_register" if new_user else "google_login", "success", user.email)
-    return response
+    return {**response, "created": True} if new_user else response
 
 
 def _taken() -> LocalizedHTTPException:
@@ -385,7 +385,7 @@ def _send_letter(db: Session, request: Request, row: GoogleAuthChallenge, identi
         link += "&back=" + quote(payload.back, safe="")
     service_mail(identity.email, "google_link" if user else "google_signup", link=link)
     _audit(request, "google_link" if user else "google_register", "pending", identity.email)
-    return {"ok": True, "verification_sent": True, "email": identity.email, "wait": wait}
+    return {"ok": True, "verification_sent": True, "email": identity.email, "wait": wait, "new_account": user is None}
 
 
 def _session(db: Session, user: User) -> dict:
@@ -439,7 +439,7 @@ def _confirm_link(db: Session, request: Request, payload: ConfirmIn, seen: dict)
                 db.rollback()
                 raise expired from None
             _audit(request, "google_register", "success", user.email)
-            return response
+            return {**response, "created": True}
     seen["email"] = user.email if user else None
     if not user or user.deleted_at:
         db.rollback()

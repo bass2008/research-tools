@@ -9,6 +9,8 @@ import flows
 from conftest import ADMIN, BASE, _credentials
 
 
+APP_AGENT = ("Mozilla/5.0 (Linux; Android 17; SM-A566E Build/CP2A; wv) AppleWebKit/537.36 "
+             "(KHTML, like Gecko) Chrome/158.0 Mobile Safari/537.36 ArcanaSenseApp/1")
 HUMAN_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
@@ -62,6 +64,7 @@ def test_admin_names_people_and_tabs_separately(page: Page) -> None:
             "people": 1,
             "tabs": 5,
             "robots": 0,
+            "app": 2,
             "pages": [
                 {"path": "/", "people": 1, "tabs": 3},
                 {"path": "/account", "people": 1, "tabs": 1},
@@ -80,8 +83,30 @@ def test_admin_names_people_and_tabs_separately(page: Page) -> None:
 
     online = page.get_by_test_id("pulse-online")
     expect(online).to_have_text("1 человек · 5 вкладок сейчас")
+    expect(page.get_by_test_id("pulse-app")).to_have_text("2 в приложении на страницах сайта")
     panel = page.get_by_test_id("admin-pulse")
     expect(panel).to_contain_text("Смотрят: / (1 человек · 3 вкладки)")
+
+
+def test_the_apps_window_counts_as_the_app(browser: Browser, page: Page) -> None:
+    """Страница сайта в окне приложения — приложение: в людях сайта и в «Смотрят» её нет."""
+    context = browser.new_context(locale="ru-RU", http_credentials=_credentials(), user_agent=APP_AGENT)
+    beats: list[str] = []
+    context.on("request", lambda r: beats.append(r.url) if r.url.split("?", 1)[0] == f"{BASE}/api/pulse" else None)
+    window = context.new_page()
+    window.goto(f"{BASE}/ru/individual", wait_until="networkidle")
+    window.mouse.move(200, 200)
+    for _ in range(100):
+        if beats:
+            break
+        window.wait_for_timeout(100)
+    assert beats, "окно приложения не прислало пульс"
+
+    flows.login(page, *ADMIN)
+    online = page.request.get(f"{BASE}/api/admin/pulse").json()["online"]
+    context.close()
+    assert online["app"] >= 1, online
+    assert all(not item["path"].endswith("/individual") for item in online["pages"]), online
 
 
 def test_a_tab_without_any_action_is_not_counted(browser: Browser) -> None:

@@ -13,19 +13,21 @@ from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import Mock
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import sessionmaker
 
-from app import monitor, presence
+from app import monitor, presence, site_visits
 from app.config import settings
-from app.models import ErrorLog, Payment, User, as_utc, utcnow
+from app.models import ErrorLog, Payment, SiteVisit, User, as_utc, utcnow
 
 
 @pytest.fixture(autouse=True)
 def empty_presence():
     presence.forget()
+    site_visits.forget()
     yield
     presence.forget()
+    site_visits.forget()
 
 
 @pytest.fixture
@@ -105,6 +107,18 @@ def test_pulse_counts_people_apart_from_robots(client):
     assert {"path": "/", "people": 1, "tabs": 1} in presence.pages(), presence.pages()
 
 
+def test_site_page_inside_the_app_counts_as_the_app(client):
+    """Окно приложения в «Пульсе» — приложение: в людях сайта и в «Смотрят» его нет."""
+    client.post("/api/pulse", json={"visitor": "браузер", "path": "/"})
+    client.post("/api/pulse", json={"visitor": "окно-приложения", "path": "/ru/individual"},
+                headers={"User-Agent": "Mozilla/5.0 (Linux; Android 17; wv) ArcanaSenseApp/1"})
+
+    assert presence.online() == 1, "окно приложения посчитано посетителем сайта"
+    assert presence.tabs() == 1
+    assert presence.app() == 1
+    assert presence.pages() == [{"path": "/", "people": 1, "tabs": 1}]
+
+
 def test_five_tabs_of_one_browser_are_one_person(client):
     """Один браузер может смотреть несколько страниц: это один человек, но пять вкладок."""
     for index, path in enumerate(["/", "/", "/", "/account", "/admin"], start=1):
@@ -123,71 +137,67 @@ def test_five_tabs_of_one_browser_are_one_person(client):
     ]
 
 
-def test_authenticated_pulse_is_buffered_until_hourly_flush(client, auth, db, db_engine):
-    """45-секундный pulse не пишет users немедленно: за час остаётся один пакетный UPDATE."""
+@pytest.mark.batched
+def test_pulses_reach_the_base_only_in_the_half_hour_batch(client, auth, db, db_engine, monkeypatch):
+    """Decision 3: the 45-second pulses stay in memory; the visit and its duration reach the base with the batch."""
     headers = auth("seen@example.ru")
     user = db.scalar(select(User).where(User.email == "seen@example.ru"))
-    assert user is not None and user.last_seen_at is None
+    start = time.time()
 
-    before = utcnow()
-    answer = client.post(
-        "/api/pulse",
-        json={"visitor": "видел-пользователя", "tab": "вкладка-пользователя", "path": "/account"},
-        headers=headers,
-    )
-    assert answer.status_code == 200
-    db.refresh(user)
-    assert user.last_seen_at is None, "pulse записал БД немедленно вместо часового буфера"
+    def pulse(at):
+        monkeypatch.setattr(site_visits, "_clock", lambda: at)
+        client.post("/api/pulse", json={"visitor": "видел-пользователя", "path": "/account"}, headers=headers)
 
+    for offset in (0, 45, 90):
+        pulse(start + offset)
+    assert db.scalars(select(SiteVisit)).all() == [], "пульс записал визит сразу, а не пакетом"
     maker = sessionmaker(bind=db_engine, autoflush=False, expire_on_commit=False)
-    assert presence.FLUSH_INTERVAL_SECONDS == 3600
-    assert presence.flush(maker) == 1
-    db.refresh(user)
-    assert user.last_seen_at is not None and as_utc(user.last_seen_at) >= before
-    assert presence.flush(maker) == 0, "сброшенный пакет остался в памяти"
+    assert site_visits.flush(maker, now=start + 91) == 1
+    visit = db.scalars(select(SiteVisit)).one()
+    assert (visit.user_id, visit.duration_seconds) == (user.id, 90)
+    pulse(start + 135)
+    db.refresh(visit)
+    assert visit.duration_seconds == 90, "длительность ушла в базу до пакета"
+    assert site_visits.flush(maker, now=start + 136) == 1
+    db.refresh(visit)
+    assert visit.duration_seconds == 135
+    assert site_visits.flush(maker, now=start + 137) == 0, "записанная длительность осталась в пакете"
 
 
-def test_last_seen_is_flushed_when_the_api_stops(auth, db, db_engine, monkeypatch):
-    """Выкладка перезапускает api: появления с последнего часового сброса не должны пропадать."""
+def test_visit_durations_are_written_when_the_api_stops(auth, db, db_engine, monkeypatch):
+    """A release restarts the api: the durations gathered since the last batch must not be lost."""
     from fastapi.testclient import TestClient
     from app.main import create_app
 
-    auth("restart@example.ru")
-    user = db.scalar(select(User).where(User.email == "restart@example.ru"))
-    assert user is not None and user.last_seen_at is None
-    monkeypatch.setattr(presence, "SessionLocal", sessionmaker(bind=db_engine, autoflush=False, expire_on_commit=False))
+    maker = sessionmaker(bind=db_engine, autoflush=False, expire_on_commit=False)
+    monkeypatch.setattr(site_visits, "SessionLocal", maker)
+    start = time.time()
+    with maker() as session:
+        site_visits.pulse(session, "перед-выкладкой", user_id=None, origin=None, path="/", country=None, locale=None, now=start)
+    site_visits.pulse(db, "перед-выкладкой", user_id=None, origin=None, path="/", country=None, locale=None, now=start + 45)
     with TestClient(create_app()):
-        presence.touch_user(user.id)
-    db.refresh(user)
-    assert user.last_seen_at is not None, "остановка api потеряла накопленное появление"
+        pass
+    assert db.scalars(select(SiteVisit.duration_seconds)).one() == 45, "остановка api потеряла длительность визита"
 
 
-def test_last_seen_flush_keeps_latest_value_across_workers(auth, db, db_engine):
-    """Старый пакет другого воркера не должен откатить уже записанное новое появление."""
-    auth("latest@example.ru")
-    user = db.scalar(select(User).where(User.email == "latest@example.ru"))
-    assert user is not None
-    old = dt.datetime(2026, 8, 30, 8, 0, tzinfo=dt.timezone.utc)
-    latest = old + dt.timedelta(minutes=50)
-    maker = sessionmaker(bind=db_engine, autoflush=False, expire_on_commit=False)
-
-    presence.touch_user(user.id, latest)
-    presence.touch_user(user.id, old)
-    assert presence.flush(maker) == 1
-    db.refresh(user)
-    assert as_utc(user.last_seen_at) == latest
-
-    presence.touch_user(user.id, old)
-    assert presence.flush(maker) == 0
-    db.refresh(user)
-    assert as_utc(user.last_seen_at) == latest
+def test_a_batch_never_shortens_a_written_visit(db, db_engine):
+    """The longer duration wins: an older batch does not roll back what is written already."""
+    start = time.time()
+    site_visits.pulse(db, "длинный-визит", user_id=None, origin=None, path="/", country=None, locale=None, now=start)
+    site_visits.flush(sessionmaker(bind=db_engine), now=start + 1)
+    db.execute(update(SiteVisit).values(duration_seconds=300))
+    db.commit()
+    site_visits.pulse(db, "длинный-визит", user_id=None, origin=None, path="/", country=None, locale=None, now=start + 100)
+    site_visits.flush(sessionmaker(bind=db_engine), now=start + 101)
+    db.expire_all()
+    assert db.scalars(select(SiteVisit.duration_seconds)).one() == 300
 
 
-def test_anonymous_pulse_does_not_create_user_update(client, db_engine):
-    answer = client.post("/api/pulse", json={"visitor": "гость-без-сессии", "path": "/"})
-    assert answer.status_code == 200
-    maker = sessionmaker(bind=db_engine, autoflush=False, expire_on_commit=False)
-    assert presence.flush(maker) == 0
+def test_an_anonymous_pulse_is_a_guest_visit(client, db):
+    assert client.post("/api/pulse", json={"visitor": "гость-без-сессии", "path": "/"}).status_code == 200
+    visit = db.scalars(select(SiteVisit)).one()
+    assert visit.user_id is None and visit.visitor == "гость-без-сессии"
+
 
 def test_presence_forgets_those_who_left():
     """Отметка живёт 90 секунд: ушедший из вкладки перестаёт считаться сам."""

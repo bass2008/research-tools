@@ -22,6 +22,7 @@ import AdminSettings from "@/components/admin/AdminSettings";
 import UserActions from "@/components/admin/UserActions";
 import { USER_SEEN_HEADS, UserSeenCells } from "./UserSeen";
 import Tabs from "@/components/ui/Tabs";
+import ShortEmail from "./ShortEmail";
 
 const USER_SIZES = [10, 25, 50, 100];
 
@@ -330,7 +331,7 @@ function accessLine(u: AdminUser): string {
                       <tr key={u.id} data-testid="admin-user-row">
                         <td className="num">{u.id}</td>
                         <td>
-                          <Link href={`/admin/users/${u.id}`}>{u.email}</Link>
+                          <Link href={`/admin/users/${u.id}`}><ShortEmail email={u.email} /></Link>
                           {u.is_admin ? <span className="badge sub">{t("админ")}</span> : null}
                         </td>
                         <td>{u.payments}</td>
@@ -415,7 +416,7 @@ function accessLine(u: AdminUser): string {
                       <tr key={p.id} data-testid="admin-payment-row">
                         <td className="small">{when(p.paid_at ?? p.created_at)}</td>
                         <td>
-                          <Link href={`/admin/users/${p.user_id}`}>{p.email}</Link>
+                          <Link href={`/admin/users/${p.user_id}`}><ShortEmail email={p.email} /></Link>
                         </td>
                         <td>{p.tariff.display_name ?? p.tariff.name ?? "—"}</td>
                         <td className="num">{money(p.amount)} ₽</td>
@@ -520,12 +521,9 @@ function accessLine(u: AdminUser): string {
                         <td className="small">
                           {s.log.length === 0
                             ? "—"
-                            : s.log
-                                .map((row) =>
-                                  `${row.email}${row.provider_kind ? ` (${providerLabel(row.provider_kind)})` : ""}: ${row.was}${row.now ? ` → ${row.now}` : ""}` +
-                                  (row.error ? ` (${row.error})` : ""),
-                                )
-                                .join("; ")}
+                            : s.log.map((row, i) => <span key={i}>{i > 0 ? "; " : ""}<ShortEmail email={row.email} />
+                                {`${row.provider_kind ? ` (${providerLabel(row.provider_kind)})` : ""}: ${row.was}${row.now ? ` → ${row.now}` : ""}`
+                                  + (row.error ? ` (${row.error})` : "")}</span>)}
                         </td>
                       </tr>
                     ))
@@ -598,7 +596,7 @@ function accessLine(u: AdminUser): string {
                       <tr key={j.id} data-testid="admin-report-row">
                         <td className="small">{when(j.started_at ?? j.created_at)}</td>
                         <td>
-                          <Link href={`/admin/users/${j.user_id}`}>{j.email}</Link>
+                          <Link href={`/admin/users/${j.user_id}`}><ShortEmail email={j.email} /></Link>
                         </td>
                         <td className="num">{j.matrix_id}</td>
                         <td title={j.error ?? undefined}>

@@ -74,19 +74,12 @@ def test_print_page_needs_a_pass_for_this_reading(client, reading, db):
 
 
 
-class Inline:
-    def submit(self, fn, *args):
-        fn(*args)
-
-
-def test_only_a_published_article_is_printed_ahead(client, auth, db, db_engine, printer, monkeypatch):
-    from sqlalchemy.orm import sessionmaker
+def test_individual_reading_is_printed_on_click_only(client, auth, db, printer, monkeypatch):
+    """Warmup is for buyers only: approving or fixing the article prints nothing, the owner's click does."""
     from app import printing
     from app.security import create_worker_token
     files, rendered = printer
     monkeypatch.setattr(printing.settings, "print_warmup", True)
-    monkeypatch.setattr(printing, "_pool", Inline())
-    monkeypatch.setattr(individual_readings, "SessionLocal", sessionmaker(bind=db_engine, autoflush=False, expire_on_commit=False))
     owner, admin, worker = auth("owner@example.ru"), auth(settings.admins[0]), {"X-Internal-Token": create_worker_token()}
     me = client.get("/api/auth/me", headers=owner).json()["user"]["id"]
     request = {"kind": "personal", "year": None, "inputs": {"birth": "1993-03-31", "sex": "m"}, "locale": "ru", "comment": "",
@@ -96,12 +89,12 @@ def test_only_a_published_article_is_printed_ahead(client, auth, db, db_engine, 
     rid = created.json()["id"]
     client.post(f"/api/internal/individual-readings/{rid}/article", headers=worker, json=ARTICLE)
     individual = lambda: [url for url in rendered if "/print/individual" in url]
-    assert individual() == []
     client.post(f"/api/admin/individual-readings/{rid}/approve", headers=admin)
-    assert len(individual()) == 1
+    assert individual() == []
     assert client.post(f"/api/individual-readings/{rid}/pdf", headers=owner).status_code == 200 and len(individual()) == 1
     client.post(f"/api/internal/individual-readings/{rid}/article", headers=worker, json={**ARTICLE, "title": "Исправлено"})
-    assert len(individual()) == 2
+    assert len(individual()) == 1
+    assert client.post(f"/api/individual-readings/{rid}/pdf", headers=owner).status_code == 200 and len(individual()) == 2
 
 
 def test_admin_preview_is_the_print_page_itself(client, auth, reading):

@@ -460,6 +460,14 @@ def last_seen_country(cur: sqlite3.Cursor) -> dict:
     return {"users.last_seen_country": "added"}
 
 
+# metrika_clients as 027 left it, until 041: a base that still meets 027 is rebuilt into this shape, not the model's
+_VISIT_KEYS = ("CREATE TABLE new_metrika_clients (id INTEGER NOT NULL, user_id INTEGER NOT NULL, counter_id INTEGER NOT NULL, "
+               "client_id VARCHAR(64), country VARCHAR(7), site_origin VARCHAR(255) NOT NULL, first_seen_at DATETIME NOT NULL, "
+               "last_seen_at DATETIME NOT NULL, PRIMARY KEY (id), FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE)")
+_VISIT_KEYS_INDEX = ("CREATE UNIQUE INDEX ux_metrika_clients_visit ON metrika_clients "
+                     "(user_id, counter_id, ifnull(client_id, ''), ifnull(country, ''))")
+
+
 def visit_country(cur: sqlite3.Cursor) -> dict:
     # a base older than the table gets it from create_all, already in this shape
     if "metrika_clients" not in _tables(cur):
@@ -469,14 +477,13 @@ def visit_country(cur: sqlite3.Cursor) -> dict:
         return {}
     before = _count(cur, "metrika_clients")
     country = "nullif(country, '')" if "country" in columns else "NULL"
-    cur.execute(_table_ddl("metrika_clients", "new_metrika_clients"))
+    cur.execute(_VISIT_KEYS)
     cur.execute("INSERT INTO new_metrika_clients (user_id, counter_id, client_id, country, site_origin, "
                 f"first_seen_at, last_seen_at) SELECT user_id, counter_id, nullif(client_id, ''), {country}, "
                 "site_origin, first_seen_at, last_seen_at FROM metrika_clients")
     cur.execute("DROP TABLE metrika_clients")
     cur.execute("ALTER TABLE new_metrika_clients RENAME TO metrika_clients")
-    for ddl in _index_ddl("metrika_clients"):
-        cur.execute(ddl)
+    cur.execute(_VISIT_KEYS_INDEX)
     after = _count(cur, "metrika_clients")
     if after != before:
         raise RuntimeError(f"metrika_clients: {before} строк до, {after} после")
@@ -648,6 +655,76 @@ def store_billing_tables(cur: sqlite3.Cursor) -> dict:
     return done or {"store_orders": "уже"}
 
 
+def _columns(cur: sqlite3.Cursor, table: str) -> set[str]:
+    return {r[1] for r in cur.execute(f"PRAGMA table_info({table})")}
+
+
+def _site_seen(cur: sqlite3.Cursor, source: str) -> dict[int, str]:
+    return dict(cur.execute(f"SELECT user_id, max(seen) FROM ({source}) GROUP BY user_id").fetchall())
+
+
+def site_visits(cur: sqlite3.Cursor) -> dict:
+    # visits of the site are rows of site_visits, written by the api from the pulse (docs/schema.md «Визиты»); a visit key
+    # of metrika_clients becomes visits at its first and its last time, as 031 did for the app, and users.last_seen_at
+    # later than them one more. metrika_clients keeps the account's Metrika browsers only
+    have = _tables(cur)
+    keys = _columns(cur, "metrika_clients") if "metrika_clients" in have else set()
+    users = _columns(cur, "users")
+    if "last_seen_at" not in keys and "last_seen_at" not in users:
+        return {}
+    # the old Metrika.tsx wrote the app's window too: a key stamped within five minutes of the same account's app launch
+    # is the app's time, not a site visit
+    app = ("AND NOT EXISTS (SELECT 1 FROM app_visits a WHERE a.user_id = {who} "
+           "AND abs(julianday(a.seen_at) - julianday({stamp})) * 86400 <= 300)") if "app_visits" in have else ""
+    # users.last_seen_at too: before 05.12.2026 a pulse of the app's window moved it
+    seen_app = app.format(who="u.id", stamp="u.last_seen_at")
+    stamps = [f"SELECT m.user_id, m.{stamp} AS seen FROM metrika_clients m WHERE 1 {app.format(who='m.user_id', stamp='m.' + stamp)}"
+              for stamp in ("first_seen_at", "last_seen_at")] if "last_seen_at" in keys else []
+    sources = [*stamps, *([f"SELECT u.id AS user_id, u.last_seen_at AS seen FROM users u WHERE u.last_seen_at IS NOT NULL {seen_app}"]
+                          if "last_seen_at" in users else [])]
+    before = _site_seen(cur, " UNION ALL ".join(sources)) if sources else {}
+    # a key whose every stamp is the app's is a ClientID of the app's window: no link either
+    site_key = (f"(1 {app.format(who='m.user_id', stamp='m.first_seen_at')} OR 1 {app.format(who='m.user_id', stamp='m.last_seen_at')})"
+                if app and "last_seen_at" in keys else "1")
+    browsers = (cur.execute("SELECT count(DISTINCT m.user_id || ':' || m.counter_id || ':' || m.client_id) FROM metrika_clients m "
+                            f"WHERE ifnull(m.client_id, '') != '' AND {site_key}").fetchone()[0] if keys else 0)
+    if "site_visits" not in have:
+        _create(cur, "site_visits")
+    if "last_seen_at" in keys:
+        country = "m.country" if "country" in keys else "NULL"
+        for stamp, only in (("first_seen_at", ""), ("last_seen_at", "AND m.last_seen_at != m.first_seen_at")):
+            cur.execute("INSERT INTO site_visits (user_id, site_origin, country, metrika_client_id, started_at) "
+                        f"SELECT m.user_id, m.site_origin, {country}, nullif(m.client_id, ''), m.{stamp} "
+                        f"FROM metrika_clients m WHERE 1 {only} {app.format(who='m.user_id', stamp='m.' + stamp)}")
+    if "last_seen_at" in users:
+        country = "last_seen_country" if "last_seen_country" in users else "NULL"
+        cur.execute(f"INSERT INTO site_visits (user_id, country, started_at) SELECT id, {country}, last_seen_at FROM users u "
+                    f"WHERE last_seen_at IS NOT NULL {seen_app} AND NOT EXISTS "
+                    "(SELECT 1 FROM site_visits v WHERE v.user_id = u.id AND v.started_at >= u.last_seen_at)")
+    if "last_seen_at" in keys:
+        cur.execute(_table_ddl("metrika_clients", "new_metrika_clients"))
+        cur.execute("INSERT INTO new_metrika_clients (user_id, counter_id, client_id, first_seen_at) "
+                    "SELECT m.user_id, m.counter_id, m.client_id, min(m.first_seen_at) FROM metrika_clients m "
+                    f"WHERE ifnull(m.client_id, '') != '' AND {site_key} GROUP BY m.user_id, m.counter_id, m.client_id")
+        cur.execute("DROP TABLE metrika_clients")
+        cur.execute("ALTER TABLE new_metrika_clients RENAME TO metrika_clients")
+        for ddl in _index_ddl("metrika_clients"):
+            cur.execute(ddl)
+    for column in ("last_seen_at", "last_seen_country"):
+        if column in users:
+            cur.execute(f"ALTER TABLE users DROP COLUMN {column}")
+    after = _site_seen(cur, "SELECT user_id, started_at AS seen FROM site_visits WHERE user_id IS NOT NULL")
+    if after != before:
+        changed = sorted(uid for uid in set(before) | set(after) if before.get(uid) != after.get(uid))
+        raise RuntimeError(f"site_visits: «последний раз на сайте» разошёлся у аккаунтов {changed[:10]}")
+    # a base older than metrika_clients gets it from create_all, already as the link
+    links = _count(cur, "metrika_clients") if "metrika_clients" in _tables(cur) else 0
+    if links != browsers:
+        raise RuntimeError(f"metrika_clients: {browsers} браузеров Метрики до, {links} после")
+    return {"site_visits": f"{_count(cur, 'site_visits')} визитов у {len(after)} аккаунтов",
+            "metrika_clients": f"{links} связок", "users": "сняты last_seen_at, last_seen_country"}
+
+
 MIGRATIONS: list[tuple[str, Callable[[sqlite3.Cursor], dict]]] = [
     ("001_products", migrate_products),
     ("002_subscription_price", subscription_price),
@@ -687,6 +764,7 @@ MIGRATIONS: list[tuple[str, Callable[[sqlite3.Cursor], dict]]] = [
     ("038_device_ids", device_ids),
     ("039_drop_device_marks", drop_device_marks),
     ("040_store_billing_tables", store_billing_tables),
+    ("041_site_visits", site_visits),
 ]
 
 

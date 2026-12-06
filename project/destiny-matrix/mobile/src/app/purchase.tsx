@@ -235,7 +235,7 @@ function Checkout({ id, product, birth, sex, a, b, an, bn, chapter }: CheckoutPa
         description={receipt.state === 'canceled' ? t('Можно вернуться к выбору, когда будете готовы.', 'You can choose an option whenever you are ready.')
           : t('Проверьте прежние покупки или выберите подходящий доступ ниже.', 'Check previous purchases or choose an access option below.')} />}
       {!checking && !accessError && ((oneTimeTarget ? product === 'month' ? ['month', 'single'] : [product === 'pair' ? 'pair' : 'single', 'month'] : ['month']) as ProductId[]).map(sku => {
-        const price = billing.price(sku); return price ? <PurchaseOffer key={sku} sku={sku} price={price} busy={busy} requiresSignIn={!session} onPress={sku === 'month' ? buySubscription : buyReading} /> : null;
+        const price = billing.price(sku); return price ? <PurchaseOffer key={sku} sku={sku} price={price} regular={billing.regular?.(sku) ?? null} busy={busy} requiresSignIn={!session} onPress={sku === 'month' ? buySubscription : buyReading} /> : null;
       })}
       {!session && <Body muted>{t('Один аккаунт для сайта и приложения. После входа вы вернётесь сюда и подтвердите покупку отдельно.', 'One account for the website and app. After signing in, you will return here and confirm your purchase separately.')}</Body>}
       {session && !paymentIssue && <Action secondary testID="restore-purchases" title={t('Восстановить покупки', 'Restore purchases')} disabled={busy} onPress={handleRestore} />}

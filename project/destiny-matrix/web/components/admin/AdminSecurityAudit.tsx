@@ -7,6 +7,7 @@ import { useAdminLocale, useAdminMessage } from "./useAdminLocale";
 import { useEffect, useState } from "react";
 
 import { ApiError, type AuditCategory, type SecurityAuditRow } from "@/lib/api";
+import ShortEmail from "./ShortEmail";
 
 export const ACTION: Record<string, string> = { login: "вход", mail_login: "вход по ссылке из письма", register: "регистрация", reset: "сброс пароля",
                                         impersonate: "имперсонированный вход", vk_login: "вход через VK ID",
@@ -161,7 +162,7 @@ export default function AdminSecurityAudit() {
                       <td className="small">{when(r.at)}</td>
                       <td data-testid="audit-action">{t(ACTION[r.action] ?? r.action)}</td>
                       <td>{t(OUTCOME[r.outcome] ?? r.outcome)}</td>
-                      <td>{r.email ?? "—"}</td>
+                      <td><ShortEmail email={r.email} /></td>
                       <td data-testid="audit-source">{r.source ? t(SOURCE[r.source] ?? r.source) : "—"}</td>
                       <td className="small">{r.ip ?? "—"}</td>
                     </tr>

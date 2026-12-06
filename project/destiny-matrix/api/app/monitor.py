@@ -323,7 +323,7 @@ def snapshot(db: Session, with_crawlers: bool = True) -> dict:
         "disk": disk("/"),
         "data_disk": disk(_data_dir()),
         "online": {"people": presence.online(), "tabs": presence.tabs(),
-                   "robots": presence.robots(),
+                   "robots": presence.robots(), "app": presence.app(),
                    "pages": presence.pages()},
         "print": {"active": printing.active(), "waiting": printing.waiting(),
                   "failures_hour": print_failures(db)},

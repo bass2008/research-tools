@@ -1,5 +1,5 @@
 import { requestSiteHeaders } from "@/lib/siteProfile.server";
-import { isAppRequest } from "@/lib/inApp";
+import { clientKind } from "@/lib/inApp";
 import { requestLocale } from "@/lib/i18n/request";
 // BFF: единственный путь браузера к api. Адрес апстрима — серверная переменная
 // API_INTERNAL_URL (в бандл не попадает, префикса NEXT_PUBLIC_ у неё нет намеренно), токен
@@ -115,7 +115,7 @@ export function trustedClientIp(req: Request): string | null {
 
 // The security log names its source: the app marks its requests, its BFF routes are its own (older builds).
 export function requestClient(req: Request): "mobile" | "site" {
-  if (req.headers.get("x-arcana-client")?.trim().toLowerCase() === "mobile" || isAppRequest(req)) return "mobile";
+  if (clientKind(req) === "app") return "mobile";
   try {
     return new URL(req.url).pathname.startsWith("/api/mobile/") ? "mobile" : "site";
   } catch {

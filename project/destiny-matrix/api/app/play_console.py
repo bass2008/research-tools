@@ -7,6 +7,8 @@ import argparse
 import datetime as dt
 import json
 import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from decimal import Decimal
 from pathlib import Path
@@ -45,31 +47,46 @@ class ConsoleError(Exception):
     pass
 
 
+# Google answers a burst of price conversions with a passing 503 or 429 now and then: such a call is repeated
+RETRY = (429, 500, 502, 503, 504)
+WAITS = (2, 5, 10, 20)
+
+
 class Console:
     def __init__(self, credentials: str | None, package: str = PACKAGE):
         self.credentials, self.package = credentials, package
+        self._credential = None
+
+    def _token(self) -> str:
+        from google.auth.transport.requests import Request
+        from .payments.google_play import _credentials
+        if self._credential is None:
+            self._credential = _credentials(self.credentials)
+        if not self._credential.valid:
+            self._credential.refresh(Request())
+        return self._credential.token
 
     def call(self, method: str, path: str, body: dict | None = None, query: dict | None = None) -> dict | None:
         # None: the console has no such product yet
         if not self.credentials:
             raise ConsoleError("нет ключа сервисного аккаунта")
-        from google.auth.transport.requests import Request
-        from .payments.google_play import _credentials
-        credential = _credentials(self.credentials)
-        if not credential.valid:
-            credential.refresh(Request())
         url = API + quote(self.package, safe="") + "/" + path + (f"?{urlencode(query)}" if query else "")
         data = json.dumps(body).encode() if body is not None else None
-        request = UrlRequest(url, data=data, method=method, headers={
-            "Authorization": f"Bearer {credential.token}", "Content-Type": "application/json"})
-        try:
-            with urlopen(request, timeout=60) as response:
-                content = response.read()
-        except HTTPError as exc:
-            if exc.code == 404:
-                return None
-            raise ConsoleError(f"{method} {path}: HTTP {exc.code} {exc.read()[:500].decode(errors='replace')}") from None
-        return json.loads(content) if content else {}
+        for wait in (*WAITS, None):
+            request = UrlRequest(url, data=data, method=method, headers={
+                "Authorization": f"Bearer {self._token()}", "Content-Type": "application/json"})
+            try:
+                with urlopen(request, timeout=60) as response:
+                    content = response.read()
+                return json.loads(content) if content else {}
+            except HTTPError as exc:
+                if exc.code == 404:
+                    return None
+                if exc.code in RETRY and wait is not None:
+                    time.sleep(wait)
+                    continue
+                raise ConsoleError(f"{method} {path}: HTTP {exc.code} {exc.read()[:500].decode(errors='replace')}") from None
+        return None
 
 
 def catalog() -> list[dict]:
@@ -108,18 +125,30 @@ class Converter:
     cache: dict[int, Prices] = field(default_factory=dict)
 
     def __call__(self, eur: int) -> Prices:
-        # Google converts a tax-exclusive price and adds each country's tax; the owner's euros include tax
-        # (docs/pricing.md «Цены в Google Play»): in euro countries the price is the euros themselves, elsewhere
-        # Google's conversion without the added tax
+        # The owner's euros include tax (docs/pricing.md «Цены в Google Play»): in euro countries the price is the euros
+        # themselves. Elsewhere Google converts a tax-exclusive price, adds the country's tax and rounds by the country's
+        # pattern, and accepts only such rounded prices: the euros without each tax rate are converted once more, so the
+        # buyer pays about these euros, tax included, at a price Google takes
         if eur not in self.cache:
-            answer = self.console.call("POST", "pricing:convertRegionPrices", {"price": money("EUR", Decimal(eur))}) or {}
-            regions = {}
+            convert = lambda value: self.console.call("POST", "pricing:convertRegionPrices", {"price": money("EUR", value)}) or {}
+            answer = convert(Decimal(eur))
+            print(f"цены €{eur}", file=sys.stderr, flush=True)
+            regions, taxed = {}, {}
             for code, row in (answer.get("convertedRegionPrices") or {}).items():
-                price = row["price"]
+                price, tax = row["price"], amount(row.get("taxAmount") or {})
                 if price["currencyCode"] == "EUR":
                     regions[code] = money("EUR", Decimal(eur))
+                elif not tax:
+                    regions[code] = price
                 else:
-                    regions[code] = money(price["currencyCode"], amount(price) - amount(row.get("taxAmount") or {}))
+                    taxed.setdefault(round(tax / amount(price), 4), []).append(code)
+            nets = {rate: (Decimal(eur) / (1 + rate)).quantize(Decimal("0.01")) for rate in taxed}
+            with ThreadPoolExecutor(max_workers=8) as pool:
+                answers = dict(zip(nets, pool.map(convert, nets.values())))
+            for rate, codes in taxed.items():
+                again = answers[rate].get("convertedRegionPrices") or {}
+                for code in codes:
+                    regions[code] = again[code]["price"]
             other = answer.get("convertedOtherRegionsPrice") or {}
             self.cache[eur] = Prices(regions, other, (answer.get("regionVersion") or {}).get("version", ""))
         return self.cache[eur]
@@ -162,7 +191,8 @@ def sale_offer(price: Prices) -> dict:
             "phases": [{"recurrenceCount": 1, "duration": "P3M",
                         "regionalConfigs": [{"regionCode": code, "price": value} for code, value in sorted(price.regions.items())],
                         "otherRegionsConfig": {"otherRegionsPrices": price.other}}],
-            "targeting": {"acquisitionRule": {"scope": {"specificSubscriptionInApp": SUBSCRIPTION}}},
+            # Google takes only «this subscription» or «any subscription in app» here: the offer is month's own
+            "targeting": {"acquisitionRule": {"scope": {"thisSubscription": {}}}},
             "regionalConfigs": [{"regionCode": code, "newSubscriberAvailability": True} for code in sorted(price.regions)],
             "otherRegionsConfig": {"otherRegionsNewSubscriberAvailability": True}}
 
@@ -198,10 +228,21 @@ def sale_on(now: dt.datetime | None = None) -> bool:
     return (now or dt.datetime.now(newyear.MSK)) < newyear.SALE_ENDS
 
 
+def one_time_products(console: Console) -> list[dict]:
+    # Google gives the list in pages of 50
+    items, token = [], None
+    while True:
+        page = console.call("GET", "oneTimeProducts", query={"pageSize": 100, **({"pageToken": token} if token else {})}) or {}
+        items += page.get("oneTimeProducts", [])
+        token = page.get("nextPageToken")
+        if not token:
+            return items
+
+
 def sync(console: Console, apply: bool, now: dt.datetime | None = None, items: list[dict] | None = None) -> Plan:
     items = items if items is not None else catalog()
     convert, plan, active = Converter(console), Plan(), sale_on(now)
-    existing = {p["productId"]: p for p in (console.call("GET", "oneTimeProducts") or {}).get("oneTimeProducts", [])}
+    existing = {p["productId"]: p for p in one_time_products(console)}
     updates, states = [], []
     for row in (i for i in items if i["sku"] != SUBSCRIPTION):
         sku, sale = row["sku"], bool(row.get("newyear"))

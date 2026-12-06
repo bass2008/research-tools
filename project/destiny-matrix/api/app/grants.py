@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from sqlalchemy.orm import Session
 
-from . import access, notifications, printing, products, readings
+from . import access, notifications, products, readings
 from .db import begin_write
 from .models import User
 
@@ -26,7 +26,6 @@ def grant_reading(db: Session, user: User, product: products.Product, raw: dict)
         ids = notifications.grant_event(db, user, right, row)
         db.commit()
         notifications.deliver_emails(db, ids)
-        printing.warm(user.id, row.id)
     else:
         db.commit()
     return {**row.item(), **access.reading_state(access.active_rights(db, user), row), "granted_now": fresh}

@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from .. import access, app_updates, app_visits as mobile_visits, audit, grants, monitor, notifications, offers, printing, products, readings
 from .. import reports as report_store
+from .. import site_visits
 from .. import payments as gateway
 from ..routers.payments import apply as apply_payment
 from ..config import settings
@@ -19,7 +20,7 @@ from ..deps import current_user
 from ..i18n import using_locale, say
 from ..http_errors import LocalizedHTTPException
 from ..models import (Payment, PaymentSweep, Purchase, Reading, ReportJob, SecurityAudit,
-                      User, MetrikaClient, AppStoreVersion, AppUpdate, AppVisit, iso, utcnow)
+                      User, MetrikaClient, SiteVisit, AppStoreVersion, AppUpdate, AppVisit, iso, utcnow)
 from ..schemas import BirthIn, ReadingIn
 from ..security import create_token
 
@@ -51,12 +52,13 @@ def _row(db: Session, user: User) -> dict:
                Payment.refunded_at.is_(None))
     ).one()
     summary = access.summary(db, user)
+    seen = site_visits.last_seen(db, user.id)
     return {
         "id": user.id,
         "email": user.email,
         "created_at": iso(user.created_at),
-        "last_seen_at": iso(user.last_seen_at),
-        "last_seen_country": user.last_seen_country,
+        "last_seen_at": iso(seen[0]),
+        "last_seen_country": seen[1],
         "app_seen_at": iso(db.scalar(select(func.max(AppVisit.seen_at)).where(AppVisit.user_id == user.id))),
         "is_admin": settings.is_admin(user.email),
         "matrices": access.saved_count(db, user),
@@ -72,10 +74,12 @@ def _row(db: Session, user: User) -> dict:
     }
 
 
-# last_seen_at reaches the DB with the hourly presence flush; until then registration is the
-# latest appearance, otherwise a fresh buyer sinks to the bottom of the list.
+# an account that has not visited the site yet sorts by its registration, otherwise a fresh buyer sinks to the bottom
 USER_COLUMNS = {"id": User.id, "email": User.email,
-                "last_seen_at": func.coalesce(User.last_seen_at, User.created_at),
+                # the end of the latest visit, as the row shows it (site_visits.last_seen), in one text format with created_at
+                "last_seen_at": func.coalesce(select(func.max(func.datetime(
+                    SiteVisit.started_at, func.printf("+%d seconds", func.coalesce(SiteVisit.duration_seconds, 0)))))
+                    .where(SiteVisit.user_id == User.id).correlate(User).scalar_subquery(), func.datetime(User.created_at)),
                 "app_seen_at": select(func.max(AppVisit.seen_at)).where(AppVisit.user_id == User.id)
                 .correlate(User).scalar_subquery(),
                 "created_at": User.created_at}
@@ -429,7 +433,8 @@ def user_details(user_id: int, _: User = Depends(admin_user), db: Session = Depe
     pending = db.scalars(select(AccountOperation.type).where(
         AccountOperation.user_id == user.id, AccountOperation.completed_at.is_(None),
         AccountOperation.canceled_at.is_(None), AccountOperation.expires_at > utcnow())).all()
-    clients = db.scalars(select(MetrikaClient).where(MetrikaClient.user_id == user.id)).all()
+    browsers = db.scalars(select(MetrikaClient.client_id).where(MetrikaClient.user_id == user.id)).all()
+    visited = db.execute(select(SiteVisit.site_origin, SiteVisit.country).where(SiteVisit.user_id == user.id).distinct()).all()
     apps = db.execute(select(AppVisit.app_version, AppVisit.country).where(AppVisit.user_id == user.id).distinct()).all()
     return {
         "account": {
@@ -455,9 +460,9 @@ def user_details(user_id: int, _: User = Depends(admin_user), db: Session = Depe
             "individual_statuses": dict(sorted(statuses.items())),
             "discounted": {kind: len(keys) for kind, keys in pricing.owned(db, user).items()},
         },
-        "visits": {"clients": len({(c.counter_id, c.client_id) for c in clients if c.client_id}),
-                   "sites": sorted({c.site_origin for c in clients}),
-                   "countries": sorted({c.country for c in clients if c.country} | {a.country for a in apps if a.country}),
+        "visits": {"clients": len(set(browsers)),
+                   "sites": sorted({v.site_origin for v in visited if v.site_origin}),
+                   "countries": sorted({v.country for v in visited if v.country} | {a.country for a in apps if a.country}),
                    "app_versions": sorted({a.app_version for a in apps})},
     }
 
@@ -466,9 +471,7 @@ def user_details(user_id: int, _: User = Depends(admin_user), db: Session = Depe
 def user_visits(user_id: int, _: User = Depends(admin_user), db: Session = Depends(get_db)) -> dict:
     if db.get(User, user_id) is None:
         raise LocalizedHTTPException(404, detail=lambda: say("admin.not_found"))
-    rows = db.scalars(select(MetrikaClient).where(MetrikaClient.user_id == user_id)
-                      .order_by(MetrikaClient.last_seen_at.desc(), MetrikaClient.client_id)).all()
-    return {"items": [row.item() for row in rows], **mobile_visits.of_user(db, user_id)}
+    return {"items": site_visits.of_user(db, user_id), **mobile_visits.of_user(db, user_id)}
 
 
 @router.get("/app-visits")

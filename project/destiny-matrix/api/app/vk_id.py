@@ -442,7 +442,7 @@ def _sign_in(db: Session, request: Request, payload: CodeIn, seen: dict) -> dict
         raise _fail(409, "vk_invalid", "Не удалось связать аккаунт. Начните вход заново.",
                     "The account could not be linked. Please start sign-in again.") from None
     _audit(request, "vk_register" if new_user else "vk_login", "success", user.email)
-    return response
+    return {**response, "created": True} if new_user else response
 
 
 # Only VK's own address skips confirmation: a typed one, new or taken, signs in only from a letter sent to it.
@@ -520,11 +520,11 @@ def _provide_email(db: Session, request: Request, payload: EmailIn, seen: dict) 
         from .account_operations import service_mail
         service_mail(address, "vk_link" if user else "vk_signup", link=link)
         _audit(request, "vk_link" if user else "vk_register", "pending", address)
-        return {"ok": True, "verification_sent": True, "email": address, "wait": wait}
+        return {"ok": True, "verification_sent": True, "email": address, "wait": wait, "new_account": user is None}
     user, response = _open_account(db, address, subject, claims)
     db.commit()
     _audit(request, "vk_register", "success", user.email)
-    return response
+    return {**response, "created": True}
 
 
 def _open_account(db: Session, address: str, subject: str, claims: dict) -> tuple[User, dict]:
@@ -577,7 +577,7 @@ def _confirm_link(db: Session, request: Request, payload: LinkIn, seen: dict) ->
             letter_wait.mark(db, claims.get("wait"), user, "vk")
             db.commit()
             _audit(request, "vk_register", "success", user.email)
-            return _letter_choice(response, claims)
+            return {**_letter_choice(response, claims), "created": True}
     seen["email"] = user.email if user else None
     if not user or user.deleted_at:
         db.rollback()

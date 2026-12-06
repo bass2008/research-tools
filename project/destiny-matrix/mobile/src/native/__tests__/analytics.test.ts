@@ -63,3 +63,14 @@ it('the device id comes from the startup parameters, or nothing after the wait',
   load();
   await expect(analytics.analyticsDeviceId(10)).resolves.toBeNull();
 });
+
+it('an account counts one sign-up however many screens see it open; later sign-ins still count', () => {
+  analytics.startAnalytics();
+  const opened = { token: 't', user: { id: 7, email: 'a@b.ru' }, created: true };
+  analytics.trackAuth('email', opened);
+  // the waiting form gets the same account once the letter opened it in the app
+  analytics.trackAuth('email', { token: 't', user: { id: 7, email: 'a@b.ru' } }, true);
+  analytics.trackAuth('vk', { token: 't', user: { id: 7, email: 'a@b.ru' } });
+  analytics.trackAuth('vk', { token: 't', user: { id: 8, email: 'c@d.ru' } });
+  expect(AppMetrica.reportEvent.mock.calls).toEqual([['sign_up', { method: 'email' }], ['sign_in', { method: 'vk' }], ['sign_in', { method: 'vk' }]]);
+});

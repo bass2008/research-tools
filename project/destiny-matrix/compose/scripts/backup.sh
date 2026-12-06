@@ -56,6 +56,7 @@ test -r "$R2_ENV" || { echo "нет $R2_ENV — копию класть неку
 set -a; . "$R2_ENV"; set +a
 python3 scripts/r2-put.py "$LOCAL" "$PREFIX/$NAME"
 echo "  $NAME  $(du -h "$LOCAL" | cut -f1)"
+python3 scripts/r2-prune.py 10 || echo "  старые копии не удалены: релиз идёт дальше"
 
 # Второй адресат, пока жив аккаунт Яндекса: сервер уже не там, но бакет ещё оплачен.
 if command -v yc >/dev/null \

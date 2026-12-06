@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { D } from '@/lib/i18n';
@@ -13,8 +13,9 @@ import { LuxCard } from '../components/lux';
 import { AcceptNote } from '../components/AcceptNote';
 import { useLetterWait } from '../native/useLetterWait';
 import { useVkDate } from '../native/useVkDate';
+import { trackAuth } from '../native/analytics';
 
-const isSentOrSession = (v: unknown): v is Session | { verification_sent: true; email: string; wait?: string } =>
+const isSentOrSession = (v: unknown): v is Session | { verification_sent: true; email: string; wait?: string; new_account?: boolean } =>
   isSession(v) || (isRecord(v) && v.verification_sent === true && typeof v.email === 'string');
 
 function Box({ testID, checked, disabled, label, radio = false, onPress }: {
@@ -45,7 +46,9 @@ export default function VkData() {
   const [busy, setBusy] = useState(false), [error, setError] = useState(''), [sentTo, setSentTo] = useState<string | null>(null);
   const [waitKey, setWaitKey] = useState<string | null>(null);
   // the date choice is applied where the link is opened, so this screen only goes on
-  useLetterWait(waitKey, async reply => { await authenticate(reply); router.dismissTo((reply.deletion ? '/settings' : next) as Href); });
+  // the letter to a new address opens the account: the reply that sent it said so (api vk_id provide_email)
+  const fresh = useRef(false);
+  useLetterWait(waitKey, async reply => { await authenticate(reply); trackAuth('vk', reply, fresh.current); router.dismissTo((reply.deletion ? '/settings' : next) as Href); });
   const applyDate = useVkDate();
   const leave = () => router.dismissTo(next as Href);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -61,8 +64,9 @@ export default function VkData() {
       if (!ticket) { keep(); return; }
       const reply = await api('/mobile/auth/vk/email', isSentOrSession, { method: 'POST', anonymous: true, body: { ticket, email: chosen,
         save_birth: !!date && save, create_matrix: !!date && create } });
-      if ('verification_sent' in reply) { setSentTo(reply.email); setWaitKey(typeof reply.wait === 'string' ? reply.wait : null); setBusy(false); return; }
+      if ('verification_sent' in reply) { fresh.current = reply.new_account === true; setSentTo(reply.email); setWaitKey(typeof reply.wait === 'string' ? reply.wait : null); setBusy(false); return; }
       await authenticate(reply);
+      trackAuth('vk', reply);
       if (reply.deletion) { router.dismissTo('/settings'); return; }
       keep();
     } catch (cause) {

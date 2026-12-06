@@ -34,6 +34,6 @@ describe("«Установки приложения»", () => {
 
   it("аккаунт — номер и почта", () => {
     const html = row({ device_id: null, installs: [install("one", { device_id: null, account: { id: 33, email: "me@example.ru" } })] });
-    expect(html).toContain("#33<br/>me@example.ru");
+    expect(html).toContain('#33<br/><span class="short-email" title="me@example.ru">me@example.ru</span>');
   });
 });

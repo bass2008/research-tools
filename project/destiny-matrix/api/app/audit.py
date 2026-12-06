@@ -8,12 +8,12 @@ from contextvars import ContextVar
 
 from fastapi import Request
 
+from .client import client_kind
 from .db import SessionLocal
 from .models import SecurityAudit
 
 log = logging.getLogger("audit")
 
-CLIENT_HEADER = "x-arcana-client"
 # Where the attempt came from: the BFF marks the mobile app's requests, everything else is the site.
 client: ContextVar[str] = ContextVar("audit_client", default="site")
 # The request's address, for events written deep inside an operation that never sees the request.
@@ -21,7 +21,8 @@ address: ContextVar[str | None] = ContextVar("audit_address", default=None)
 
 
 def client_of(request: Request) -> str:
-    return "mobile" if request.headers.get(CLIENT_HEADER, "").strip().lower() == "mobile" else "site"
+    # the log keeps its stored names: `mobile` for the app
+    return "mobile" if client_kind(request) == "app" else "site"
 
 
 def client_ip(request: Request) -> str | None:

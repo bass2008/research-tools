@@ -6,15 +6,16 @@ from .. import sites
 
 from fastapi import APIRouter, Depends, Request, status
 from fastapi.responses import JSONResponse
-from sqlalchemy import func, select, text
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..i18n import say, current_locale
 from .. import access, audit, account_operations as operations
-from .. import geo, google_sign_in, letter_wait, vk_id
+from .. import geo, google_sign_in, letter_wait, site_visits, vk_id
 from ..google_sign_in import digest
 from ..http_errors import LocalizedHTTPException, error
+from ..client import client_kind
 from ..config import settings
 from ..db import get_db, begin_write
 from ..deps import current_user, ghost_session, writable_user
@@ -215,7 +216,8 @@ def register_confirm(payload: SignupConfirm, request: Request, db: Session = Dep
         audit.record("register", "success", email=user.email, ip=audit.client_ip(request))
     else:
         audit.record("mail_login", "success", email=user.email, ip=audit.client_ip(request))
-    return signed_in(db, user)
+    # `created`: this link opened the account, the app counts its sign-up by it (docs/mobile-requirements.md «Аналитика»)
+    return {**signed_in(db, user), "created": True} if created else signed_in(db, user)
 
 
 @router.post("/mail-login")
@@ -330,23 +332,17 @@ def reset_apply(payload: ResetApply, db: Session = Depends(get_db)) -> dict:
 @router.post("/metrika-client")
 def metrika_client(payload: MetrikaClientIn, request: Request, user: User = Depends(current_user),
                    ghost: bool = Depends(ghost_session), db: Session = Depends(get_db)) -> dict:
-    """Визит: браузер (ClientID Метрики или пусто, если Метрика не ответила) и страна запроса.
-    Вход админа под пользователем не учитывается."""
-    country = geo.country(request)
-    if ghost:
+    """Браузер Метрики аккаунта: связка «аккаунт ↔ ClientID», чтобы найти покупателя в Метрике, и ClientID его визита
+    сайта. Сам визит пишет пульс (`site_visits`). Вход админа под пользователем и окно приложения не считаются."""
+    geo.country(request)
+    if ghost or client_kind(request) == "app" or not payload.client_id:
         return {"ok": True}
     from sqlalchemy.dialects.sqlite import insert
-    stamp = utcnow()
-    row = insert(MetrikaClient).values(
-        user_id=user.id, counter_id=payload.counter_id, client_id=payload.client_id, country=country,
-        site_origin=sites.current().origin, first_seen_at=stamp, last_seen_at=stamp,
-    )
-    db.execute(row.on_conflict_do_update(
-        index_elements=["user_id", "counter_id", text("ifnull(client_id, '')"), text("ifnull(country, '')")],
-        set_={"last_seen_at": func.max(MetrikaClient.last_seen_at, row.excluded.last_seen_at),
-              "site_origin": row.excluded.site_origin},
-    ))
+    db.execute(insert(MetrikaClient).values(user_id=user.id, counter_id=payload.counter_id, client_id=payload.client_id,
+                                            first_seen_at=utcnow()).on_conflict_do_nothing())
     db.commit()
+    if payload.visitor:
+        site_visits.browser(payload.visitor, payload.client_id)
     return {"ok": True}
 
 

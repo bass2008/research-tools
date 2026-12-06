@@ -4,6 +4,7 @@ import Link from "@/components/ui/LocalizedLink";
 import { useLocale } from "@/components/ui/LocaleProvider";
 import { ApiError, forLocale, type AdminNotificationPage } from "@/lib/api";
 import { Pagination } from "@/components/account/Notifications";
+import ShortEmail from "./ShortEmail";
 
 export default function AdminNotifications() {
   const L = useLocale(), en = L === "en";
@@ -36,7 +37,7 @@ export default function AdminNotifications() {
     </form>
     {error && <p className="err" role="alert">{error}</p>}
     {loading ? <p className="skeleton">{en ? "Loading…" : "Загружаем…"}</p> : <div className="tablewrap"><table className="admtable"><thead><tr><th>{en ? "User" : "Пользователь"}</th><th>{en ? "Notification" : "Уведомление"}</th><th>{en ? "Delivered" : "Доставлено"}</th><th>{en ? "Read" : "Прочитано"}</th></tr></thead><tbody>
-      {data?.items.map(item => <tr key={item.delivery_id}><td>#{item.user.id}<br />{item.user.email}</td><td><strong>{item.title}</strong><p style={{ whiteSpace: "pre-line", margin: "6px 0" }}>{item.text}</p><small>#{item.delivery_id} · {en ? "Event" : "Событие"}: {when(item.created_at)}</small><br /><Link href={item.action.href}>{item.action.label} →</Link></td><td>{when(item.delivered_at)}</td><td>{item.read_at ? when(item.read_at) : en ? "Unread" : "Не прочитано"}</td></tr>)}
+      {data?.items.map(item => <tr key={item.delivery_id}><td>#{item.user.id}<br /><ShortEmail email={item.user.email} /></td><td><strong>{item.title}</strong><p style={{ whiteSpace: "pre-line", margin: "6px 0" }}>{item.text}</p><small>#{item.delivery_id} · {en ? "Event" : "Событие"}: {when(item.created_at)}</small><br /><Link href={item.action.href}>{item.action.label} →</Link></td><td>{when(item.delivered_at)}</td><td>{item.read_at ? when(item.read_at) : en ? "Unread" : "Не прочитано"}</td></tr>)}
       {!data?.items.length && <tr><td colSpan={4}>{en ? "No notifications found" : "Уведомления не найдены"}</td></tr>}
     </tbody></table></div>}
     {data && <Pagination page={page} size={data.page_size} total={data.total} onChange={setPage} disabled={loading} />}

@@ -7,6 +7,7 @@ import { useAdminLocale, useAdminMessage } from "./useAdminLocale";
 import { appVersionLabel } from "@/lib/appVersion";
 import { InstallList } from "./UserVisits";
 import { buildLabel } from "./stores";
+import ShortEmail from "./ShortEmail";
 
 const SIZE = 50;
 
@@ -26,7 +27,7 @@ export function DeviceRow({ group }: { group: AdminAppDeviceGroup }) {
         {group.device_id && group.device_id.length > 16 ? `${group.device_id.slice(0, 8)}…` : group.device_id}</code>
       <InstallList ids={group.installs.map((install) => install.client_id)} testId="app-device-installs" /></div>
       {device.model ? <span className="dim">{device.model}</span> : null}</td>
-    <td>{device.account ? <>#{device.account.id}<br />{device.account.email ?? "—"}</> : t("без входа")}</td>
+    <td>{device.account ? <>#{device.account.id}<br /><ShortEmail email={device.account.email} /></> : t("без входа")}</td>
     <td><code>{appVersionLabel(device.runtime_version, device.update)}</code></td>
     <td>{buildText(device.build, device.channel, t)}</td>
     <td>{device.installed_at ? when(device.installed_at) : "—"}</td>

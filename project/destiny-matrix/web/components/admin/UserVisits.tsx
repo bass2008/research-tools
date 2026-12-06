@@ -7,6 +7,7 @@ import ActionsMenu, { Popover, type MenuAction } from "./ActionsMenu";
 import VisitDetails from "./VisitDetails";
 import { storeName } from "./stores";
 import AdminModal from "./AdminModal";
+import ShortEmail from "./ShortEmail";
 
 export type VisitSort = "first" | "last";
 
@@ -17,7 +18,8 @@ export function AppVisitHead({ grouped, device = true, sort, onSort }: {
   const seen = (key: VisitSort, label: string) => <th aria-sort={onSort && sort === key ? "descending" : undefined}>{onSort
     ? <button type="button" className="th-sort" data-testid={`visit-sort-${key}`} aria-pressed={sort === key} onClick={() => onSort(key)}>
       {t(label)}{sort === key ? " ▼" : ""}</button> : t(label)}</th>;
-  return <>{device ? <th>{t("Устройство")}</th> : null}<th>{t("Установка")}</th><th>{t("Версия")}</th><th>{t("Страна")}</th><th>{t("Язык")}</th><th>{t("Откуда")}</th>
+  // the phone and its installs in one column; a list of one phone's visits shows the install alone
+  return <><th>{device ? t("Устройство") : t("Установка")}</th><th>{t("Версия")}</th><th>{t("Страна")}</th><th>{t("Язык")}</th><th>{t("Откуда")}</th>
     {grouped ? <>{seen("first", "Впервые замечен")}{seen("last", "Последний раз")}</> : <th>{t("Начало")}</th>}
     <th>{t("Длительность")}</th><th className="act">{t("Действия")}</th></>;
 }
@@ -48,7 +50,7 @@ export function DeviceId({ id }: { id: string | null }) {
 // a device group's accounts, the longest in the app first; past two — the first, the rest behind the eye
 export function Logins({ users }: { users: AdminLogin[] }) {
   const { t } = useAdminLocale();
-  const login = (user: AdminLogin) => <>#{user.id}<br />{user.email}</>;
+  const login = (user: AdminLogin) => <>#{user.id}<br /><ShortEmail email={user.email} /></>;
   if (!users.length) return <span className="muted">{t("без входа")}</span>;
   if (users.length <= 2) return <>{users.map((user) => <div key={user.id}>{login(user)}</div>)}</>;
   return <div style={{ display: "flex", gap: 6, alignItems: "center" }}><div>{login(users[0])} …</div>
@@ -74,10 +76,11 @@ export function AppVisitCells({ item, user, actions = [], device = true }: {
 }) {
   const { t, when } = useAdminLocale();
   const [details, setDetails] = useState(false);
-  return <>{device ? <td data-testid="app-visit-device"><DeviceId id={item.device_id} />
-    {item.model ? <div className="dim">{item.model}</div> : null}</td> : null}
-    <td>{"seen_at" in item ? item.install_id ? <code title={item.install_id}>{item.install_id.slice(0, 8)}</code> : "—"
-      : <InstallList ids={item.install_ids} />}</td>
+  const install = "seen_at" in item ? item.install_id ? <code title={item.install_id}>{item.install_id.slice(0, 8)}</code> : "—"
+    : <InstallList ids={item.install_ids} />;
+  return <>{device ? <td data-testid="app-visit-device"><div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+      <DeviceId id={item.device_id} />{install}</div>
+    {item.model ? <div className="dim">{item.model}</div> : null}</td> : <td>{install}</td>}
     <td>{item.app_version}</td><td>{item.country || "—"}</td>
     <td data-testid="app-visit-locale">{item.locale || "—"}</td><td>{storeName(item.source) ?? t("сборка разработчика")}</td>
     {"seen_at" in item ? <td>{when(item.seen_at)}</td> : <><td>{when(item.first_seen_at)}</td><td>{when(item.last_seen_at)}</td></>}
@@ -106,6 +109,16 @@ export function AppVisitCaption({ grouped }: { grouped: boolean }) {
     ? t("Одна строка — устройство и язык приложения, версия — последнего запуска; его установки (новая при каждой переустановке) — по значку, в «Стране» — все страны запусков по IP. Запуски без входа видны тоже; после входа они переходят к аккаунту. Даты — первый и последний запуск с этим набором, длительность — сумма его визитов.")
     : t("Одна строка — визит: запуск или возврат в приложение после 10 минут вне его. Длительность — время на экране с точностью до 10 секунд. Запуски без входа видны тоже; после входа они переходят к аккаунту.")}</div>;
 }
+
+type Visit = { where: "site"; at: string; item: AdminVisit } | { where: "app"; at: string; item: AdminAppLaunch };
+
+// the site's visits and the app's launches in one list, the newest first: a site page in the app's window is the app's
+export function mergeVisits(site: AdminVisit[], app: AdminAppLaunch[]): Visit[] {
+  return [...site.map((item) => ({ where: "site" as const, at: item.started_at, item })),
+    ...app.map((item) => ({ where: "app" as const, at: item.seen_at, item }))].sort((a, b) => b.at.localeCompare(a.at));
+}
+
+const host = (origin: string | null) => origin ? origin.replace(/^https?:\/\//, "") : "—";
 
 export default function UserVisits({ user, onClose }: { user: AdminUser; onClose: () => void }) {
   const { t, api, when } = useAdminLocale();
@@ -137,37 +150,42 @@ export default function UserVisits({ user, onClose }: { user: AdminUser; onClose
     try { await navigator.clipboard.writeText(value); setCopied(value); }
     catch { setCopyFailed(true); }
   };
+  const visits = items === null ? [] : mergeVisits(items, launches.items);
 
   return (
     <AdminModal title={t("Визиты: {0}", user.email)} testId="user-visits-dialog" onClose={onClose}>
-        <p className="cap">{t("Одна строка — ClientID браузера и страна по IP. Даты показывают первое и последнее обнаружение на сайте, а не отдельные визиты Метрики.")}</p>
+        <AppVisitView grouped={grouped} onChange={setGrouped} />
+        {grouped ? <AppVisitCaption grouped /> : <p className="cap">{t("Одна строка — визит. На сайте — от первого до последнего пульса страницы, новый визит после 10 минут без него; в приложении — запуск или возврат после 10 минут вне его. Страница сайта, открытая в приложении, — визит приложения. Визиты сайта до 06.12.2026 перенесены без длительности.")}</p>}
         {error ? <p className="err" role="alert">{error}</p> : items === null ? <p role="status">{t("Загрузка…")}</p>
-          : items.length === 0 ? <p>{t("Визитов пока нет. Они появятся после посещения с авторизацией.")}</p>
-          : <div className="visits-scroll"><table className="admin-table">
-            <thead><tr><th>ClientID</th><th>{t("Страна")}</th><th>{t("Счётчик")}</th><th>{t("Сайт")}</th>
-              <th>{t("Впервые замечен")}</th><th>{t("Последний раз")}</th></tr></thead>
-            <tbody>{items.map((item) => <tr key={`${item.counter_id}:${item.client_id}:${item.country}`}>
-              <td>{item.client_id ? <><code>{item.client_id}</code> <button type="button" className="btn ghost sm"
-                aria-label={t("Скопировать ClientID {0}", item.client_id)} onClick={() => void copy(item.client_id!)}>
-                {copied === item.client_id ? t("Скопировано") : t("Копировать")}</button></> : t("без Метрики")}</td>
-              <td data-testid="visit-country">{item.country || "—"}</td>
-              <td>{item.counter_id || "—"}</td><td>{item.site_origin}</td>
-              <td>{when(item.first_seen_at)}</td><td>{when(item.last_seen_at)}</td>
-            </tr>)}</tbody>
-          </table></div>}
-        {items !== null && !error ? <>
-          <h4>{t("Мобильные визиты")}</h4>
-          <AppVisitView grouped={grouped} onChange={setGrouped} />
-          <AppVisitCaption grouped={grouped} />
-          {(grouped ? apps : launches.items).length === 0 ? <p>{t("Из приложения не заходил.")}</p>
+          : grouped ? (apps.length === 0 ? <p>{t("Из приложения не заходил.")}</p>
             : <div className="visits-scroll"><table className="admin-table" data-testid="user-app-visits">
-              <thead><tr><AppVisitHead grouped={grouped} /></tr></thead>
-              <tbody>{(grouped ? apps : launches.items).map((item) => <tr key={appVisitKey(item)}>
-                <AppVisitCells item={item} /></tr>)}</tbody>
-            </table></div>}
-          {!grouped && launches.total > launches.items.length
-            ? <p className="cap">{t("Показаны последние {0} из {1}.", String(launches.items.length), String(launches.total))}</p> : null}
-        </> : null}
+              <thead><tr><AppVisitHead grouped /></tr></thead>
+              <tbody>{apps.map((item) => <tr key={appVisitKey(item)}><AppVisitCells item={item} /></tr>)}</tbody>
+            </table></div>)
+          : visits.length === 0 ? <p>{t("Визитов пока нет.")}</p>
+          : <div className="visits-scroll"><table className="admin-table" data-testid="user-visits">
+            <thead><tr><th>{t("Где")}</th><th>{t("Начало")}</th><th>{t("Длительность")}</th><th>{t("Страна")}</th><th>{t("Язык")}</th>
+              <th>{t("Откуда")}</th><th>{t("Страница или версия")}</th><th>{t("Браузер или устройство")}</th></tr></thead>
+            <tbody>{visits.map((visit) => visit.where === "site"
+              ? <tr key={`site:${visit.item.id}`} data-testid="visit-site">
+                <td>{t("Сайт")}</td><td>{when(visit.item.started_at)}</td>
+                <td>{visitDuration(visit.item.duration_seconds, t)}</td>
+                <td data-testid="visit-country">{visit.item.country || "—"}</td><td>{visit.item.locale || "—"}</td>
+                <td>{host(visit.item.site_origin)}</td><td>{visit.item.entry_path || "—"}</td>
+                <td>{visit.item.metrika_client_id ? <><code>{visit.item.metrika_client_id}</code> <button type="button" className="btn ghost sm"
+                  aria-label={t("Скопировать ClientID {0}", visit.item.metrika_client_id)} onClick={() => void copy(visit.item.metrika_client_id!)}>
+                  {copied === visit.item.metrika_client_id ? t("Скопировано") : t("Копировать")}</button></> : t("без Метрики")}</td>
+              </tr>
+              : <tr key={`app:${visit.item.id}`} data-testid="visit-app">
+                <td>{t("Приложение")}</td><td>{when(visit.item.seen_at)}</td>
+                <td>{visitDuration(visit.item.duration_seconds, t)}</td>
+                <td data-testid="visit-country">{visit.item.country || "—"}</td><td>{visit.item.locale || "—"}</td>
+                <td>{storeName(visit.item.source) ?? t("сборка разработчика")}</td><td>{visit.item.app_version}</td>
+                <td><DeviceId id={visit.item.device_id} />{visit.item.model ? <div className="dim">{visit.item.model}</div> : null}</td>
+              </tr>)}</tbody>
+          </table></div>}
+        {!grouped && launches.total > launches.items.length
+          ? <p className="cap">{t("Запуски приложения: показаны последние {0} из {1}.", String(launches.items.length), String(launches.total))}</p> : null}
         {copyFailed ? <p role="status">{t("Не удалось скопировать. Выделите ClientID и скопируйте вручную.")}</p> : null}
         <button type="button" className="btn ghost sm" onClick={onClose}>{t("Закрыть")}</button>
     </AdminModal>

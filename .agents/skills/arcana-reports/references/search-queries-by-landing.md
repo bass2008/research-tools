@@ -8,7 +8,8 @@
 python3 .agents/skills/arcana-reports/scripts/search_queries_by_landing.py
 ```
 
-Арканы за месяц: `… search_queries_by_landing.py --days 30 --group arcana`.
+Арканы за месяц: `… search_queries_by_landing.py --days 30 --group arcana`. Месяц по ширине одного экрана:
+`--days 30 --span 3` (пользователь, 06.12.2026).
 
 | Параметр | По умолчанию | Что |
 |---|---|---|
@@ -17,6 +18,7 @@ python3 .agents/skills/arcana-reports/scripts/search_queries_by_landing.py
 | `--date1`, `--date2` | из `--days` | период явно, `YYYY-MM-DD` |
 | `--group` | все | одна группа: имя или slug из `arcana_groups.SLUGS` (`arcana`, `pair-tails`, `love-middle`…) |
 | `--site` | `ru` | `ru` — arcana-sense.ru, `en` — arcana-sense.com (там почти весь поиск — Google, запросов не будет) |
+| `--span` | `1` | дней в колонке; считаются назад от вчера, первая колонка может быть короче. Сегодня — всегда отдельной колонкой. С `--span 3` месяц — 11 колонок, таблица без прокрутки от 1280 px. К имени файла добавляется `-by<N>` |
 | `--tsv` | — | собрать страницу из сохранённой выгрузки, без запроса к Метрике |
 | `--out` | `reports/metrika/search-queries-<site>-<date1>_<date2>.html` | куда писать |
 

@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
 import { site as siteParam } from "next/root-params";
-import { APP_UA } from "./inApp";
+import { clientKindOf } from "./inApp";
 import { resolveSite, resolveSiteKey } from "./siteProfile.config";
 
 /** A root param of app/[site]/[lang]; undefined where there is none: route handlers, actions, global 404. */
@@ -29,8 +29,6 @@ export async function requestSiteHeaders(request?: Request): Promise<Record<stri
   const out: Record<string, string> = { "X-Arcana-Site-Origin": (await requestSite(request)).origin };
   // a page rendered for the app's window asks the api as the app: the app keeps its own prices
   const source = request?.headers ?? await headers();
-  if (source.get("x-arcana-client")?.trim().toLowerCase() === "mobile" || (source.get("user-agent") ?? "").includes(APP_UA)) {
-    out["X-Arcana-Client"] = "mobile";
-  }
+  if (clientKindOf(source) === "app") out["X-Arcana-Client"] = "mobile";
   return out;
 }

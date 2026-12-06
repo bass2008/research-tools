@@ -11,6 +11,7 @@ import type { IndividualPage, IndividualReading } from "@/lib/individualReading"
 import RegisteredUserPicker from "./RegisteredUserPicker";
 import type { Sex } from "@/lib/matrix";
 import { browserDay } from "@/lib/today";
+import ShortEmail from "./ShortEmail";
 
 export default function AdminIndividualReadings() {
   const L = useLocale(), en = L === "en", { api } = forLocale(L);
@@ -104,7 +105,7 @@ export default function AdminIndividualReadings() {
       <th>ID</th><th>{en ? "User / dates" : "Пользователь / даты"}</th><th>{en ? "Status" : "Статус"}</th><th>{en ? "Article" : "Статья"}</th><th>{en ? "Actions" : "Действия"}</th>
     </tr></thead><tbody>{data?.items.map(row => <tr key={row.id} data-individual-id={row.id}>
       <td>{row.id}<br /><small>{new Date(row.created_at).toLocaleDateString(en ? "en-GB" : "ru-RU")}</small></td>
-      <td>{row.email}<br /><small>{individualKind(row, L)}</small><br /><small>{row.product === "personal" ? String(row.inputs.birth) : `${(row.inputs.a as { birth: string }).birth} + ${(row.inputs.b as { birth: string }).birth}`} · {row.locale.toUpperCase()}</small>{row.comment && <p>{row.comment}</p>}</td>
+      <td><ShortEmail email={row.email} /><br /><small>{individualKind(row, L)}</small><br /><small>{row.product === "personal" ? String(row.inputs.birth) : `${(row.inputs.a as { birth: string }).birth} + ${(row.inputs.b as { birth: string }).birth}`} · {row.locale.toUpperCase()}</small>{row.comment && <p>{row.comment}</p>}</td>
       <td>{labels[row.status]}</td>
       <td>{row.status !== "pending" ? <><Link href={row.href}>{row.title || (en ? "Open" : "Открыть")}</Link><br />
         <button type="button" className="profile-text-button" data-testid="individual-preview" onClick={() => openLater(() => api.individualPreview(row.id))}>{en ? "PDF preview" : "Предпросмотр PDF"}</button></> : "—"}</td>

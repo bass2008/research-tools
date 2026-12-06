@@ -6,6 +6,7 @@ import { Pagination } from "@/components/account/Notifications";
 import { useAdminLocale, useAdminMessage } from "./useAdminLocale";
 import { appVersionLabel } from "@/lib/appVersion";
 import { STORE_NAMES } from "./stores";
+import ShortEmail from "./ShortEmail";
 
 const SIZE = 50;
 
@@ -37,7 +38,7 @@ export default function AdminAppUpdateLog() {
         <tbody>{data.items.map((e) => <tr key={e.id} data-testid={`app-update-event-${e.kind}`} className={e.kind === "failed" ? "err" : undefined}>
           <td>{when(e.created_at)}</td>
           <td>{e.model || "—"}<br /><code className="dim">{e.client_id.slice(0, 8)}</code></td>
-          <td>{e.account ? <>#{e.account.id}<br />{e.account.email ?? "—"}</> : t("без входа")}</td>
+          <td>{e.account ? <>#{e.account.id}<br /><ShortEmail email={e.account.email} /></> : t("без входа")}</td>
           <td data-testid="app-update-event-channel">{e.store ? STORE_NAMES[e.store] : "—"}</td>
           <td>{what(e)}</td>
           <td>{e.kind === "failed" ? (e.error || "—") : e.previous !== null ? t("было {0}", name(e, e.previous))

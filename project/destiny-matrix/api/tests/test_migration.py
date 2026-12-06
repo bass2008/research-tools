@@ -238,7 +238,7 @@ def test_empty_base_is_created_in_the_final_shape(tmp_path, monkeypatch):
     with engine.connect() as conn:
         applied = conn.exec_driver_sql("SELECT id FROM schema_migrations").scalars().all()
     assert applied == ["001_products", "002_subscription_price", "003_granted_beside_bought",
-                       "004_subscription_rename", "005_subscription_price_390", "006_prices_390_590", "007_unique_purchase_right", "008_static_pair_chakras", "010_account_notifications", "012_remove_task_queue", "013_individual_orders", "014_mobile_accounts", "015_google_sign_in", "016_today_hidden", "017_today_person", "018_checkout_pending", "019_audit_source", "020_individual_public_id", "021_today_choice", "022_vk_id", "023_vk_profile", "024_vk_birth", "025_letter_wait", "026_last_seen_country", "027_visit_country", "028_google_email", "029_app_install", "030_app_build", "031_app_visits", "032_visit_duration", "033_visit_locale", "034_update_store", "035_app_version_label", "036_drop_visit_firebase_id", "037_update_client_first_seen", "038_device_ids", "039_drop_device_marks", "040_store_billing_tables"], \
+                       "004_subscription_rename", "005_subscription_price_390", "006_prices_390_590", "007_unique_purchase_right", "008_static_pair_chakras", "010_account_notifications", "012_remove_task_queue", "013_individual_orders", "014_mobile_accounts", "015_google_sign_in", "016_today_hidden", "017_today_person", "018_checkout_pending", "019_audit_source", "020_individual_public_id", "021_today_choice", "022_vk_id", "023_vk_profile", "024_vk_birth", "025_letter_wait", "026_last_seen_country", "027_visit_country", "028_google_email", "029_app_install", "030_app_build", "031_app_visits", "032_visit_duration", "033_visit_locale", "034_update_store", "035_app_version_label", "036_drop_visit_firebase_id", "037_update_client_first_seen", "038_device_ids", "039_drop_device_marks", "040_store_billing_tables", "041_site_visits"], \
         "новая база не должна потом мигрировать сама себя"
     with maker() as db:
         assert {o.id: o.price for o in db.query(Offer)} == {"single": 39000, "month": 59000, "pair": 39000, "individual": 199000}
@@ -350,8 +350,9 @@ def test_store_billing_tables_keep_every_order_receipt_and_notice(tmp_path, monk
         c.exec_driver_sql("DROP INDEX ix_store_orders_user_id")
         c.exec_driver_sql("CREATE INDEX ix_play_orders_user_id ON play_orders (user_id)")
         c.exec_driver_sql("CREATE TABLE schema_migrations(id TEXT PRIMARY KEY)")
-        for name, _ in schema.MIGRATIONS[:-1]:
-            c.exec_driver_sql("INSERT INTO schema_migrations(id) VALUES(?)", (name,))
+        for name, _ in schema.MIGRATIONS:
+            if name != "040_store_billing_tables":
+                c.exec_driver_sql("INSERT INTO schema_migrations(id) VALUES(?)", (name,))
     schema.ensure(); schema.ensure()
     with maker() as db:
         receipt = db.get(StorePurchase, 1)

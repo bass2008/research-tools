@@ -111,9 +111,8 @@ class Settings(BaseSettings):
 
     matrices_hard_cap: int = Field(default=2000, ge=1)
 
-    # Боевой pulse пишет последнее появление пакетно раз в час. Локальный compose переопределяет
-    # интервал секундами, чтобы поведение можно было проверить без часового ожидания.
-    presence_flush_seconds: int = Field(default=3600, ge=5, le=86_400)
+    # visits of the site and launches of the app reach the database in one batch this often (Decision 3)
+    presence_flush_seconds: int = Field(default=1800, ge=5, le=86_400)
 
     # Почта. Без smtp_user и smtp_password отправка выключена: локально и в тестах письма
     # только пишутся в лог.

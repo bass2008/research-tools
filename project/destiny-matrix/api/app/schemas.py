@@ -204,6 +204,8 @@ class MetrikaClientIn(BaseModel):
     # client_id null: Metrika did not answer, the visit is recorded without it
     counter_id: int = Field(ge=0, le=9007199254740991)
     client_id: str | None = Field(pattern=r"^[0-9]{1,64}$")
+    # the pulse's visitor of this browser: the ClientID goes onto its own site visit (api/app/site_visits.py)
+    visitor: str | None = Field(default=None, min_length=6, max_length=64)
 
     @model_validator(mode="after")
     def client_needs_counter(self):

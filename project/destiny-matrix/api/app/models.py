@@ -5,7 +5,7 @@ import json
 import uuid
 
 from sqlalchemy import (Boolean, Date, DateTime, ForeignKey, Index, Integer, String, Text, event,
-                        func, text)
+                        UniqueConstraint, func, text)
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -105,11 +105,6 @@ class User(Base):
                                                server_default=text("1"))
     created_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), nullable=False,
                                                     default=utcnow, server_default=func.now())
-    # Пульс приходит каждые 45 секунд, но это поле обновляется пакетно раз в час: иначе одна
-    # открытая вкладка превращала бы SQLite WAL в непрерывный журнал служебных записей.
-    last_seen_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
-    # country of that visit by IP: ISO code or "unknown" (docs/user-country-ip.md)
-    last_seen_country: Mapped[str | None] = mapped_column(String(7))
     email_verified_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
     # created by «Купить»: the account opens after a paid purchase or a confirmed email (access.checkout_pending)
     checkout_pending_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
@@ -202,27 +197,36 @@ class VkAuthChallenge(Base):
     link_version: Mapped[int | None] = mapped_column(Integer)
 
 
+# the account's Metrika browsers: finds a buyer in Metrika; its visits are site_visits (docs/schema.md «Визиты»)
 class MetrikaClient(Base):
     __tablename__ = "metrika_clients"
-    # one row per visit key; NULL equals NULL here, a plain unique key would let them repeat
-    __table_args__ = (Index("ux_metrika_clients_visit", "user_id", "counter_id", text("ifnull(client_id, '')"),
-                            text("ifnull(country, '')"), unique=True),)
+    __table_args__ = (UniqueConstraint("user_id", "counter_id", "client_id", name="ux_metrika_clients_link"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     counter_id: Mapped[int] = mapped_column(Integer, nullable=False)
-    # NULL — Metrika did not answer (blocked or absent); counter_id is then the site's counter or 0
-    client_id: Mapped[str | None] = mapped_column(String(64))
-    # country of the request by IP (docs/user-country-ip.md); NULL — recorded before migration 027
-    country: Mapped[str | None] = mapped_column(String(7))
-    site_origin: Mapped[str] = mapped_column(String(255), nullable=False)
+    client_id: Mapped[str] = mapped_column(String(64), nullable=False)
     first_seen_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    last_seen_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
-    def item(self) -> dict:
-        return {"client_id": self.client_id, "counter_id": self.counter_id, "country": self.country,
-                "site_origin": self.site_origin, "first_seen_at": iso(self.first_seen_at),
-                "last_seen_at": iso(self.last_seen_at)}
+
+# a visit of the site, written by the api from the pulse (api/app/site_visits.py), never by the browser; the app's
+# window is the app's and is not here. A row before 041 came from the old visit keys: no visitor, page or duration
+class SiteVisit(Base):
+    __tablename__ = "site_visits"
+    __table_args__ = (Index("ix_site_visits_user_started", "user_id", "started_at"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    # the anonymous visitor of the pulse (web/components/ui/PulseBeacon.tsx, localStorage)
+    visitor: Mapped[str | None] = mapped_column(String(64), index=True)
+    site_origin: Mapped[str | None] = mapped_column(String(255))
+    entry_path: Mapped[str | None] = mapped_column(String(200))
+    # by IP of the visit's first pulse (docs/user-country-ip.md): ISO code or "unknown"
+    country: Mapped[str | None] = mapped_column(String(7))
+    locale: Mapped[str | None] = mapped_column(String(2))
+    metrika_client_id: Mapped[str | None] = mapped_column(String(64))
+    started_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
+    duration_seconds: Mapped[int | None] = mapped_column(Integer)
 
 
 class PushToken(Base):
@@ -240,7 +244,7 @@ class PushToken(Base):
     updated_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
 
 
-# metrika_clients of the mobile app: every launch it reports (POST /mobile/visit, at most every ten minutes) with the
+# the twin of site_visits for the mobile app: every launch it reports (POST /mobile/visit, at most every ten minutes) with the
 # install, device, account, app version, AppMetrica id and country by IP. A launch without an account
 # is a row too (user_id NULL): the admin sees every install; its «По группам» groups these rows on the fly.
 class AppVisit(Base):

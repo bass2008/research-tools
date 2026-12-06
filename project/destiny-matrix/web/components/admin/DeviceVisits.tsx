@@ -6,6 +6,7 @@ import { Pagination } from "@/components/account/Notifications";
 import { AppVisitCells, AppVisitHead } from "./UserVisits";
 import { useAdminLocale, useAdminMessage } from "./useAdminLocale";
 import AdminModal from "./AdminModal";
+import ShortEmail from "./ShortEmail";
 
 export const SIZE = 20;
 
@@ -45,7 +46,7 @@ export function DeviceLaunches({ data, page, loading, onPage }: {
     <div className="visits-scroll"><table className="admin-table" data-testid="device-visits">
       <thead><tr><th>{t("Логин")}</th><AppVisitHead grouped={false} device={false} /></tr></thead>
       <tbody>{data.items.map((item) => <tr key={item.id}>
-        <td>{item.user ? <>#{item.user.id}<br />{item.user.email}</> : <span className="muted">{t("без входа")}</span>}</td>
+        <td>{item.user ? <>#{item.user.id}<br /><ShortEmail email={item.user.email} /></> : <span className="muted">{t("без входа")}</span>}</td>
         <AppVisitCells item={item} user={item.user} device={false} /></tr>)}</tbody>
     </table></div>
     {data.total > SIZE ? <Pagination page={page} size={SIZE} total={data.total} onChange={onPage} disabled={loading} /> : null}

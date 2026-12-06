@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app import geo, google_sign_in as google, presence, schema
 from app.config import settings
 from app.db import Base
-from app.models import MetrikaClient, User
+from app.models import MetrikaClient, SiteVisit, User
 from app.security import create_token
 
 AUDIENCE = "123-arcana.apps.googleusercontent.com"
@@ -101,78 +101,52 @@ def test_only_country_dependent_answers_carry_the_header(client):
     assert geo.HEADER not in client.get("/api/auth/me", headers=at(US)).headers
 
 
-def test_pulse_names_the_country_and_keeps_it_as_the_last_visit(client, auth, db, db_engine):
+def test_pulse_names_the_country_and_keeps_it_as_the_last_visit(client, auth, db):
     guest = client.post("/api/pulse", json={"visitor": "гость-страны", "path": "/"}, headers=at(KZ))
     assert guest.status_code == 200 and guest.headers[geo.HEADER] == "KZ"
 
     headers = auth("country@example.ru")
     user = db.scalar(select(User).where(User.email == "country@example.ru"))
-    client.post("/api/pulse", json={"visitor": "посетитель-страны", "path": "/"}, headers=at(US, headers))
-    client.post("/api/pulse", json={"visitor": "посетитель-страны", "path": "/"}, headers=at(KZ, headers))
-    db.refresh(user)
-    assert user.last_seen_country is None, "страна записана сразу, а не почасовым пакетом"
-    assert presence.flush(sessionmaker(bind=db_engine, autoflush=False, expire_on_commit=False)) == 1
-    db.refresh(user)
-    assert user.last_seen_country == "KZ" and user.last_seen_at is not None
-
+    # a visit keeps the country of its first pulse; «last seen» is the latest visit's
+    client.post("/api/pulse", json={"visitor": "браузер-сша", "path": "/"}, headers=at(US, headers))
+    client.post("/api/pulse", json={"visitor": "браузер-сша", "path": "/"}, headers=at(KZ, headers))
     admin = auth(settings.admins[0])
-    card = client.get(f"/api/admin/users/{user.id}", headers=admin).json()
-    assert card["user"]["last_seen_country"] == "KZ"
+    card = lambda: client.get(f"/api/admin/users/{user.id}", headers=admin).json()["user"]["last_seen_country"]
+    assert card() == "US"
+    client.post("/api/pulse", json={"visitor": "браузер-казахстан", "path": "/"}, headers=at(KZ, headers))
+    assert card() == "KZ"
 
 
-def test_an_admin_inside_someone_elses_session_leaves_no_country(client, auth, db, db_engine):
+def test_an_admin_inside_someone_elses_session_leaves_no_country(client, auth, db):
     auth("ghost-country@example.ru")
     user = db.scalar(select(User).where(User.email == "ghost-country@example.ru"))
     ghost = {"Authorization": f"Bearer {create_token(user.id, user.password_hash, ghost=True)}"}
     assert client.post("/api/pulse", json={"visitor": "админ-внутри", "path": "/"}, headers=at(US, ghost)).status_code == 200
-    assert presence.flush(sessionmaker(bind=db_engine, autoflush=False, expire_on_commit=False)) == 0
-    db.refresh(user)
-    assert user.last_seen_country is None
-
-
-def test_a_flush_without_a_country_keeps_the_stored_one(auth, db, db_engine):
-    auth("keep-country@example.ru")
-    user = db.scalar(select(User).where(User.email == "keep-country@example.ru"))
-    maker = sessionmaker(bind=db_engine, autoflush=False, expire_on_commit=False)
-    presence.touch_user(user.id, dt.datetime(2026, 11, 23, 10, tzinfo=dt.timezone.utc), country="US")
-    presence.flush(maker)
-    presence.touch_user(user.id, dt.datetime(2026, 11, 23, 11, tzinfo=dt.timezone.utc))
-    presence.flush(maker)
-    db.refresh(user)
-    assert user.last_seen_country == "US"
+    admin = auth(settings.admins[0])
+    assert client.get(f"/api/admin/users/{user.id}", headers=admin).json()["user"]["last_seen_country"] is None
 
 
 def test_a_visit_is_a_browser_and_a_country_even_without_metrika(client, auth, db):
     owner = auth("visit-country@example.ru")
     uid = db.scalar(select(User.id).where(User.email == "visit-country@example.ru"))
     first, second = "1791351251663069918", "1791351251663069919"
+    # two browsers: the US one gives Metrika's ClientID, the Kazakh one does not answer
+    client.post("/api/pulse", json={"visitor": "браузер-первый", "path": "/ru"}, headers=at(US, owner))
+    assert client.post("/api/auth/metrika-client", json={"counter_id": COUNTER, "client_id": first, "visitor": "браузер-первый"},
+                       headers=at(US, owner)).headers[geo.HEADER] == "US"
+    client.post("/api/pulse", json={"visitor": "браузер-второй", "path": "/ru/pay"}, headers=at(KZ, owner))
+    client.post("/api/auth/metrika-client", json={"counter_id": COUNTER, "client_id": None}, headers=at(KZ, owner))
+    client.post("/api/auth/metrika-client", json={"counter_id": COUNTER, "client_id": second, "visitor": "браузер-второй"},
+                headers=at(KZ, owner))
 
-    def visit(client_id, ip, counter=COUNTER):
-        answer = client.post("/api/auth/metrika-client", json={"counter_id": counter, "client_id": client_id},
-                             headers=at(ip, owner))
-        assert answer.status_code == 200, answer.text
-        return answer
-
-    assert visit(first, US).headers[geo.HEADER] == "US"
-    visit(first, US)
-    visit(first, KZ)        # the same browser from another country — another row
-    visit(second, KZ)       # another browser from the same country — another row
-    visit(None, KZ)         # Metrika did not answer
-    visit(None, KZ)
-    visit(None, US, counter=0)  # the site has no counter
-
-    rows = db.scalars(select(MetrikaClient).where(MetrikaClient.user_id == uid)).all()
-    assert sorted((r.counter_id, r.client_id or "", r.country) for r in rows) == [
-        (0, "", "US"), (COUNTER, "", "KZ"), (COUNTER, first, "KZ"), (COUNTER, first, "US"), (COUNTER, second, "KZ")]
-    assert {r.client_id for r in rows if r.counter_id == 0} == {None}, "визит без Метрики записан не с NULL"
-
+    visits = db.scalars(select(SiteVisit).where(SiteVisit.user_id == uid).order_by(SiteVisit.id)).all()
+    assert [(v.country, v.entry_path) for v in visits] == [("US", "/ru"), ("KZ", "/ru/pay")]
     admin = auth(settings.admins[0])
     items = client.get(f"/api/admin/users/{uid}/visits", headers=admin).json()["items"]
-    assert {(i["client_id"], i["country"]) for i in items} == {
-        (None, "US"), (None, "KZ"), (first, "KZ"), (first, "US"), (second, "KZ")}
+    assert {(i["country"], i["entry_path"]) for i in items} == {("US", "/ru"), ("KZ", "/ru/pay")}
     summary = client.get(f"/api/admin/users/{uid}/details", headers=admin)
     assert summary.status_code == 200
-    assert summary.json()["visits"]["clients"] == 2, "строки страны посчитаны как отдельные браузеры"
+    assert summary.json()["visits"]["clients"] == 2
     assert summary.json()["visits"]["countries"] == ["KZ", "US"]
     # the app's visits count too (audit 24.11 T5)
     from app.models import AppVisit
@@ -204,7 +178,6 @@ def _before(tmp_path, monkeypatch, name: str):
         connection.exec_driver_sql(
             "INSERT INTO metrika_clients VALUES (1, 111856670, '1791351251663069918', 'https://arcana-sense.ru', "
             "'2026-11-01 10:00:00', '2026-11-20 10:00:00')")
-        connection.exec_driver_sql("ALTER TABLE users DROP COLUMN last_seen_country")
         connection.exec_driver_sql("CREATE TABLE schema_migrations(id TEXT PRIMARY KEY)")
         for migration, _ in schema.MIGRATIONS:
             if migration not in name:
@@ -214,19 +187,15 @@ def _before(tmp_path, monkeypatch, name: str):
 
 
 def test_migrations_add_the_country_and_keep_every_visit(tmp_path, monkeypatch):
-    engine = _before(tmp_path, monkeypatch, "026_last_seen_country 027_visit_country")
-    assert len(schema.migrate()) == 2
+    engine = _before(tmp_path, monkeypatch, "026_last_seen_country 027_visit_country 041_site_visits")
+    assert len(schema.migrate()) == 3
     assert schema.migrate() == []
     with Session(engine) as db:
-        assert db.get(User, 1).last_seen_country is None
-        row = db.scalars(select(MetrikaClient)).one()
-        assert (row.user_id, row.counter_id, row.client_id, row.country) == (1, 111856670, "1791351251663069918", None)
-        assert row.site_origin == "https://arcana-sense.ru"
-        db.add(MetrikaClient(user_id=1, counter_id=111856670, client_id="1791351251663069918", country="RU",
-                             site_origin="https://arcana-sense.ru", first_seen_at=row.first_seen_at,
-                             last_seen_at=row.last_seen_at))
-        db.commit()
-        assert len(db.scalars(select(MetrikaClient)).all()) == 2, "страна не вошла в ключ"
+        visits = db.scalars(select(SiteVisit).order_by(SiteVisit.started_at)).all()
+        assert [(v.user_id, v.metrika_client_id, v.country, v.site_origin) for v in visits] == [
+            (1, "1791351251663069918", None, "https://arcana-sense.ru")] * 2
+        assert [(r.user_id, r.counter_id, r.client_id) for r in db.scalars(select(MetrikaClient))] == [
+            (1, 111856670, "1791351251663069918")]
     with engine.connect() as connection:
         assert connection.exec_driver_sql("PRAGMA foreign_key_check").all() == []
     engine.dispose()

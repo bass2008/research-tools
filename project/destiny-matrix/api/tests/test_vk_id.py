@@ -103,6 +103,7 @@ def test_new_person_gets_open_account_without_letter(client, db, vk):
     assert response.status_code == 200, response.text
     data = response.json()
     assert data["user"]["email"] == "person@mail.ru" and data["user"]["has_password"] is False
+    assert data["created"] is True, "приложение не узнает, что это регистрация"
     assert data["user"]["email_verified_at"]
     assert client.get("/api/auth/me", headers={"Authorization": f"Bearer {data['token']}"}).status_code == 200
     assert db.get(VkIdentity, "777").user_id == data["user"]["id"]
@@ -137,7 +138,7 @@ def test_existing_email_account_is_linked_at_once(client, db, vk):
     body, query = start(client, vk)
     result = finish(client, body, query)
     assert result.status_code == 200, result.text
-    assert result.json()["user"]["id"] == owner
+    assert result.json()["user"]["id"] == owner and "created" not in result.json()
     db.expire_all()
     assert db.get(User, owner).email_verified_at is not None and db.get(User, owner).has_password is True
     assert db.get(VkIdentity, "777").user_id == owner
@@ -191,6 +192,7 @@ def test_new_typed_email_opens_the_account_only_from_its_letter(client, db, vk, 
     ticket = no_email_ticket(client, vk)
     response = client.post("/api/auth/vk/email", json={"ticket": ticket, "email": " New@Yandex.ru ", "back": "?order=arcana-1-0123abcd"})
     assert response.status_code == 200 and sent_reply(response.json()) == "new@yandex.ru"
+    assert response.json()["new_account"] is True
     assert db.scalar(select(func.count()).select_from(User)) == 0 and db.get(VkIdentity, "777") is None
     to, subject, body = sent[0]
     assert to == "new@yandex.ru" and subject == "Подтвердите почту"
@@ -198,9 +200,10 @@ def test_new_typed_email_opens_the_account_only_from_its_letter(client, db, vk, 
     made = client.post("/api/auth/vk/link/confirm", json={"token": letter_token(body)})
     assert made.status_code == 200, made.text
     user = made.json()["user"]
-    assert user["email"] == "new@yandex.ru" and user["email_verified_at"]
+    assert user["email"] == "new@yandex.ru" and user["email_verified_at"] and made.json()["created"] is True
     assert db.get(VkIdentity, "777").user_id == user["id"]
-    assert client.post("/api/auth/vk/link/confirm", json={"token": letter_token(body)}).json()["user"]["id"] == user["id"]
+    again = client.post("/api/auth/vk/link/confirm", json={"token": letter_token(body)}).json()
+    assert again["user"]["id"] == user["id"] and "created" not in again
     vk.user = {"user_id": "777", "email": ""}
     body, query = start(client, vk)
     assert finish(client, body, query).json()["user"]["id"] == user["id"]
@@ -225,13 +228,14 @@ def test_typed_email_of_an_existing_account_links_only_from_its_letter(client, d
     ticket = no_email_ticket(client, vk)
     response = client.post("/api/auth/vk/email", json={"ticket": ticket, "email": "owner@yandex.ru", "back": "?order=arcana-1-0123abcd"})
     assert response.status_code == 200 and sent_reply(response.json()) == "owner@yandex.ru"
-    assert "token" not in response.json() and db.get(VkIdentity, "777") is None
+    assert "token" not in response.json() and response.json()["new_account"] is False and db.get(VkIdentity, "777") is None
     to, subject, body = sent[0]
     assert to == "owner@yandex.ru" and subject == "Вход через VK ID" and "&back=%3Forder%3Darcana-1-0123abcd" in body
     token = body.split("#token=")[1].split("&")[0]
     confirmed = client.post("/api/auth/vk/link/confirm", json={"token": token})
     assert confirmed.status_code == 200, confirmed.text
     assert confirmed.json()["user"]["id"] == owner and confirmed.json()["user"]["email_verified_at"]
+    assert "created" not in confirmed.json()
     assert db.get(VkIdentity, "777").user_id == owner
     body, query = start(client, vk)
     assert finish(client, body, query).json()["user"]["id"] == owner

@@ -3,8 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/components/ui/LocaleProvider", () => ({ useLocale: () => "ru" }));
 
-import type { AdminAppLaunch, AdminAppVisit } from "@/lib/api";
-import { AppVisitCells, AppVisitHead, Logins, appVisitKey } from "./UserVisits";
+import type { AdminAppLaunch, AdminAppVisit, AdminVisit } from "@/lib/api";
+import { AppVisitCells, AppVisitHead, Logins, appVisitKey, mergeVisits } from "./UserVisits";
 import { visitDetailRows } from "./VisitDetails";
 
 const visit = (locale: string | null): AdminAppVisit => ({
@@ -59,16 +59,16 @@ describe("сведения мобильного визита", () => {
 });
 
 describe("устройство мобильного визита", () => {
-  it("в группе ID устройства и установки спрятаны за значками", () => {
+  it("в группе устройство и его установки — одна колонка, ID спрятаны за значками", () => {
     const head = cells(renderToStaticMarkup(<table><thead><tr><AppVisitHead grouped /></tr></thead></table>));
     const html = renderToStaticMarkup(<table><tbody><tr><AppVisitCells item={visit("ru")} /></tr></tbody></table>);
     const row = cells(html);
-    expect(head.slice(0, 2)).toEqual(["Устройство", "Установка"]);
+    expect(head.slice(0, 2)).toEqual(["Устройство", "Версия"]);
     expect(row[0]).toContain('data-testid="visit-device"');
     expect(row[0]).toContain("SM-S928B");
+    expect(row[0]).toContain('data-testid="visit-installs"');
+    expect(row[0]).toMatch(/>2<\/span><\/button>/);
     expect(html).not.toContain("0a1b2c3d4e5f6071");
-    expect(row[1]).toContain('data-testid="visit-installs"');
-    expect(row[1]).toMatch(/>2<\/span><\/button>/);
     expect(html).not.toContain("f6e5d4c3");
   });
 
@@ -76,8 +76,8 @@ describe("устройство мобильного визита", () => {
     const launch: AdminAppLaunch = { id: 1, seen_at: "2026-12-01T10:00:00Z", device_id: null, model: null, install_id: "a1b2c3d4e5f6",
       appmetrica_id: null, app_version: "1.0.0", country: null, locale: "ru", source: "google", duration_seconds: 10 };
     const row = cells(renderToStaticMarkup(<table><tbody><tr><AppVisitCells item={launch} /></tr></tbody></table>));
-    expect(row[0]).toBe("");
-    expect(row[1]).toContain("a1b2c3d4");
+    expect(row[0]).not.toContain('data-testid="visit-device"');
+    expect(row[0]).toContain("a1b2c3d4");
   });
 
   it("установки одного телефона — одна группа", () => {
@@ -122,5 +122,15 @@ describe("сортировка мобильных визитов", () => {
     expect(html).toContain('data-testid="visit-sort-first" aria-pressed="true"');
     expect(html).toContain('data-testid="visit-sort-last" aria-pressed="false"');
     expect(html).toContain("Впервые замечен ▼");
+  });
+});
+
+describe("визиты человека — одна таблица сайта и приложения", () => {
+  it("свежие сверху, у каждой строки — где она была", () => {
+    const site = (id: number, started_at: string): AdminVisit => ({ id, started_at, duration_seconds: 90, country: "RU", locale: "ru",
+      site_origin: "https://arcana-sense.ru", entry_path: "/ru/pay", metrika_client_id: null });
+    const launch = { ...visit("ru"), id: 3, seen_at: "2026-12-06T09:00:00Z", install_id: null, appmetrica_id: null } as unknown as AdminAppLaunch;
+    const merged = mergeVisits([site(1, "2026-12-06T10:00:00Z"), site(2, "2026-12-05T10:00:00Z")], [launch]);
+    expect(merged.map((v) => [v.where, v.item.id])).toEqual([["site", 1], ["app", 3], ["site", 2]]);
   });
 });

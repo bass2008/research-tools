@@ -6,7 +6,7 @@ import { isSession, vkApplyOf, vkBirthOf } from '../../native/contracts';
 import { useVkDate } from '../../native/useVkDate';
 import { Action, Body, Card, Page } from '../../components/ui';
 import { AppLink } from '../../components/AppLink';
-import { track } from '../../native/analytics';
+import { trackAuth } from '../../native/analytics';
 import { takeSignupReturn } from '../../native/signupReturn';
 export default function Confirm() {
   const { token, kind } = useLocalSearchParams<{ token?: string; kind?: string }>();
@@ -23,6 +23,7 @@ function ConfirmLink({ token, kind }: { token?: string; kind?: string }) {
         // the letter proves the mailbox: VK ID is linked to that account (api/app/vk_id.py confirm_link)
         const reply = await api('/mobile/auth/vk/link/confirm', isSession, { method: 'POST', anonymous: true, body: { token } });
         await authenticate(reply);
+        trackAuth('vk', reply);
         const apply = !reply.deletion && vkApplyOf(reply);
         if (apply) {
           applyDate({ date: { birth: apply.birth, sex: apply.sex }, save: apply.save, create: apply.create,
@@ -37,7 +38,7 @@ function ConfirmLink({ token, kind }: { token?: string; kind?: string }) {
         // the letter proves the mailbox: the account opens (api/app/routers/auth.py register_confirm, google_sign_in.py confirm_link)
         const reply = await api('/mobile/auth/confirm', isSession, { method: 'POST', anonymous: true, body: { token, kind } });
         await authenticate(reply);
-        track(kind === 'signup' ? 'sign_up' : 'sign_in', { method: kind === 'signup' ? 'email' : 'google_letter' });
+        trackAuth(kind === 'signup' ? 'email' : 'google_letter', reply);
         const next = await takeSignupReturn();
         router.dismissTo((reply.deletion ? '/settings' : next) as never);
       }} /> : !token || !['verify_email', 'change_email'].includes(kind ?? '') ?

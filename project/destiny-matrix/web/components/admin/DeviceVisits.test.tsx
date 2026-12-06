@@ -17,7 +17,7 @@ const render = (items: AdminAppLaunchRow[], total = items.length) =>
 describe("«Все визиты» устройства", () => {
   it("строка — запуск со своим логином, запуск без входа так и подписан", () => {
     const html = render([launch(1, { id: 7, email: "who@example.ru" }), launch(2, null)]);
-    expect(html).toContain("#7<br/>who@example.ru");
+    expect(html).toContain('#7<br/><span class="short-email" title="who@example.ru">who@example.ru</span>');
     expect(html).toContain("без входа");
     expect(html.match(/<tr>/g)).toHaveLength(3);
   });

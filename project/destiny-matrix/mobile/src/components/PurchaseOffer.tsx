@@ -24,7 +24,8 @@ function Benefit({ text, light }: { text: string; light: boolean }) {
   </View>;
 }
 
-export function PurchaseOffer({ sku, price, busy, requiresSignIn = false, onPress }: { sku: ProductId; price: string; busy: boolean; requiresSignIn?: boolean; onPress: () => Promise<void> }) {
+// regular: the store's base plan beside its sale offer — the first 3 months at `price`, every renewal at `regular`
+export function PurchaseOffer({ sku, price, regular = null, busy, requiresSignIn = false, onPress }: { sku: ProductId; price: string; regular?: string | null; busy: boolean; requiresSignIn?: boolean; onPress: () => Promise<void> }) {
   const { t } = useApp(); const subscription = sku === 'month';
   const title = subscription ? t('Все разборы на 3 месяца', 'All readings for 3 months') : sku === 'pair' ? t('Полный разбор этой пары', 'Full reading for this couple') : t('Полный разбор этой даты', 'Full reading for this date');
   const label = t('Подписка · автоматические разборы', 'Subscription · automatic readings');
@@ -33,9 +34,10 @@ export function PurchaseOffer({ sku, price, busy, requiresSignIn = false, onPres
   const light = !subscription;
   const priceBlock = <View style={s.priceRow}>
     <Text style={[s.price, { color: light ? lux.goldLight : lux.goldDark }]}>{price}</Text>
+    {regular ? <Text testID={`purchase-was-${sku}`} style={[s.per, s.was]}>{regular}</Text> : null}
     <Text style={[s.per, { color: light ? c('#c9d6cf') : lux.muted }]}>{subscription ? t('/ 3 месяца', '/ 3 months') : t('один раз', 'once')}</Text>
   </View>;
-  const terms = <Text style={[s.terms, { color: light ? c('#c9d6cf') : lux.muted }]}>{subscription ? t(`${price} каждые 3 месяца с автопродлением. Отмена в Google Play; доступ до конца оплаченного срока.`, `Renews automatically at ${price} every 3 months. Cancel in Google Play; access lasts until the paid period ends.`) : t('Разовая покупка, доступ без ограничения срока.', 'One-time purchase with lifetime access.')}</Text>;
+  const terms = <Text style={[s.terms, { color: light ? c('#c9d6cf') : lux.muted }]}>{subscription ? regular ? t(`${price} за первые 3 месяца, дальше ${regular} каждые 3 месяца с автопродлением. Отмена в Google Play; доступ до конца оплаченного срока.`, `${price} for the first 3 months, then renews automatically at ${regular} every 3 months. Cancel in Google Play; access lasts until the paid period ends.`) : t(`${price} каждые 3 месяца с автопродлением. Отмена в Google Play; доступ до конца оплаченного срока.`, `Renews automatically at ${price} every 3 months. Cancel in Google Play; access lasts until the paid period ends.`) : t('Разовая покупка, доступ без ограничения срока.', 'One-time purchase with lifetime access.')}</Text>;
   const actionLabel = requiresSignIn ? subscription ? t('Войти для подписки', 'Sign in to subscribe') : t('Войти для покупки', 'Sign in to purchase')
     : subscription ? t('Оформить подписку', 'Subscribe') : t('Купить разбор', 'Buy this reading');
   const nyTree = useNyTree();
@@ -84,6 +86,7 @@ const s = themed(() => StyleSheet.create({
   priceRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 10, rowGap: 2 },
   price: { fontFamily: fonts.display, fontSize: 44, lineHeight: 52, fontVariant: ['lining-nums', 'tabular-nums'] },
   per: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20 },
+  was: { color: lux.muted, textDecorationLine: 'line-through' },
   terms: { fontFamily: fonts.body, fontSize: 12, lineHeight: 19 },
   numeral: { fontFamily: fonts.display, fontVariant: ['lining-nums'], fontSize: 28, lineHeight: 32, color: lux.gold, minWidth: 40 },
   itemTitle: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 21, color: lux.ink },

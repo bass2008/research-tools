@@ -7,7 +7,7 @@ import { AfterArrival } from './AfterArrival';
 import { isSession, vkBirthOf, type Session } from '../native/contracts';
 import { authHref, safeAuthReturn } from '../native/authReturn';
 import { isRecord } from '../native/http';
-import { track } from '../native/analytics';
+import { trackAuth } from '../native/analytics';
 import { rememberSignupReturn } from '../native/signupReturn';
 
 // registration without a purchase answers with the letter it sent, not with a session
@@ -41,16 +41,18 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' | 'forgot' | 're
     submitting.current = true; setBusy(true);
     try { await operation(); } finally { submitting.current = false; setBusy(false); }
   };
-  const signedIn = async (session: Session, method = 'email') => {
+  // what the letter now awaited will be: a registration's or a Google letter to a new address opens an account
+  const letter = useRef({ method: 'email', signUp: false });
+  const signedIn = async (session: Session, method = 'email', signUp = session.created === true || (mode === 'register' && method === 'email')) => {
     await authenticate(session);
-    track(mode === 'register' && method === 'email' ? 'sign_up' : 'sign_in', { method });
+    trackAuth(method, session, signUp);
     setPassword('');
     const offer = !session.deletion && vkBirthOf(session);
     if (offer) { router.replace({ pathname: '/vk-data', params: { ...offer, next: returnTo } } as never); return; }
     router.dismissTo(session.deletion ? '/settings' : returnTo);
   };
   // the registration letter opened in the browser or on another device signs this screen in too
-  useLetterWait(waitKey, signedIn);
+  useLetterWait(waitKey, session => signedIn(session, letter.current.method, letter.current.signUp));
   const title = mode === 'login' ? D.auth.signIn[locale] : mode === 'register' ? D.auth.createAccount[locale] : D.auth.forgotTitle[locale];
   // the deck fan, the gold title and the form drew during the slide in and made it jerk (docs/mobile-tech.md «Плавность»):
   // they come once the screen has arrived, as the cabinet's body does
@@ -67,7 +69,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' | 'forgot' | 're
       <Body muted>{D.auth.signupSentNote[locale]}</Body>
     </View> : done ? <Body>{t('Если адрес зарегистрирован, письмо со ссылкой отправлено. Проверьте также папку «Спам».', 'If the address is registered, a reset link has been sent. Check your spam folder too.')}</Body> : <>
       {google && <GoogleSignIn disabled={busy} run={run} onAuthenticated={session => signedIn(session, 'google')} forgotHref={authHref('forgot', returnTo)}
-        onLetterSent={(email, wait) => { void rememberSignupReturn(returnTo); setSentTo(email); setWaitKey(wait); }} />}
+        onLetterSent={(email, wait, newAccount) => { letter.current = { method: 'google_letter', signUp: newAccount }; void rememberSignupReturn(returnTo); setSentTo(email); setWaitKey(wait); }} />}
       {(mode === 'login' || mode === 'register') && <VkIdSignIn disabled={busy} run={run} onAuthenticated={session => signedIn(session, 'vk')} next={returnTo} />}
       {mode !== 'reset' && <Field label={D.auth.email[locale]} testID="auth-email" value={email} onChangeText={setEmail} editable={!busy} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email" />}
       {mode !== 'forgot' && <Field label={D.auth.password[locale]} testID="auth-password" value={password} onChangeText={setPassword} editable={!busy} secureTextEntry autoCapitalize="none" autoCorrect={false} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />}
@@ -76,7 +78,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' | 'forgot' | 're
           if (mode === 'forgot') { await api('/auth/reset/request', isRecord, { method: 'POST', anonymous: true, body: { email } }); setDone(true); return; }
           const reply = await api(mode === 'reset' ? '/mobile/auth/reset/apply' : `/mobile/auth/${mode}`, isSignup,
             { method: 'POST', anonymous: true, body: mode === 'reset' ? { token: params.token, password } : { email, password } });
-          if ('verification_sent' in reply) { void rememberSignupReturn(returnTo); setPassword(''); setSentTo(reply.email); setWaitKey(typeof reply.wait === 'string' ? reply.wait : null); return; }
+          if ('verification_sent' in reply) { letter.current = { method: 'email', signUp: mode === 'register' }; void rememberSignupReturn(returnTo); setPassword(''); setSentTo(reply.email); setWaitKey(typeof reply.wait === 'string' ? reply.wait : null); return; }
           await signedIn(reply);
         })} />}
       {(mode === 'login' || mode === 'register') && <AcceptNote testID="auth-accept" locale={locale} />}

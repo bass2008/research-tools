@@ -22,7 +22,7 @@ from .http_errors import error
 from .i18n import current_locale, using_locale
 from .models import (AccountOperation, AppUpdateClient, AppVisit, AppUpdateEvent, Entitlement, GoogleAuthChallenge, GoogleIdentity, IndividualReading, MetrikaClient, Notification,
                      NotificationDelivery, Payment, PaymentSweep, StoreOrder, StorePurchase, PushToken,
-                     Purchase, Reading, ReportJob, SecurityAudit, TodayChoice, TodayPerson, User, VkAuthChallenge, VkIdentity,
+                     Purchase, Reading, ReportJob, SecurityAudit, SiteVisit, TodayChoice, TodayPerson, User, VkAuthChallenge, VkIdentity,
                      LetterWait, as_utc, iso, utcnow)
 from .security import (create_mail_login_token, create_restore_token, create_token, password_fingerprint,
                        read_restore_token)
@@ -129,7 +129,7 @@ def restore(db: Session, user: User) -> dict:
 # Every table that names an account is decided here; tests/test_account_deletion_registry.py keeps a new one from
 # slipping through. PURGED rows go with the account; CLEARED are deleted or unlinked in purge() itself; KEPT is the
 # money ledger that keeps its buyer; TRANSIENT rows expire within minutes and are pruned on their own.
-PURGED = (ReportJob, Entitlement, IndividualReading, Reading, AccountOperation, MetrikaClient, AppVisit, PushToken,
+PURGED = (ReportJob, Entitlement, IndividualReading, Reading, AccountOperation, MetrikaClient, SiteVisit, AppVisit, PushToken,
           GoogleAuthChallenge, GoogleIdentity, VkIdentity, LetterWait, TodayPerson, TodayChoice)
 CLEARED = (NotificationDelivery, AppUpdateClient, AppUpdateEvent)
 KEPT = (Purchase, Payment, StoreOrder)
@@ -194,7 +194,7 @@ def purge(db: Session, user_id: int) -> bool:
     if purchases or payment_ids or db.scalar(select(StoreOrder.id).where(StoreOrder.user_id == uid).limit(1)):
         user.email, user.password_hash = f"deleted-{uid}@invalid", "!deleted"
         user.has_password = False
-        user.last_seen_at = user.email_verified_at = user.last_seen_country = None
+        user.email_verified_at = None
         user.deletion_origin = user.deletion_locale = None
         user.auth_version += 1
         user.deleted_at = utcnow()

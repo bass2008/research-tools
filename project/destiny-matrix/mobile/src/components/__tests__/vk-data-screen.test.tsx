@@ -10,6 +10,8 @@ let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({ router: { dismissTo: (...args: unknown[]) => mockDismissTo(...args) }, useLocalSearchParams: () => mockParams }));
 jest.mock('../../state/AppState', () => ({ useApp: () => ({ locale: 'ru', api: mockApi, session: mockSession, authenticate: mockAuthenticate }) }));
 jest.mock('../AppLink', () => ({ useNavigate: () => jest.fn() }));
+const mockTrackAuth = jest.fn();
+jest.mock('../../native/analytics', () => ({ trackAuth: (...args: unknown[]) => mockTrackAuth(...args) }));
 jest.mock('../../state/Me', () => ({ useMe: () => ({ saveMe: mockSaveMe }) }));
 jest.mock('../ui', () => {
   const React = jest.requireActual<typeof import('react')>('react');
@@ -193,6 +195,32 @@ it('the sent screen signs in by itself once the letter is opened elsewhere, with
     expect(mockAuthenticate).toHaveBeenCalledWith(fresh);
     expect(mockSaveMe).not.toHaveBeenCalled();
     expect(mockApi.mock.calls.filter(call => call[0] === '/readings')).toHaveLength(0);
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+it('the account the VK address opens is a sign-up, the one already linked a sign-in', async () => {
+  mockSession = null; mockParams = { ticket, email: 'sergey@vk.com', next: '/account' };
+  replying({ ...fresh, created: true });
+  await render(<VkData />);
+  await fireEvent.press(screen.getByTestId('vk-data-continue'));
+  await waitFor(() => expect(mockDismissTo).toHaveBeenCalledWith('/account'));
+  expect(mockTrackAuth).toHaveBeenCalledWith('vk', { ...fresh, created: true });
+});
+
+it('the letter to a new address counts a sign-up once it opens the account', async () => {
+  jest.useFakeTimers();
+  try {
+    mockSession = null; mockParams = { ticket, email: '', next: '/account' };
+    mockApi.mockImplementation(async (path: string) => path === '/mobile/auth/vk/email'
+      ? { ok: true, verification_sent: true, email: 'new@yandex.ru', wait: 'w'.repeat(43), new_account: true }
+      : path === '/mobile/auth/wait' ? fresh : { id: 5, product: 'personal' });
+    await render(<VkData />);
+    await fireEvent.changeText(screen.getByTestId('vk-email-input'), 'new@yandex.ru');
+    await fireEvent.press(screen.getByTestId('vk-data-continue'));
+    await act(async () => { jest.advanceTimersByTime(3000); });
+    await waitFor(() => expect(mockTrackAuth).toHaveBeenCalledWith('vk', fresh, true));
   } finally {
     jest.useRealTimers();
   }

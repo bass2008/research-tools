@@ -410,9 +410,17 @@ App Store — владелец как физлицо (платёжный про�
 - Приложение в Play Console, выбор ключа подписи при первой загрузке.
 - Товары, license testers, группа закрытого теста, участники.
 - Декларации App content и данные для проверки.
-- Сервисный аккаунт с доступом к Play Developer API (права на товары и «Просмотр финансовых данных» — для сумм
-  заказов), его ключ — `~/.config/arcana/google-play-service-account.json`;
-  после этого — команда на `python -m app.play_console --apply` («Товары в консоли»).
+- ~~Сервисный аккаунт с доступом к Play Developer API~~ — готово 06.12.2026, два аккаунта в проекте Google Cloud
+  `arcana-sense`, ролей Google Cloud у них нет, права выданы в Play Console только на Arcana Sense:
+
+  | Аккаунт | Ключ | Права в Play Console | Для чего |
+  |---|---|---|---|
+  | `arcana-sense-sp` | `~/.config/arcana/google-play-service-account.json`, для сервера | View app information, View financial data, Manage orders and subscriptions, Manage store presence | проверка покупок, товары |
+  | `arcana-sense-sp-admin` | `~/.config/arcana/google-play-admin.json`, только на машине разработки, на сервер не едет | шире: сборки в тестовые треки, тестировщики, товары; не админ аккаунта | работа с консолью вместо владельца |
+
+  Аккаунт продавца в Play Console (Monetize with Play → Get started) создан 06.12.2026: без него Google не даёт заводить
+  товары (API отвечает «Precondition check failed»). Товары заведены в тот же день: 75 разовых и подписка `month` с
+  новогодним предложением, все включены (`python -m app.play_console --apply`, «Товары в консоли»).
 - Проект Hawk для сборки Google Play и его токен `HAWK_TOKEN_GOOGLE` в `~/.config/arcana/hawk.env`: без него сборка
   и обновления для Google не собираются (`mobile/scripts/store-env.sh`).
 - Для документов: имя продавца как в платёжном профиле Google, адрес в ОАЭ, применимое право и порядок споров;

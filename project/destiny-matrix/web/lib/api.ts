@@ -165,15 +165,17 @@ export interface PaymentItem {
 export type AdminUserSort = "id" | "email" | "matrices" | "payments" | "spent" | "access" | "last_seen_at" | "app_seen_at" | "created_at";
 
 /** Строка списка пользователей в админке. */
+/** визит сайта (site_visits): пишет API по пульсу; окно приложения сюда не попадает */
 export interface AdminVisit {
-  /** null — Метрика не ответила: визит без ClientID */
-  client_id: string | null;
-  counter_id: number;
-  /** страна по IP; null — визит записан до того, как страну начали записывать */
+  id: number;
+  started_at: string;
+  /** от первого до последнего пульса; null — визит перенесён из старых ключей Метрики (до 06.12.2026) */
+  duration_seconds: number | null;
   country: string | null;
-  site_origin: string;
-  first_seen_at: string;
-  last_seen_at: string;
+  locale: string | null;
+  site_origin: string | null;
+  entry_path: string | null;
+  metrika_client_id: string | null;
 }
 
 interface AdminAppVisitSet {
@@ -425,6 +427,8 @@ export interface Pulse {
     people: number;
     tabs: number;
     robots: number;
+    // people in the app's window on the site's pages, kept apart from the site's own people
+    app: number;
     pages: { path: string; people: number; tabs: number }[];
   };
   print: { active: number; waiting: number; failures_hour: number };

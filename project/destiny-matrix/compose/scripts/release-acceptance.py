@@ -394,7 +394,8 @@ with sync_playwright() as pw:
         row.get_by_test_id("user-actions").click()
         p.get_by_test_id("action-visits").click()
         visits = p.get_by_test_id("user-visits-dialog")
-        expect(visits).to_contain_text("Мобильные визиты", timeout=30_000)
+        # one table of site and app visits since 06.12.2026: loaded = its header or the empty-list line
+        expect(visits).to_contain_text(re.compile("Где|Визитов пока нет"), timeout=30_000)
         visits.get_by_role("button", name="Закрыть", exact=True).click()
         expect(visits).to_have_count(0)
         # an unnamed reading's default title is «Матрица <дата>»: the label must not repeat the date after it

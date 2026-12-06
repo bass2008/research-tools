@@ -13,9 +13,8 @@ from pydantic import BaseModel, ConfigDict, Discriminator, Field, HttpUrl, Tag
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import grants, notifications, printing, products, reports
+from . import grants, notifications, products, reports
 from .config import settings
-from .db import SessionLocal
 from .http_errors import error
 from .models import IndividualReading, User, iso, utcnow
 from .security import INDIVIDUAL_LINK_TTL, create_individual_token, read_individual_token
@@ -283,8 +282,6 @@ def submit(db: Session, row_id: int, article: Article) -> dict:
     if row.status != "done":
         row.status = "review"
     db.commit()
-    if row.status == "done":
-        print_ahead(row)
     return item(row, article=True, admin=True)
 
 
@@ -334,7 +331,7 @@ def pdf_key(row: IndividualReading) -> str:
 
 
 def _print_once(key: str, query: str, locale: str) -> None:
-    # A click during the background print waits for that file instead of printing it again.
+    # A second click during the print waits for that file instead of printing it again.
     # Printed on A4, like the automatic reports: people print it, and it runs to 60+ pages.
     with _print_locks[key]:
         if not reports.store().exists(key):
@@ -350,23 +347,6 @@ def _printed(key: str, query: str, locale: str, filename: str) -> dict:
     except Exception as exc:                       # noqa: BLE001
         raise error(502, "Не удалось напечатать PDF. Попробуйте ещё раз.", "Unable to print the PDF. Please try again.") from exc
     return {"url": reports.link(key, filename)}
-
-
-def ensure_pdf(row: IndividualReading) -> str:
-    key = pdf_key(row)
-    _print_once(key, f"r={row.id}&t={print_token(row)}", row.locale)
-    return key
-
-
-def _print_ahead(row_id: int) -> None:
-    with SessionLocal() as db:
-        row = db.get(IndividualReading, row_id)
-        if row is not None and row.status == "done" and row.article:
-            ensure_pdf(row)
-
-
-def print_ahead(row: IndividualReading) -> bool:
-    return printing.background(("individual", row.id, pdf_key(row)), _print_ahead, row.id)
 
 
 def pdf(db: Session, row_id: int, user: User) -> dict:
@@ -453,6 +433,5 @@ def approve(db: Session, row_id: int) -> dict:
     ids = notifications.emit(db, "individual_reading_ready", f"individual:{row.id}",
         {"individual_id": row.id, "public_id": row.public_id, "locale": row.locale}, [row.user_id])
     db.commit()
-    print_ahead(row)
     failed = notifications.deliver_emails(db, ids)
     return {**item(row), "email_errors": failed}

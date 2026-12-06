@@ -11,6 +11,8 @@ export interface Session {
   vk_birth?: { birth: string; sex: 'm' | 'f' };
   // what the «Данные из VK ID» form ticked before the letter; applied after its link
   vk_apply?: { birth: string; sex: 'm' | 'f'; save: boolean; create: boolean };
+  // this sign-in opened the account (api: register confirm, VK ID, Google): AppMetrica counts it as a sign-up
+  created?: boolean;
 }
 export const vkBirthOf = (session: Session) => {
   const offer = session.vk_birth;

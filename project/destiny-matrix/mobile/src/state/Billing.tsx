@@ -29,6 +29,25 @@ export const isStatus = (v: unknown): v is Status => record(v) && (v.provider ==
 export function purchaseAllowed(country: string | null, available: boolean, store: 'google' | 'rustore' | 'apple' = 'google') {
   return available && !!country && /^[A-Z]{2,3}$/.test(country) && (store === 'apple' || !['RU', 'RUS'].includes(country));
 }
+// A buyer always has a way to pay (docs/mobile-requirements.md «Схема по регионам»): the store where its rules
+// apply and it sells this product, T-Bank everywhere else; only the App Store build may offer nothing (rule 3.1.1)
+export function paymentChannel(store: 'google' | 'rustore' | 'apple', country: string | null, sells: boolean): 'google' | 'apple' | 'tbank' | 'none' {
+  if (purchaseAllowed(country, sells, store)) return store === 'apple' ? 'apple' : 'google';
+  return store === 'apple' ? 'none' : 'tbank';
+}
+// the store sells only what it has fetched: a product missing from its console falls back to T-Bank, not to nothing
+export const storeSells = (provider: Status['provider'] | undefined, connected: boolean, products: number, local: boolean) =>
+  connected && !!provider && (provider === 'mock' ? local : products > 0);
+// The store's own price labels: during the sale the subscription is sold by its sale offer (`offer` of the server's
+// product), so that offer's price is shown, and the base plan's beside it as the regular one
+export function storeLabels(products: ProductOrSubscription[], sold: Status['products'], id: ProductId): { price: string | null; regular: string | null } {
+  const sku = sold.find(p => p.product_id === id)?.sku ?? id;
+  const product = products.find(p => p.id === sku);
+  const sale = sold.find(p => p.product_id === id)?.offer;
+  const offers = product && 'subscriptionOffers' in product ? product.subscriptionOffers ?? [] : [];
+  const offer = sale ? offers.find(o => o.id === sale && o.basePlanIdAndroid === 'quarterly') : undefined;
+  return offer ? { price: offer.displayPrice, regular: product?.displayPrice ?? null } : { price: product?.displayPrice ?? null, regular: null };
+}
 // the store's products the server takes (api/app/routers/mobile.py ReceiptIn): the site's, the sale's and individual orders'
 export const STORE_PRODUCT = /^(single|pair|month|single_ny|pair_ny|individual_[1-9][0-9]{0,5})$/;
 const individualOrder = (sku: string | undefined) => !!sku?.startsWith('individual_');
@@ -38,7 +57,8 @@ interface BillingState {
   // sells through the App Store only and never offers T-Bank (docs/mobile-apple.md «Оплата»)
   channel: 'google' | 'apple' | 'tbank' | 'none'; canBuy: boolean;
   price: (product: ProductId) => string | null; error: string; busy: boolean; receipt: Receipt | null;
-  // the regular price beside a New Year sale price, and the discount in per cent: T-Bank only, Google Play's are fixed
+  // the regular price beside a New Year sale price: T-Bank's, and the store's subscription beside its sale offer; the
+  // discount in per cent is T-Bank's only
   regular?: (product: ProductId) => string | null; discount?: number | null;
   purchase: (product: ProductId, target: { reading_id?: number; inputs?: Record<string, unknown> }, mockState?: MockState) => Promise<void>;
   // an individual order of the site's landing (web/lib/inApp.ts payInStore): the server made it, the store charges it
@@ -126,8 +146,9 @@ export function BillingProvider({ children }: { children: ReactNode }) {
     })().catch(e => { if (live) { setError(e.message); setConnected(false); } });
     return () => { live = false; purchased?.remove(); failed?.remove(); sdk.current = null; if (module) void module.endConnection(); };
   }, [app.ready, app.base, app.session?.user.id, app.session?.token, app.session?.deletion, refresh, restore, accept, apple, native, storeQuery]);
-  const canPurchase = !app.session?.deletion && purchaseAllowed(country, connected && !!status?.provider && (status.provider !== 'mock' || config.local), config.store);
-  const channel = canPurchase ? (apple ? 'apple' : 'google') : apple ? 'none' : 'tbank';
+  const sells = storeSells(status?.provider, connected, products.length, config.local);
+  const canPurchase = !app.session?.deletion && purchaseAllowed(country, sells, config.store);
+  const channel = paymentChannel(config.store, country, sells && !app.session?.deletion);
   const personal = useRemote(channel === 'tbank' ? '/tariffs' : null, isTariffs);
   const pair = useRemote(channel === 'tbank' ? '/tariffs?product=pair' : null, isTariffs);
   const tariff = (id: ProductId) => [...(personal.data?.items ?? []), ...(pair.data?.items ?? [])].find(x => x.id === id);
@@ -140,13 +161,14 @@ export function BillingProvider({ children }: { children: ReactNode }) {
     return item && typeof item.regular_price === 'number' && item.regular_price > item.price ? { ...item, regular_price: item.regular_price } : null;
   };
   const regular = (id: ProductId) => {
+    if (channel !== 'tbank') return status?.provider === 'mock' ? null : storeLabels(products, status?.products ?? [], id).regular;
     const item = onSale(id);
     return item ? plansForLocale(app.locale).priceLabel({ ...item, price: item.regular_price } as Tariff) : null;
   };
   const lead = onSale('single');
   const discount = lead ? Math.round((1 - lead.price / lead.regular_price) * 100) : null;
   const skuOf = (id: ProductId) => status?.products.find(p => p.product_id === id)?.sku ?? id;
-  const price = (id: ProductId) => channel === 'tbank' ? rub(id) : status?.provider === 'mock' && config.local ? (id === 'month' ? '€8.00' : '€5.00') : products.find(p => p.id === skuOf(id))?.displayPrice ?? null;
+  const price = (id: ProductId) => channel === 'tbank' ? rub(id) : status?.provider === 'mock' && config.local ? (id === 'month' ? '€8.00' : '€5.00') : storeLabels(products, status?.products ?? [], id).price;
   const purchase: BillingState['purchase'] = async (id, target, mockState = 'purchased') => {
     if (!canPurchase || !app.session) throw new Error(app.t('Покупка сейчас недоступна', 'Purchases are currently unavailable'));
     setBusy(true); setError(''); setReceipt(null);

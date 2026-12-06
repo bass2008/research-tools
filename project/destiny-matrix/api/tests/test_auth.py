@@ -161,9 +161,10 @@ def test_signup_link_creates_a_confirmed_account_and_signs_in(client, db, monkey
     assert first.status_code == 200, first.text
     user = db.scalar(select(User).where(User.email == "link@example.ru"))
     assert user is not None and user.email_verified_at is not None
-    assert read_token(first.json()["token"])[0] == user.id
+    assert read_token(first.json()["token"])[0] == user.id and first.json()["created"] is True
     # the same link again only signs in; the password typed at registration works
-    assert client.post("/api/auth/register/confirm", json={"token": token}).json()["user"]["id"] == user.id
+    again = client.post("/api/auth/register/confirm", json={"token": token}).json()
+    assert again["user"]["id"] == user.id and "created" not in again
     assert client.post("/api/auth/login", json={"email": "link@example.ru", "password": "secret123"}).status_code == 200
 
 

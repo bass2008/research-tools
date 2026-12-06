@@ -193,9 +193,10 @@ it('shows a safe error if Arcana session storage fails after Google verification
 it('hands a third-party address over to its letter instead of signing in', async () => {
   const letter = jest.fn();
   mockApi.mockImplementation(async path => path.endsWith('/challenge') ? mockChallenge
-    : { ok: true, verification_sent: true, email: 'ivan@mail.ru', wait: 'w'.repeat(43) });
+    : { ok: true, verification_sent: true, email: 'ivan@mail.ru', wait: 'w'.repeat(43), new_account: true });
   await render(<GoogleSignIn disabled={false} run={async operation => { await operation(); }} onAuthenticated={mockAuthenticated} onLetterSent={letter} />);
   await start();
-  await waitFor(() => expect(letter).toHaveBeenCalledWith('ivan@mail.ru', 'w'.repeat(43)));
+  // a letter to a new address will open the account: the form counts its sign-up then
+  await waitFor(() => expect(letter).toHaveBeenCalledWith('ivan@mail.ru', 'w'.repeat(43), true));
   expect(mockAuthenticated).not.toHaveBeenCalled();
 });

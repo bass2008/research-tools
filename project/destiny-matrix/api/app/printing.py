@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import logging
 import threading
-import time
 from contextlib import contextmanager
 from concurrent.futures import ThreadPoolExecutor
 
@@ -33,8 +32,8 @@ _started: set[tuple[int, int, str]] = set()
 _lock = threading.Lock()
 _report_locks: dict[tuple[int, int, str], tuple[threading.Lock, int]] = {}
 
-# Bump when the printed content changes: older PDFs are reprinted on the next owner download,
-# historical objects stay. v2: internal print Host links; v3: rewritten chakra readings;
+# Bump when the printed content changes: older PDFs are reprinted on the next owner download.
+# v2: internal print Host links; v3: rewritten chakra readings;
 # v7: no access label in the file; v8: full couple corpus, couple links to the document's language;
 # v10: material karma — point Q on the chart and its own section;
 # v11: the parent-child line A–O–J as its own section, the role of O on the chart;
@@ -237,89 +236,6 @@ def active() -> int:
     """Сколько печатей идёт прямо сейчас — по этому числу видно, упирается ли машина в места."""
     with _lock:
         return _active
-
-
-REPRINT_ATTEMPTS = 3
-REPRINT_PAUSE_SECONDS = 20
-
-
-def _reprint(user_id: int, reading_id: int, locale: str) -> bool:
-    current = f"{PDF_REVISION}/%"
-    with using_locale(locale), SessionLocal() as db:
-        try:
-            with exclusive(user_id, reading_id):
-                group = (ReportJob.user_id == user_id, ReportJob.reading_id == reading_id,
-                         ReportJob.locale == locale, ReportJob.status == "done")
-                user = db.get(User, user_id)
-                if (user is not None and access.unlocked(db, user, reading_id)
-                        and db.scalars(select(ReportJob.id).where(*group, ReportJob.object_key.like(current))).first() is None
-                        and running(db, user_id, reading_id) is None):
-                    job = run(db, user_id, reading_id)
-                    log.info("перепечатан разбор %s: %s Б за %s c", reading_id, job.size_bytes, job.seconds())
-                # Expire only after a successful reprint: a failed one stays stale and is retried next start.
-                for old in db.scalars(select(ReportJob).where(*group, ReportJob.object_key.not_like(current))).all():
-                    old.status = "expired"
-                    old.object_key = None
-                db.commit()
-            return True
-        except Exception as exc:                   # noqa: BLE001
-            log.warning("перепечатка разбора %s не удалась: %s", reading_id, exc)
-            return False
-
-
-def _reprint_all(groups: list[tuple[int, int, str]]) -> None:
-    for group in groups:
-        for attempt in range(REPRINT_ATTEMPTS):
-            if _reprint(*group):
-                break
-            if attempt + 1 < REPRINT_ATTEMPTS:
-                time.sleep(REPRINT_PAUSE_SECONDS)
-
-
-def stale() -> list[tuple[int, int, str]]:
-    """Готовые PDF прежней PDF_REVISION, которые надо перепечатать."""
-    if not settings.print_warmup or not settings.pdf_enabled:
-        return []
-    try:
-        with SessionLocal() as db:
-            groups = db.execute(select(ReportJob.user_id, ReportJob.reading_id, ReportJob.locale).distinct()
-                                .where(ReportJob.status == "done",
-                                       ReportJob.object_key.not_like(f"{PDF_REVISION}/%"))).all()
-    except Exception as exc:                       # noqa: BLE001
-        log.warning("устаревшие PDF не найдены: %s", exc)
-        return []
-    return [tuple(g) for g in groups]
-
-
-# Release-time migration, safe on every start: PDFs of an older PDF_REVISION are reprinted in the
-# background; once all are current it does nothing.
-def reprint_stale() -> int:
-    groups = stale()
-    if groups:
-        _pool.submit(_reprint_all, groups)
-        log.info("перепечатка устаревших PDF: %s", len(groups))
-    return len(groups)
-
-
-def background(key: tuple, job, *args) -> bool:
-    """Чужая печать в том же фоновом потоке, по одной на ключ; видна в `pending`."""
-    if not settings.print_warmup or not settings.pdf_enabled:
-        return False
-    with _lock:
-        if key in _started:
-            return False
-        _started.add(key)
-
-    def run_once() -> None:
-        try:
-            job(*args)
-        except Exception as exc:                   # noqa: BLE001
-            log.warning("фоновая печать %s не удалась: %s", key, exc)
-        finally:
-            with _lock:
-                _started.discard(key)
-    _pool.submit(run_once)
-    return True
 
 
 def warm(user_id: int, reading_id: int | None) -> bool:

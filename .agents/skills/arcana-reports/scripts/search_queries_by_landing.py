@@ -82,7 +82,7 @@ def fetch_today(counter, token):
             "phrases": [[r["dimensions"][0]["name"], int(r["metrics"][0])] for r in phrases if r["dimensions"][0]["name"]]}
 
 
-def build(tsv, host, site_pages, locale, only=None, today=None):
+def build(tsv, host, site_pages, locale, only=None, today=None, span=1):
     page_day = defaultdict(Counter)
     query_day = defaultdict(lambda: defaultdict(Counter))
     day_total, day_known, engines = Counter(), Counter(), Counter()
@@ -117,7 +117,23 @@ def build(tsv, host, site_pages, locale, only=None, today=None):
         sys.exit("нет визитов из поиска за период")
 
     lo, hi = date.fromisoformat(min(all_days)), date.fromisoformat(max(all_days))
-    days = [str(lo + timedelta(days=i)) for i in range((hi - lo).days + 1)]
+    end = hi - timedelta(days=1) if t else hi
+    done = [lo + timedelta(days=i) for i in range((end - lo).days + 1)]
+    # columns of `span` days counted back from the last finished day; today, without its queries yet, stays alone
+    chunks = [done[max(0, j - span):j] for j in range(len(done), 0, -span)][::-1] + ([[hi]] if t else [])
+    spans = {str(c[0]): (c[0], c[-1]) for c in chunks}
+    column = {str(x): str(c[0]) for c in chunks for x in c}
+
+    def fold(cnt):
+        out = Counter()
+        for d, n in cnt.items():
+            out[column[d]] += n
+        return out
+
+    page_day = {p: fold(c) for p, c in page_day.items()}
+    query_day = {p: {ph: fold(c) for ph, c in qs.items()} for p, qs in query_day.items()}
+    day_total, day_known = fold(day_total), fold(day_known)
+    days = list(spans)
     long = len(days) > 8
     if only:
         site_pages = [p for p in site_pages if ag.group(p) == only]
@@ -125,8 +141,11 @@ def build(tsv, host, site_pages, locale, only=None, today=None):
     e = html.escape
 
     def dlabel(d):
-        x = date.fromisoformat(d)
-        return f"{x.day:02}.{x.month:02}", WEEKDAYS[x.weekday()]
+        a, b = spans[d]
+        if a == b:
+            return f"{a.day:02}.{a.month:02}", WEEKDAYS[a.weekday()]
+        left = f"{a.day:02}" if a.month == b.month else f"{a.day:02}.{a.month:02}"
+        return f"{left}–{b.day:02}.{b.month:02}", f"{WEEKDAYS[a.weekday()]}–{WEEKDAYS[b.weekday()]}"
 
     def pcell(page, i):
         return (f'<td class="pg"><div class="pc"><span>{e(page)}</span>'
@@ -141,7 +160,7 @@ def build(tsv, host, site_pages, locale, only=None, today=None):
     pages = sorted(page_day.items(), key=lambda x: (-sum(x[1].values()), x[0]))
     rank = {}
     for i, (page, cnt) in enumerate(pages, 1):
-        qs = query_day[page]
+        qs = query_day.get(page, {})
         rank[page] = i
         rows.append(f'<tr><td class="num i">{i}</td>{pcell(page, i)}{cells(cnt)}</tr>')
         cols = []
@@ -192,7 +211,8 @@ def build(tsv, host, site_pages, locale, only=None, today=None):
                          f'<div class="chips">{chips}</div></td></tr>')
 
     week, known = sum(day_total.values()), sum(day_known.values())
-    first, last = date.fromisoformat(days[0]), date.fromisoformat(days[-1])
+    first, last = spans[days[0]][0], spans[days[-1]][1]
+    per = "день" if span == 1 else f"{span} {'дня' if span < 5 else 'дней'}"
     period = f"{first.day} {MONTHS[first.month - 1]} — {last.day} {MONTHS[last.month - 1]} {last.year}"
     until = today["until"] if today else ""
     head = "".join(f"<th class=num>{dlabel(d)[0]}<br><span>{dlabel(d)[1]}{', до ' + until if d == t else ''}</span></th>"
@@ -255,7 +275,7 @@ tr.idle td{{font-size:13px;color:var(--mute)}} .ih{{margin-bottom:4px}}
 </style></head><body>
 <h1>Поисковые запросы по страницам входа{f" — {e(only)}" if only else ""}</h1>
 <p class="meta">{host} · органический поиск · {period} · {week} визитов ({eng}), запрос известен у {known}.
-Клетка — визиты за день. Запросы каждой страницы по дням — в сносках под таблицей{" (только дни с визитами)" if long else ""}.
+{"Клетка — визиты за день. Запросы каждой страницы по дням" if span == 1 else f"Клетка — визиты за {per}. Запросы каждой страницы по тем же колонкам"} — в сносках под таблицей{f" (только {'дни' if span == 1 else 'колонки'} с визитами)" if long else ""}.
 {f"Сегодня ({dlabel(t)[0]}) — неполный день, до {until}: визиты по страницам есть, запросы по страницам появятся завтра. " if t else ""}Старые адреса страниц (до переездов 30.10 и 10.11) склеены с новыми.
 «По группам» показывает и страницы карты сайта, на которые за период никто не пришёл.</p>
 <div class="view"><button data-v="count" aria-pressed="true">По количеству</button><button data-v="groups" aria-pressed="false">По группам</button></div>
@@ -266,7 +286,7 @@ tr.idle td{{font-size:13px;color:var(--mute)}} .ih{{margin-bottom:4px}}
 <tfoot>{foot}</tfoot>
 </table></div>
 {now}
-<h2>Запросы по дням</h2>
+<h2>Запросы по {'дням' if span == 1 else f'колонкам, по {per}'}</h2>
 <ol class="notes">{"".join(notes)}</ol>
 <script>
 const bs=document.querySelectorAll(".view button");
@@ -289,6 +309,7 @@ def main():
     ap.add_argument("--tsv", help="готовая выгрузка Logs API вместо запроса к Метрике")
     ap.add_argument("--out")
     ap.add_argument("--no-today", action="store_true", help="без сегодняшнего неполного дня")
+    ap.add_argument("--span", type=int, default=1, help="дней в колонке: 3 — месяц помещается по ширине")
     a = ap.parse_args()
     a.date1 = a.date1 or str(date.fromisoformat(a.date2) - timedelta(days=a.days - 1))
     only = ag.find(a.group) if a.group else None
@@ -306,13 +327,13 @@ def main():
         if a.date2 == str(yesterday) and not a.no_today:
             today = fetch_today(cfg[key], cfg["METRIKA_TOKEN"])
     last = today["date"] if today else a.date2
-    out = Path(a.out) if a.out else ROOT / "reports/metrika" / f"search-queries-{a.site}{'-' + ag.SLUGS[only] if only else ''}-{a.date1}_{last}.html"
+    out = Path(a.out) if a.out else ROOT / "reports/metrika" / f"search-queries-{a.site}{'-' + ag.SLUGS[only] if only else ''}-{a.date1}_{last}{f'-by{a.span}' if a.span > 1 else ''}.html"
     out.parent.mkdir(parents=True, exist_ok=True)
     if not a.tsv:
         out.with_suffix(".tsv").write_text(tsv, encoding="utf-8")
         if today:
             out.with_suffix(".today.json").write_text(json.dumps(today, ensure_ascii=False), encoding="utf-8")
-    doc, week, known, pages = build(tsv, host, ag.sitemap(host), a.site, only, today)
+    doc, week, known, pages = build(tsv, host, ag.sitemap(host), a.site, only, today, max(1, a.span))
     out.write_text(doc, encoding="utf-8")
     print(f"{out}\nвизитов {week}, с запросом {known}, страниц входа {pages}")
 

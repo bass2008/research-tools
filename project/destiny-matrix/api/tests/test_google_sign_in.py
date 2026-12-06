@@ -140,6 +140,7 @@ def test_new_google_account_has_shared_session_without_password(client, db, keys
     assert result.status_code == 200, result.text
     body = result.json()
     assert body["user"]["email"] == "owner@gmail.com" and body["user"]["has_password"] is False
+    assert body["created"] is True
     assert body["user"]["email_verified_at"]
     assert client.get("/api/auth/me", headers={"Authorization": f"Bearer {body['token']}"}).status_code == 200
     assert db.get(GoogleIdentity, "google-subject-1").user_id == body["user"]["id"]
@@ -428,9 +429,11 @@ def test_a_new_third_party_address_opens_its_account_only_from_the_letter(client
     assert opened.status_code == 200, opened.text
     user = db.get(User, opened.json()["user"]["id"])
     assert user.email == "new@example.com" and user.email_verified_at and user.has_password is False
+    assert opened.json()["created"] is True
     assert db.get(GoogleIdentity, "google-subject-1").email == "new@example.com"
     again = client.post("/api/auth/google", json=payload(keys, issued(client), email="new@example.com"))
     assert again.status_code == 200 and again.json()["user"]["id"] == user.id, "привязанный Google снова просит письмо"
+    assert "created" not in again.json()
 
 
 def test_the_letter_waits_on_the_form_and_signs_it_in(client, db, keys, monkeypatch):

@@ -109,8 +109,7 @@ ssh -o StrictHostKeyChecking=accept-new "$SSH_USER@$IP" \
   "cd /srv/arcana && docker compose exec -T api python -m app.print_warm" || echo "прогрев не удался: первая печать будет дольше"
 
 echo "== отчёты PDF"
-# Поднят PDF_REVISION — api при старте перепечатывает старые файлы в фоне. Ждём и скачиваем каждый.
 ssh -o StrictHostKeyChecking=accept-new "$SSH_USER@$IP" \
-  "cd /srv/arcana && docker compose exec -T api python -m app.report_check --wait 900" || echo "ВНИМАНИЕ: не все PDF перепечатаны или скачиваются"
+  "cd /srv/arcana && docker compose exec -T api python -m app.report_check" || echo "ВНИМАНИЕ: не все PDF скачиваются"
 scripts/release-snapshot.sh | tee "../reports/unified/prod-after-$TAG.json"
 echo "готово: $SITE"

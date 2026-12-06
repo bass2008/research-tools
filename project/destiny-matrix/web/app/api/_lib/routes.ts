@@ -1,6 +1,6 @@
 import { heldWait, keepWait } from "./letterWait";
 import { forLocale as emailForLocale } from "@/lib/email";
-import { isAppRequest } from "@/lib/inApp";
+import { clientKind } from "@/lib/inApp";
 import { requestLocale } from "@/lib/i18n/request";
 // Общие обработчики BFF. Пути статические (без динамических сегментов) намеренно: rewrites из
 // next.config проверяются после файловых маршрутов, но до динамических, и динамический
@@ -88,7 +88,7 @@ export async function payment(req: Request, path = "/payments/mock") {
       ...(readingId === undefined ? {} : { reading_id: readingId }),
       ...(inputs === undefined ? {} : { inputs }),
       ...(expected === undefined ? {} : { expected_amount: expected }),
-      ...(body.app === true || isAppRequest(req) ? { app: true } : {}),
+      ...(body.app === true || clientKind(req) === "app" ? { app: true } : {}),
     },
     capture: true,
   });
@@ -156,7 +156,7 @@ export async function individualOrder(req: Request, path: string) {
       question: String(body.question ?? "").slice(0, 5000),
       snapshots,
       ...(Number.isInteger(body.expected_total) && Number(body.expected_total) >= 0 ? { expected_total: Number(body.expected_total) } : {}),
-      ...(body.app === true || isAppRequest(req) ? { app: true } : {}),
+      ...(body.app === true || clientKind(req) === "app" ? { app: true } : {}),
     },
     capture: true,
   });

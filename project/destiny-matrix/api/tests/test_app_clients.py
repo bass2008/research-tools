@@ -149,9 +149,11 @@ def test_the_migrations_turn_every_group_into_its_first_and_last_launch_and_drop
     engine.dispose()
 
 
-def test_a_visit_counts_its_time_on_screen_and_a_group_sums_it(client, auth, db):
-    import datetime as dt
+def test_a_visit_counts_its_time_on_screen_and_a_group_sums_it(client, auth, db, monkeypatch):
+    from app import app_launches
     other = "b83e3d46-0433-4965-a4e4-5d1b7c2f9e10"
+    clock = [1796551200.0]
+    monkeypatch.setattr(app_launches, "_clock", lambda: clock[0])
 
     def visit():
         answer = client.post("/api/mobile/visit", json={"app_version": "1.0.0 (1)", "source": "rustore", "install_id": INSTALL},
@@ -164,16 +166,13 @@ def test_a_visit_counts_its_time_on_screen_and_a_group_sums_it(client, auth, db)
 
     first = visit()
     assert time(first, 600).json()["duration_seconds"] == 10      # no more than the time since the visit began
-    row = db.get(AppVisit, first)
-    row.seen_at = row.seen_at - dt.timedelta(minutes=5)
-    db.commit()
+    clock[0] += 300
     assert time(first, 120).json()["duration_seconds"] == 120
     assert time(first, 60).json()["duration_seconds"] == 120      # a late, smaller count changes nothing
     assert time(first, 125).status_code == 422                     # ten-second ticks only
     assert time(first, 130, install=other).status_code == 404      # another phone's visit
     second = visit()
-    db.get(AppVisit, second).seen_at -= dt.timedelta(minutes=1)
-    db.commit()
+    clock[0] += 60
     time(second, 50)
 
     admin = auth(settings.admins[0])

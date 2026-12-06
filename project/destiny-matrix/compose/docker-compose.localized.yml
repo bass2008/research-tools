@@ -40,6 +40,8 @@ services:
       GOOGLE_CERTS_URL: http://google:8098/oauth2/v1/certs
       # the stand answers as from Russia, Google hidden; Google tests come from a foreign X-Real-IP
       GEO_LOCAL_COUNTRY: RU
+      # visits reach the base in a batch (Decision 3): seconds here, so e2e sees them without waiting half an hour
+      PRESENCE_FLUSH_SECONDS: 5
     volumes:
       - api-var:/srv/api/var
     ports:

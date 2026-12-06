@@ -9,7 +9,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from . import audit, errors, geo, newyear, offers, payments, presence, products, sites, store
+from . import audit, errors, geo, newyear, offers, payments, presence, products, site_visits, sites, store, visit_batch
+from .client import client_kind
 from .config import settings
 from .db import get_db
 from .deps import ghost_session, optional_user
@@ -31,11 +32,8 @@ def create_app() -> FastAPI:
     async def lifespan(_: FastAPI):
         startup()
         yield
-        # a release restarts the api: what the hourly flush has not written yet would be lost
-        try:
-            presence.flush()
-        except Exception:  # noqa: BLE001 — stopping must not hang on a failed write
-            presence.log.exception("последнее появление пользователей не записано при остановке")
+        # a release restarts the api: what the half-hour batch has not written yet would be lost
+        visit_batch.flush_all()
 
     app = FastAPI(title=settings.app_name, version="0.1.0",
                   docs_url="/api/docs", openapi_url="/api/openapi.json", lifespan=lifespan)
@@ -56,7 +54,7 @@ def create_app() -> FastAPI:
         # test_payments говорит витрине, чем принимаются деньги: предупреждение «оплата тестовая»
         # было вшито в страницу и показывалось на боевом терминале после списания 250 рублей.
         country = geo.country(request)
-        connections = payments.for_visitor(payments.available(), country, app=audit.client_of(request) == "mobile")
+        connections = payments.for_visitor(payments.available(), country, app=client_kind(request) == "app")
         # без продукта — витрина личного разбора: так её запрашивал фронт до появления продуктов
         return {"items": [newyear.public(db, o, o.public_body()) for o in offers.storefront(db, product or products.PERSONAL)],
                 "free_sections": 2,
@@ -102,20 +100,22 @@ def create_app() -> FastAPI:
     @app.post(f"{settings.api_prefix}/pulse", tags=["service"])
     def pulse(body: PulseIn, request: Request,
               user: User | None = Depends(optional_user),
-              ghost: bool = Depends(ghost_session)) -> dict:
-        """Отметка «я здесь» раз в 45 секунд. Онлайн остаётся в памяти; для вошедшего пользователя
-        последнее появление и страна этого визита копятся там же и записываются в БД только
-        почасовым пакетом.
+              ghost: bool = Depends(ghost_session), db: Session = Depends(get_db)) -> dict:
+        """Отметка «я здесь» раз в 45 секунд: онлайн в памяти и визит сайта (`site_visits`).
 
-        Админ, вошедший под чужим аккаунтом, появлением этого человека не считается: иначе
-        «последнее появление» в админке показывало бы визит админа вместо визита покупателя.
-        Страница сайта внутри приложения — появление в приложении, а не на сайте.
+        Визитом сайта не считаются окно приложения (это время в приложении), роботы и админ, вошедший под
+        чужим аккаунтом: иначе «последний раз на сайте» показывал бы визит админа вместо визита покупателя.
         """
         country = geo.country(request)
         agent = request.headers.get("user-agent", "")
-        presence.touch(body.visitor, body.path, agent, tab=body.tab)
-        if user is not None and not ghost and presence.APP_AGENT not in agent:
-            presence.touch_user(user.id, country=country)
+        kind = client_kind(request)
+        presence.touch(body.visitor, body.path, agent, tab=body.tab, app=kind == "app")
+        if kind == "site" and not ghost and not presence.ROBOT.search(agent):
+            site = sites.current_or_none()
+            prefix = body.path.strip("/").split("/", 1)[0]
+            account = user.id if user is not None and user.deletion_requested_at is None and user.deleted_at is None else None
+            site_visits.pulse(db, body.visitor, user_id=account, origin=site.origin if site else None, path=body.path,
+                              country=country, locale=(prefix if prefix in site.locales else site.default_locale) if site else None)
         return {"ok": True}
 
     @app.exception_handler(LocalizedHTTPException)

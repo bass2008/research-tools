@@ -1,6 +1,7 @@
 """Действия админа над чужим аккаунтом: войти под ним, выдать матрицу, забрать его PDF."""
 from __future__ import annotations
 
+import datetime as dt
 import pytest
 from sqlalchemy.orm import sessionmaker
 
@@ -212,46 +213,37 @@ def beat(client, token: str, visitor: str, agent: str = "testclient") -> None:
     assert answer.status_code == 200, answer.text
 
 
-def test_own_visit_moves_last_seen(client, db, db_engine, forget_presence):
-    """Обычный вход — это появление человека, и оно обязано попасть в «последнее появление»."""
-    token = buyer(client)["token"]
-    maker = sessionmaker(bind=db_engine, autoflush=False, expire_on_commit=False)
-    user = db.get(User, user_id(db))
-    assert user.last_seen_at is None
+def last_seen(client, admin: dict, uid: int) -> str | None:
+    return client.get(f"/api/admin/users/{uid}", headers=admin).json()["user"]["last_seen_at"]
 
+
+def test_own_visit_moves_last_seen(client, auth, db, forget_presence):
+    """Обычный вход — это появление человека, и оно обязано попасть в «последний раз на сайте»."""
+    token, admin = buyer(client)["token"], auth(settings.admins[0])
+    uid = user_id(db)
+    assert last_seen(client, admin, uid) is None
     before = utcnow()
     beat(client, token, "сам-покупатель")
-    assert presence.flush(maker) == 1
-    db.refresh(user)
-    assert user.last_seen_at is not None and as_utc(user.last_seen_at) >= before
+    seen = last_seen(client, admin, uid)
+    assert seen is not None and as_utc(dt.datetime.fromisoformat(seen)) >= before.replace(microsecond=0)
 
 
-def test_site_page_inside_the_app_is_not_a_site_visit(client, db, db_engine, forget_presence):
+def test_site_page_inside_the_app_is_not_a_site_visit(client, auth, db, forget_presence):
     """Страница сайта в окне приложения — время в приложении: «на сайте» она не двигает."""
     token = buyer(client)["token"]
-    maker = sessionmaker(bind=db_engine, autoflush=False, expire_on_commit=False)
     beat(client, token, "в-приложении", agent="Mozilla/5.0 (Linux; Android 14; wv) ArcanaSenseApp/1 ArcanaSenseTbank")
-
-    assert presence.flush(maker) == 0, "окно приложения попало в появление на сайте"
-    assert db.get(User, user_id(db)).last_seen_at is None
+    assert last_seen(client, auth(settings.admins[0]), user_id(db)) is None, "окно приложения попало в визиты сайта"
 
 
-def test_impersonated_visit_leaves_last_seen_alone(client, auth, db, db_engine, forget_presence):
-    """Вход под пользователем — просмотр глазами админа: присутствие покупателя он не подделывает."""
-    token = buyer(client)["token"]
-    maker = sessionmaker(bind=db_engine, autoflush=False, expire_on_commit=False)
+def test_impersonated_visit_leaves_last_seen_alone(client, auth, db, forget_presence):
+    """Вход под пользователем — просмотр глазами админа: визит покупателя он не подделывает."""
+    token, admin = buyer(client)["token"], auth(settings.admins[0])
     target = user_id(db)
-    user = db.get(User, target)
     beat(client, token, "сам-покупатель")
-    assert presence.flush(maker) == 1
-    db.refresh(user)
-    was = user.last_seen_at
+    was = last_seen(client, admin, target)
     assert was is not None
 
-    admin = auth(settings.admins[0])
     ghost = client.post(f"/api/admin/users/{target}/impersonate", headers=admin).json()["token"]
     beat(client, ghost, "админ-под-покупателем")
-
-    assert presence.flush(maker) == 0, "чужая сессия попала в буфер последнего появления"
-    db.refresh(user)
-    assert user.last_seen_at == was, "«последнее появление» показало визит админа"
+    assert last_seen(client, admin, target) == was, "«последний раз на сайте» показал визит админа"
+    assert len(client.get(f"/api/admin/users/{target}/visits", headers=admin).json()["items"]) == 1

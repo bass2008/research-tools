@@ -12,7 +12,16 @@ export const APP_SCHEME = "arcanasense";
 // Before the first paint, so the site's header and footer never flash inside the app's window.
 export const IN_APP_SCRIPT = `if(navigator.userAgent.indexOf("${APP_UA}")>=0)document.documentElement.classList.add("in-app")`;
 
-export const isAppRequest = (req: Request) => (req.headers.get("user-agent") ?? "").includes(APP_UA);
+// The one place the site decides whom it serves (docs/schema.md «Визиты сайта и приложения»): the app's own calls carry
+// X-Arcana-Client: mobile, its window the mark in the user agent; the api decides the same way (api/app/client.py)
+export type ClientKind = "site" | "app";
+export function clientKindOf(headers: { get(name: string): string | null }): ClientKind {
+  return headers.get("x-arcana-client")?.trim().toLowerCase() === "mobile" || (headers.get("user-agent") ?? "").includes(APP_UA)
+    ? "app" : "site";
+}
+export const clientKind = (req: Request): ClientKind => clientKindOf(req.headers);
+// a page of the site open in the app's window
+export const inAppWindow = (): boolean => typeof navigator !== "undefined" && navigator.userAgent.includes(APP_UA);
 
 // Inside the app the bank opens in a browser tab that waits for the return (mobile/src/components/WebPage.tsx onMessage):
 // the site hands over the payment link instead of leaving for it, whatever the bank's domain. An app without the
@@ -42,6 +51,6 @@ export function payInStore(order: StoreOrder): boolean {
 
 export function goToPayment(url: string) {
   const bridge = (window as { ReactNativeWebView?: { postMessage(message: string): void } }).ReactNativeWebView;
-  if (bridge && navigator.userAgent.includes(APP_UA)) bridge.postMessage(JSON.stringify({ type: PAYMENT_MESSAGE, url }));
+  if (bridge && inAppWindow()) bridge.postMessage(JSON.stringify({ type: PAYMENT_MESSAGE, url }));
   else window.location.href = url;
 }

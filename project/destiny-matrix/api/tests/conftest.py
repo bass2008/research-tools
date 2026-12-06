@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from starlette.concurrency import run_in_threadpool
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -15,7 +16,7 @@ if str(API_DIR) not in sys.path:
     sys.path.insert(0, str(API_DIR))
 
 from app.db import Base, get_db  # noqa: E402
-from app import audit, presence  # noqa: E402
+from app import app_launches, audit, presence, site_visits  # noqa: E402
 from app.main import create_app  # noqa: E402
 from app import offers  # noqa: E402
 
@@ -81,12 +82,25 @@ def db(db_engine) -> Session:
 
 
 @pytest.fixture()
-def client(db_engine, monkeypatch) -> TestClient:
+def client(db_engine, monkeypatch, request) -> TestClient:
     app = create_app()
     maker = sessionmaker(bind=db_engine, autoflush=False, expire_on_commit=False)
-    # the last-seen flush and the security log open their own sessions: into this test's database, never api/var/api.db
-    monkeypatch.setattr(presence, "SessionLocal", maker)
+    # the visits' batch and the security log open their own sessions: into this test's database, never api/var/api.db
+    monkeypatch.setattr(site_visits, "SessionLocal", maker)
+    monkeypatch.setattr(app_launches, "SessionLocal", maker)
     monkeypatch.setattr(audit, "SessionLocal", maker)
+    # open visits live in the module: a test never meets the visits of another test's database
+    site_visits.forget()
+    app_launches.forget()
+    presence.forget()
+    if request.node.get_closest_marker("batched") is None:
+        # the half-hour batch after every request: tests of what a visit holds read it at once; `batched` tests the batch
+        @app.middleware("http")
+        async def visits_at_once(http_request, call_next):
+            response = await call_next(http_request)
+            await run_in_threadpool(site_visits.flush)
+            await run_in_threadpool(app_launches.flush)
+            return response
 
     def override():
         with maker() as session:

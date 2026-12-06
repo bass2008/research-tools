@@ -57,6 +57,18 @@ export default function Buy() {
     router.push(`/purchase?product=single&birth=${me.birth}&sex=${me.sex}` as Href);
   };
   const price = (item: TariffItem) => (billing.canPurchase && billing.price(item.id as ProductId)) || priceLabel(item as Tariff);
+  // the store's subscription during the sale: its offer's price, the base plan's crossed beside it
+  const was = (item: TariffItem) => (billing.canPurchase && billing.regular?.(item.id as ProductId)) || null;
+  // a store's subscription renews by itself: the site's «open for 3 months, no automatic charges» is not its term
+  const store = billing.channel === 'apple' ? 'App Store' : 'Google Play';
+  const lines = (item: TariffItem) => {
+    const all = features(item as Tariff);
+    if (!billing.canPurchase || item.period_days === null) return all;
+    const site = new Set([D.pay.openedFor[L](periodLabel(item as Tariff)), D.pay.noAutomaticCharges[L]]);
+    const renewal = was(item) || price(item);
+    return [...all.filter(line => !site.has(line)), t(`Продлевается автоматически: ${renewal} каждые 3 месяца`, `Renews automatically: ${renewal} every 3 months`),
+      t(`Отмена в ${store} в любой момент`, `Cancel anytime in ${store}`)];
+  };
   // the site's PayChoice/Plans: a subscriber has everything automatic open, and a region without payment gets one line
   const subscribed = access.unlimited;
   const unpayable = !billing.canPurchase && personal.data?.payment_providers?.length === 0;
@@ -80,8 +92,8 @@ export default function Buy() {
     : items.map(item => <LuxCard key={item.id} style={s.card}>
       {items.length > 1 && <Kick>{`${capLabel(item as Tariff)}${item.id === premium?.id ? ` · ${D.pay.betterValue[L]}` : ''}`}</Kick>}
       <Text accessibilityRole="header" style={s.title}>{title(item as Tariff)}</Text>
-      <Text style={s.price}>{price(item)} <Text style={s.period}>{periodLabel(item as Tariff)}</Text></Text>
-      {features(item as Tariff).map(line => <Text key={line} style={s.feature}>{`✓  ${line}`}</Text>)}
+      <Text style={s.price}>{price(item)} {was(item) ? <Text testID={`buy-was-${item.id}`} style={s.was}>{was(item)} </Text> : null}<Text style={s.period}>{periodLabel(item as Tariff)}</Text></Text>
+      {lines(item).map(line => <Text key={line} style={s.feature}>{`✓  ${line}`}</Text>)}
       <LuxButton testID={`buy-${item.id}`} title={D.pay.buyFor[L](price(item))} onPress={() => choose(item)} />
     </LuxCard>)}
     </>}
@@ -90,7 +102,8 @@ export default function Buy() {
       <LuxCard style={[s.card, s.gold]}>
         <Kick style={{ color: GOLD_INK }}>{`${T.goldCapLeft[L]} · ${T.goldCapRight[L]}`}</Kick>
         <Text style={s.title}>{T.heading[L]}</Text>
-        {one !== null && <Text style={s.price}>{`${t('от', 'from')} ${rub(one, L)}`}{regular !== null && regular > one &&
+        {/* through a store the order is paid in its currency, which the landing shows: no rouble price here */}
+        {one !== null && !billing.canPurchase && <Text style={s.price}>{`${t('от', 'from')} ${rub(one, L)}`}{regular !== null && regular > one &&
           <Text testID="buy-individual-was" style={s.was}>{`  ${rub(regular, L)}`}</Text>}</Text>}
         <Text style={s.feature}>{`${T.setOne[L]} · ${T.setSelfYear[L](year)} · ${T.setCouple[L]}`}</Text>
         {terms.data?.payable === false && <Text testID="buy-individual-region" style={s.note}>{D.pay.regionUnavailable[L]}</Text>}

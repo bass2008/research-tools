@@ -23,11 +23,14 @@ class FakeConsole:
         self.calls.append((method, path))
         if path == "pricing:convertRegionPrices":
             eur = play_console.amount(body["price"])
-            # Germany adds 19 % VAT on top, the US shows its price before tax, Britain adds 20 %
+            # as Google answers: the price with the country's tax added and rounded, the tax as that price times the rate;
+            # Germany adds 19 % VAT, the US shows its price before tax, Britain adds 20 % to £0.85 a euro
+            gb = (eur * Decimal("0.85") * Decimal("1.2")).quantize(Decimal("0.01"))
+            de = (eur * Decimal("1.19")).quantize(Decimal("0.01"))
             return {"convertedRegionPrices": {
-                "DE": {"regionCode": "DE", "price": money("EUR", eur * Decimal("1.19")), "taxAmount": money("EUR", eur * Decimal("0.19"))},
+                "DE": {"regionCode": "DE", "price": money("EUR", de), "taxAmount": money("EUR", de * Decimal("0.19"))},
                 "US": {"regionCode": "US", "price": money("USD", eur * Decimal("1.1")), "taxAmount": money("USD", 0)},
-                "GB": {"regionCode": "GB", "price": money("GBP", eur * Decimal("1.02")), "taxAmount": money("GBP", eur * Decimal("0.17"))}},
+                "GB": {"regionCode": "GB", "price": money("GBP", gb), "taxAmount": money("GBP", gb * Decimal("0.2"))}},
                 "convertedOtherRegionsPrice": {"usdPrice": money("USD", eur * Decimal("1.1")), "eurPrice": money("EUR", eur)},
                 "regionVersion": {"version": "2025/03"}}
         if path == "oneTimeProducts" and method == "GET":
@@ -125,3 +128,36 @@ def test_after_the_sale_its_products_and_offer_are_switched_off_never_deleted():
     assert console.products["single"]["purchaseOptions"][0]["state"] == "ACTIVE"
     assert console.offer["state"] == "INACTIVE" and len(console.products) == 75
     assert not any(method == "DELETE" or "Delete" in path for method, path in console.calls)
+
+
+def test_a_passing_google_error_is_repeated(monkeypatch):
+    import io
+    from urllib.error import HTTPError
+    answers = [HTTPError("u", 503, "unavailable", {}, io.BytesIO(b"{}")), io.BytesIO(b'{"ok": true}')]
+
+    class Reply:
+        def __init__(self, body): self.body = body
+        def __enter__(self): return self.body
+        def __exit__(self, *_): return False
+
+    def opened(request, timeout):
+        answer = answers.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return Reply(answer)
+
+    monkeypatch.setattr(play_console, "urlopen", opened)
+    monkeypatch.setattr(play_console.time, "sleep", lambda _: None)
+    console = play_console.Console("key.json")
+    monkeypatch.setattr(console, "_token", lambda: "token")
+    assert console.call("POST", "pricing:convertRegionPrices", {}) == {"ok": True}
+
+
+def test_every_page_of_the_console_list_is_read():
+    class Paged:
+        def call(self, method, path, body=None, query=None):
+            if query.get("pageToken") == "2":
+                return {"oneTimeProducts": [{"productId": "individual_5970"}]}
+            return {"oneTimeProducts": [{"productId": "single"}], "nextPageToken": "2"}
+
+    assert [p["productId"] for p in play_console.one_time_products(Paged())] == ["single", "individual_5970"]

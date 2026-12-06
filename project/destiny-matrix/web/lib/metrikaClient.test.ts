@@ -21,7 +21,7 @@ it("saves the counter and exact string ClientID returned asynchronously", () => 
   expect(fetch).not.toHaveBeenCalled();
   callback("1791351251663069918");
   vi.advanceTimersByTime(METRIKA_WAIT_MS * 2);
-  expect(sent(fetch)).toEqual([{ counter_id: 111856670, client_id: "1791351251663069918" }]);
+  expect(sent(fetch)).toEqual([{ counter_id: 111856670, client_id: "1791351251663069918", visitor: null }]);
 });
 
 it("ignores a late callback after logout or account change", () => {
@@ -43,7 +43,7 @@ it("records the visit without a ClientID when the counter is blocked or answers 
     vi.advanceTimersByTime(METRIKA_WAIT_MS - 1);
     expect(fetch).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
-    expect(sent(fetch)).toEqual([{ counter_id: 111856670, client_id: null }]);
+    expect(sent(fetch)).toEqual([{ counter_id: 111856670, client_id: null, visitor: null }]);
   }
 });
 
@@ -52,7 +52,7 @@ it("a site without a counter records the visit at once", () => {
   vi.stubGlobal("fetch", fetch); vi.stubGlobal("window", {});
   linkMetrikaClient(null);
   vi.advanceTimersByTime(0);
-  expect(sent(fetch)).toEqual([{ counter_id: 0, client_id: null }]);
+  expect(sent(fetch)).toEqual([{ counter_id: 0, client_id: null, visitor: null }]);
 });
 
 it("one page records one visit: a ClientID after the wait does not add a second row", () => {
@@ -63,7 +63,7 @@ it("one page records one visit: a ClientID after the wait does not add a second 
   linkMetrikaClient(111856670);
   vi.advanceTimersByTime(METRIKA_WAIT_MS);
   callback("1791351251663069918");
-  expect(sent(fetch)).toEqual([{ counter_id: 111856670, client_id: null }]);
+  expect(sent(fetch)).toEqual([{ counter_id: 111856670, client_id: null, visitor: null }]);
 });
 
 it("reads the answer to the end: an unread body keeps the request open in the browser", async () => {
@@ -87,7 +87,7 @@ it("a return to the open tab moves the visit's time, at most once a minute", () 
   turn("hidden");
   expect(fetch).toHaveBeenCalledTimes(1);
   turn("visible");
-  expect(sent(fetch)).toEqual([1, 2].map(() => ({ counter_id: 111856670, client_id: "1791351251663069918" })));
+  expect(sent(fetch)).toEqual([1, 2].map(() => ({ counter_id: 111856670, client_id: "1791351251663069918", visitor: null })));
   stop();
   vi.advanceTimersByTime(METRIKA_RETURN_MS);
   turn("hidden"); turn("visible");
@@ -101,4 +101,13 @@ it("a return before the first record does not send a visit ahead of the ClientID
   vi.advanceTimersByTime(METRIKA_WAIT_MS - 1);
   page.dispatchEvent(new Event("visibilitychange"));
   expect(fetch).not.toHaveBeenCalled();
+});
+
+it("names the pulse's visitor, so the ClientID goes onto this browser's own visit", () => {
+  const fetch = vi.fn().mockResolvedValue({ ok: true });
+  vi.stubGlobal("window", {}); vi.stubGlobal("fetch", fetch);
+  vi.stubGlobal("localStorage", { getItem: (key: string) => key === "destiny.visitor" ? "browser-visitor-1" : null });
+  linkMetrikaClient(null);
+  vi.advanceTimersByTime(0);
+  expect(sent(fetch)).toEqual([{ counter_id: 0, client_id: null, visitor: "browser-visitor-1" }]);
 });

@@ -2,6 +2,7 @@ import AppMetrica, { StartupParams } from '@appmetrica/react-native-analytics';
 import { config } from './config';
 import { readDeviceData, writeDeviceData } from './cache';
 import { versionLabel } from './updates';
+import type { Session } from './contracts';
 
 type Attributes = Record<string, string | number | boolean>;
 
@@ -26,6 +27,17 @@ export function track(name: string, attributes?: Attributes) {
   if (!config.appmetricaKey) return;
   if (!started) { pending.push([name, attributes]); return; }
   AppMetrica.reportEvent(name, attributes);
+}
+
+// one sign-up per account: the letter's link opened in the app signs in the waiting form as well
+const signedUp = new Set<number>();
+export function trackAuth(method: string, session: Session, signUp = session.created === true) {
+  const id = session.user.id;
+  if (signUp) {
+    if (signedUp.has(id)) return;
+    signedUp.add(id);
+  }
+  track(signUp ? 'sign_up' : 'sign_in', { method });
 }
 
 // the admin's «Мобильное» shows it next to the app version (POST /mobile/visit appmetrica_id)

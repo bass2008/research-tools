@@ -130,6 +130,7 @@ export default function AdminPulse() {
         <span data-testid="pulse-online">
           {counted(pulse.online.people, "человек", "человека", "человек")} ·{" "}
           {counted(pulse.online.tabs, "вкладка", "вкладки", "вкладок")} {t(" сейчас")}</span>
+        <span data-testid="pulse-app"><b>{pulse.online.app}</b> {t(" в приложении на страницах сайта")}</span>
         <span><b>{pulse.online.robots}</b> {t(" роботов")}</span>
         <span><b>{pulse.print.active}</b> {t(" печатается, ")}{pulse.print.waiting} {t(" в очереди")}</span>
         <span title={t("Платежи, начатые более 30 минут назад и остающиеся в статусе ожидания оплаты.")}>{t("Незавершённые платежи")}: <b>{pulse.payments.stuck}</b></span>

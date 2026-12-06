@@ -23,6 +23,7 @@ description: "Готовые отчёты по трафику сайта Arcana 
 | Отчёт | Команда | Описание |
 |---|---|---|
 | Поисковые запросы по страницам входа | `python3 .agents/skills/arcana-reports/scripts/search_queries_by_landing.py` | [references/search-queries-by-landing.md](references/search-queries-by-landing.md) |
+| Показы и средняя позиция по неделям (Вебмастер) | `python3 .agents/skills/arcana-reports/scripts/webmaster_weeks.py` | [references/webmaster-weeks.md](references/webmaster-weeks.md) |
 
 Группы материалов (хвосты пары, аркан года, позиции и т. д.) и чтение карты сайта —
 `scripts/arcana_groups.py`, общие для всех отчётов. Новая группа или новый раздел сайта — правка там.
@@ -53,3 +54,8 @@ description: "Готовые отчёты по трафику сайта Arcana 
 - **Сегодня Logs API не отдаёт** (`date2 must be before today`). Отчётный API сегодня отдаёт, но
   запрос вместе со страницей не даёт никак: ни измерением, ни фильтром, ни через `clientID` — 0 строк.
   Поэтому сегодняшний день в отчётах — визиты по страницам и общий список запросов, без связки.
+- **Визиты из мобильного приложения сидят в счётчике до выкладки правки 06.12.2026.** Окно приложения
+  открывало страницы сайта со счётчиком: в Метрике это прямые заходы на `arcana-sense.com/ru/individual`
+  (иногда `/ru/pay`), браузер `android_browser`. Почти все до 05.12 — проверки владельца и эмуляторы, посетители
+  с Google Play — с 05.12 (в тот день 10 из 117 визитов). В отчётах по поиску их нет: источник `direct`. В общих
+  визитах и посетителях за этот период их отнимать по `startURL` на `arcana-sense.com` вместе с `android_browser`.

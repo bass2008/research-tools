@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { D } from "@/lib/i18n";
 import type { Lang } from "@/lib/i18n/lang";
-import { APP_UA } from "@/lib/inApp";
+import { inAppWindow } from "@/lib/inApp";
 import { useSession } from "@/components/account/useSession";
 
 const still = () => () => undefined;
@@ -11,7 +11,7 @@ const still = () => () => undefined;
 /** Inside the app's window a guest signs in to the app first: a site session made here never reaches the app,
  * which then showed a paid reading as locked (mobile/src/components/WebPage.tsx). */
 export function useInApp(): boolean {
-  return useSyncExternalStore(still, () => navigator.userAgent.includes(APP_UA), () => false);
+  return useSyncExternalStore(still, inAppWindow, () => false);
 }
 
 export function useAppGuest(): boolean {

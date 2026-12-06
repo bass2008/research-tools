@@ -7,11 +7,11 @@
  * отдельный. Иначе пять открытых страниц выглядели в админке как пять разных людей. HttpOnly-куку
  * при наличии добавляет BFF: JavaScript по-прежнему не видит ни токен, ни user_id.
  */
+import { VISITOR_KEY } from "@/lib/metrikaClient";
 import { splitPublicPath } from "@/lib/publicRouting";
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 
-const VISITOR_KEY = "destiny.visitor";
 const TAB_KEY = "destiny.tab";
 const ACTIVE_KEY = "destiny.active";
 const EVERY = 45_000;

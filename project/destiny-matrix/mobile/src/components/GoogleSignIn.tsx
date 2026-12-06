@@ -10,7 +10,7 @@ import { Action, Body, Field, fonts, styles } from './ui';
 import { AppLink } from './AppLink';
 
 interface Proof { credential: string; challenge: string; expiresAt: number }
-interface Letter { verification_sent: true; email: string; wait?: string }
+interface Letter { verification_sent: true; email: string; wait?: string; new_account?: boolean }
 // a third-party address answers with a letter: its link signs in (api/app/google_sign_in.py)
 const isAnswer = (v: unknown): v is Session | Letter => isSession(v) || (record(v) && v.verification_sent === true && typeof v.email === 'string');
 export interface GoogleSignInProps {
@@ -18,7 +18,7 @@ export interface GoogleSignInProps {
   run: (operation: () => Promise<void>) => Promise<void>;
   onAuthenticated: (session: Session) => Promise<void>;
   forgotHref?: string;
-  onLetterSent?: (email: string, wait: string | null) => void;
+  onLetterSent?: (email: string, wait: string | null, newAccount: boolean) => void;
 }
 
 export function GoogleSignIn({ disabled, run, onAuthenticated, forgotHref, onLetterSent }: GoogleSignInProps) {
@@ -57,7 +57,7 @@ export function GoogleSignIn({ disabled, run, onAuthenticated, forgotHref, onLet
           ...(currentPassword === undefined ? {} : { current_password: currentPassword }) } });
       if (!live(attempt)) return;
       clear();
-      if ('verification_sent' in session) { onLetterSent?.(session.email, typeof session.wait === 'string' ? session.wait : null); return; }
+      if ('verification_sent' in session) { onLetterSent?.(session.email, typeof session.wait === 'string' ? session.wait : null, session.new_account === true); return; }
       try { await onAuthenticated(session); }
       catch (cause) { if (mounted.current) setError(message(cause)); }
     } catch (cause) {

@@ -8,7 +8,7 @@ from sqlalchemy import func, select
 
 from app import account_deletion, mail, store_billing, store
 from app.config import settings
-from app.models import (AccountOperation, AppVisit, Entitlement, MetrikaClient, Notification,
+from app.models import (AccountOperation, AppVisit, SiteVisit, Entitlement, MetrikaClient, Notification,
                         NotificationDelivery, Payment, StoreOrder, StorePurchase, Purchase, PushToken, Reading,
                         ReportJob, SecurityAudit, User, utcnow)
 from app.payments import google_play as google
@@ -181,14 +181,14 @@ def test_purge_cleans_personal_data_and_keeps_financial_ledger(client, auth, db)
     assert response.status_code == 200
     db.refresh(user)
     user.deletion_requested_at = utcnow() - dt.timedelta(days=31)
-    user.last_seen_at, user.last_seen_country = utcnow(), "US"
+    db.add(SiteVisit(user_id=uid, visitor="его-браузер", country="US", started_at=utcnow(), duration_seconds=60))
     db.commit()
     assert account_deletion.purge(db, uid)
     assert not account_deletion.purge(db, uid)
     db.expire_all()
     user = db.get(User, uid)
     assert user.email == f"deleted-{uid}@invalid" and user.deleted_at
-    assert user.last_seen_at is None and user.last_seen_country is None, "страна визита пережила удаление"
+    assert db.scalar(select(func.count(SiteVisit.id))) == 0, "визит сайта со страной пережил удаление"
     assert db.scalar(select(func.count(Reading.id))) == 0
     assert db.scalar(select(func.count(Entitlement.id))) == 0
     assert db.scalar(select(func.count(AccountOperation.id))) == 0
@@ -302,19 +302,6 @@ def test_pending_deletion_cannot_buy_through_website_email_checkout(client, auth
     assert client.post("/api/mobile/account/delete", headers=headers, json={"current_password": "secret123"}).status_code == 200
     response = client.post("/api/payments/mock", json={"email": "user@example.ru", "tariff": "month"})
     assert response.status_code == 403
-
-
-def test_late_presence_flush_does_not_restore_deleted_metadata(client, auth, db, db_engine):
-    from app import presence
-    from sqlalchemy.orm import sessionmaker
-    headers = auth()
-    uid = db.scalar(select(User.id).where(User.email == "user@example.ru"))
-    presence.touch_user(uid)
-    assert client.post("/api/mobile/account/delete", headers=headers, json={"current_password": "secret123"}).status_code == 200
-    factory = sessionmaker(bind=db_engine, autoflush=False, expire_on_commit=False)
-    assert presence.flush(factory) == 0
-    db.expire_all()
-    assert db.get(User, uid).last_seen_at is None
 
 
 def test_deletion_letter_names_the_date_and_mentions_google_play_only_for_a_subscriber(client, auth, monkeypatch):
