@@ -56,7 +56,6 @@ export const ADMIN_EN = {
   "Язык": "Language",
   "Страны": "Countries",
   "Не удалось загрузить визиты.": "Could not load visits.",
-  "Счётчик": "Counter",
   "Сайт": "Site",
   "Впервые замечен": "First seen",
   "Последний раз": "Last seen",

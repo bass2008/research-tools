@@ -128,6 +128,14 @@ export interface PositionContent {
   links: Array<{ label: string; href: string }>;
 }
 
+/** Hand-written «N аркан в позиции» article (tools/seo/content/<lang>/position-arcanum/<pos>/<n>.json). */
+export interface PositionArcanumArticle {
+  short: string;
+  description: string;
+  sections: Section[];
+  faq: QA[];
+}
+
 export interface PositionArcanumRow {
   position: string;
   arcanum: number;
@@ -495,7 +503,8 @@ export function createContent(L: Locale, source: ContentSource) {
     ["chakras.json", CHAKRAS_JSON.size, 7],
     ["combinations.json", COMBINATIONS_JSON.size, 231],
     ["karmic-tails.json", KARMIC_TAILS.size, 26],
-    ["year-arcana.json", YEAR_ARCANA.size, 23],
+    // 22 аркана на год и по странице на каждый заведённый календарный год (2026, 2027…)
+    ["year-arcana.json", YEAR_ARCANA.size, 22 + [...YEAR_ARCANA.keys()].filter((key) => /^\d{4}$/.test(key)).length],
     // раздел «Арканы в совместимости» язык получает целиком: шапка и все 21 страница, либо ничего
     ["category-hubs.json", CATEGORY_HUBS.size, (CATEGORY_HUBS.has("compatibility") ? 7 : 6) + (CATEGORY_HUBS.has("compatibility-tails") ? 1 : 0)
       + (CATEGORY_HUBS.has("month") ? 1 : 0) + (CATEGORY_HUBS.has("day") ? 1 : 0)],
@@ -659,6 +668,20 @@ export function createContent(L: Locale, source: ContentSource) {
 
   function positionArcanumRows(): PositionArcanumRow[] {
     return POSITION_ARCANUM;
+  }
+
+  let positionArticles: Map<string, PositionArcanumArticle> | undefined;
+
+  function positionArcanumArticle(position: string, arcanum: number): PositionArcanumArticle | null {
+    positionArticles ??= new Map(readItems("position-arcanum-articles.json").map((raw) => {
+      const where = `position-arcanum ${String(raw.position)}/${String(raw.n)}`;
+      const short = typeof raw.short === "string" ? raw.short.trim() : "";
+      const description = typeof (raw.seo as Bag | undefined)?.description === "string" ? String((raw.seo as Bag).description).trim() : "";
+      const sections = sectionsOf(raw.sections, where);
+      if (short.length < 60 || description.length < 60 || !sections) throw new Error(`[content] ${where}: нет short, seo.description или разделов`);
+      return [`${String(raw.position)}/${String(raw.n)}`, { short, description, sections, faq: faqOf(raw.faq, where) ?? [] }];
+    }));
+    return positionArticles.get(`${position}/${arcanum}`) ?? null;
   }
 
   function positionContent(key: string): PositionContent | null {
@@ -895,5 +918,5 @@ export function createContent(L: Locale, source: ContentSource) {
       hubs: HUBS.size,
     };
   }
-  return { karmicTail, karmicTailKeys, indexedKarmicTailKeys, karmicTails, pairTail, pairTailKeys, indexedPairTailKeys, yearArcanum, yearKeys, compatibilityArcanum, compatibilityKeys, categoryHub, hub, hubKeys, arcanumContent, indexedPositionArcanumRows, positionArcanumRows, positionContent, chakraContent, combinationContent, arcanumInPosition, hasArcanumInPosition, matrixSlugs, matrixItem, contentStats };
+  return { karmicTail, karmicTailKeys, indexedKarmicTailKeys, karmicTails, pairTail, pairTailKeys, indexedPairTailKeys, yearArcanum, yearKeys, compatibilityArcanum, compatibilityKeys, categoryHub, hub, hubKeys, arcanumContent, indexedPositionArcanumRows, positionArcanumRows, positionArcanumArticle, positionContent, chakraContent, combinationContent, arcanumInPosition, hasArcanumInPosition, matrixSlugs, matrixItem, contentStats };
 }

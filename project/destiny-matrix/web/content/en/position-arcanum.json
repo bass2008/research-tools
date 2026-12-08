@@ -1,7 +1,7 @@
 {
  "threshold": 500,
  "show_threshold": 0,
- "count": 74,
+ "count": 185,
  "items": [
   {
    "position": "center",
@@ -430,6 +430,57 @@
   },
   {
    "position": "relations",
+   "arcanum": 12,
+   "frequency": 453,
+   "primary_query": "destiny matrix relationships 12",
+   "wording": "relations",
+   "wordings": {
+    "relations": 453
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix relationships 12",
+    "exact_frequency": 453,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "relations",
+   "arcanum": 13,
+   "frequency": 291,
+   "primary_query": "destiny matrix relationships 13",
+   "wording": "relations",
+   "wordings": {
+    "relations": 291
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix relationships 13",
+    "exact_frequency": 291,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "relations",
+   "arcanum": 14,
+   "frequency": 248,
+   "primary_query": "destiny matrix relationships 14",
+   "wording": "relations",
+   "wordings": {
+    "relations": 248
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix relationships 14",
+    "exact_frequency": 248,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "relations",
    "arcanum": 15,
    "frequency": 1265,
    "primary_query": "destiny matrix relationships 15",
@@ -443,6 +494,23 @@
     "primary_query": "destiny matrix relationships 15",
     "exact_frequency": 1265,
     "reviewed_at": "2026-09-14"
+   }
+  },
+  {
+   "position": "relations",
+   "arcanum": 16,
+   "frequency": 437,
+   "primary_query": "destiny matrix relationships 16",
+   "wording": "relations",
+   "wordings": {
+    "relations": 437
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix relationships 16",
+    "exact_frequency": 437,
+    "reviewed_at": "2026-12-06"
    }
   },
   {
@@ -549,6 +617,40 @@
   },
   {
    "position": "money",
+   "arcanum": 3,
+   "frequency": 470,
+   "primary_query": "destiny matrix money 3",
+   "wording": "money",
+   "wordings": {
+    "money": 470
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix money 3",
+    "exact_frequency": 470,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "money",
+   "arcanum": 4,
+   "frequency": 481,
+   "primary_query": "destiny matrix money 4",
+   "wording": "money",
+   "wordings": {
+    "money": 481
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix money 4",
+    "exact_frequency": 481,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "money",
    "arcanum": 5,
    "frequency": 870,
    "primary_query": "destiny matrix money line 5",
@@ -647,6 +749,125 @@
     "primary_query": "destiny matrix money line 10",
     "exact_frequency": 845,
     "reviewed_at": "2026-09-14"
+   }
+  },
+  {
+   "position": "money",
+   "arcanum": 11,
+   "frequency": 349,
+   "primary_query": "destiny matrix money 11",
+   "wording": "money",
+   "wordings": {
+    "money": 349
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix money 11",
+    "exact_frequency": 349,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "money",
+   "arcanum": 12,
+   "frequency": 340,
+   "primary_query": "destiny matrix money 12",
+   "wording": "money",
+   "wordings": {
+    "money": 340
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix money 12",
+    "exact_frequency": 340,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "money",
+   "arcanum": 13,
+   "frequency": 256,
+   "primary_query": "destiny matrix money 13",
+   "wording": "money",
+   "wordings": {
+    "money": 256
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix money 13",
+    "exact_frequency": 256,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "money",
+   "arcanum": 14,
+   "frequency": 228,
+   "primary_query": "destiny matrix money 14",
+   "wording": "money",
+   "wordings": {
+    "money": 228
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix money 14",
+    "exact_frequency": 228,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "money",
+   "arcanum": 15,
+   "frequency": 486,
+   "primary_query": "destiny matrix money 15",
+   "wording": "money",
+   "wordings": {
+    "money": 486
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix money 15",
+    "exact_frequency": 486,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "money",
+   "arcanum": 16,
+   "frequency": 446,
+   "primary_query": "destiny matrix money 16",
+   "wording": "money",
+   "wordings": {
+    "money": 446
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix money 16",
+    "exact_frequency": 446,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "money",
+   "arcanum": 17,
+   "frequency": 371,
+   "primary_query": "destiny matrix money 17",
+   "wording": "money",
+   "wordings": {
+    "money": 371
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix money 17",
+    "exact_frequency": 371,
+    "reviewed_at": "2026-12-06"
    }
   },
   {
@@ -1076,6 +1297,57 @@
   },
   {
    "position": "profession",
+   "arcanum": 1,
+   "frequency": 151,
+   "primary_query": "destiny matrix talent 1",
+   "wording": "talent",
+   "wordings": {
+    "talent": 151
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix talent 1",
+    "exact_frequency": 151,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "profession",
+   "arcanum": 2,
+   "frequency": 116,
+   "primary_query": "destiny matrix talent 2",
+   "wording": "talent",
+   "wordings": {
+    "talent": 116
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix talent 2",
+    "exact_frequency": 116,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "profession",
+   "arcanum": 3,
+   "frequency": 334,
+   "primary_query": "destiny matrix talent 3",
+   "wording": "talent",
+   "wordings": {
+    "talent": 334
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix talent 3",
+    "exact_frequency": 334,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "profession",
    "arcanum": 4,
    "frequency": 515,
    "primary_query": "destiny matrix profession 4",
@@ -1178,6 +1450,23 @@
   },
   {
    "position": "profession",
+   "arcanum": 10,
+   "frequency": 377,
+   "primary_query": "destiny matrix talent 10",
+   "wording": "talent",
+   "wordings": {
+    "talent": 377
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix talent 10",
+    "exact_frequency": 377,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "profession",
    "arcanum": 11,
    "frequency": 765,
    "primary_query": "destiny matrix profession 11",
@@ -1212,6 +1501,91 @@
   },
   {
    "position": "profession",
+   "arcanum": 13,
+   "frequency": 377,
+   "primary_query": "destiny matrix talent 13",
+   "wording": "talent",
+   "wordings": {
+    "talent": 377
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix talent 13",
+    "exact_frequency": 377,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "profession",
+   "arcanum": 14,
+   "frequency": 366,
+   "primary_query": "destiny matrix talent 14",
+   "wording": "talent",
+   "wordings": {
+    "talent": 366
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix talent 14",
+    "exact_frequency": 366,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "profession",
+   "arcanum": 15,
+   "frequency": 395,
+   "primary_query": "destiny matrix talent 15",
+   "wording": "talent",
+   "wordings": {
+    "talent": 395
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix talent 15",
+    "exact_frequency": 395,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "profession",
+   "arcanum": 16,
+   "frequency": 483,
+   "primary_query": "destiny matrix talent 16",
+   "wording": "talent",
+   "wordings": {
+    "talent": 483
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix talent 16",
+    "exact_frequency": 483,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "profession",
+   "arcanum": 17,
+   "frequency": 429,
+   "primary_query": "destiny matrix talent 17",
+   "wording": "talent",
+   "wordings": {
+    "talent": 429
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix talent 17",
+    "exact_frequency": 429,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "profession",
    "arcanum": 18,
    "frequency": 605,
    "primary_query": "destiny matrix profession 18",
@@ -1225,6 +1599,227 @@
     "primary_query": "destiny matrix profession 18",
     "exact_frequency": 605,
     "reviewed_at": "2026-09-14"
+   }
+  },
+  {
+   "position": "profession",
+   "arcanum": 19,
+   "frequency": 352,
+   "primary_query": "destiny matrix talent 19",
+   "wording": "talent",
+   "wordings": {
+    "talent": 352
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix talent 19",
+    "exact_frequency": 352,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "profession",
+   "arcanum": 20,
+   "frequency": 388,
+   "primary_query": "destiny matrix talent 20",
+   "wording": "talent",
+   "wordings": {
+    "talent": 388
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix talent 20",
+    "exact_frequency": 388,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "profession",
+   "arcanum": 21,
+   "frequency": 306,
+   "primary_query": "destiny matrix talent 21",
+   "wording": "talent",
+   "wordings": {
+    "talent": 306
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix talent 21",
+    "exact_frequency": 306,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "profession",
+   "arcanum": 22,
+   "frequency": 415,
+   "primary_query": "destiny matrix talent 22",
+   "wording": "talent",
+   "wordings": {
+    "talent": 415
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix talent 22",
+    "exact_frequency": 415,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "day",
+   "arcanum": 1,
+   "frequency": 416,
+   "primary_query": "destiny matrix day 1",
+   "wording": "card",
+   "wordings": {
+    "card": 416
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix day 1",
+    "exact_frequency": 416,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "day",
+   "arcanum": 2,
+   "frequency": 232,
+   "primary_query": "destiny matrix day 2",
+   "wording": "card",
+   "wordings": {
+    "card": 232
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix day 2",
+    "exact_frequency": 232,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "day",
+   "arcanum": 3,
+   "frequency": 183,
+   "primary_query": "destiny matrix day 3",
+   "wording": "card",
+   "wordings": {
+    "card": 183
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix day 3",
+    "exact_frequency": 183,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "day",
+   "arcanum": 4,
+   "frequency": 234,
+   "primary_query": "destiny matrix day 4",
+   "wording": "card",
+   "wordings": {
+    "card": 234
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix day 4",
+    "exact_frequency": 234,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "day",
+   "arcanum": 5,
+   "frequency": 290,
+   "primary_query": "destiny matrix day 5",
+   "wording": "card",
+   "wordings": {
+    "card": 290
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix day 5",
+    "exact_frequency": 290,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "day",
+   "arcanum": 6,
+   "frequency": 341,
+   "primary_query": "destiny matrix day 6",
+   "wording": "card",
+   "wordings": {
+    "card": 341
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix day 6",
+    "exact_frequency": 341,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "day",
+   "arcanum": 7,
+   "frequency": 279,
+   "primary_query": "destiny matrix day 7",
+   "wording": "card",
+   "wordings": {
+    "card": 279
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix day 7",
+    "exact_frequency": 279,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "day",
+   "arcanum": 8,
+   "frequency": 263,
+   "primary_query": "destiny matrix day 8",
+   "wording": "card",
+   "wordings": {
+    "card": 263
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix day 8",
+    "exact_frequency": 263,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "day",
+   "arcanum": 9,
+   "frequency": 319,
+   "primary_query": "destiny matrix day 9",
+   "wording": "card",
+   "wordings": {
+    "card": 319
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix day 9",
+    "exact_frequency": 319,
+    "reviewed_at": "2026-12-06"
    }
   },
   {
@@ -1259,6 +1854,1298 @@
     "primary_query": "destiny matrix day 11",
     "exact_frequency": 588,
     "reviewed_at": "2026-09-14"
+   }
+  },
+  {
+   "position": "day",
+   "arcanum": 12,
+   "frequency": 262,
+   "primary_query": "destiny matrix day 12",
+   "wording": "card",
+   "wordings": {
+    "card": 262
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix day 12",
+    "exact_frequency": 262,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "day",
+   "arcanum": 13,
+   "frequency": 252,
+   "primary_query": "destiny matrix day 13",
+   "wording": "card",
+   "wordings": {
+    "card": 252
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix day 13",
+    "exact_frequency": 252,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "day",
+   "arcanum": 14,
+   "frequency": 105,
+   "primary_query": "destiny matrix day 14",
+   "wording": "card",
+   "wordings": {
+    "card": 105
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix day 14",
+    "exact_frequency": 105,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "day",
+   "arcanum": 15,
+   "frequency": 260,
+   "primary_query": "destiny matrix day 15",
+   "wording": "card",
+   "wordings": {
+    "card": 260
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix day 15",
+    "exact_frequency": 260,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "day",
+   "arcanum": 16,
+   "frequency": 283,
+   "primary_query": "destiny matrix day 16",
+   "wording": "card",
+   "wordings": {
+    "card": 283
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix day 16",
+    "exact_frequency": 283,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "day",
+   "arcanum": 17,
+   "frequency": 193,
+   "primary_query": "destiny matrix day 17",
+   "wording": "card",
+   "wordings": {
+    "card": 193
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix day 17",
+    "exact_frequency": 193,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "day",
+   "arcanum": 18,
+   "frequency": 480,
+   "primary_query": "destiny matrix day 18",
+   "wording": "card",
+   "wordings": {
+    "card": 480
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix day 18",
+    "exact_frequency": 480,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "day",
+   "arcanum": 19,
+   "frequency": 247,
+   "primary_query": "destiny matrix day 19",
+   "wording": "card",
+   "wordings": {
+    "card": 247
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix day 19",
+    "exact_frequency": 247,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "day",
+   "arcanum": 20,
+   "frequency": 298,
+   "primary_query": "destiny matrix day 20",
+   "wording": "card",
+   "wordings": {
+    "card": 298
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix day 20",
+    "exact_frequency": 298,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "day",
+   "arcanum": 21,
+   "frequency": 295,
+   "primary_query": "destiny matrix day 21",
+   "wording": "card",
+   "wordings": {
+    "card": 295
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix day 21",
+    "exact_frequency": 295,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "day",
+   "arcanum": 22,
+   "frequency": 372,
+   "primary_query": "destiny matrix day 22",
+   "wording": "card",
+   "wordings": {
+    "card": 372
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix day 22",
+    "exact_frequency": 372,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "purpose_personal",
+   "arcanum": 3,
+   "frequency": 8,
+   "primary_query": "destiny matrix personal purpose 3",
+   "wording": "personal",
+   "wordings": {
+    "personal": 8
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix personal purpose 3",
+    "exact_frequency": 8,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "purpose_personal",
+   "arcanum": 4,
+   "frequency": 7,
+   "primary_query": "destiny matrix personal purpose 4",
+   "wording": "personal",
+   "wordings": {
+    "personal": 7
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix personal purpose 4",
+    "exact_frequency": 7,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "purpose_personal",
+   "arcanum": 5,
+   "frequency": 8,
+   "primary_query": "destiny matrix personal purpose 5",
+   "wording": "personal",
+   "wordings": {
+    "personal": 8
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix personal purpose 5",
+    "exact_frequency": 8,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "purpose_personal",
+   "arcanum": 6,
+   "frequency": 13,
+   "primary_query": "destiny matrix personal purpose 6",
+   "wording": "personal",
+   "wordings": {
+    "personal": 13
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix personal purpose 6",
+    "exact_frequency": 13,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "purpose_personal",
+   "arcanum": 7,
+   "frequency": 10,
+   "primary_query": "destiny matrix personal purpose 7",
+   "wording": "personal",
+   "wordings": {
+    "personal": 10
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix personal purpose 7",
+    "exact_frequency": 10,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "purpose_personal",
+   "arcanum": 8,
+   "frequency": 0,
+   "primary_query": "destiny matrix personal purpose 8",
+   "wording": "personal",
+   "wordings": {
+    "personal": 0
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix personal purpose 8",
+    "exact_frequency": 0,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "purpose_personal",
+   "arcanum": 9,
+   "frequency": 18,
+   "primary_query": "destiny matrix personal purpose 9",
+   "wording": "personal",
+   "wordings": {
+    "personal": 18
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix personal purpose 9",
+    "exact_frequency": 18,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "purpose_personal",
+   "arcanum": 10,
+   "frequency": 10,
+   "primary_query": "destiny matrix personal purpose 10",
+   "wording": "personal",
+   "wordings": {
+    "personal": 10
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix personal purpose 10",
+    "exact_frequency": 10,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "purpose_personal",
+   "arcanum": 11,
+   "frequency": 15,
+   "primary_query": "destiny matrix personal purpose 11",
+   "wording": "personal",
+   "wordings": {
+    "personal": 15
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix personal purpose 11",
+    "exact_frequency": 15,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "purpose_personal",
+   "arcanum": 12,
+   "frequency": 0,
+   "primary_query": "destiny matrix personal purpose 12",
+   "wording": "personal",
+   "wordings": {
+    "personal": 0
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix personal purpose 12",
+    "exact_frequency": 0,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "purpose_personal",
+   "arcanum": 13,
+   "frequency": 0,
+   "primary_query": "destiny matrix personal purpose 13",
+   "wording": "personal",
+   "wordings": {
+    "personal": 0
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix personal purpose 13",
+    "exact_frequency": 0,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "purpose_personal",
+   "arcanum": 14,
+   "frequency": 0,
+   "primary_query": "destiny matrix personal purpose 14",
+   "wording": "personal",
+   "wordings": {
+    "personal": 0
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix personal purpose 14",
+    "exact_frequency": 0,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "purpose_personal",
+   "arcanum": 15,
+   "frequency": 38,
+   "primary_query": "destiny matrix personal purpose 15",
+   "wording": "personal",
+   "wordings": {
+    "personal": 38
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix personal purpose 15",
+    "exact_frequency": 38,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "purpose_personal",
+   "arcanum": 16,
+   "frequency": 0,
+   "primary_query": "destiny matrix personal purpose 16",
+   "wording": "personal",
+   "wordings": {
+    "personal": 0
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix personal purpose 16",
+    "exact_frequency": 0,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "purpose_personal",
+   "arcanum": 17,
+   "frequency": 10,
+   "primary_query": "destiny matrix personal purpose 17",
+   "wording": "personal",
+   "wordings": {
+    "personal": 10
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix personal purpose 17",
+    "exact_frequency": 10,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "purpose_personal",
+   "arcanum": 18,
+   "frequency": 13,
+   "primary_query": "destiny matrix personal purpose 18",
+   "wording": "personal",
+   "wordings": {
+    "personal": 13
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix personal purpose 18",
+    "exact_frequency": 13,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "purpose_personal",
+   "arcanum": 19,
+   "frequency": 0,
+   "primary_query": "destiny matrix personal purpose 19",
+   "wording": "personal",
+   "wordings": {
+    "personal": 0
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix personal purpose 19",
+    "exact_frequency": 0,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "purpose_personal",
+   "arcanum": 20,
+   "frequency": 9,
+   "primary_query": "destiny matrix personal purpose 20",
+   "wording": "personal",
+   "wordings": {
+    "personal": 9
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix personal purpose 20",
+    "exact_frequency": 9,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "purpose_personal",
+   "arcanum": 21,
+   "frequency": 0,
+   "primary_query": "destiny matrix personal purpose 21",
+   "wording": "personal",
+   "wordings": {
+    "personal": 0
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix personal purpose 21",
+    "exact_frequency": 0,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "purpose_personal",
+   "arcanum": 22,
+   "frequency": 17,
+   "primary_query": "destiny matrix personal purpose 22",
+   "wording": "personal",
+   "wordings": {
+    "personal": 17
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix personal purpose 22",
+    "exact_frequency": 17,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "purpose_social",
+   "arcanum": 3,
+   "frequency": 0,
+   "primary_query": "destiny matrix social purpose 3",
+   "wording": "social",
+   "wordings": {
+    "social": 0
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix social purpose 3",
+    "exact_frequency": 0,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "purpose_social",
+   "arcanum": 4,
+   "frequency": 8,
+   "primary_query": "destiny matrix social purpose 4",
+   "wording": "social",
+   "wordings": {
+    "social": 8
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix social purpose 4",
+    "exact_frequency": 8,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "purpose_social",
+   "arcanum": 5,
+   "frequency": 9,
+   "primary_query": "destiny matrix social purpose 5",
+   "wording": "social",
+   "wordings": {
+    "social": 9
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix social purpose 5",
+    "exact_frequency": 9,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "purpose_social",
+   "arcanum": 6,
+   "frequency": 16,
+   "primary_query": "destiny matrix social purpose 6",
+   "wording": "social",
+   "wordings": {
+    "social": 16
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix social purpose 6",
+    "exact_frequency": 16,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "purpose_social",
+   "arcanum": 7,
+   "frequency": 0,
+   "primary_query": "destiny matrix social purpose 7",
+   "wording": "social",
+   "wordings": {
+    "social": 0
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix social purpose 7",
+    "exact_frequency": 0,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "purpose_social",
+   "arcanum": 8,
+   "frequency": 21,
+   "primary_query": "destiny matrix social purpose 8",
+   "wording": "social",
+   "wordings": {
+    "social": 21
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix social purpose 8",
+    "exact_frequency": 21,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "purpose_social",
+   "arcanum": 9,
+   "frequency": 0,
+   "primary_query": "destiny matrix social purpose 9",
+   "wording": "social",
+   "wordings": {
+    "social": 0
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix social purpose 9",
+    "exact_frequency": 0,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "purpose_social",
+   "arcanum": 10,
+   "frequency": 18,
+   "primary_query": "destiny matrix social purpose 10",
+   "wording": "social",
+   "wordings": {
+    "social": 18
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix social purpose 10",
+    "exact_frequency": 18,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "purpose_social",
+   "arcanum": 11,
+   "frequency": 0,
+   "primary_query": "destiny matrix social purpose 11",
+   "wording": "social",
+   "wordings": {
+    "social": 0
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix social purpose 11",
+    "exact_frequency": 0,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "purpose_social",
+   "arcanum": 12,
+   "frequency": 0,
+   "primary_query": "destiny matrix social purpose 12",
+   "wording": "social",
+   "wordings": {
+    "social": 0
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix social purpose 12",
+    "exact_frequency": 0,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "purpose_social",
+   "arcanum": 14,
+   "frequency": 0,
+   "primary_query": "destiny matrix social purpose 14",
+   "wording": "social",
+   "wordings": {
+    "social": 0
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix social purpose 14",
+    "exact_frequency": 0,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "purpose_social",
+   "arcanum": 15,
+   "frequency": 0,
+   "primary_query": "destiny matrix social purpose 15",
+   "wording": "social",
+   "wordings": {
+    "social": 0
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix social purpose 15",
+    "exact_frequency": 0,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "purpose_social",
+   "arcanum": 16,
+   "frequency": 0,
+   "primary_query": "destiny matrix social purpose 16",
+   "wording": "social",
+   "wordings": {
+    "social": 0
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix social purpose 16",
+    "exact_frequency": 0,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "purpose_social",
+   "arcanum": 17,
+   "frequency": 0,
+   "primary_query": "destiny matrix social purpose 17",
+   "wording": "social",
+   "wordings": {
+    "social": 0
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix social purpose 17",
+    "exact_frequency": 0,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "purpose_social",
+   "arcanum": 18,
+   "frequency": 0,
+   "primary_query": "destiny matrix social purpose 18",
+   "wording": "social",
+   "wordings": {
+    "social": 0
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix social purpose 18",
+    "exact_frequency": 0,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "purpose_social",
+   "arcanum": 19,
+   "frequency": 0,
+   "primary_query": "destiny matrix social purpose 19",
+   "wording": "social",
+   "wordings": {
+    "social": 0
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix social purpose 19",
+    "exact_frequency": 0,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "purpose_social",
+   "arcanum": 20,
+   "frequency": 5,
+   "primary_query": "destiny matrix social purpose 20",
+   "wording": "social",
+   "wordings": {
+    "social": 5
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix social purpose 20",
+    "exact_frequency": 5,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "purpose_social",
+   "arcanum": 21,
+   "frequency": 0,
+   "primary_query": "destiny matrix social purpose 21",
+   "wording": "social",
+   "wordings": {
+    "social": 0
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix social purpose 21",
+    "exact_frequency": 0,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "purpose_social",
+   "arcanum": 22,
+   "frequency": 0,
+   "primary_query": "destiny matrix social purpose 22",
+   "wording": "social",
+   "wordings": {
+    "social": 0
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix social purpose 22",
+    "exact_frequency": 0,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "harmony",
+   "arcanum": 3,
+   "frequency": 34,
+   "primary_query": "destiny matrix spiritual purpose 3",
+   "wording": "spiritual",
+   "wordings": {
+    "spiritual": 34
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix spiritual purpose 3",
+    "exact_frequency": 34,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "harmony",
+   "arcanum": 6,
+   "frequency": 60,
+   "primary_query": "destiny matrix spiritual purpose 6",
+   "wording": "spiritual",
+   "wordings": {
+    "spiritual": 60
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix spiritual purpose 6",
+    "exact_frequency": 60,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "harmony",
+   "arcanum": 9,
+   "frequency": 40,
+   "primary_query": "destiny matrix spiritual purpose 9",
+   "wording": "spiritual",
+   "wordings": {
+    "spiritual": 40
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix spiritual purpose 9",
+    "exact_frequency": 40,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "harmony",
+   "arcanum": 12,
+   "frequency": 31,
+   "primary_query": "destiny matrix spiritual purpose 12",
+   "wording": "spiritual",
+   "wordings": {
+    "spiritual": 31
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix spiritual purpose 12",
+    "exact_frequency": 31,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "harmony",
+   "arcanum": 15,
+   "frequency": 36,
+   "primary_query": "destiny matrix spiritual purpose 15",
+   "wording": "spiritual",
+   "wordings": {
+    "spiritual": 36
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix spiritual purpose 15",
+    "exact_frequency": 36,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "harmony",
+   "arcanum": 18,
+   "frequency": 30,
+   "primary_query": "destiny matrix spiritual purpose 18",
+   "wording": "spiritual",
+   "wordings": {
+    "spiritual": 30
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix spiritual purpose 18",
+    "exact_frequency": 30,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "harmony",
+   "arcanum": 21,
+   "frequency": 29,
+   "primary_query": "destiny matrix spiritual purpose 21",
+   "wording": "spiritual",
+   "wordings": {
+    "spiritual": 29
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix spiritual purpose 21",
+    "exact_frequency": 29,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "planetary",
+   "arcanum": 3,
+   "frequency": 6,
+   "primary_query": "destiny matrix planetary purpose 3",
+   "wording": "planetary",
+   "wordings": {
+    "planetary": 6
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix planetary purpose 3",
+    "exact_frequency": 6,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "planetary",
+   "arcanum": 5,
+   "frequency": 0,
+   "primary_query": "destiny matrix planetary purpose 5",
+   "wording": "planetary",
+   "wordings": {
+    "planetary": 0
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix planetary purpose 5",
+    "exact_frequency": 0,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "planetary",
+   "arcanum": 6,
+   "frequency": 0,
+   "primary_query": "destiny matrix planetary purpose 6",
+   "wording": "planetary",
+   "wordings": {
+    "planetary": 0
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix planetary purpose 6",
+    "exact_frequency": 0,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "planetary",
+   "arcanum": 7,
+   "frequency": 49,
+   "primary_query": "destiny matrix planetary purpose 7",
+   "wording": "planetary",
+   "wordings": {
+    "planetary": 49
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix planetary purpose 7",
+    "exact_frequency": 49,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "planetary",
+   "arcanum": 8,
+   "frequency": 0,
+   "primary_query": "destiny matrix planetary purpose 8",
+   "wording": "planetary",
+   "wordings": {
+    "planetary": 0
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix planetary purpose 8",
+    "exact_frequency": 0,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "planetary",
+   "arcanum": 9,
+   "frequency": 0,
+   "primary_query": "destiny matrix planetary purpose 9",
+   "wording": "planetary",
+   "wordings": {
+    "planetary": 0
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix planetary purpose 9",
+    "exact_frequency": 0,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "planetary",
+   "arcanum": 10,
+   "frequency": 14,
+   "primary_query": "destiny matrix planetary purpose 10",
+   "wording": "planetary",
+   "wordings": {
+    "planetary": 14
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix planetary purpose 10",
+    "exact_frequency": 14,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "planetary",
+   "arcanum": 11,
+   "frequency": 50,
+   "primary_query": "destiny matrix planetary purpose 11",
+   "wording": "planetary",
+   "wordings": {
+    "planetary": 50
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix planetary purpose 11",
+    "exact_frequency": 50,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "planetary",
+   "arcanum": 12,
+   "frequency": 0,
+   "primary_query": "destiny matrix planetary purpose 12",
+   "wording": "planetary",
+   "wordings": {
+    "planetary": 0
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix planetary purpose 12",
+    "exact_frequency": 0,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "planetary",
+   "arcanum": 13,
+   "frequency": 0,
+   "primary_query": "destiny matrix planetary purpose 13",
+   "wording": "planetary",
+   "wordings": {
+    "planetary": 0
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix planetary purpose 13",
+    "exact_frequency": 0,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "planetary",
+   "arcanum": 14,
+   "frequency": 0,
+   "primary_query": "destiny matrix planetary purpose 14",
+   "wording": "planetary",
+   "wordings": {
+    "planetary": 0
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix planetary purpose 14",
+    "exact_frequency": 0,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "planetary",
+   "arcanum": 15,
+   "frequency": 41,
+   "primary_query": "destiny matrix planetary purpose 15",
+   "wording": "planetary",
+   "wordings": {
+    "planetary": 41
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix planetary purpose 15",
+    "exact_frequency": 41,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "planetary",
+   "arcanum": 16,
+   "frequency": 0,
+   "primary_query": "destiny matrix planetary purpose 16",
+   "wording": "planetary",
+   "wordings": {
+    "planetary": 0
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix planetary purpose 16",
+    "exact_frequency": 0,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "planetary",
+   "arcanum": 17,
+   "frequency": 0,
+   "primary_query": "destiny matrix planetary purpose 17",
+   "wording": "planetary",
+   "wordings": {
+    "planetary": 0
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix planetary purpose 17",
+    "exact_frequency": 0,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "planetary",
+   "arcanum": 18,
+   "frequency": 0,
+   "primary_query": "destiny matrix planetary purpose 18",
+   "wording": "planetary",
+   "wordings": {
+    "planetary": 0
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix planetary purpose 18",
+    "exact_frequency": 0,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "planetary",
+   "arcanum": 19,
+   "frequency": 0,
+   "primary_query": "destiny matrix planetary purpose 19",
+   "wording": "planetary",
+   "wordings": {
+    "planetary": 0
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix planetary purpose 19",
+    "exact_frequency": 0,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "planetary",
+   "arcanum": 20,
+   "frequency": 0,
+   "primary_query": "destiny matrix planetary purpose 20",
+   "wording": "planetary",
+   "wordings": {
+    "planetary": 0
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix planetary purpose 20",
+    "exact_frequency": 0,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "planetary",
+   "arcanum": 21,
+   "frequency": 0,
+   "primary_query": "destiny matrix planetary purpose 21",
+   "wording": "planetary",
+   "wordings": {
+    "planetary": 0
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix planetary purpose 21",
+    "exact_frequency": 0,
+    "reviewed_at": "2026-12-06"
+   }
+  },
+  {
+   "position": "planetary",
+   "arcanum": 22,
+   "frequency": 42,
+   "primary_query": "destiny matrix planetary purpose 22",
+   "wording": "planetary",
+   "wordings": {
+    "planetary": 42
+   },
+   "publication": {
+    "index": true,
+    "follow": true,
+    "primary_query": "destiny matrix planetary purpose 22",
+    "exact_frequency": 42,
+    "reviewed_at": "2026-12-06"
    }
   }
  ]

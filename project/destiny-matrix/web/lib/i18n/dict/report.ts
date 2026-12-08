@@ -26,6 +26,8 @@ export const report = {
   } satisfies Phrase,
   maleBranch: { ru: "М", en: "M" } satisfies Phrase,
   femaleBranch: { ru: "Ж", en: "F" } satisfies Phrase,
+  personalPurpose: { ru: "Личное предназначение", en: "Personal purpose" } satisfies Phrase,
+  socialPurpose: { ru: "Социальное предназначение", en: "Social purpose" } satisfies Phrase,
   spiritualPurpose: { ru: "Духовное предназначение", en: "Spiritual purpose" } satisfies Phrase,
   spiritualPurposeHint: {
     ru: "Состояние, из которого получается всё остальное.",

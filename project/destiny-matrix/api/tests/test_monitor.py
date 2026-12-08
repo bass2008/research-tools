@@ -18,7 +18,7 @@ from sqlalchemy.orm import sessionmaker
 
 from app import monitor, presence, site_visits
 from app.config import settings
-from app.models import ErrorLog, Payment, SiteVisit, User, as_utc, utcnow
+from app.models import ErrorLog, Payment, SiteVisit, User
 
 
 @pytest.fixture(autouse=True)

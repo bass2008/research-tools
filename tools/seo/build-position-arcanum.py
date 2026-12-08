@@ -69,18 +69,35 @@ WORDING: dict[str, dict[str, str]] = {
     "love_middle": {"heart": r"под сердц"},
     "profession": {"talent": r"талант|професси"},
     "day": {"card": r"визитк"},
+    "purpose_personal": {"personal": r"личн\w* предназнач"},
+    "purpose_social": {"social": r"социальн\w* предназнач"},
+    "harmony": {"spiritual": r"духовн\w* (предназнач|гармон)"},
+    "planetary": {"planetary": r"планетарн"},
 }
+
+# Заголовок страницы без номера: головной запрос там, где Вордстат формулировки не нашёл.
+HEADING = {"center": "аркан в центре матрицы судьбы", "relations": "аркан в отношениях", "money": "аркан в деньгах",
+           "love_middle": "аркан под сердцем", "profession": "аркан в талантах", "day": "аркан в визитке",
+           "purpose_personal": "аркан в личном предназначении", "purpose_social": "аркан в социальном предназначении",
+           "harmony": "аркан в духовном предназначении", "planetary": "аркан в планетарном предназначении"}
 
 # Позиции, где адреса перечисляются по методу целиком, а спрос решает только индексацию.
 #
 # `center` — потому что бесплатный расчёт показывает E каждому, а статьи не было у четырёх из
 # шестнадцати возможных чисел: правило отбора работало против продукта. `love_middle` — потому
 # что это новая точка целиком и её двадцать трактовок написаны руками; завести её наполовину
-# значило бы снова нарезать адреса спросом и снова получить дыры.
-#
-# Остальные позиции остаются на пороге спроса: метод отсекает там максимум два числа из
-# двадцати двух, а полный перебор добавил бы шестьдесят страниц без спроса и без нужды продукта.
-BY_METHOD = ("center", "love_middle")
+# значило бы снова нарезать адреса спросом и снова получить дыры. `day` — визитку тоже показывает
+# бесплатный расчёт, а Вордстат занижал её спрос: у номеров без страницы 105–480 в месяц, ниже
+# порога, но в Вебмастере 74–145 показов за две недели на номер — столько же, сколько у готовых
+# страниц 10 и 11 (18.11–01.12.2026).
+# `relations`, `money`, `profession` — решение владельца 06.12.2026: линии отношений, денег и талантов
+# тоже целиком, чтобы у каждого номера, который бывает на линии, была своя статья и ссылка из разбора.
+# Спрос у недостающих номеров слабее (в Вебмастере 2–21 показ за две недели на номер), поэтому
+# страница без найденного запроса заводится, но в индекс не просится — это решает SHOW_THRESHOLD ниже.
+# Четыре предназначения — так же, по решению владельца 06.12.2026: в продукте это платный раздел «Предназначение»,
+# и у каждого его числа должна быть своя статья; спрос небольшой (~1 200 в месяц на все четыре).
+BY_METHOD = ("center", "love_middle", "day", "relations", "money", "profession",
+             "purpose_personal", "purpose_social", "harmony", "planetary")
 
 # Другие формулировки того же вопроса: главный запрос они не выбирают и в частоту не входят,
 # но страница пересечения отвечает и на них. «Сердце» в поиске — это точка под сердцем, а не центр
@@ -92,6 +109,10 @@ VARIANTS: dict[str, str] = {
     "love_middle": r"под сердц|сердечк|сердц",
     "profession": r"талант|професси",
     "day": r"визитк|визитн",
+    "purpose_personal": r"личн\w* предназнач",
+    "purpose_social": r"социальн\w* предназнач",
+    "harmony": r"духовн\w* (предназнач|гармон)",
+    "planetary": r"планетарн",
 }
 OTHER_INTENT = re.compile(r"совместим|таро|программ|хвост|\bгод|\bлет\b|возраст|(19|20)\d\d")
 VARIANT_FLOOR = 40
@@ -150,6 +171,9 @@ def domains() -> dict[str, set[int]]:
     for point in json.loads(POINTS.read_text(encoding="utf-8")):
         for section in point["sections"]:
             by_section[section] |= reachable[point["key"]]
+    # C sits on the money corner of the chart, but neither on the money line (L, R2, R) nor in the report chapter
+    # «Деньги»: a number living only there (2, born in 2000) would get a page no reading ever leads to (07.12.2026)
+    by_section["money"] -= reachable["year"] - set().union(*(reachable[key] for key in ("comfort_east", "money_middle", "money_love_crossing")))
     out = {}
     for position in WORDING:
         if position in reachable:
@@ -182,7 +206,9 @@ def collect(phrases: dict[str, int]) -> dict[str, dict[int, dict]]:
         per: dict[int, dict] = {}
         for name, pattern in wordings.items():
             rx = re.compile(pattern)
-            for phrase, freq in phrases.items():
+            # the phrases come from a set walk, in an order that changes between runs: a tie in frequency
+            # must not pick a different primary query each time
+            for phrase, freq in sorted(phrases.items(), key=lambda x: (-x[1], x[0])):
                 if not rx.search(phrase):
                     continue
                 numbers = NUMBER.findall(phrase)
@@ -221,11 +247,12 @@ def main() -> int:
         for arcanum in sorted(wanted):
             row = per.get(arcanum, {"frequency": 0, "wordings": {}, "top": (0, "", None)})
             _, phrase, wording = row["top"]
-            indexed = row["frequency"] >= SHOW_THRESHOLD and bool(phrase)
-            if not indexed:
-                # Без спроса головного запроса у страницы нет: заявить его — значит увести
-                # выдачу у той страницы, которая по нему и стоит.
-                phrase, wording = None, next(iter(WORDING[position]))
+            indexed = row["frequency"] >= SHOW_THRESHOLD
+            if not phrase:
+                # Страница заведена методом, а формулировки в Вордстате нет (редкая форма не отдаётся).
+                # Её статья пишется целиком (решение владельца 06.12.2026), поэтому она показывается
+                # поиску, а головной запрос — её же заголовок.
+                phrase, wording = f"{arcanum} {HEADING[position]}", next(iter(WORDING[position]))
             items.append({
                 "position": position,
                 "arcanum": arcanum,

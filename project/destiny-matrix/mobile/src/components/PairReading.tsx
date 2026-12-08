@@ -259,7 +259,7 @@ export function usePairReading({ dates, id, savedUnlocked = false, savedUntil = 
       cards: extraCards(x, result.a, result.b, result.p, dates).map(n => ({ n, role: DP.extra[x].title[locale] })),
       body: <PairExtra id={x} result={result} dates={dates} units={units.data?.units} names={names} /> })),
     { key: 'business-map', title: DP.business.title[locale], locked: false, positions: positions([pointsOf(business).E]), lead: DP.business.lead[locale], numbers: '',
-      body: <MatrixMap points={pointsOf(business)} /> },
+      body: <MatrixMap points={pointsOf(business)} pointArticles={false} /> },
     ...BUSINESS_SPHERES.map(s => ({ key: `business-${s.id}`, title: DP.business.sphere[s.id].title[locale],
       locked: !unlocked && !(BUSINESS_FREE as readonly string[]).includes(s.id), positions: positions(s.points.map(point => bp[point])),
       lead: DP.business.sphere[s.id].lead[locale], numbers: s.points.map(p => bp[p]).join(' · '),

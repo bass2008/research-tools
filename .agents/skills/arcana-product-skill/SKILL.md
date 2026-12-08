@@ -60,6 +60,7 @@ description: "Продукт Arcana Sense (матрица судьбы) и то,
 | [prompts/seo-check-prompt.md](prompts/seo-check-prompt.md) | проверяющий, режим «отчёт»: один агент на весь набор, ничего не правит |
 | [prompts/seo-fix-prompt.md](prompts/seo-fix-prompt.md) | проверяющий, режим «исправить»: тот же разбор, правки вносит сам |
 | [prompts/pair-unit-prompt.md](prompts/pair-unit-prompt.md) | писатель юнитов разбора пары: ключи, точки, формат, объём; проверка — `web/scripts/check-pair-units.ts` |
+| [prompts/position-arcanum-prompt.md](prompts/position-arcanum-prompt.md) | писатель статьи «N аркан в позиции» (визитка, под сердцем, центр, линии, четыре предназначения): справка из `tools/seo/position-arcanum-brief.py`, 10 частей, сдача в `tools/seo/content/ru/position-arcanum/<позиция>/<N>.json` |
 | [prompts/compat-article-prompt.md](prompts/compat-article-prompt.md) | писатель статьи «N аркан в совместимости»: справка, точки пары, где энергия бывает, формат сдачи |
 | [prompts/pair-unit-translate-prompt.md](prompts/pair-unit-translate-prompt.md) | переводчик юнитов пары на английский: 1:1 по полям, пределы, проверка `check-pair-units.ts <файл> en` |
 | [prompts/pair-unit-translate-review-prompt.md](prompts/pair-unit-translate-review-prompt.md) | проверяющий английских юнитов пары: смысл как в русском, без кальки и шаблонов, «не хуже» |

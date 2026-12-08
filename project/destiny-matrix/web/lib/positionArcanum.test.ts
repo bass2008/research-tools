@@ -4,6 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { forLocale as localizedContent, indexedKarmicTailKeys, positionContent } from "./content";
+import { paragraphText, type Paragraph } from "./contentReader";
 import { POSITIONS } from "./encyclopedia";
 import { DR } from "./i18n";
 import {
@@ -25,9 +26,17 @@ const readings = registryItems().map((item) => ({
   item,
   reading: buildPositionArcanum(item.position, item.arcanum),
 }));
+// the corpus assembly is still the fallback for a page without a hand-written article: its gluing rules are checked on it
+const assembled = registryItems().map((item) => ({
+  item,
+  reading: buildPositionArcanum(item.position, item.arcanum, { generated: true }),
+}));
 
+// a list or a table of a hand-written article counts by its text
+const plain = (p: Paragraph): string => (typeof p === "string" ? p : paragraphText(p));
+const prose = (r: (typeof readings)[number]["reading"]) => r.sections.flatMap((s) => s.paragraphs.filter((p): p is string => typeof p === "string"));
 const body = (r: (typeof readings)[number]["reading"]) =>
-  [r.short, ...r.sections.flatMap((s) => s.paragraphs), ...r.faq.map((f) => f.a)].join(" ");
+  [r.short, ...r.sections.flatMap((s) => s.paragraphs.map(plain)), ...r.faq.map((f) => f.a)].join(" ");
 
 describe.each(["ru", "en"] as const)("смысл позиционного текста (%s)", (locale) => {
   const content = localizedContent(locale);
@@ -36,7 +45,7 @@ describe.each(["ru", "en"] as const)("смысл позиционного тек
   it("сохраняет действие позиции без утверждения о повторении аркана", () => {
     for (const item of pages.registryItems()) {
       const arcanum = content.arcanumContent(item.arcanum)!;
-      const reading = pages.buildPositionArcanum(item.position, item.arcanum);
+      const reading = pages.buildPositionArcanum(item.position, item.arcanum, { generated: true });
       const action = reading.sections.find((s) => s.h2 === DR.crossing.actionH2[locale])!;
       const sourceAction = arcanum.inPositions[item.position]!.split(/(?<=[.!?…])\s+/).at(-1)!;
       expect(action.paragraphs).toEqual([sourceAction]);
@@ -53,10 +62,10 @@ describe.each(["ru", "en"] as const)("смысл позиционного тек
   ] as const)("не называет риск преимуществом в %s/%i", (position, number) => {
     const raw = content.arcanumContent(number)!.inPositions[position]!;
     const warning = raw.split(/(?<=[.!?…])\s+/)[1]!;
-    const reading = pages.buildPositionArcanum(position, number);
+    const reading = pages.buildPositionArcanum(position, number, { generated: true });
     const works = reading.sections.find((s) => s.h2 === DR.crossing.worksH2[locale])!;
-    expect(reading.sections[0]!.paragraphs.join(" ")).toContain(warning);
-    expect(works.paragraphs[0]!.toLowerCase()).not.toContain(warning.toLowerCase());
+    expect(reading.sections[0]!.paragraphs.map(plain).join(" ")).toContain(warning);
+    expect(plain(works.paragraphs[0]!).toLowerCase()).not.toContain(warning.toLowerCase());
   });
 
   // Остальные шесть одиночных середин не являются ошибочными рисками. Сохраняем их
@@ -66,19 +75,19 @@ describe.each(["ru", "en"] as const)("смысл позиционного тек
   ] as const)("сохраняет нейтральное или положительное пояснение в %s/%i", (position, number) => {
     const raw = content.arcanumContent(number)!.inPositions[position]!;
     const detail = raw.split(/(?<=[.!?…])\s+/)[1]!;
-    const reading = pages.buildPositionArcanum(position, number);
+    const reading = pages.buildPositionArcanum(position, number, { generated: true });
     const works = reading.sections.find((s) => s.h2 === DR.crossing.worksH2[locale])!;
-    expect(reading.sections[0]!.paragraphs.join(" ")).toContain(detail);
-    expect(works.paragraphs[1]!.toLowerCase()).not.toContain(detail.toLowerCase().replace(/[.!?…]+$/, ""));
+    expect(reading.sections[0]!.paragraphs.map(plain).join(" ")).toContain(detail);
+    expect(plain(works.paragraphs[1]!).toLowerCase()).not.toContain(detail.toLowerCase().replace(/[.!?…]+$/, ""));
   });
 
   it("сохраняет раздельные ресурс и риск четырёхфразного текста", () => {
     const raw = content.arcanumContent(6)!.inPositions.profession!;
     const parts = raw.split(/(?<=[.!?…])\s+/);
-    const reading = pages.buildPositionArcanum("profession", 6);
+    const reading = pages.buildPositionArcanum("profession", 6, { generated: true });
     const works = reading.sections.find((s) => s.h2 === DR.crossing.worksH2[locale])!;
-    expect(works.paragraphs[0]!.toLowerCase()).toContain(parts[1]!.toLowerCase());
-    expect(works.paragraphs[1]!.toLowerCase()).toContain(parts[2]!.toLowerCase().replace(/[.!?…]+$/, ""));
+    expect(plain(works.paragraphs[0]!).toLowerCase()).toContain(parts[1]!.toLowerCase());
+    expect(plain(works.paragraphs[1]!).toLowerCase()).toContain(parts[2]!.toLowerCase().replace(/[.!?…]+$/, ""));
   });
 });
 
@@ -148,13 +157,19 @@ describe("собранная страница", () => {
       for (const section of reading.sections) {
         if (!section.h2.trim()) problems.push("раздел без h2");
         if (!section.paragraphs.length) problems.push(`${section.h2}: нет абзацев`);
-        for (const paragraph of section.paragraphs) {
-          if (paragraph.trim().length < 40) problems.push(`${section.h2}: абзац ${paragraph.length} знаков`);
+        for (const paragraph of section.paragraphs.map(plain)) {
+          if (!paragraph.trim()) problems.push(`${section.h2}: пустой абзац`);
         }
       }
       return problems.map((p) => `${reading.position}/${reading.arcanum}: ${p}`);
     });
     expect(broken).toEqual([]);
+  });
+
+  it("собирает из корпуса абзацы не короче 40 знаков", () => {
+    const short = assembled.flatMap(({ reading }) => reading.sections.flatMap((section) => section.paragraphs.map(plain)
+      .filter((p) => p.trim().length < 40).map((p) => `${reading.position}/${reading.arcanum}: ${section.h2}: ${p.length}`)));
+    expect(short).toEqual([]);
   });
 
   // Тонкая страница — это та же ошибка, что 5 544 матрицы: адрес есть, отвечать нечем.
@@ -181,7 +196,7 @@ describe("собранная страница", () => {
       const text = [
         reading.title,
         reading.short,
-        ...reading.sections.flatMap((s) => [s.h2, ...s.paragraphs]),
+        ...reading.sections.flatMap((s) => [s.h2, ...s.paragraphs.map(plain)]),
         ...reading.faq.flatMap((f) => [f.q, f.a]),
       ].join(" ");
       byPosition.set(reading.position, [...(byPosition.get(reading.position) ?? []), text]);
@@ -216,9 +231,9 @@ describe("собранная страница", () => {
   // Ровно та ошибка, которую нашло ручное ревью: суть из корпуса уже содержала короткое описание
   // аркана, и абзац повторял его дословно во второй фразе.
   it("не повторяет одну фразу дважды в одном абзаце", () => {
-    const guilty = readings.flatMap(({ reading }) =>
+    const guilty = assembled.flatMap(({ reading }) =>
       reading.sections.flatMap((section) =>
-        section.paragraphs
+        section.paragraphs.filter((p): p is string => typeof p === "string")
           .filter((paragraph) => {
             const parts = paragraph.split(/(?<=[.!?…])\s+/).map((x) => x.trim()).filter(Boolean);
             return new Set(parts).size !== parts.length;
@@ -233,9 +248,9 @@ describe("собранная страница", () => {
   // уже кончается им, и приписка «Это X: <то же самое>» появлялась через страницу — порог
   // сторожа отбрасывал слишком короткие описания.
   it("не повторяет короткое описание аркана в первом абзаце", () => {
-    const guilty = readings
+    const guilty = assembled
       .filter(({ reading }) => {
-        const first = reading.sections[0]?.paragraphs[0] ?? "";
+        const first = prose(reading)[0] ?? "";
         const parts = first.split(/(?<=[.!?…])\s+/).map((x) => x.trim().toLowerCase());
         return parts.some((a, i) => parts.some((b, j) => i !== j && b.length > 25 && a.includes(b.slice(0, 25))));
       })
@@ -252,9 +267,9 @@ describe("собранная страница", () => {
   });
 
   it("склеивает фразы без строчных начал и потерянных точек", () => {
-    const broken = readings.flatMap(({ reading }) =>
+    const broken = assembled.flatMap(({ reading }) =>
       reading.sections.flatMap((section) =>
-        section.paragraphs
+        section.paragraphs.filter((p): p is string => typeof p === "string")
           .filter((p) => /[а-яё][.!?…]\s+[а-яё]/.test(p) || !/[.!?…»)"”']$/.test(p.trim()))
           .map((p) => `${reading.position}/${reading.arcanum}: ${p.slice(0, 60)}`),
       ),
@@ -332,7 +347,7 @@ describe("собранная страница", () => {
   // подряд. Замер длины и похожести такое не видит — видно только глазами, поэтому сторож.
   it("не склеивает подводку из двух двоеточий", () => {
     const broken = registryItems()
-      .map((i) => buildPositionArcanum(i.position, i.arcanum).short)
+      .map((i) => buildPositionArcanum(i.position, i.arcanum, { generated: true }).short)
       .filter((short) => (short.match(/:/g) ?? []).length > 1);
     expect(broken).toEqual([]);
   });

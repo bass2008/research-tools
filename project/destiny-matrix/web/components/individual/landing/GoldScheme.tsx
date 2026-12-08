@@ -25,7 +25,7 @@ const PALETTE = LIGHT_COLORS.filter((_, i) => i !== 0 && i !== 7);
  *  `all` shows every repeat of the chart; otherwise only the `focus` points and the links between them. */
 export default function GoldScheme({ kind, values, locale: L, focus, all = false, mini = false, label, href }: {
   kind: SchemeKind; values: Record<string, number | undefined>; locale: Lang; focus?: readonly string[]; all?: boolean;
-  mini?: boolean; label: string; href?: (n: number) => string;
+  mini?: boolean; label: string; href?: (n: number, key: string) => string;
 }) {
   const { arcanumTitle } = arcanaForLocale(L);
   const forecast = kind === "year" || kind === "month";
@@ -62,7 +62,7 @@ export default function GoldScheme({ kind, values, locale: L, focus, all = false
       <text x={f1(x)} y={f1(y + 1)} fontSize={fs} style={solid ? { fill: "#fff" } : undefined}>{v}</text>
     </>;
     const props = { className: `lm-node lm-${size}${lit ? " lm-on" : ""}`, "data-muted": focus && !focus.includes(k) ? true : undefined };
-    return href && !mini ? <LocalizedAnchor key={k} href={href(v)} {...props}>{body}</LocalizedAnchor> : <g key={k} {...props}>{body}</g>;
+    return href && !mini ? <LocalizedAnchor key={k} href={href(v, k)} {...props}>{body}</LocalizedAnchor> : <g key={k} {...props}>{body}</g>;
   };
   return <div className="lm-host gold-scheme">
     <svg className={`lm-oct${mini ? " lm-m" : ""}`} viewBox={mini ? "0 0 620 620" : "8 8 604 604"} role="img" aria-label={label}>

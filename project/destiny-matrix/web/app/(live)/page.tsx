@@ -21,6 +21,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { pickMatrix, readAccess, readSavedMatrices } from "@/app/_lib/access";
 import { SavedReport } from "@/app/_lib/report";
+import { individualCardLinks } from "@/lib/individualCardLinks";
 
 // Цена — предмет договора, поэтому первый экран, разметка Offer и описание в поиске печатаются
 // по запросу и берут прайс из базы. Пересборка для смены цены не нужна.
@@ -124,7 +125,7 @@ export default async function HomePage({ searchParams }: { searchParams: Search 
               slides={LANDING_SLIDES}
               place="landing"
               fullReport={paidResult !== null}
-              below={paidResult ?? <MatrixReport locale={L} texts={freePositionTexts()} articles={freePositionArticles()} />}
+              below={paidResult ?? <MatrixReport locale={L} texts={freePositionTexts()} articles={freePositionArticles()} pointLinks={individualCardLinks(L)} />}
             >
               <MatrixForm locale={L} />
             </CalcHero>

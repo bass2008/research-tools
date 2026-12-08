@@ -1,4 +1,5 @@
 import { ALL_FREE } from "@/lib/access";
+import method from "@/lib/__fixtures__/method.json";
 import { forLocale as localizedArcana } from "@/lib/arcana";
 import { forLocale as localizedEncyclopedia } from "@/lib/encyclopedia";
 import { forLocale as localizedEncyclopediaNavigation } from "@/lib/encyclopediaNavigation";
@@ -7,7 +8,9 @@ import { D } from "@/lib/i18n";
 import type { Lang as Locale } from "@/lib/i18n/lang";
 import { forLocale as localizedMatrix } from "@/lib/matrix";
 import { forLocale as localizedMatrixMap } from "@/lib/matrixMap";
-import { forLocale as localizedPositionArcanum } from "@/lib/positionArcanum";
+import { individualCardLinks } from "@/lib/individualCardLinks";
+import { pointHref } from "@/lib/pointLinks";
+import { forLocale as localizedPositionArcanum, PURPOSE_POINTS } from "@/lib/positionArcanum";
 import { forLocale as localizedPublicSpec } from "@/lib/publicSpec";
 import { forLocale as localizedSectionReadings } from "@/lib/sectionReadings";
 import { forLocale as localizedSectionReadingShared, type PersonalSectionKey } from "@/lib/sectionReadingShared";
@@ -40,7 +43,7 @@ export type PositionPart =
 
 export function positionPage(L: Locale, key: string) {
   const { ARCANA } = localizedArcana(L);
-  const { POSITIONS, arcanumHref, positionByKey, positionHref } = localizedEncyclopedia(L);
+  const { POSITIONS, positionByKey, positionHref } = localizedEncyclopedia(L);
   const { arcanumInPosition, positionArcanumRows, positionContent } = localizedContent(L);
   const { positionArcanumHref, positionArcanumLabel } = localizedPositionArcanum(L);
   const { calculate } = localizedMatrix(L);
@@ -57,8 +60,10 @@ export function positionPage(L: Locale, key: string) {
   if (!extra) throw new Error(`нет канонического материала позиции ${p.key}`);
   const section = p.kind === "section" ? sectionByKey(p.key) : undefined;
   // a point marks itself, a section all its points: «линия любви в матрице где» asks for the whole line
-  const spots = p.kind === "section" ? mapPointsForSection(p.key, extra.points.map((x) => x.key)) : mapPointsFor([p.key]);
-  const highlight = p.kind === "section" ? sectionLineKeys(p.key, extra.points.map((x) => x.key)) : [p.key];
+  // a purpose has no circle of its own: the chart marks the points it is added up from
+  const sources = PURPOSE_POINTS[p.key];
+  const spots = sources ? mapPointsFor(sources) : p.kind === "section" ? mapPointsForSection(p.key, extra.points.map((x) => x.key)) : mapPointsFor([p.key]);
+  const highlight = sources ?? (p.kind === "section" ? sectionLineKeys(p.key, extra.points.map((x) => x.key)) : [p.key]);
   const crossings = positionArcanumRows().filter((item) => item.position === p.key).sort((a, b) => a.arcanum - b.arcanum);
   const siblings = nearbyPositions(POSITIONS, p);
   // the free chapters' points are shown by the free calculation: six pages used to ask money for them
@@ -103,8 +108,16 @@ export function positionPage(L: Locale, key: string) {
   if (p.kind === "section") {
     if (extra.points.length) parts.push({ slot: "sectionPositions", panel: { title: D.encPosition.sectionPositions[L], hint: D.encPosition.sectionPositionsHint[L],
       links: extra.points.map((point) => ({ href: positionHref(point.key), title: point.title })) } });
-  } else parts.push({ slot: "allArcana", title: D.encPosition.allArcanaHere[L], hint: D.encPosition.allArcanaHereHint[L],
-    cards: ARCANA.map((a) => ({ n: a.n, num: D.encPosition.arcanumNumber[L](a.n), title: a.title, text: arcanumInPosition(a.n, p.key), href: arcanumHref(a.n) })) });
+  } else {
+    // Decision 46: an arcanum of this point leads to its «N аркан в позиции» article when there is one
+    const links = individualCardLinks(L);
+    // only the numbers the method can put here: a card for an arcanum that never lands on the point is a reading of nothing
+    const reachable = (method.reachable_arcana as Record<string, number[]>)[p.key];
+    const never = reachable ? ARCANA.filter((a) => !reachable.includes(a.n)).map((a) => a.n) : [];
+    parts.push({ slot: "allArcana", title: never.length ? D.encPosition.allArcanaReachable[L] : D.encPosition.allArcanaHere[L],
+      hint: never.length ? `${D.encPosition.allArcanaHereHint[L]}. ${D.encPosition.allArcanaNever[L](never.join(", "))}` : D.encPosition.allArcanaHereHint[L],
+      cards: ARCANA.filter((a) => !never.includes(a.n)).map((a) => ({ n: a.n, num: D.encPosition.arcanumNumber[L](a.n), title: a.title, text: arcanumInPosition(a.n, p.key), href: pointHref(links, p.key, a.n) })) });
+  }
   parts.push({ slot: "related", panel: relatedPanel(L, positionHref(p.key), [], { title: D.encPosition.relatedTitle[L], hint: D.encPosition.relatedHint[L] }) });
   parts.push({ slot: "nearby", panel: { title: D.encPosition.nearby[L], hint: p.kind === "section" ? D.encPosition.nearSections[L] : D.encPosition.nearPoints[L],
     links: [...siblings.map((s) => ({ href: positionHref(s.key), title: s.title })),

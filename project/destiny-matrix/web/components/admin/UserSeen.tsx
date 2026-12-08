@@ -3,7 +3,7 @@
 import type { AdminUser, AdminUserSort } from "@/lib/api";
 import { useAdminLocale } from "./useAdminLocale";
 
-// the site and the app apart: the site's pulse reaches the base hourly, the app's launch at once
+// the site and the app apart: both reach the base in the half-hour batch (docs/decisions.md)
 export const USER_SEEN_HEADS: [AdminUserSort, string][] = [["last_seen_at", "На сайте"], ["app_seen_at", "В приложении"]];
 
 export function UserSeenCells({ user }: { user: AdminUser }) {

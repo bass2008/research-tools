@@ -11,6 +11,7 @@ import { notFound } from "next/navigation";
 import { pickMatrix, readAccess, readSavedMatrices } from "@/app/_lib/access";
 import { SavedReport, Sheet } from "@/app/_lib/report";
 import HashScroll from "@/components/ui/HashScroll";
+import { individualCardLinks } from "@/lib/individualCardLinks";
 
 // Страница печатается на запрос: доступ к платным разделам знает только сервер — по
 // httpOnly-куке. Предрендер здесь означал бы, что толкования всех платных разделов лежат в
@@ -68,6 +69,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Searc
         granted={access.paid}
         texts={freePositionTexts()}
         articles={freePositionArticles()}
+        pointLinks={individualCardLinks(L)}
         saved={saved}
         fallback={chosen}
       />

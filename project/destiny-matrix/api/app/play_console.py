@@ -86,7 +86,6 @@ class Console:
                     time.sleep(wait)
                     continue
                 raise ConsoleError(f"{method} {path}: HTTP {exc.code} {exc.read()[:500].decode(errors='replace')}") from None
-        return None
 
 
 def catalog() -> list[dict]:

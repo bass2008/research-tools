@@ -287,9 +287,11 @@ export default function IndividualReportView({ row, report, printing = false, li
     ? matrix.p as unknown as Record<string, number> : lettersOf(matrix as Matrix);
   const ctx: Ctx = { L, en, printing, printSite, matrix, pair, arcanumTitle, pointKeys, cardHref, row, forecast, values };
   const arcanumHref = (n: number) => (printed ?? String)(`/encyclopedia/arcanum/${n}`);
+  // Decision 46: a point of the personal scheme leads to its «N аркан в позиции» article when there is one
+  const pointHref = (n: number, letter: string) => (printed ?? String)(cardHref(n, pointKeys([letter])));
   const pad = (n: number) => String(n).padStart(2, "0");
   const personalFigure = values ? <figure className="ir-hero-map">
-    <GoldScheme kind={pair ? "pair" : "personal"} values={values} locale={L} all href={arcanumHref}
+    <GoldScheme kind={pair ? "pair" : "personal"} values={values} locale={L} all href={pair ? arcanumHref : pointHref}
       label={schemeLabel(L, pair ? "pair" : "personal")} />
     <figcaption>{matrixSchemeCaption(L, !!forecast)}</figcaption>
   </figure> : null;

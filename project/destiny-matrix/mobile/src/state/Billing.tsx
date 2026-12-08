@@ -35,7 +35,7 @@ export function paymentChannel(store: 'google' | 'rustore' | 'apple', country: s
   if (purchaseAllowed(country, sells, store)) return store === 'apple' ? 'apple' : 'google';
   return store === 'apple' ? 'none' : 'tbank';
 }
-// the store sells only what it has fetched: a product missing from its console falls back to T-Bank, not to nothing
+// the store sells only what it has fetched: a store that returned no products at all falls back to T-Bank, not to nothing
 export const storeSells = (provider: Status['provider'] | undefined, connected: boolean, products: number, local: boolean) =>
   connected && !!provider && (provider === 'mock' ? local : products > 0);
 // The store's own price labels: during the sale the subscription is sold by its sale offer (`offer` of the server's

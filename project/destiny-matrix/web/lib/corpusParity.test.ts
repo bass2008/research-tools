@@ -19,6 +19,7 @@ const KEYS: Record<string, (item: Record<string, unknown>) => string> = {
   "karmic-tails.json": (x) => String(x.key),
   "points-catalog.json": (x) => String(x.key),
   "position-arcanum.json": (x) => `${x.position}:${x.arcanum}`,
+  "position-arcanum-articles.json": (x) => `${x.position}:${x.n}`,
   "positions.json": (x) => String(x.key),
   "sections.json": (x) => String(x.key),
   "year-arcana.json": (x) => String(x.n),

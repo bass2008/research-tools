@@ -49,11 +49,13 @@ export function RoleCard({ label, arcanum, title, href }: { label: string; arcan
   return <><Text style={[s.eyebrow, { textAlign: 'left' }]}>{label}</Text>
     <ArcanumCards cards={[{ arcanum, label: title, href }]} maxWidth={132} /></>;
 }
-function Role({ role }: { role: ReadingRole }) {
+type CardArticle = { href: string; label: string } | undefined;
+function Role({ role, article }: { role: ReadingRole; article?: CardArticle }) {
   const { t } = useApp();
   const { panel } = useReadingPresentation();
   return <View style={[s.panel, panel]}><RoleCard label={role.label} arcanum={role.arcanum} title={role.title} href={`/encyclopedia/arcanum/${role.arcanum}`} />
     {role.sameAs ? <Body>{t('См. ', 'See ')}{role.sameAs.label}</Body> : <><View style={s.question}><Body>{role.question}</Body></View><RoleParts role={role} /></>}
+    {article && <AppLink href={article.href} label={article.label} />}
   </View>;
 }
 export function Chakra({ row, showCards = true }: { row: ChakraReadingRow; showCards?: boolean }) {
@@ -72,11 +74,12 @@ export function CorpusParagraph({ paragraph }: { paragraph: Paragraph }) {
   if ('chakra_reading' in paragraph) return <Chakra row={paragraph.chakra_reading.row} />;
   return <AppLink href={paragraph.slot === 'pair' ? '/compatibility' : '/calculate'} label={paragraph.slot === 'pair' ? '↗' : '→'} />;
 }
-export function Longform({ value, hideLead = false }: { value: LongformReading; hideLead?: boolean }) {
+// `articles[i]` is the «N аркан в …» link of the i-th card, shown under it as on the site (Decision 47)
+export function Longform({ value, hideLead = false, articles }: { value: LongformReading; hideLead?: boolean; articles?: CardArticle[] }) {
   const { panel, gap } = useReadingPresentation();
   return <View style={[s.longform, { gap }]}>{!hideLead && !!value.lead && <Body>{value.lead}</Body>}{value.caption && <Text style={s.eyebrow}>{value.caption}</Text>}
     {value.rolesTitle && <Heading>{value.rolesTitle}</Heading>}{value.rolesLead && <RichText text={value.rolesLead} />}
-    {value.roles?.map(role => <Role key={role.key} role={role} />)}
+    {value.roles?.map((role, i) => <Role key={role.key} role={role} article={articles?.[i]} />)}
     {value.chakraRows?.map(row => <Chakra key={row.key} row={row} />)}
     {value.energyField && <Chakra row={value.energyField} />}{value.chakraNote && <RichText text={value.chakraNote} />}
     {value.agePeriods?.map((p, i) => <View key={i} style={[s.panel, panel, p.current && s.summary]}><Text style={s.eyebrow}>{p.from}–{p.to}</Text>
@@ -92,9 +95,16 @@ export function ReadingSectionBody({ section }: { section: SectionOut }) {
   const { t } = useApp();
   if (section.locked) return null;
   const positions = section.positions.filter(position => !position.role);
+  // the site pairs the i-th role card with the i-th point (web ReportSections): the same here
+  const underCards = !section.longform?.layout && section.longform?.roles?.length === section.positions.length;
   return <View style={{ gap: 20 }}>
       {!!section.lead && <RichText initial text={section.lead} />}
-      {section.longform ? <Longform value={section.longform} hideLead={section.lead === section.longform.lead} /> : <>
+      {section.longform ? <>
+        <Longform value={section.longform} hideLead={section.lead === section.longform.lead} articles={underCards ? section.positions.map(p => p.article) : undefined} />
+        {/* a layout whose cards are not the section's points keeps the links after it (chakras have none) */}
+        {!underCards && section.longform.layout !== 'chakras' && section.positions.map((p, i) => p.article
+          ? <AppLink key={i} href={p.article.href} label={p.article.label} /> : null)}
+      </> : <>
         {positions.length > 0 && <ArcanumCards cards={positions.map(p => ({ arcanum: p.arcanum, label: p.label, href: p.href }))} />}
         {section.positions.map((p, i) => <View key={i} style={{ gap: 10 }}>
           {p.role ? <Role role={p.role} /> : p.text ? <View style={s.positionText}><ReadingLabel style={s.partLabel}>{p.label} · {p.arcanum}</ReadingLabel><RichText text={p.text} /></View> : null}

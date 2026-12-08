@@ -36,6 +36,12 @@ class Site:
     payments: tuple[Connection, ...]
     # the domain switch: this site's links lead to the target origin (tools/seo/domain-migration.md)
     moved_to: str | None = None
+    # the language of a path without a prefix: the international domain opens in Russian at «/» (05.12.2026)
+    root_locale: str | None = None
+
+    def path_locale(self, path: str) -> str:
+        prefix = path.strip("/").split("/", 1)[0]
+        return prefix if prefix in self.locales else self.root_locale or self.default_locale
 
 
 def _origin(value: str) -> str:
@@ -72,7 +78,8 @@ def _profiles(raw: str) -> tuple[Site, ...]:
         if any(s.origin == origin for s in sites):
             raise ValueError("SITE_PROFILES: duplicate origin")
         moved = _origin(row["movedTo"]) if row.get("movedTo") else None
-        sites.append(Site(origin, default, locales, tuple(allowed), moved_to=moved))
+        root = row.get("rootLocale") if row.get("rootLocale") in locales else None
+        sites.append(Site(origin, default, locales, tuple(allowed), moved_to=moved, root_locale=root))
     for site in sites:
         if site.moved_to and (site.moved_to == site.origin
                               or not any(s.origin == site.moved_to and not s.moved_to for s in sites)):

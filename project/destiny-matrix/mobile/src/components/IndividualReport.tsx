@@ -17,6 +17,7 @@ import { forLocale as matrixForLocale, type Matrix } from '@/lib/matrix';
 import { monthPoints, yearPoints } from '@/lib/yearMatrix';
 import { useApp } from '../state/AppState';
 import { isUrl } from '../native/contracts';
+import { lettersArticle } from '../native/personalReading';
 import { privateDir } from '../native/cache';
 import { ArcanumCards } from './ArcanumCards';
 import { ArcanumImage } from './ArcanumImage';
@@ -55,6 +56,9 @@ type Ctx = {
   forecast?: { year: number; birth: { y: number; m: number; d: number } };
 };
 const arcanumHref = (n: number) => `/encyclopedia/arcanum/${n}`;
+// Decision 46, as the site's cardHref: a card of the personal reading leads to its point's article when there is one
+const cardHref = (ctx: Ctx, n: number, letters: readonly string[] = []) =>
+  ctx.pair ? arcanumHref(n) : lettersArticle(ctx.en ? 'en' : 'ru', letters, n);
 const hasForecast = (ctx: Ctx, at: ForecastPoints) => Boolean(ctx.forecast && (at.month?.points?.length || at.year?.length));
 
 function forecastOf(row: IndividualReading) {
@@ -85,7 +89,7 @@ function Maps({ ctx, at, letters }: { ctx: Ctx; at: ForecastPoints; letters: str
 
 function Cards({ ctx, cards }: { ctx: Ctx; cards: IndividualCard[] }) {
   return <View style={{ gap: 18 }}>{cards.map((card, j) => <View key={j} style={s.cardBlock}>
-    <ArcanumCards luxury columns={1} maxWidth={150} cards={[{ arcanum: card.arcanum, label: card.label, href: arcanumHref(card.arcanum) }]} />
+    <ArcanumCards luxury columns={1} maxWidth={150} cards={[{ arcanum: card.arcanum, label: card.label, href: cardHref(ctx, card.arcanum, card.points) }]} />
     {(Boolean(card.points?.length) || hasForecast(ctx, card)) && <Maps ctx={ctx} at={card} letters={card.points ?? []} />}
     <RichText text={card.caption} />
   </View>)}</View>;
@@ -140,7 +144,7 @@ function TimelineView({ ctx, items }: { ctx: Ctx; items: TimelineItem[] }) {
 
 function SelfCheckView({ ctx, items }: { ctx: Ctx; items: SelfCheckItem[] }) {
   return <View style={{ gap: 18 }}>{items.map((item, i) => <View key={i} style={s.sc}>
-    <ArcanumCards luxury columns={1} maxWidth={130} cards={[{ arcanum: item.arcanum, label: item.label, href: arcanumHref(item.arcanum) }]} />
+    <ArcanumCards luxury columns={1} maxWidth={130} cards={[{ arcanum: item.arcanum, label: item.label, href: cardHref(ctx, item.arcanum, item.points) }]} />
     <Maps ctx={ctx} at={item} letters={item.points ?? []} />
     <View style={s.scCol}><Text style={[s.scLabel, { color: c('#1f7a52') }]}>{ctx.en ? 'In balance' : 'В плюсе'}</Text>
       {item.plus.map((x, k) => <RichText key={k} text={`• ${x}`} />)}</View>

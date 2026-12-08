@@ -6,6 +6,7 @@ import { CHAKRA_COLORS } from '@/lib/octagramColors';
 import { D } from '@/lib/i18n';
 import type { YearKey } from '@/lib/yearMatrix';
 import { useApp } from '../state/AppState';
+import { pointArticle } from '../native/personalReading';
 import { AppLink } from './AppLink';
 import { colors, fonts, styles } from './ui';
 import { CENTER as C, INNER, OUTER, OUTLINE, YEAR_EDGES, YEAR_RADIUS, YEAR_THIRDS, hitRegion, linkPath, nodeSize, polygon, xy } from './matrixMapGeometry';
@@ -29,12 +30,15 @@ export interface MatrixMapProps {
   miniature?: boolean;
   luxury?: boolean;
   variant?: 'personal' | 'pair';
+  /** A point of one person's chart opens its «N аркан в позиции» article (Decision 46); a chart of two people
+   *  drawn as a personal one (work compatibility) is not one person's chart and opens the arcanum. */
+  pointArticles?: boolean;
   /** Existing model links, for the year chart; no recalculation or entitlement lookup here. */
   links?: { keys: readonly string[]; color: string }[];
 }
 
-export function MatrixMap({ points, highlight = [], year = false, variant = 'personal', links = [], selectedPoint, onSelectPoint, showCaption = true, miniature = false, luxury = false }: MatrixMapProps) {
-  useWhyRender('MatrixMap', { points, highlight, year, variant, links, selectedPoint, onSelectPoint, showCaption, miniature, luxury });
+export function MatrixMap({ points, highlight = [], year = false, variant = 'personal', pointArticles = true, links = [], selectedPoint, onSelectPoint, showCaption = true, miniature = false, luxury = false }: MatrixMapProps) {
+  useWhyRender('MatrixMap', { points, highlight, year, variant, pointArticles, links, selectedPoint, onSelectPoint, showCaption, miniature, luxury });
   const { locale, t } = useApp();
   const map = mapForLocale(locale);
   const [localSelected, setSelected] = useState<string | null>(null);
@@ -198,7 +202,7 @@ export function MatrixMap({ points, highlight = [], year = false, variant = 'per
     </Animated.View>
     {!miniature && <Text testID="matrix-summary" style={[styles.muted, chart.summary]}>{summary}</Text>}
     {showCaption && !miniature && <View style={chart.caption}>
-      {active ? <AppLink href={guide ? `/encyclopedia/position/${active.key}` : `/encyclopedia/arcanum/${active.value}`} label={`${active.label} · ${active.value}`} />
+      {active ? <AppLink href={guide ? `/encyclopedia/position/${active.key}` : variant === 'personal' && pointArticles && !year ? pointArticle(locale, active.key, Number(active.value)) : `/encyclopedia/arcanum/${active.value}`} label={`${active.label} · ${active.value}`} />
         : <Text style={[styles.muted, chart.hint]}>{t('Нажмите на точку схемы', 'Tap a point on the chart')}</Text>}
     </View>}
   </View>;

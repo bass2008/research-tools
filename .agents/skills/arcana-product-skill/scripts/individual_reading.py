@@ -1470,7 +1470,7 @@ def main():
         locale = (task or {}).get("locale", "ru")
         print("сдано, статус:", result.get("status"))
         if result.get("status") == "done":
-            print("статья уже одобрена: правка видна владельцу сразу, письма нет, PDF перепечатывается сам")
+            print("статья уже одобрена: правка видна владельцу сразу, письма нет; PDF напечатается заново при следующем «Сохранить как PDF» (Decision 45)")
         print("ревью:", f"{base}/{locale}/matrix/individual/{args.id}")
 
 

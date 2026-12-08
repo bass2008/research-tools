@@ -62,7 +62,7 @@ export default function IndividualArticleView({ row: given, printing = false, li
         <figure className="individual-matrix-figure">
           {"p" in row.matrix
             ? <PairOctagram m={row.matrix.p} label={articleEn ? "Couple matrix" : "Матрица пары"} title={arcanumTitle} href={n => (printed ?? String)(`/encyclopedia/arcanum/${n}`)} />
-            : <Octagram m={row.matrix} locale={articleLocale} printing={printing} site={printSite} />}
+            : <Octagram m={row.matrix} locale={articleLocale} printing={printing} site={printSite} links={links} />}
           <figcaption>{articleEn ? "The numbers come from your calculation. The cards below show the roles discussed in each section." : "Числа взяты из вашего расчёта. Карты ниже показывают роли, о которых идёт речь в каждом разделе."}</figcaption>
         </figure>
       </section>}

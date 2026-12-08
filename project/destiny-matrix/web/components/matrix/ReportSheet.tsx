@@ -17,6 +17,7 @@ import { D } from "@/lib/i18n";
 import { SITE_LANG as defaultLocale, type Lang as Locale } from "@/lib/i18n/lang";
 import { localized } from "@/lib/i18n/localized";
 import type { Matrix } from "@/lib/matrix";
+import { individualCardLinks } from "@/lib/individualCardLinks";
 import type { SectionOut } from "@/lib/publicSpec";
 import { forLocale as localizedSite } from "@/lib/site";
 import Link from "@/components/ui/LocalizedLink";
@@ -111,7 +112,7 @@ export default async function ReportSheet({ locale: requestedLocale, ...localePr
       </div>
 
       <div className="section-gap">
-        <MatrixResult site={linkSite} locale={L} m={matrix} printing={printing}
+        <MatrixResult site={linkSite} locale={L} m={matrix} printing={printing} pointLinks={individualCardLinks(L)}
           chakraUnlocked={unlocked || ALL_FREE} matrixId={ownId}
           chakraReading={unlocked || ALL_FREE ? sections.find((s) => s.key === "chakras")?.longform : undefined} />
       </div>

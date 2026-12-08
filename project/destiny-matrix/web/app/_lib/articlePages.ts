@@ -56,7 +56,8 @@ function intersection(x: Ctx): Page | null {
   if (!/^\d{1,2}$/.test(x.child!) || !registry.registryItem(x.key!, Number(x.child))) return null;
   const entry = registry.buildPositionArcanum(x.key!, Number(x.child));
   return { source: { kind: "intersection", data: entry }, title: entry.title, lead: entry.short, blocks: [
-    { type: "matrix", points: {}, highlight: entry.mapKeys }, x.cards([entry.arcanum]),
+    // the site's order: the arcanum card first, then where the point is
+    x.cards([entry.arcanum]), { type: "matrix", points: {}, highlight: entry.mapKeys },
     ...sections(entry.sections, x.locale), ...faq(entry.faq, x.locale), link(entry.positionTitle, entry.positionHref)] };
 }
 

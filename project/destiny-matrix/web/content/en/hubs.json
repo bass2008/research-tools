@@ -5,7 +5,7 @@
    "title": "About the author: who writes Arcana Sense readings",
    "seo": {
     "title": "Who writes the destiny matrix readings on this site",
-    "description": "The Arcana Sense editorial team writes these readings by one method; here is how the texts are made and where our responsibility ends.",
+    "description": "Who is behind Arcana Sense, how the destiny matrix readings are written — by AI from the books of Waite and Lisovskaya, under an editor — and when we refund.",
     "queries": [
      "arcana sense author",
      "arcana sense about the author",
@@ -13,43 +13,106 @@
      "arcana sense who runs it"
     ]
    },
-   "short": "The readings on this site are written by the Arcana Sense editorial team. We do not hang invented experts and loud titles on the texts: our work is not fortune telling by hunch, it is a careful and consistent system of meanings applied the same way on every page. Here is an honest account of who writes all this, how, and where our responsibility ends.",
+   "short": "Arcana Sense is run by Individual Entrepreneur S. N. Borodaenko, and the legal details are right on this page. The chart is calculated by the method’s formula, the texts of the readings are written by AI from books on the Tarot and the destiny matrix, and a person decides what gets published. Here is who is responsible, which books we rely on, how payment works and when we give your money back.",
    "sections": [
     {
      "h2": "Who is behind the project",
      "paragraphs": [
-      "Arcana Sense is an independent project about the destiny matrix: a calculator for the chart and an encyclopedia of meanings for arcana, points and karmic tails. Legally it belongs to sole trader S. N. Borodaenko, with open registration details (the tax number and the state registration number are on the contacts page), a working email address and a public offer. We do not hide behind anonymity — that is part of the trust this subject asks for.",
-      "The author of the corpus is the project itself, as an editorial team, and not some “hereditary tarot reader”. That is the honest way to put it: the texts are written and cross-checked by a single method, instead of being passed off as the revelation of one person with credentials nobody can verify."
+      "Arcana Sense is an independent project about the destiny matrix: a chart calculator, an encyclopedia and paid readings. The contractor for purchases on the site is an individual entrepreneur, and the [public offer](/terms) is made with them.",
+      {
+       "table": {
+        "head": [
+         "Contractor",
+         "Individual Entrepreneur S. N. Borodaenko"
+        ],
+        "rows": [
+         [
+          "Tax ID",
+          "311602909801"
+         ],
+         [
+          "Registration number",
+          "324310000047302"
+         ],
+         [
+          "Email",
+          "hello@arcana-sense.com"
+         ]
+        ]
+       }
+      },
+      "We do not hide behind anonymity: we answer emails within one business day, and the [Telegram support bot](/support) is usually faster. The same channels take a question about a reading or a report of an error in the texts."
      ]
     },
     {
-     "h2": "How we put a reading together",
+     "h2": "How the texts are written: formula, AI and a person",
+     "toc": "How the texts are written",
      "paragraphs": [
-      "Everything rests on one dictionary of 22 arcana. Each arcanum is worked out once as a character with a strong and a weak version, and that core meaning is then carried through everywhere: on the page of the arcanum itself, in every point of the chart, in pairs and in the triples of the tails. Because of that, the same arcanum is described without contradictions across different pages, rather than freshly reinvented each time.",
-      "Our texts are about interaction, not retold from competitors: a page about a karmic tail explains what happens when the arcana stand together, instead of copying the separate meanings one after another. We deliberately do not inflate the volume for the sake of volume — the length comes from answering a person’s question in full, not from a wish to fill the page."
+      "**The chart is calculated by a formula, not by AI.** The calculation follows [Natalia Ladini’s method](/encyclopedia/method) right in your browser, and the same date always gives the same chart.",
+      "**The texts are written by AI from books.** The meanings of the arcana, points, combinations and karmic tails are drafted by a language model — from the books listed below and from one shared dictionary of 22 arcana, so that the same arcanum is not described differently on different pages. Then each text is checked separately: does it agree with the books and with how the calculation works. A person — the project’s editor — decides what of this reaches the site.",
+      "**The automatic reading** is put together from these ready texts: it is the same for everyone with the same date and opens right after payment. **The individual reading** is written by AI for your chart and your question only, and a person reads it in full before sending it — which is why it is not instant and usually takes one business day.",
+      "We say plainly that we use AI. There is no “hereditary tarot reader” with credentials nobody can check behind the texts, and we will not invent one."
+     ]
+    },
+    {
+     "h2": "Which books we rely on",
+     "paragraphs": [
+      "The texts are checked against these books:",
+      {
+       "ul": [
+        "Arthur Edward Waite, The Pictorial Key to the Tarot (1910) — the symbolism and meanings of the major arcana;",
+        "Benebell Wen, Holistic Tarot (2015) — the chakras and card combinations;",
+        "Yuliana Lisovskaya — books on the destiny matrix: for beginners, on the karmic tail, on compatibility and on forecasting (in Russian)."
+       ]
+      },
+      "Waite and Wen wrote about the Tarot, not about the destiny matrix. From their books we take the meaning of the cards; how the cards come together in points and combinations is our own reading. The authors of these books and Natalia Ladini’s school have no connection with the project and have not reviewed our texts."
+     ]
+    },
+    {
+     "h2": "Payment and refunds",
+     "paragraphs": [
+      "Payment is taken not by the site but by a payment service: T-Bank for cards issued in Russia, Robokassa for cards issued outside Russia. You enter your card details on the service’s page, and they never reach us.",
+      "We return the full amount, with no need to explain why, if:",
+      {
+       "ul": [
+        "the reading did not open because of a technical fault on our side;",
+        "the same date was paid for twice;",
+        "you have not opened any paid section and no more than 7 days have passed since payment;",
+        "the content of the reading does not match the description on the site."
+       ]
+      },
+      "Write to hello@arcana-sense.com from the address you used to pay. We answer within 3 business days and transfer the money within 10 calendar days. If the whole reading has been opened and matches its description, disagreeing with the interpretation is not a reason for a refund. All cases, including a partial refund for a subscription, are in the [refund policy](/refund)."
      ]
     },
     {
      "h2": "Our principles and where responsibility ends",
      "toc": "Principles and limits",
      "paragraphs": [
-      "We keep the destiny matrix as what it is — an esoteric tool for observing yourself. The readings describe tendencies and typical scenarios, but they promise no particular events and stand in for no specialist. Nothing on the site is professional advice, psychological or financial or from any licensed practitioner, and we do not undertake to predict the future from a date of birth.",
-      "Hence our tone: confident about the meanings of the arcana, but with no scare stories about “dark” cards and no promises that “it will all happen exactly as written”. Not a single arcanum is served up as a verdict — each of them has a strong side, and in the end the person decides, not the card. If you have a question or an objection to a reading, you can reach us at the address on the contacts page."
+      "We keep the destiny matrix as what it is — an esoteric tool for observing yourself. The readings describe tendencies and typical scenarios, but they promise no particular events and stand in for no specialist. Nothing on the site is professional advice, psychological or financial or from any licensed practitioner, and we do not undertake to predict the future from a date of birth. Under the [offer](/terms), the texts of the readings are for information and entertainment.",
+      "Hence our tone: confident about the meanings of the arcana, but with no scare stories about “dark” cards and no promises that “it will all happen exactly as written”. Not a single arcanum is served up as a verdict — each of them has a strong side, and in the end the person decides, not the card."
      ]
     }
    ],
    "faq": [
     {
      "q": "Who is the author of the readings on the site?",
-     "a": "The editorial team of Arcana Sense writes them. We do not pass the texts off as the work of an invented expert: the project writes and checks every page by one method of arcana meanings."
+     "a": "The texts are written by AI from the books of Waite, Wen and Lisovskaya, and a person — the project’s editor — decides what gets published. Individual Entrepreneur S. N. Borodaenko is responsible for the project and for purchases on the site. We do not hang invented experts or titles on the texts."
+    },
+    {
+     "q": "Are the readings written by AI?",
+     "a": "Yes, the texts are drafted by AI, and we do not hide it. The chart is calculated by the method’s formula, not by AI. The automatic reading is put together from ready texts checked before publication; a person reads each individual reading in full before sending it."
     },
     {
      "q": "Can I trust a reading from an esoteric site?",
-     "a": "Trust it within exactly the limits we state: this is a tool for self-observation, not a science and not a prophecy. We are honest about the method and its edges, we publish our registration details and we promise no events — that is the measure to use."
+     "a": "Trust it within exactly the limits we state: this is a tool for self-observation, not a science and not a prophecy. We name the books we rely on, publish our legal details and promise no events — that is the measure to use."
+    },
+    {
+     "q": "What if the reading does not suit me?",
+     "a": "If you have not opened any paid section and no more than 7 days have passed since payment, we return the whole amount with no need to explain why. We also refund in full after a technical fault, a double payment or a mismatch with the description. Write to hello@arcana-sense.com from the address you used to pay."
     },
     {
      "q": "How do I get in touch with the authors?",
-     "a": "By email, listed on the contacts page together with the registration details and the public offer. The same address takes a question about a reading or a report of an error in the texts."
+     "a": "By email at hello@arcana-sense.com or through the Telegram bot on the support page; we answer within one business day. The same channels take a question about a reading or a report of an error in the texts."
     }
    ],
    "related": [

@@ -13,7 +13,7 @@
 | Бакет | Что лежит | Кто пишет | Доступ | Срок хранения | Объём |
 |---|---|---|---|---|---|
 | `arcana-backups` | `destiny-matrix/api-ГГГГММДД-ЧЧММ.db.gz` — копии боевой базы; `tfstate/matritsa/<стек>/terraform.tfstate` — состояние terraform (`landing`, `selectel`, `server`); `archive/` — выгрузка DNS Cloudflare и снимок машины Яндекса от 19.09; `apk/` — дев-сборка приложения | `compose/scripts/backup.sh` при релизе (через `r2-put.py`), terraform (`infra/terraform/selectel/backend.tf`) | закрыт | копии базы — 10 последних, старше удаляет `compose/scripts/r2-prune.py` в `backup.sh`; остальное бессрочно | 98 МБ |
-| `arcana-reports` | PDF разборов, ключи `vN/…/<язык>/….pdf` | API прода, `api/app/store.py` | закрыт; посетитель получает подписанную ссылку на `REPORT_LINK_TTL_SECONDS` (по умолчанию 3600 с) | 30 дней, правило `delete-after-30-days` (с 06.12.2026) | 773 МБ |
+| `arcana-reports` | PDF разборов, ключи `vN/…/<язык>/….pdf`; индивидуальные разборы и их примеры — `individual/vN/…` и `individual-example/vN/…` | API прода, `api/app/store.py` | закрыт; посетитель получает подписанную ссылку на `REPORT_LINK_TTL_SECONDS` (по умолчанию 3600 с) | 30 дней, правило `delete-after-30-days` (с 06.12.2026) | 773 МБ |
 | `arcana-updates` | обновления приложения по воздуху, ключ — хэш файла | `compose/scripts/sync-app-updates.sh` | закрыт; подписанные ссылки из `api/app/app_updates.py` | бессрочно | 45 МБ |
 | `arcana-mail` | архив отправленных писем, `ГГГГ/ММ/ДД/….eml` | API прода | закрыт: в письмах действующие ключи входа и сброса пароля | 30 дней, правило `delete-after-30-days` ставит `compose/scripts/r2-mail-retention.py` | < 1 МБ |
 | `arcana-files` | файлы для раздачи по ссылке | вручную | **публичный** | бессрочно | 108 МБ |

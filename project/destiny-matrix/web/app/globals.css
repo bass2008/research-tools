@@ -367,12 +367,13 @@ select:focus, input:focus { outline: 2px solid rgba(14, 143, 136, 0.45); outline
 }
 
 /* мини-блоки и главные точки */
-.mini { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+/* minmax(0, …): a long arcanum name must wrap inside its card, not widen the column past the screen */
+.mini { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
 @media (max-width: 560px) { .mini { grid-template-columns: minmax(0, 1fr); } }
 .mb { border: 1px solid var(--line); border-radius: 13px; padding: 15px; background: var(--card); box-shadow: var(--sh); }
 .mb h3 { font-size: 13.4px; margin-bottom: 4px; color: var(--gold2); }
 .mb p { font-size: 11.8px; color: var(--dim2); margin: 0 0 8px; line-height: 1.45; }
-.mb .row { display: flex; align-items: center; gap: 7px; font-size: 12.4px; color: var(--dim); margin-top: 6px; }
+.mb .row { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; font-size: 12.4px; color: var(--dim); margin-top: 6px; }
 .bub {
   display: inline-grid;
   place-items: center;
@@ -1692,6 +1693,7 @@ main.print-auto { padding-bottom: 0; }
 .arc-body { min-width: 0; }
 .arc-body h1 { font-size: clamp(23px, 2.5vw, 31px); margin: 6px 0 8px; }
 .arc-body .hero-lead { color: var(--dim); font-size: 15.4px; margin-bottom: 12px; }
+.arc-body .posmap-svg { max-width: 400px; }
 
 /* Меню справочника на странице со статьёй: вкладки «Энциклопедия | Эта статья» и оглавление-путь.
    Анимация только прозрачностью: сдвиг вбок на миг расширял меню, и мелькала полоса прокрутки. */
@@ -1776,6 +1778,14 @@ main.print-auto { padding-bottom: 0; }
 }
 @media (max-width: 640px) {
   .arc-side { max-width: calc((100% - 16px) / 2); }
+}
+/* «N аркан в позиции»: карта и схема точки — одна пара по центру, а не карта у края и схема в своей колонке */
+.arc-top.pos-top { display: flex; justify-content: center; align-items: center; gap: 32px; }
+.pos-top .arc-side { flex: 0 1 280px; }
+.pos-top .arc-body { flex: 0 1 400px; }
+@media (max-width: 900px) {
+  .arc-top.pos-top { flex-direction: column; gap: 18px; }
+  .pos-top .arc-side, .pos-top .arc-body { flex: none; width: 100%; }
 }
 /* На детальных страницах надпись справочника — не заголовок, а подпись каркаса */
 .enc-title-sub { font-family: var(--ser); color: var(--dim); font-size: clamp(20px, 2.2vw, 27px); }

@@ -39,6 +39,26 @@ export const crossing = {
     ru: "в визитке — аркане дня рождения",
     en: "in the calling card — the arcanum of the birth day",
   } satisfies Phrase,
+  personalH1: {
+    ru: (n: number) => `${n} аркан в личном предназначении`,
+    en: (n: number) => `Arcanum ${n} in the personal purpose`,
+  } satisfies PhraseFn<[number]>,
+  personalInside: { ru: "в личном предназначении", en: "in the personal purpose" } satisfies Phrase,
+  socialH1: {
+    ru: (n: number) => `${n} аркан в социальном предназначении`,
+    en: (n: number) => `Arcanum ${n} in the social purpose`,
+  } satisfies PhraseFn<[number]>,
+  socialInside: { ru: "в социальном предназначении", en: "in the social purpose" } satisfies Phrase,
+  spiritualH1: {
+    ru: (n: number) => `${n} аркан в духовном предназначении`,
+    en: (n: number) => `Arcanum ${n} in the spiritual purpose`,
+  } satisfies PhraseFn<[number]>,
+  spiritualInside: { ru: "в духовном предназначении", en: "in the spiritual purpose" } satisfies Phrase,
+  planetaryH1: {
+    ru: (n: number) => `${n} аркан в планетарном предназначении`,
+    en: (n: number) => `Arcanum ${n} in the planetary purpose`,
+  } satisfies PhraseFn<[number]>,
+  planetaryInside: { ru: "в планетарном предназначении", en: "in the planetary purpose" } satisfies Phrase,
   // каркас статьи
   meaningH2: {
     ru: (n: number, inside: string) => `Что означает ${n} аркан ${inside}`,

@@ -1,6 +1,7 @@
 import { requestSite } from "@/lib/siteProfile.server";
 import { articleSource } from "@/app/_lib/article";
 import PositionMap from "@/components/enc/PositionMap";
+import ArcanumCard from "@/components/matrix/ArcanumCard";
 import Sections from "@/components/enc/Sections";
 import CalcPromo from "@/components/matrix/CalcPromo";
 import CrumbsLd from "@/components/ui/CrumbsLd";
@@ -14,7 +15,7 @@ import { SITE_LANG as defaultLocale, type Lang as Locale } from "@/lib/i18n/lang
 import { localized } from "@/lib/i18n/localized";
 import { requestLocale, publicLocale } from "@/lib/i18n/request";
 import { forLocale as localizedMatrixMap } from "@/lib/matrixMap";
-import { forLocale as localizedPositionArcanum } from "@/lib/positionArcanum";
+import { forLocale as localizedPositionArcanum, positionMapCaption } from "@/lib/positionArcanum";
 import { forLocale as localizedSchema } from "@/lib/schema";
 import { forLocale as localizedSeo } from "@/lib/seo";
 import { forLocale as localizedSite } from "@/lib/site";
@@ -29,7 +30,7 @@ const forLocale = localized((L: Locale, site) => {
   const { arcanumHref, positionByKey } = localizedEncyclopedia(L);
   const { positionArcanumHref, positionArcanumLabel, positionArcanumSiblings, registryItem, registryItems } = localizedPositionArcanum(L);
   const { encyclopediaSectionCrumb } = localizedEncyclopediaNavigation(L);
-  const { articleLd, faqLd } = localizedSchema(L, site);
+  const { articleLd } = localizedSchema(L, site);
   const { NOT_FOUND_META } = localizedSeo(L, site);
   const { mapPointsFor } = localizedMatrixMap(L);
   const { pageMeta } = localizedSite(L, site);
@@ -40,7 +41,7 @@ const forLocale = localized((L: Locale, site) => {
     if (!registryItem(params.key, arcanum)) return null;
     return articleSource(`/encyclopedia/position/${params.key}/${arcanum}`, { locale: L }, "intersection");
   }
-  return { arcanumTitle, arcanumHref, positionByKey, positionArcanumHref, positionArcanumLabel, positionArcanumSiblings, registryItem, registryItems, encyclopediaSectionCrumb, articleLd, faqLd, NOT_FOUND_META, mapPointsFor, pageMeta, data };
+  return { arcanumTitle, arcanumHref, positionByKey, positionArcanumHref, positionArcanumLabel, positionArcanumSiblings, registryItem, registryItems, encyclopediaSectionCrumb, articleLd, NOT_FOUND_META, mapPointsFor, pageMeta, data };
 });
 
 export function generateStaticParams(): Params[] {
@@ -70,7 +71,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 
 export default async function PositionArcanumPage({ params }: { params: Promise<Params> }) {
   const L = await requestLocale();
-  const { arcanumTitle, arcanumHref, positionByKey, positionArcanumHref, positionArcanumLabel, positionArcanumSiblings, encyclopediaSectionCrumb, articleLd, faqLd, mapPointsFor, data } = forLocale(L, await requestSite());
+  const { arcanumTitle, arcanumHref, positionByKey, positionArcanumHref, positionArcanumLabel, positionArcanumSiblings, encyclopediaSectionCrumb, articleLd, mapPointsFor, data } = forLocale(L, await requestSite());
 
   const reading = data(await params);
   if (!reading) notFound();
@@ -94,19 +95,23 @@ export default async function PositionArcanumPage({ params }: { params: Promise<
       <JsonLd
         data={articleLd({ headline: reading.seo.title, description: reading.seo.description, path })}
       />
-      {reading.faq.length ? <JsonLd data={faqLd(reading.faq)} /> : null}
+
+      <div className="arc-top pos-top">
+        <figure className="arc-side">
+          <ArcanumCard locale={L} n={reading.arcanum} size="grid" eager decorative />
+          <figcaption className="arc-cap">{reading.arcanum} · {arcanumTitle(reading.arcanum)}</figcaption>
+        </figure>
+        {/* the lead is two lines: the chart stands next to the card, otherwise half the screen beside it is empty */}
+        <div className="arc-body">
+          <PositionMap locale={L}
+            highlight={spots}
+            caption={positionMapCaption(L, reading.position, spots)}
+          />
+        </div>
+      </div>
 
       <h1>{reading.title}</h1>
       <p className="dim prose">{reading.short}</p>
-
-      <PositionMap locale={L}
-        highlight={spots}
-        caption={spots.length === 1
-          ? D.encPosition.whereOnePoint[L](`${spots[0]!.label} · ${spots[0]!.symbol}`)
-          : D.encPosition.whereSeveralPoints[L](
-            spots.map((x) => `${x.label} · ${x.symbol}`).join(", "),
-          )}
-      />
 
       <Sections items={reading.sections} locale={L} />
 

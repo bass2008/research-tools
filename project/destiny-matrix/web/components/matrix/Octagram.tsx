@@ -6,6 +6,7 @@ import { localized } from "@/lib/i18n/localized";
 import type { Matrix } from "@/lib/matrix";
 import { materialKarmaOf } from "@/lib/lineReadingRow";
 import { forLocale as localizedMatrixMap } from "@/lib/matrixMap";
+import { pointHref, type PointLinks } from "@/lib/pointLinks";
 import { forLocale as localizedSite } from "@/lib/site";
 import chakraLevels from "@/lib/__fixtures__/chakras.json";
 import { C, CHAKRA_COLORS, fmt, OctagramFrame, OctagramPoint, pt, R, RIN } from "./OctagramParts";
@@ -37,6 +38,8 @@ export default function Octagram({ site = DEFAULT_SITE, locale: requestedLocale,
   printing?: boolean;
   /** Точки, о которых идёт речь: они обведены, остальные приглушены. */
   focus?: readonly string[];
+  /** Статьи «N аркан в позиции» (Decision 46): точка ведёт туда, а не на общую статью аркана. */
+  links?: PointLinks;
 }) & { locale?: Locale; site?: SiteProfile }) {
   const L = requestedLocale ?? defaultLocale;
   const {
@@ -44,6 +47,7 @@ export default function Octagram({ site = DEFAULT_SITE, locale: requestedLocale,
     linked = true,
     printing = false,
     focus,
+    links,
   } = localeProps;
   const { arcanumTitle, mapPoint, publicHref } = forLocale(L, site);
 
@@ -129,7 +133,7 @@ export default function Octagram({ site = DEFAULT_SITE, locale: requestedLocale,
     // Сопоставляем позиции по канону, а не одинаковые номера арканов в разных местах карты.
     const chakras = chakraLevels.filter((level) => level.physics === symbol || level.energy === symbol)
       .map((level) => level.key).join(" ");
-    const href = `/encyclopedia/arcanum/${spec.value}`;
+    const href = pointHref(links, spec.pointKey, spec.value);
     return (
       <OctagramPoint key={key} pointKey={spec.pointKey} angle={spec.angle} radius={spec.radius ?? radius}
         size={size} font={font} small={small} value={spec.value} color={spec.color}

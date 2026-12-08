@@ -166,6 +166,17 @@ def hygiene(value: object, where: str, path: str, warnings: list[str], lang: str
             hygiene(item, where, f"{path}.{key}" if path else key, warnings, lang)
 
 
+# Searchers type the number as a digit plus «аркан» (95–98% of impressions, measured 21.11 and 06.12.2026);
+# a spelled-out number or a missing «аркан» in title/H1 loses the query.
+def check_arcanum_number(n: object, titles: dict[str, object], where: str, problems: list[str]) -> None:
+    n = str(n or "").strip()
+    if not n.isdigit() or not 1 <= int(n) <= 22:
+        return
+    for field, text in titles.items():
+        if not str(text or "").startswith(f"{n} аркан "):
+            fail(problems, where, f"{field} должен начинаться с «{n} аркан»: {text!r}")
+
+
 def check_seo(seo: object, where: str, problems: list[str]) -> None:
     if not isinstance(seo, dict):
         return fail(problems, where, "нет объекта seo")
@@ -316,6 +327,18 @@ def check_article(item: dict, where: str, problems: list[str]) -> None:
     seo = item.get("seo") if isinstance(item.get("seo"), dict) else {}
     for field in ("title", "description"):
         check_marks(str(seo.get(field) or ""), where, f"seo.{field}", problems, rich=False)
+    check_body(item, where, problems)
+    intro = item.get("intro")
+    if intro is not None:
+        if not isinstance(intro, list):
+            fail(problems, where, "intro должен быть списком абзацев и блоков")
+        else:
+            check_paragraphs(intro, where, "intro", problems)
+    check_reading_anchors(item, where, problems)
+    check_seo(item.get("seo"), where, problems)
+
+
+def check_body(item: dict, where: str, problems: list[str]) -> None:
     sections = item.get("sections")
     if not isinstance(sections, list) or not sections:
         fail(problems, where, "нет sections — статья отбрасывается целиком")
@@ -341,14 +364,6 @@ def check_article(item: dict, where: str, problems: list[str]) -> None:
             continue
         check_marks(str(qa["q"]), where, f"faq[{i}].q", problems, rich=False)
         check_marks(str(qa["a"]), where, f"faq[{i}].a", problems, rich=True)
-    intro = item.get("intro")
-    if intro is not None:
-        if not isinstance(intro, list):
-            fail(problems, where, "intro должен быть списком абзацев и блоков")
-        else:
-            check_paragraphs(intro, where, "intro", problems)
-    check_reading_anchors(item, where, problems)
-    check_seo(item.get("seo"), where, problems)
 
 
 def check_tail(item: dict, where: str, allowed: set[str], problems: list[str]) -> None:
@@ -571,6 +586,9 @@ def main() -> int:
             if path.stem != key and category != "karmic-tails":
                 print(f"  ~ {where}: имя файла не совпадает с ключом {key!r}")
             check_article(item, where, problems)
+            if args.lang == "ru" and category in ("year-arcana", "compatibility-arcana"):
+                check_arcanum_number(key, {"seo.title": (item.get("seo") or {}).get("title"),
+                                           "title": item.get("title")}, where, problems)
             if category == "compatibility-karmic-tails":
                 check_pair_tail(item, where, allowed_pair_tails, problems)
             if category in ("karmic-tails", "compatibility-karmic-tails"):
@@ -698,6 +716,42 @@ def main() -> int:
             target.write_text(json.dumps(payload, ensure_ascii=False, indent=1) + "\n")
         written.append(f"{target.name}: {len(work)}")
 
+    # «N аркан в позиции»: a hand-written article replaces the page text generated from the corpus;
+    # title, H1 and queries stay with the registry.
+    registry = {(x["position"], x["arcanum"]) for x in base_items(dst, "position-arcanum.json")}
+    position_articles, paths = [], known_paths(args.lang)
+    for path in sorted((src / "position-arcanum").glob("*/*.json")):
+        item = load(path, problems)
+        if item is None:
+            continue
+        where = f"position-arcanum/{path.parent.name}/{path.name}"
+        key = (item.get("position"), item.get("n"))
+        if key != (path.parent.name, int(path.stem) if path.stem.isdigit() else path.stem):
+            fail(problems, where, f"position/n {key} не совпадают с путём файла")
+        elif key not in registry:
+            fail(problems, where, f"{key} нет в реестре position-arcanum.json — страницы нет")
+        short = str(item.get("short") or "")
+        if len(short) < 60:
+            fail(problems, where, "short короче 60 знаков")
+        check_marks(short, where, "short", problems, rich=False)
+        seo = item.get("seo") if isinstance(item.get("seo"), dict) else {}
+        check_marks(str(seo.get("description") or ""), where, "seo.description", problems, rich=False)
+        if len(str(seo.get("description") or "")) < 60:
+            fail(problems, where, "seo.description короче 60 знаков")
+        check_body(item, where, problems)
+        check_links(item, where, problems, paths)
+        hygiene(item, where, "", warnings, args.lang)
+        trim_description(item, where)
+        position_articles.append({f: item[f] for f in ("position", "n", "short", "seo", "sections", "faq") if f in item})
+    target = dst / "position-arcanum-articles.json"
+    payload = {"count": len(position_articles), "items": position_articles}
+    if args.check:
+        if not target.exists() or load(target, problems) != payload:
+            fail(problems, target.name, "собранный артефакт устарел — выполните tools/seo/build-content.py")
+    else:
+        target.write_text(json.dumps(payload, ensure_ascii=False, indent=1) + "\n")
+    written.append(f"{target.name}: {len(position_articles)}")
+
     for category, (base_name, key_field) in ENRICH.items():
         folder = src / category
         files = sorted(folder.glob("*.json")) if folder.exists() else []
@@ -725,6 +779,9 @@ def main() -> int:
                 trim_description(item["article"], where)
                 check_article(item["article"], where, problems)
                 check_links(item["article"], where, problems, known_paths(args.lang))
+                if args.lang == "ru":
+                    check_arcanum_number(key, {"article.seo.title": (item["article"].get("seo") or {}).get("title"),
+                                               "article.title": item["article"].get("title")}, where, problems)
             hygiene(item, where, "", warnings, args.lang)
             entry = index.get(key)
             if entry is None:

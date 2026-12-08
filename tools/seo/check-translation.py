@@ -64,6 +64,13 @@ CATEGORIES = {
         "query": lambda k: "arcana of the month",
         "waite": False,
     },
+    # «N аркан в позиции»: H1 and title come from the registry, the article brings the lead, description and text
+    "position-arcanum": {
+        "source": lambda k: load(f"{ROOT}/tools/seo/content/ru/position-arcanum/{k}.json"),
+        "result": f"{ROOT}/tools/seo/content/en/position-arcanum/{{}}.json",
+        "query": lambda k: f"Arcanum {k.split('/')[1]} ",
+        "waite": False,
+    },
     "chakras": {
         "source": lambda k: {f: v for f, v in load(f"{ROOT}/tools/seo/content/ru/chakras/{k}.json").items() if f in build.CHAKRA_ARTICLE},
         "result": "/home/sergey/Personal/chakra-en/{}.json",
@@ -133,10 +140,14 @@ def check(category, key):
         problems.append(f"ссылки расходятся: лишние {sorted(set(links_en) - set(links_ru))}, нет {sorted(set(links_ru) - set(links_en))}")
     query = conf["query"](key)
     title, description = en["seo"].get("title", ""), en["seo"].get("description", "")
-    if not title.lower().startswith(query.lower()):
-        problems.append(f"seo.title не начинается с «{query}»: {title}")
-    if len(title) > 70:
-        problems.append(f"seo.title {len(title)} знаков, предел 70")
+    if "title" in ru.get("seo", {}):
+        if not title.lower().startswith(query.lower()):
+            problems.append(f"seo.title не начинается с «{query}»: {title}")
+        if len(title) > 70:
+            problems.append(f"seo.title {len(title)} знаков, предел 70")
+    for field in ("position", "n"):
+        if field in ru and en.get(field) != ru[field]:
+            problems.append(f"{field} {en.get(field)!r}, в русской {ru[field]!r}")
     if not description.lower().startswith(query.lower()):
         problems.append(f"seo.description не начинается с «{query}»")
     if not 100 <= len(description) <= 160:
@@ -149,8 +160,14 @@ def check(category, key):
     elif cyrillic:
         warnings.append(f"кириллицы {cyrillic} знаков (допустимо для русских названий книг)")
     where = f"en/{category}/{key}"
-    if "sections" in ru:
+    if "sections" in ru and "title" in ru:
         build.check_article(en, where, problems)
+    elif "sections" in ru:
+        build.check_body(en, where, problems)
+        if len(str(en.get("short") or "")) < 60:
+            problems.append("short короче 60 знаков")
+        for field, text in (("short", en.get("short", "")), ("seo.description", description)):
+            build.check_marks(str(text), where, field, problems, rich=False)
     build.check_links(en, where, problems, build.known_paths("en"))
     build.hygiene(en, where, "", warnings, "en")
     return problems, warnings, len(flat(en).split()), len(flat(ru).split())

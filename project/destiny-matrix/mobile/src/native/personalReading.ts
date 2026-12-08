@@ -1,7 +1,8 @@
 import type { ReadingItem } from '@/lib/api';
 import type { SectionOut } from '@/lib/publicSpec';
-import type { MapPoint } from '@/lib/matrixMap';
+import { forLocale as mapForLocale, type MapPoint } from '@/lib/matrixMap';
 import type { Lang } from '@/lib/i18n/hosts';
+import { pointHref, pointLinksOf } from '@/lib/pointLinks';
 import definitions from './section-points.json';
 import articles from './position-articles.json';
 import type { MyDate } from '../state/Me';
@@ -51,7 +52,22 @@ export function chapterForPoint(sections: SectionOut[], point: MapPoint, n: numb
   }));
 }
 
+// Decision 46, the site's rule. The bundle may not import web/content (metro.config.js), so the registry comes as
+// its key list, kept equal to the site's by personal-reading.test.ts.
+const rows = (keys: string[]) => keys.map((key) => { const [position, arcanum] = key.split('/'); return { position, arcanum: Number(arcanum) }; });
+const POINT_LINKS = { ru: pointLinksOf(rows(articles.ru)), en: pointLinksOf(rows(articles.en)) };
+
 export function pointArticle(locale: Lang, key: string, n: number) {
-  return articles[locale].includes(`${key}/${n}`)
-    ? `/encyclopedia/position/${key}/${n}` : `/encyclopedia/arcanum/${n}`;
+  return pointHref(POINT_LINKS[locale], key, n);
+}
+
+/** Individual reading: cards and the personal scheme name points by letters (E is the centre), as the site does. */
+export function lettersArticle(locale: Lang, letters: readonly string[], n: number) {
+  const map = mapForLocale(locale);
+  for (const letter of letters) {
+    const key = letter === 'E' ? 'center' : map.mapPointsBySymbol([letter])[0]?.key;
+    const href = key && pointArticle(locale, key, n);
+    if (href && !href.startsWith('/encyclopedia/arcanum/')) return href;
+  }
+  return `/encyclopedia/arcanum/${n}`;
 }

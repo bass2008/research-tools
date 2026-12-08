@@ -45,8 +45,20 @@ it('does not put personal ages on the pair chart', async () => {
   expect(screen.getByTestId('matrix-point-Q')).toBeTruthy();
 });
 
+// Decision 46: a point with its own «N аркан в позиции» article leads there, the rest to the arcanum.
 it('selects a diagram point and keeps its arcanum link accessible', async () => {
   await render(<MatrixMap points={points} />);
+  await fireEvent.press(screen.getByTestId('matrix-point-A'));
+  await fireEvent.press(screen.getByRole('link', { name: `Портрет личности · ${points.A}` }));
+  expect(mockPush).toHaveBeenCalledWith(`/encyclopedia/position/day/${points.A}`);
+  await fireEvent.press(screen.getByTestId('matrix-point-F'));
+  await fireEvent.press(screen.getByRole('link', { name: new RegExp(` · ${points.F}$`) }));
+  expect(mockPush).toHaveBeenLastCalledWith(`/encyclopedia/arcanum/${points.F}`);
+});
+
+// A chart of two people drawn like a personal one (work compatibility) is no one's own chart: its points open the arcanum.
+it('keeps arcanum links on a chart without point articles', async () => {
+  await render(<MatrixMap points={points} pointArticles={false} />);
   await fireEvent.press(screen.getByTestId('matrix-point-A'));
   await fireEvent.press(screen.getByRole('link', { name: `Портрет личности · ${points.A}` }));
   expect(mockPush).toHaveBeenCalledWith(`/encyclopedia/arcanum/${points.A}`);

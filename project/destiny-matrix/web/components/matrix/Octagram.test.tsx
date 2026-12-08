@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import Octagram from "./Octagram";
 import { calculate } from "@/lib/matrix";
+import { individualCardLinks } from "@/lib/individualCardLinks";
 import { MAP_POINTS, mapPoint, mapXY } from "@/lib/matrixMap";
 
 // Дата с непустыми линиями: она же разобрана во внешнем источнике метода (линия любви 15–5–8).
@@ -136,5 +137,14 @@ describe("октаграмма", () => {
     expect(printed).not.toContain("data-chakra-halo");
     expect(printed).not.toContain("data-map-chakras");
     expect(dots(printed)).toHaveLength(MAP_POINTS.length);
+  });
+
+  // Decision 46: the point leads to «N аркан в визитке», not to the general article of the arcanum.
+  it("ведёт точку на статью «аркан в позиции», если она есть", () => {
+    const linked = renderToStaticMarkup(<Octagram m={M} links={individualCardLinks("ru")} />);
+    expect(linked).toMatch(new RegExp(`href="(?:/[a-z]{2})?/encyclopedia/position/day/${M.day}"`));
+    expect(linked).toMatch(new RegExp(`href="(?:/[a-z]{2})?/encyclopedia/position/center/${M.center}"`));
+    expect(linked).toMatch(new RegExp(`href="(?:/[a-z]{2})?/encyclopedia/arcanum/${M.father_line}"`));
+    expect(html).not.toContain("/encyclopedia/position/day/");
   });
 });

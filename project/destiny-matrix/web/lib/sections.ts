@@ -13,6 +13,8 @@ import { localized } from "./i18n/localized";
 import { forLocale as localizedMethodLabels } from "./i18n/methodLabels";
 import type { Matrix } from "./matrix";
 import { forLocale as localizedPositionArcanum } from "./positionArcanum";
+import { forLocale as localizedMatrixMap } from "./matrixMap";
+import { pointLinksOf, type PointLinks } from "./pointLinks";
 import {
   arcanumHref,
   forLocale as localizedPublicSpec,
@@ -63,7 +65,9 @@ export const forLocale = localized((L: Locale) => {
   const { buildSectionReading, sectionReadingHref, sectionRoleTemplate } = localizedSectionReadings(L);
   const { PERSONAL_SECTION_KEYS } = localizedSectionReadingShared(L);
   const { CATALOG, FREE_POSITION_KEYS, arcanumHref } = localizedPublicSpec(L);
-  const { positionArcanumHref, positionArcanumLabel, registryItem } = localizedPositionArcanum(L);
+  const { positionArcanumHref, positionArcanumLabel, registryItem, registryItems } = localizedPositionArcanum(L);
+  const { mapPointsBySymbol } = localizedMatrixMap(L);
+  let lineLinks: PointLinks | undefined;
   const { positionKeys, resolveSectionPositions } = localizedSectionResolver(L);
 
   // Схема (селекторы и ключи точек) — контракт, слова — словарь выбранного языка. Подпись позиции
@@ -197,6 +201,8 @@ export const forLocale = localized((L: Locale) => {
       const spec = SPEC.find((row) => row.key === section.key);
       if (!spec || section.locked || !section.positions.length) return section;
       const resolved = spec.positions(matrix);
+      const definition = PRIVATE_BY_KEY.get(section.key)?.positions;
+      const symbols = definition?.length === resolved.length ? definition.map((row) => row.selector) : [];
       const seen = new Set<string>();
       return {
         ...section,
@@ -206,7 +212,7 @@ export const forLocale = localized((L: Locale) => {
           const mark = `${key}:${position.arcanum}`;
           if (seen.has(mark)) return position;
           seen.add(mark);
-          const article = positionArticle(key, position.arcanum);
+          const article = positionArticle(key, position.arcanum, symbols[index]);
           return article ? { ...position, article } : position;
         }),
       };
@@ -238,13 +244,16 @@ export const forLocale = localized((L: Locale) => {
    *
    *  Реестр держит не все пары: часть точек метода вообще не разобрана отдельными страницами, и
    *  придумывать адрес под карточку нельзя — он приведёт в 404. */
-  function positionArticle(positionKey: string, arcanum: number): PositionArticle | undefined {
+  function positionArticle(positionKey: string, arcanum: number, symbol?: string): PositionArticle | undefined {
     const item = registryItem(positionKey, arcanum);
-    if (!item) return undefined;
-    return {
-      href: positionArcanumHref(positionKey, arcanum),
-      label: positionArcanumLabel(item),
-    };
+    if (item) return { href: positionArcanumHref(positionKey, arcanum), label: positionArcanumLabel(item) };
+    // Decision 46: a point without a page of its own leads to the page of its only line, as its circle on the chart;
+    // a section may name the point by its own key (R2 is «resources» there), the chart letter finds it then
+    lineLinks ??= pointLinksOf(registryItems());
+    const point = symbol ? mapPointsBySymbol([symbol])[0]?.key : undefined;
+    const href = lineLinks[`${positionKey}/${arcanum}`] ?? (point ? lineLinks[`${point}/${arcanum}`] : undefined);
+    const line = href ? registryItem(href.split("/").at(-2)!, arcanum) : null;
+    return href && line ? { href, label: positionArcanumLabel(line) } : undefined;
   }
 
   /** Ссылки «позиция → статья» бесплатных разделов для браузера: реестр читает корпус с диска. */

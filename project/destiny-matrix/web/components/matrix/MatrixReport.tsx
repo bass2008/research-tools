@@ -27,6 +27,7 @@ import { type Lang as Locale } from "@/lib/i18n/lang";
 import { localized } from "@/lib/i18n/localized";
 import { forLocale as localizedMatrix } from "@/lib/matrix";
 import { forLocale as localizedPublicSpec, type PositionArticles, type PositionTexts } from "@/lib/publicSpec";
+import type { PointLinks } from "@/lib/pointLinks";
 import { forLocale as localizedTariffs } from "@/lib/tariffs";
 import { exampleDay } from "@/lib/today";
 import { useBirth } from "@/lib/useBirth";
@@ -44,11 +45,11 @@ export const forLocale = localized((L: Locale) => {
   return { calculate, priceLabel, buildFree };
 });
 
-export default function MatrixReport({ locale: requestedLocale, ...localeProps }: ({ texts?: PositionTexts; articles?: PositionArticles }) & { locale?: Locale }
+export default function MatrixReport({ locale: requestedLocale, ...localeProps }: ({ texts?: PositionTexts; articles?: PositionArticles; pointLinks?: PointLinks }) & { locale?: Locale }
 ) {
   const activeLocale = useLocale();
   const L = requestedLocale ?? activeLocale;
-  const { texts, articles } = localeProps;
+  const { texts, articles, pointLinks } = localeProps;
   const { calculate, priceLabel, buildFree } = forLocale(L);
 
   const lead = useLead();
@@ -97,7 +98,7 @@ export default function MatrixReport({ locale: requestedLocale, ...localeProps }
           chakraReading={access.reading}
           chakraReadingStatus={access.readingStatus}
           chakraUnlocked={access.unlocked}
-          matrixId={access.matrixId} />
+          matrixId={access.matrixId} pointLinks={pointLinks} />
         {!example && <IndividualLinksOffer matrix={matrix} />}
         <ReportSections locale={L} sections={sections} place="landing" />
 

@@ -21,6 +21,12 @@ const NOT_BOUNCE_MS = 15_000;
 // undefined there and every goal and signal is a no-op (docs/mobile-requirements.md «Аналитика»)
 const SITE_ONLY = `navigator.userAgent.indexOf("${APP_UA}")<0`;
 
+export const metrikaSnippet = (id: number) => `if(${SITE_ONLY}){(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+m[i].l=1*new Date();for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r){return;}}
+k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})
+(window,document,"script","https://mc.yandex.ru/metrika/tag.js?id=${id}","ym");
+ym(${id},"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:true,ecommerce:"dataLayer"});}`;
+
 export default function Metrika() {
   const id = metrikaId(useSite());
   const path = usePathname();
@@ -83,11 +89,7 @@ export default function Metrika() {
   return (
     <>
       <Script id="metrika" strategy="afterInteractive" onReady={() => setReady(true)}>
-        {`if(${SITE_ONLY}){(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
-m[i].l=1*new Date();for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r){return;}}
-k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})
-(window,document,"script","https://mc.yandex.ru/metrika/tag.js?id=${id}","ym");
-ym(${id},"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:true,ecommerce:"dataLayer"});}`}
+        {metrikaSnippet(id)}
       </Script>
       <noscript>
         <div>

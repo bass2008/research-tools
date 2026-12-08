@@ -1,5 +1,6 @@
 import { requestSite } from "@/lib/siteProfile.server";
 import PositionMap from "@/components/enc/PositionMap";
+import { positionMapCaption } from "@/lib/positionArcanum";
 import { Panel } from "@/components/enc/Related";
 import { positionPage, type PositionPart } from "@/app/_lib/encPosition";
 import { Fragment } from "react";
@@ -86,11 +87,7 @@ export default async function PositionPage({ params }: { params: Promise<Params>
       case "map":
         return <PositionMap locale={L}
           highlight={spots}
-          caption={spots.length === 1
-            ? D.encPosition.whereOnePoint[L](`${spots[0]!.label} · ${spots[0]!.symbol}`)
-            : D.encPosition.whereSeveralPoints[L](
-              spots.map((s) => `${s.label} · ${s.symbol}`).join(", "),
-            )}
+          caption={positionMapCaption(L, p.key, spots)}
         />;
       case "formula":
         return <div className="panel section-gap">

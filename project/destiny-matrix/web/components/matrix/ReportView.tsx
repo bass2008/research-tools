@@ -23,6 +23,7 @@ import { type Lang as Locale } from "@/lib/i18n/lang";
 import { localized } from "@/lib/i18n/localized";
 import { forLocale as localizedMatrix } from "@/lib/matrix";
 import { forLocale as localizedPublicSpec, type PositionArticles, type PositionTexts } from "@/lib/publicSpec";
+import type { PointLinks } from "@/lib/pointLinks";
 import { forLocale as localizedTariffs } from "@/lib/tariffs";
 import { useBirth } from "@/lib/useBirth";
 import { useFullSections } from "@/lib/useFullSections";
@@ -51,6 +52,7 @@ export default function ReportView({ locale: requestedLocale, ...localeProps }: 
   granted?: boolean;
   texts?: PositionTexts;
   articles?: PositionArticles;
+  pointLinks?: PointLinks;
   saved?: SavedMatrix[];
   /** the account's matrix the server picked: shown when this browser has no date yet */
   fallback?: SavedMatrix | null;
@@ -61,6 +63,7 @@ export default function ReportView({ locale: requestedLocale, ...localeProps }: 
     granted = false,
     texts,
     articles,
+    pointLinks,
     saved = [],
     fallback = null,
   } = localeProps;
@@ -119,7 +122,7 @@ export default function ReportView({ locale: requestedLocale, ...localeProps }: 
 
       <div className="section-gap">
         <MatrixResult locale={L} m={matrix} chakraUnlocked={open}
-          chakraReading={full?.find((s) => s.key === "chakras")?.longform} matrixId={currentSaved?.id} />
+          chakraReading={full?.find((s) => s.key === "chakras")?.longform} matrixId={currentSaved?.id} pointLinks={pointLinks} />
       </div>
 
       <IndividualLinksOffer matrix={matrix} />

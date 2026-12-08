@@ -6,6 +6,7 @@ import { LIGHT_COLORS, ORDER } from '@/lib/individualLinks';
 import { PAIR_ORDER } from '@/lib/pairLinks';
 import { useApp } from '../state/AppState';
 import { useNavigate } from './AppLink';
+import { lettersArticle } from '../native/personalReading';
 import { fonts } from './ui';
 import { CENTER as CX, INNER, OUTER, OUTLINE, YEAR_EDGES, YEAR_RADIUS, YEAR_THIRDS, linkPath, polygon, xy } from './matrixMapGeometry';
 import { c, tokens } from '../theme/scheme';
@@ -86,7 +87,9 @@ export const GoldScheme = memo(function GoldScheme({ kind, values, focus, all = 
         stroke={on ? 'none' : ink.nodeLine} strokeWidth={line.nodeW} />
       {label}
     </>;
-    return mini ? <G key={k}>{body}</G> : <G key={k} onPress={() => { void navigate(`/encyclopedia/arcanum/${v}`); }}>{body}</G>;
+    // Decision 46: a point of the personal scheme leads to its «N аркан в позиции» article when there is one
+    const href = kind === 'personal' ? lettersArticle(locale, [k], v) : `/encyclopedia/arcanum/${v}`;
+    return mini ? <G key={k}>{body}</G> : <G key={k} onPress={() => { void navigate(href); }}>{body}</G>;
   };
   const order = [...keys.filter(k => k !== 'E'), ...keys.filter(k => k === 'E')];
   const plain = (big: boolean) => order.filter(k => !lit[k] && (size(k) === 'big') === big)

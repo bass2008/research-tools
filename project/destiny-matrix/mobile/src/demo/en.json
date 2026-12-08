@@ -77,13 +77,21 @@
           "label": "Personality portrait",
           "arcanum": 12,
           "href": "/encyclopedia/arcanum/12",
-          "text": "Among new people this person stands out for an unusual angle: they say what nobody expects and seem gentle and slightly otherworldly. At an early planning meeting torn between two options, they quietly offer a third, and from then on people listen. Agreeing in the first week to cover a shift, stay late and finish others' work, they find a month later it has become their job. Meet a new acquaintance's first request with “let me think until tomorrow”, not an instant yes, and give an honest answer the next day."
+          "text": "Among new people this person stands out for an unusual angle: they say what nobody expects and seem gentle and slightly otherworldly. At an early planning meeting torn between two options, they quietly offer a third, and from then on people listen. Agreeing in the first week to cover a shift, stay late and finish others' work, they find a month later it has become their job. Meet a new acquaintance's first request with “let me think until tomorrow”, not an instant yes, and give an honest answer the next day.",
+          "article": {
+            "href": "/encyclopedia/position/day/12",
+            "label": "Arcanum 12 in the calling card"
+          }
         },
         {
           "label": "Spiritual task",
           "arcanum": 8,
           "href": "/encyclopedia/arcanum/8",
-          "text": "The person has noticed imbalance since childhood: in the playground they were first to see who had been wronged and stood beside them, calling it plain decency. When an inheritance is divided, they lay all the papers before the family and propose a split after which the siblings still talk to each other. A friend's old mistake stays with them for years and goes on the table in every dispute, though it was fixed long ago. Before condemning an action, ask the one who did it why it happened, and only then decide."
+          "text": "The person has noticed imbalance since childhood: in the playground they were first to see who had been wronged and stood beside them, calling it plain decency. When an inheritance is divided, they lay all the papers before the family and propose a split after which the siblings still talk to each other. A friend's old mistake stays with them for years and goes on the table in every dispute, though it was fixed long ago. Before condemning an action, ask the one who did it why it happened, and only then decide.",
+          "article": {
+            "href": "/encyclopedia/position/profession/8",
+            "label": "Arcanum 8 in talents"
+          }
         },
         {
           "label": "Material task",
@@ -252,13 +260,21 @@
           "label": "Entry of the relationship line and the tail",
           "arcanum": 15,
           "href": "/encyclopedia/arcanum/15",
-          "text": "Closeness begins with attraction and play: this person senses at once what the other secretly wants and turns the charm all the way up. At a first meeting they guess what the other never allows themselves and drag them to karaoke, though the other swore never to sing. The acquaintance becomes a swing: one week they draw near, the next they vanish to test their power, and end up hooked on the game. Early in a relationship, admit one imperfect trait to the partner before the partner spots it."
+          "text": "Closeness begins with attraction and play: this person senses at once what the other secretly wants and turns the charm all the way up. At a first meeting they guess what the other never allows themselves and drag them to karaoke, though the other swore never to sing. The acquaintance becomes a swing: one week they draw near, the next they vanish to test their power, and end up hooked on the game. Early in a relationship, admit one imperfect trait to the partner before the partner spots it.",
+          "article": {
+            "href": "/encyclopedia/position/relations/15",
+            "label": "Arcanum 15 in relationships"
+          }
         },
         {
           "label": "Inner point of talent",
           "arcanum": 18,
           "href": "/encyclopedia/arcanum/18",
-          "text": "The talent on the B–P–K line takes shape: sensitivity and depth — hears the invisible, gets lost in the obvious. A mature gift is visible in the way they feel another person’s state without words; trying to earn recognition leads to the opposite — they fill in fears and believe them. The talent takes shape when they manage to check a guess against a fact rather than against imagination."
+          "text": "The talent on the B–P–K line takes shape: sensitivity and depth — hears the invisible, gets lost in the obvious. A mature gift is visible in the way they feel another person’s state without words; trying to earn recognition leads to the opposite — they fill in fears and believe them. The talent takes shape when they manage to check a guess against a fact rather than against imagination.",
+          "article": {
+            "href": "/encyclopedia/position/profession/18",
+            "label": "Arcanum 18 in talents"
+          }
         }
       ],
       "personalHref": "/encyclopedia/comfort/10-15-18",
@@ -405,25 +421,41 @@
           "label": "Personal purpose",
           "arcanum": 19,
           "href": "/encyclopedia/arcanum/19",
-          "text": "With no audience the person would choose this theme: clarity and warmth, around them everything is clearer and easier, themselves included. Staying true to themselves is visible in that they make hard things clear and light; walking away from their task shows in that they depend on attention and go dim without it. This position comes alive when they manage to check whether they are shining or waiting for someone to shine on them."
+          "text": "With no audience the person would choose this theme: clarity and warmth, around them everything is clearer and easier, themselves included. Staying true to themselves is visible in that they make hard things clear and light; walking away from their task shows in that they depend on attention and go dim without it. This position comes alive when they manage to check whether they are shining or waiting for someone to shine on them.",
+          "article": {
+            "href": "/encyclopedia/position/purpose_personal/19",
+            "label": "Arcanum 19 in the personal purpose"
+          }
         },
         {
           "label": "Social purpose",
           "arcanum": 20,
           "href": "/encyclopedia/arcanum/20",
-          "text": "Others can lean on this theme: a summing-up and a calling — they gather what has been done and call others to do their own. In shared work they are most useful when they hear their calling and follow it; the role stops working when they live under someone else’s assessment. A concrete choice creates steady use instead of an image: answer the call with an action this year, not “someday”."
+          "text": "Others can lean on this theme: a summing-up and a calling — they gather what has been done and call others to do their own. In shared work they are most useful when they hear their calling and follow it; the role stops working when they live under someone else’s assessment. A concrete choice creates steady use instead of an image: answer the call with an action this year, not “someday”.",
+          "article": {
+            "href": "/encyclopedia/position/purpose_social/20",
+            "label": "Arcanum 20 in the social purpose"
+          }
         },
         {
           "label": "Spiritual purpose",
           "arcanum": 12,
           "href": "/encyclopedia/arcanum/12",
-          "text": "Giving time and effort is easy when this person has chosen whom and how much: in free, uncounted help the personal and the shared meet. On Saturdays they take food to a dog shelter, spend half a day with the shyest dogs, and return calmer than from a holiday. After handing their savings to a charming acquaintance with a “sure thing”, they spend years feeling a victim and complaining about the world. Each month, keep two short lists side by side, what was given to people and what was received, and reread both."
+          "text": "Giving time and effort is easy when this person has chosen whom and how much: in free, uncounted help the personal and the shared meet. On Saturdays they take food to a dog shelter, spend half a day with the shyest dogs, and return calmer than from a holiday. After handing their savings to a charming acquaintance with a “sure thing”, they spend years feeling a victim and complaining about the world. Each month, keep two short lists side by side, what was given to people and what was received, and reread both.",
+          "article": {
+            "href": "/encyclopedia/position/harmony/12",
+            "label": "Arcanum 12 in the spiritual purpose"
+          }
         },
         {
           "label": "Planetary purpose",
           "arcanum": 5,
           "href": "/encyclopedia/arcanum/5",
-          "text": "The theme of leaning on knowledge and tradition — explaining so that things become clear — reaches beyond a personal biography. The contribution becomes visible to many when the person explains complicated things briefly and to the point; the scale stays a pretty idea if they give lectures where help was asked for. Starting from real influence rather than a loud role comes from one decision: leave the other person room to disagree."
+          "text": "The theme of leaning on knowledge and tradition — explaining so that things become clear — reaches beyond a personal biography. The contribution becomes visible to many when the person explains complicated things briefly and to the point; the scale stays a pretty idea if they give lectures where help was asked for. Starting from real influence rather than a loud role comes from one decision: leave the other person room to disagree.",
+          "article": {
+            "href": "/encyclopedia/position/planetary/5",
+            "label": "Arcanum 5 in the planetary purpose"
+          }
         }
       ],
       "personalHref": "/encyclopedia/purpose/19-20-12-5",
@@ -597,7 +629,11 @@
           "label": "Spiritual task",
           "arcanum": 8,
           "href": "/encyclopedia/arcanum/8",
-          "text": "The person has noticed imbalance since childhood: in the playground they were first to see who had been wronged and stood beside them, calling it plain decency. When an inheritance is divided, they lay all the papers before the family and propose a split after which the siblings still talk to each other. A friend's old mistake stays with them for years and goes on the table in every dispute, though it was fixed long ago. Before condemning an action, ask the one who did it why it happened, and only then decide."
+          "text": "The person has noticed imbalance since childhood: in the playground they were first to see who had been wronged and stood beside them, calling it plain decency. When an inheritance is divided, they lay all the papers before the family and propose a split after which the siblings still talk to each other. A friend's old mistake stays with them for years and goes on the table in every dispute, though it was fixed long ago. Before condemning an action, ask the one who did it why it happened, and only then decide.",
+          "article": {
+            "href": "/encyclopedia/position/profession/8",
+            "label": "Arcanum 8 in talents"
+          }
         },
         {
           "label": "Middle point of talent",
@@ -613,7 +649,11 @@
           "label": "Inner point of talent",
           "arcanum": 18,
           "href": "/encyclopedia/arcanum/18",
-          "text": "The talent on the B–P–K line takes shape: sensitivity and depth — hears the invisible, gets lost in the obvious. A mature gift is visible in the way they feel another person’s state without words; trying to earn recognition leads to the opposite — they fill in fears and believe them. The talent takes shape when they manage to check a guess against a fact rather than against imagination."
+          "text": "The talent on the B–P–K line takes shape: sensitivity and depth — hears the invisible, gets lost in the obvious. A mature gift is visible in the way they feel another person’s state without words; trying to earn recognition leads to the opposite — they fill in fears and believe them. The talent takes shape when they manage to check a guess against a fact rather than against imagination.",
+          "article": {
+            "href": "/encyclopedia/position/profession/18",
+            "label": "Arcanum 18 in talents"
+          }
         }
       ],
       "personalHref": "/encyclopedia/profession/8-8-18",
@@ -757,13 +797,21 @@
           "label": "Personal purpose",
           "arcanum": 19,
           "href": "/encyclopedia/arcanum/19",
-          "text": "With no audience the person would choose this theme: clarity and warmth, around them everything is clearer and easier, themselves included. Staying true to themselves is visible in that they make hard things clear and light; walking away from their task shows in that they depend on attention and go dim without it. This position comes alive when they manage to check whether they are shining or waiting for someone to shine on them."
+          "text": "With no audience the person would choose this theme: clarity and warmth, around them everything is clearer and easier, themselves included. Staying true to themselves is visible in that they make hard things clear and light; walking away from their task shows in that they depend on attention and go dim without it. This position comes alive when they manage to check whether they are shining or waiting for someone to shine on them.",
+          "article": {
+            "href": "/encyclopedia/position/purpose_personal/19",
+            "label": "Arcanum 19 in the personal purpose"
+          }
         },
         {
           "label": "Social purpose",
           "arcanum": 20,
           "href": "/encyclopedia/arcanum/20",
-          "text": "Others can lean on this theme: a summing-up and a calling — they gather what has been done and call others to do their own. In shared work they are most useful when they hear their calling and follow it; the role stops working when they live under someone else’s assessment. A concrete choice creates steady use instead of an image: answer the call with an action this year, not “someday”."
+          "text": "Others can lean on this theme: a summing-up and a calling — they gather what has been done and call others to do their own. In shared work they are most useful when they hear their calling and follow it; the role stops working when they live under someone else’s assessment. A concrete choice creates steady use instead of an image: answer the call with an action this year, not “someday”.",
+          "article": {
+            "href": "/encyclopedia/position/purpose_social/20",
+            "label": "Arcanum 20 in the social purpose"
+          }
         }
       ],
       "personalHref": "/encyclopedia/realisation/5-19-20",
@@ -924,13 +972,21 @@
           "label": "Entry of the money line",
           "arcanum": 4,
           "href": "/encyclopedia/arcanum/4",
-          "text": "Order stands at the entrance to money: earning begins when the person takes someone else's chaos, sorts it onto shelves and makes sure it stays that way. On a summer job the person brings order to a muddled warehouse in two weeks and is kept on as shift supervisor. The first job is quit within a month: the boss runs things differently from how the person would, and others' rules are unbearable. In a new place, follow the existing rules for three months unchanged and keep a list of what to propose later."
+          "text": "Order stands at the entrance to money: earning begins when the person takes someone else's chaos, sorts it onto shelves and makes sure it stays that way. On a summer job the person brings order to a muddled warehouse in two weeks and is kept on as shift supervisor. The first job is quit within a month: the boss runs things differently from how the person would, and others' rules are unbearable. In a new place, follow the existing rules for three months unchanged and keep a list of what to propose later.",
+          "article": {
+            "href": "/encyclopedia/position/money/4",
+            "label": "Arcanum 4 in money"
+          }
         },
         {
           "label": "Money direction",
           "arcanum": 5,
           "href": "/encyclopedia/arcanum/5",
-          "text": "The channel opens through knowledge that is given away: teaching, consulting, texts, expert roles. The condition is simple — do not keep what you know in a drawer until it is perfect, carry it out to people while it is still rough."
+          "text": "The channel opens through knowledge that is given away: teaching, consulting, texts, expert roles. The condition is simple — do not keep what you know in a drawer until it is perfect, carry it out to people while it is still rough.",
+          "article": {
+            "href": "/encyclopedia/position/money/5",
+            "label": "Arcanum 5 in money"
+          }
         }
       ],
       "personalHref": "/encyclopedia/resources/4-5",
@@ -1038,7 +1094,11 @@
           "label": "Entry of the money line",
           "arcanum": 4,
           "href": "/encyclopedia/arcanum/4",
-          "text": "Order stands at the entrance to money: earning begins when the person takes someone else's chaos, sorts it onto shelves and makes sure it stays that way. On a summer job the person brings order to a muddled warehouse in two weeks and is kept on as shift supervisor. The first job is quit within a month: the boss runs things differently from how the person would, and others' rules are unbearable. In a new place, follow the existing rules for three months unchanged and keep a list of what to propose later."
+          "text": "Order stands at the entrance to money: earning begins when the person takes someone else's chaos, sorts it onto shelves and makes sure it stays that way. On a summer job the person brings order to a muddled warehouse in two weeks and is kept on as shift supervisor. The first job is quit within a month: the boss runs things differently from how the person would, and others' rules are unbearable. In a new place, follow the existing rules for three months unchanged and keep a list of what to propose later.",
+          "article": {
+            "href": "/encyclopedia/position/money/4",
+            "label": "Arcanum 4 in money"
+          }
         }
       ],
       "tripleReading": {
@@ -1083,7 +1143,11 @@
           "label": "Entry of the money line",
           "arcanum": 4,
           "href": "/encyclopedia/arcanum/4",
-          "text": "Order stands at the entrance to money: earning begins when the person takes someone else's chaos, sorts it onto shelves and makes sure it stays that way. On a summer job the person brings order to a muddled warehouse in two weeks and is kept on as shift supervisor. The first job is quit within a month: the boss runs things differently from how the person would, and others' rules are unbearable. In a new place, follow the existing rules for three months unchanged and keep a list of what to propose later."
+          "text": "Order stands at the entrance to money: earning begins when the person takes someone else's chaos, sorts it onto shelves and makes sure it stays that way. On a summer job the person brings order to a muddled warehouse in two weeks and is kept on as shift supervisor. The first job is quit within a month: the boss runs things differently from how the person would, and others' rules are unbearable. In a new place, follow the existing rules for three months unchanged and keep a list of what to propose later.",
+          "article": {
+            "href": "/encyclopedia/position/money/4",
+            "label": "Arcanum 4 in money"
+          }
         },
         {
           "label": "Money direction",
@@ -1285,13 +1349,21 @@
           "label": "Money direction",
           "arcanum": 5,
           "href": "/encyclopedia/arcanum/5",
-          "text": "For a Five with experience, a name in the profession does more of the work: the same knowledge costs more where a proven reputation stands behind it. Years give the right to speak from yourself — that is where your own school, a book, an author’s method come from. The price drops wherever the person keeps hiding behind somebody else’s programme: people are paying the source being quoted, not the speaker. Put together one course or one reading under your own name, without leaning on another person’s method."
+          "text": "For a Five with experience, a name in the profession does more of the work: the same knowledge costs more where a proven reputation stands behind it. Years give the right to speak from yourself — that is where your own school, a book, an author’s method come from. The price drops wherever the person keeps hiding behind somebody else’s programme: people are paying the source being quoted, not the speaker. Put together one course or one reading under your own name, without leaning on another person’s method.",
+          "article": {
+            "href": "/encyclopedia/position/money/5",
+            "label": "Arcanum 5 in money"
+          }
         },
         {
           "label": "Entry of the money line",
           "arcanum": 4,
           "href": "/encyclopedia/arcanum/4",
-          "text": "Order stands at the entrance to money: earning begins when the person takes someone else's chaos, sorts it onto shelves and makes sure it stays that way. On a summer job the person brings order to a muddled warehouse in two weeks and is kept on as shift supervisor. The first job is quit within a month: the boss runs things differently from how the person would, and others' rules are unbearable. In a new place, follow the existing rules for three months unchanged and keep a list of what to propose later."
+          "text": "Order stands at the entrance to money: earning begins when the person takes someone else's chaos, sorts it onto shelves and makes sure it stays that way. On a summer job the person brings order to a muddled warehouse in two weeks and is kept on as shift supervisor. The first job is quit within a month: the boss runs things differently from how the person would, and others' rules are unbearable. In a new place, follow the existing rules for three months unchanged and keep a list of what to propose later.",
+          "article": {
+            "href": "/encyclopedia/position/money/4",
+            "label": "Arcanum 4 in money"
+          }
         }
       ],
       "personalHref": "/encyclopedia/money40/5-4",
@@ -1400,7 +1472,11 @@
           "label": "Entry of the relationship line and the tail",
           "arcanum": 15,
           "href": "/encyclopedia/arcanum/15",
-          "text": "Closeness begins with attraction and play: this person senses at once what the other secretly wants and turns the charm all the way up. At a first meeting they guess what the other never allows themselves and drag them to karaoke, though the other swore never to sing. The acquaintance becomes a swing: one week they draw near, the next they vanish to test their power, and end up hooked on the game. Early in a relationship, admit one imperfect trait to the partner before the partner spots it."
+          "text": "Closeness begins with attraction and play: this person senses at once what the other secretly wants and turns the charm all the way up. At a first meeting they guess what the other never allows themselves and drag them to karaoke, though the other swore never to sing. The acquaintance becomes a swing: one week they draw near, the next they vanish to test their power, and end up hooked on the game. Early in a relationship, admit one imperfect trait to the partner before the partner spots it.",
+          "article": {
+            "href": "/encyclopedia/position/relations/15",
+            "label": "Arcanum 15 in relationships"
+          }
         },
         {
           "label": "Partner point",
@@ -1426,7 +1502,11 @@
           "label": "Inner point of talent",
           "arcanum": 18,
           "href": "/encyclopedia/arcanum/18",
-          "text": "The talent on the B–P–K line takes shape: sensitivity and depth — hears the invisible, gets lost in the obvious. A mature gift is visible in the way they feel another person’s state without words; trying to earn recognition leads to the opposite — they fill in fears and believe them. The talent takes shape when they manage to check a guess against a fact rather than against imagination."
+          "text": "The talent on the B–P–K line takes shape: sensitivity and depth — hears the invisible, gets lost in the obvious. A mature gift is visible in the way they feel another person’s state without words; trying to earn recognition leads to the opposite — they fill in fears and believe them. The talent takes shape when they manage to check a guess against a fact rather than against imagination.",
+          "article": {
+            "href": "/encyclopedia/position/profession/18",
+            "label": "Arcanum 18 in talents"
+          }
         }
       ],
       "personalHref": "/encyclopedia/relations/15-7-19-18",
@@ -1598,7 +1678,11 @@
           "label": "Outer expression",
           "arcanum": 12,
           "href": "/encyclopedia/arcanum/12",
-          "text": "Among new people this person stands out for an unusual angle: they say what nobody expects and seem gentle and slightly otherworldly. At an early planning meeting torn between two options, they quietly offer a third, and from then on people listen. Agreeing in the first week to cover a shift, stay late and finish others' work, they find a month later it has become their job. Meet a new acquaintance's first request with “let me think until tomorrow”, not an instant yes, and give an honest answer the next day."
+          "text": "Among new people this person stands out for an unusual angle: they say what nobody expects and seem gentle and slightly otherworldly. At an early planning meeting torn between two options, they quietly offer a third, and from then on people listen. Agreeing in the first week to cover a shift, stay late and finish others' work, they find a month later it has become their job. Meet a new acquaintance's first request with “let me think until tomorrow”, not an instant yes, and give an honest answer the next day.",
+          "article": {
+            "href": "/encyclopedia/position/day/12",
+            "label": "Arcanum 12 in the calling card"
+          }
         },
         {
           "label": "Attitude to children",
@@ -2038,7 +2122,11 @@
           "label": "Planetary purpose",
           "arcanum": 5,
           "href": "/encyclopedia/arcanum/5",
-          "text": "The theme of leaning on knowledge and tradition — explaining so that things become clear — reaches beyond a personal biography. The contribution becomes visible to many when the person explains complicated things briefly and to the point; the scale stays a pretty idea if they give lectures where help was asked for. Starting from real influence rather than a loud role comes from one decision: leave the other person room to disagree."
+          "text": "The theme of leaning on knowledge and tradition — explaining so that things become clear — reaches beyond a personal biography. The contribution becomes visible to many when the person explains complicated things briefly and to the point; the scale stays a pretty idea if they give lectures where help was asked for. Starting from real influence rather than a loud role comes from one decision: leave the other person room to disagree.",
+          "article": {
+            "href": "/encyclopedia/position/planetary/5",
+            "label": "Arcanum 5 in the planetary purpose"
+          }
         }
       ],
       "personalHref": "/encyclopedia/ancestry/17-10-10-5",
@@ -2322,7 +2410,11 @@
           "label": "Entry of the relationship line and the tail",
           "arcanum": 15,
           "href": "/encyclopedia/arcanum/15",
-          "text": "Closeness begins with attraction and play: this person senses at once what the other secretly wants and turns the charm all the way up. At a first meeting they guess what the other never allows themselves and drag them to karaoke, though the other swore never to sing. The acquaintance becomes a swing: one week they draw near, the next they vanish to test their power, and end up hooked on the game. Early in a relationship, admit one imperfect trait to the partner before the partner spots it."
+          "text": "Closeness begins with attraction and play: this person senses at once what the other secretly wants and turns the charm all the way up. At a first meeting they guess what the other never allows themselves and drag them to karaoke, though the other swore never to sing. The acquaintance becomes a swing: one week they draw near, the next they vanish to test their power, and end up hooked on the game. Early in a relationship, admit one imperfect trait to the partner before the partner spots it.",
+          "article": {
+            "href": "/encyclopedia/position/relations/15",
+            "label": "Arcanum 15 in relationships"
+          }
         },
         {
           "label": "Middle point of the tail",
@@ -2391,7 +2483,11 @@
           "label": "First task of the sky",
           "arcanum": 8,
           "href": "/encyclopedia/arcanum/8",
-          "text": "The person has noticed imbalance since childhood: in the playground they were first to see who had been wronged and stood beside them, calling it plain decency. When an inheritance is divided, they lay all the papers before the family and propose a split after which the siblings still talk to each other. A friend's old mistake stays with them for years and goes on the table in every dispute, though it was fixed long ago. Before condemning an action, ask the one who did it why it happened, and only then decide."
+          "text": "The person has noticed imbalance since childhood: in the playground they were first to see who had been wronged and stood beside them, calling it plain decency. When an inheritance is divided, they lay all the papers before the family and propose a split after which the siblings still talk to each other. A friend's old mistake stays with them for years and goes on the table in every dispute, though it was fixed long ago. Before condemning an action, ask the one who did it why it happened, and only then decide.",
+          "article": {
+            "href": "/encyclopedia/position/profession/8",
+            "label": "Arcanum 8 in talents"
+          }
         },
         {
           "label": "Second task of the sky",
@@ -2555,7 +2651,11 @@
           "label": "Spiritual purpose",
           "arcanum": 12,
           "href": "/encyclopedia/arcanum/12",
-          "text": "Giving time and effort is easy when this person has chosen whom and how much: in free, uncounted help the personal and the shared meet. On Saturdays they take food to a dog shelter, spend half a day with the shyest dogs, and return calmer than from a holiday. After handing their savings to a charming acquaintance with a “sure thing”, they spend years feeling a victim and complaining about the world. Each month, keep two short lists side by side, what was given to people and what was received, and reread both."
+          "text": "Giving time and effort is easy when this person has chosen whom and how much: in free, uncounted help the personal and the shared meet. On Saturdays they take food to a dog shelter, spend half a day with the shyest dogs, and return calmer than from a holiday. After handing their savings to a charming acquaintance with a “sure thing”, they spend years feeling a victim and complaining about the world. Each month, keep two short lists side by side, what was given to people and what was received, and reread both.",
+          "article": {
+            "href": "/encyclopedia/position/harmony/12",
+            "label": "Arcanum 12 in the spiritual purpose"
+          }
         }
       ],
       "personalHref": "/encyclopedia/loops/5-10-12",

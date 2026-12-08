@@ -112,10 +112,9 @@ def create_app() -> FastAPI:
         presence.touch(body.visitor, body.path, agent, tab=body.tab, app=kind == "app")
         if kind == "site" and not ghost and not presence.ROBOT.search(agent):
             site = sites.current_or_none()
-            prefix = body.path.strip("/").split("/", 1)[0]
             account = user.id if user is not None and user.deletion_requested_at is None and user.deleted_at is None else None
             site_visits.pulse(db, body.visitor, user_id=account, origin=site.origin if site else None, path=body.path,
-                              country=country, locale=(prefix if prefix in site.locales else site.default_locale) if site else None)
+                              country=country, locale=site.path_locale(body.path) if site else None)
         return {"ok": True}
 
     @app.exception_handler(LocalizedHTTPException)

@@ -56,12 +56,14 @@ def mismatched(text: str) -> list[str]:
     bad = []
     for forms in FORMS.values():
         for variant in set(forms):
-            for found in re.finditer(rf"(\S+\s+)?\b(\d+)\s+{variant}\b\s*(.?)", text):
+            for found in re.finditer(rf"(\S+\s+)?\b(\d+)\s+{variant}\b\s*(\S*)", text):
                 before = (found.group(1) or "").strip().lower()
                 number, after = int(found.group(2)), found.group(3)
                 if before in GENITIVE:
                     continue
-                if after and after.isupper():          # «14 аркан Умеренность» — номер, не количество
+                if after[:1].isupper():                # «14 аркан Умеренность» — номер, не количество
+                    continue
+                if after in ("в", "под", "на"):        # «4 аркан в отношениях» — название страницы позиции
                     continue
                 right = plural(number, forms)
                 if variant != right:

@@ -235,6 +235,10 @@ export const encPosition = {
     ru: (spots: string) => `Где стоят точки раздела: ${spots}`,
     en: (spots: string) => `Where the points of the section sit: ${spots}`,
   } satisfies PhraseFn<[string]>,
+  purposeFromPoints: {
+    ru: (spots: string) => `Считается из точек: ${spots}`,
+    en: (spots: string) => `Calculated from the points: ${spots}`,
+  } satisfies PhraseFn<[string]>,
   howCounted: { ru: "Как считается", en: "How it is calculated" } satisfies Phrase,
   howCountedHint: { ru: "Формула позиции в методике", en: "The formula of the position in the method" } satisfies Phrase,
   sectionInReport: { ru: "Раздел в отчёте", en: "The section in the reading" } satisfies Phrase,
@@ -346,6 +350,11 @@ export const encPosition = {
     en: "Every point has its own meaning of the arcanum",
   } satisfies Phrase,
   allArcanaHere: { ru: "Все 22 аркана в этой позиции", en: "All 22 arcana in this position" } satisfies Phrase,
+  allArcanaReachable: { ru: "Все арканы, которые бывают в этой позиции", en: "All arcana that occur in this position" } satisfies Phrase,
+  allArcanaNever: {
+    ru: (list: string) => `Здесь не бывает: ${list}.`,
+    en: (list: string) => `Never here: ${list}.`,
+  } satisfies PhraseFn<[string]>,
   allArcanaHereHint: {
     ru: "Откройте аркан, который стоит у вас в этой точке карты",
     en: "Open the arcanum that stands at this point of your chart",

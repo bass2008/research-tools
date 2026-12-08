@@ -206,3 +206,12 @@ def test_the_users_list_sorts_by_the_end_of_the_latest_visit(client, auth, db, d
     listed = [i["email"] for i in client.get("/api/admin/users?sort=last_seen_at&order=desc", headers=admin).json()["items"]
               if i["email"] in ("short@example.ru", "long@example.ru")]
     assert listed == ["long@example.ru", "short@example.ru"], "ушёл в 10:40, а стоит ниже ушедшего в 10:30"
+
+
+def test_a_path_without_prefix_takes_the_root_language_of_its_site():
+    from app.sites import Site
+    com = Site("https://arcana-sense.com", "en", ("en", "ru"), (), root_locale="ru")
+    ru = Site("https://arcana-sense.ru", "ru", ("ru", "en"), ())
+    # the international domain opens in Russian at «/», English lives under /en/
+    assert [com.path_locale(p) for p in ("/", "/individual", "/en/pay", "/ru/pay")] == ["ru", "ru", "en", "ru"]
+    assert [ru.path_locale(p) for p in ("/", "/en", "/ru/pay")] == ["ru", "en", "ru"]

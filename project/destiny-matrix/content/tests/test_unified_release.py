@@ -170,7 +170,7 @@ def test_removed_past_lives_are_absent_from_registries_and_landings():
     key_sets = []
     for lang in ("ru", "en"):
         registry = load(PROJECT / "web" / "content" / lang / "position-arcanum.json")
-        assert registry["count"] == len(registry["items"]) == 74
+        assert registry["count"] == len(registry["items"])
         assert not any(item["position"] == "past_lives" for item in registry["items"])
         key_sets.append({(item["position"], item["arcanum"]) for item in registry["items"]})
     assert key_sets[0] == key_sets[1]

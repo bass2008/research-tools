@@ -1,10 +1,10 @@
-import type { PositionArcanumRow } from "./content";
+import type { PositionArcanumRow, QA, Section } from "./content";
 import { forLocale as localizedContent } from "./content";
 import { forLocale as localizedEncyclopedia } from "./encyclopedia";
 import { D, DR } from "./i18n";
 import { SITE_LANG as defaultLocale, type Lang as Locale } from "./i18n/lang";
 import { localized } from "./i18n/localized";
-import { forLocale as localizedMatrixMap } from "./matrixMap";
+import { forLocale as localizedMatrixMap, type MapPoint } from "./matrixMap";
 import { forLocale as localizedText } from "./text";
 
 // Страница на пересечении «аркан N в позиции X». Отдельная от каталога позиции и от страницы
@@ -36,14 +36,33 @@ interface Role {
   action: string;
 }
 
+// The four purposes have no circle on the chart: the map shows the points they are added up from.
+const PERSONAL_POINTS = ["day", "month", "year", "mission"];
+const SOCIAL_POINTS = ["father_line", "mother_line", "descendants", "inheritance"];
+export const PURPOSE_POINTS: Record<string, string[]> = {
+  purpose_personal: PERSONAL_POINTS,
+  purpose_social: SOCIAL_POINTS,
+  harmony: [...PERSONAL_POINTS, ...SOCIAL_POINTS],
+  planetary: [...PERSONAL_POINTS, ...SOCIAL_POINTS],
+};
+
+/** Caption under the position chart: one point, the points of a section, or the points a purpose is added up from. */
+export function positionMapCaption(L: Locale, position: string, spots: readonly MapPoint[]): string {
+  const named = spots.map((x) => `${x.label} · ${x.symbol}`).join(", ");
+  if (spots.length === 1) return D.encPosition.whereOnePoint[L](named);
+  // eight names under the chart take five lines: the letters are enough there
+  if (PURPOSE_POINTS[position]) return D.encPosition.purposeFromPoints[L](spots.length > 4 ? spots.map((x) => x.symbol).join(", ") : named);
+  return D.encPosition.whereSeveralPoints[L](named);
+}
+
 export interface PositionArcanumReading {
   position: string;
   arcanum: number;
   title: string;
   seo: { title: string; description: string; queries: string[] };
   short: string;
-  sections: Array<{ h2: string; paragraphs: string[] }>;
-  faq: Array<{ q: string; a: string }>;
+  sections: Section[];
+  faq: QA[];
   positionTitle: string;
   positionHref: string;
   /** Что подсветить на схеме карты: точка отмечает себя, раздел — все свои точки. */
@@ -52,7 +71,7 @@ export interface PositionArcanumReading {
 
 /** A locale-bound view; safe to use alongside other languages. */
 export const forLocale = localized((L: Locale) => {
-  const { arcanumContent, indexedPositionArcanumRows, positionArcanumRows, positionContent } = localizedContent(L);
+  const { arcanumContent, indexedPositionArcanumRows, positionArcanumRows, positionArcanumArticle, positionContent } = localizedContent(L);
   const { positionHref } = localizedEncyclopedia(L);
   const { sectionLineKeys } = localizedMatrixMap(L);
   const { clip } = localizedText(L);
@@ -88,6 +107,10 @@ export const forLocale = localized((L: Locale) => {
       seo: (n) => DR.crossing.cardH1[L](n),
       inside: DR.crossing.cardInside[L],
     },
+    personal: { h1: (n) => DR.crossing.personalH1[L](n), seo: (n) => DR.crossing.personalH1[L](n), inside: DR.crossing.personalInside[L] },
+    social: { h1: (n) => DR.crossing.socialH1[L](n), seo: (n) => DR.crossing.socialH1[L](n), inside: DR.crossing.socialInside[L] },
+    spiritual: { h1: (n) => DR.crossing.spiritualH1[L](n), seo: (n) => DR.crossing.spiritualH1[L](n), inside: DR.crossing.spiritualInside[L] },
+    planetary: { h1: (n) => DR.crossing.planetaryH1[L](n), seo: (n) => DR.crossing.planetaryH1[L](n), inside: DR.crossing.planetaryInside[L] },
   };
 
   // Служебный префикс корпуса: позиционные тексты частью начинаются с «Аркан «Имя» · E ·». На
@@ -173,7 +196,8 @@ export const forLocale = localized((L: Locale) => {
     return `${positionHref(position)}/${arcanum}`;
   }
 
-  function buildPositionArcanum(position: string, arcanum: number): PositionArcanumReading {
+  /** `generated` skips the hand-written article: the corpus assembly stays the fallback and is tested on its own. */
+  function buildPositionArcanum(position: string, arcanum: number, { generated = false } = {}): PositionArcanumReading {
     const item = registryItem(position, arcanum);
     if (!item) throw new Error(`[position-arcanum] нет записи реестра ${position}/${arcanum}`);
     const place = positionContent(position);
@@ -182,6 +206,23 @@ export const forLocale = localized((L: Locale) => {
     if (!content) throw new Error(`[position-arcanum] нет аркана ${arcanum}`);
     const name = NAMES[item.wording];
     if (!name) throw new Error(`[position-arcanum] неизвестная формулировка ${item.wording}`);
+    const shell = {
+      position,
+      arcanum,
+      title: name.h1(arcanum),
+      positionTitle: place.title,
+      positionHref: positionHref(position),
+      // Раздел-линия подсвечивается целиком, отдельная точка — сама по себе.
+      mapKeys: PURPOSE_POINTS[position] ?? (place.kind === "section"
+        ? sectionLineKeys(position, place.points.map((x) => x.key))
+        : [position]),
+    };
+    const seoTitle = DR.crossing.seoTitle[L](name.seo(arcanum));
+    const article = generated ? null : positionArcanumArticle(position, arcanum);
+    if (article) {
+      return { ...shell, seo: { title: seoTitle, description: article.description, queries: buildQueries(item, arcanum, name) },
+        short: article.short, sections: article.sections, faq: article.faq };
+    }
     const text = content.inPositions[position];
     if (!text) throw new Error(`[position-arcanum] нет трактовки аркана ${arcanum} в позиции ${position}`);
     const read = role(
@@ -206,7 +247,7 @@ export const forLocale = localized((L: Locale) => {
       })
       .filter((x): x is string => x !== null);
 
-    const sections: Array<{ h2: string; paragraphs: string[] }> = [
+    const sections: Section[] = [
       // Суть идёт только сюда. Раньше она же стояла первым экраном и в первом ответе FAQ, и на
       // странице одна и та же фраза читалась трижды подряд; теперь первый экран называет аркан,
       // а этот абзац отвечает на свой заголовок. Исключение — одиннадцать текстов корпуса, где
@@ -253,7 +294,7 @@ export const forLocale = localized((L: Locale) => {
       });
     }
 
-    const faq: Array<{ q: string; a: string }> = [
+    const faq: QA[] = [
       { q: DR.crossing.faqMeaning[L](inline(name.h1(arcanum))), a: read.essence },
       {
         q: DR.crossing.faqMinus[L](arcanum),
@@ -269,23 +310,11 @@ export const forLocale = localized((L: Locale) => {
     }
 
     return {
-      position,
-      arcanum,
-      title: name.h1(arcanum),
-      seo: {
-        title: DR.crossing.seoTitle[L](name.seo(arcanum)),
-        description: describe(name.h1(arcanum), read),
-        queries: buildQueries(item, arcanum, name),
-      },
+      ...shell,
+      seo: { title: seoTitle, description: describe(name.h1(arcanum), read), queries: buildQueries(item, arcanum, name) },
       short: shortLead(name.h1(arcanum), content.title, content.short, read),
       sections,
       faq,
-      positionTitle: place.title,
-      positionHref: positionHref(position),
-      // Раздел-линия подсвечивается целиком, отдельная точка — сама по себе.
-      mapKeys: place.kind === "section"
-        ? sectionLineKeys(position, place.points.map((x) => x.key))
-        : [position],
     };
   }
 
