@@ -14,6 +14,9 @@ jest.mock('../../state/useRemote', () => ({ useRemote: () => ({ loading: false, 
 jest.mock('../AppLink', () => ({ AppLink: () => null, useNavigate: () => jest.fn() }));
 jest.mock('../MatrixMap', () => ({ MatrixMap: () => null }));
 
+// the whole sample reading renders chapter by chapter and the test waits up to 15 s for the last one
+jest.setTimeout(30_000);
+
 const row = (data: unknown) => ({ ...(data as IndividualReading), public_id: '5d1c2f0e-8b3a-4c6d-9e7f-0a1b2c3d4e5f', can_pdf: true });
 
 it('draws the reading natively: its title, the main points, every chapter and the contents', async () => {

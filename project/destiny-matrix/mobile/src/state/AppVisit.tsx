@@ -7,9 +7,9 @@ import { versionLabel } from '../native/updates';
 import { analyticsDeviceId } from '../native/analytics';
 import { deviceId, installId } from '../native/install';
 
-// a return after ten minutes away is a new visit; the time on screen is counted in ten-second ticks and sent each minute
+// a return after ten minutes away is a new visit; the time on screen is counted in five-second ticks and sent each minute
 const AGAIN_MS = 10 * 60 * 1000;
-const TICK_MS = 10 * 1000;
+const TICK_MS = 5 * 1000;
 const SEND_EVERY_S = 60;
 
 export const appVersion = versionLabel;
@@ -21,7 +21,7 @@ export function appSource(): 'rustore' | 'google' | 'apple' | 'local' {
 // the app's twin of the site's Metrika visit (web/lib/metrikaClient.ts) for the admin's «Мобильные визиты»: a visit
 // on every launch, signed in or not (the owner wants every install seen), on a sign-in and on a return after ten
 // minutes away; the server gives the launches before a sign-in to the account. While the app is on screen a tick every
-// ten seconds adds to the visit's time, sent each minute and when the app leaves the screen
+// five seconds adds to the visit's time, sent each minute and when the app leaves the screen
 export function AppVisit() {
   const { session, api, ready } = useApp();
   const latest = useRef(api);

@@ -17,7 +17,8 @@ const OWN = new Set(registryItems().map((row) => row.position));
 const dates: string[] = [];
 for (let t = Date.UTC(1900, 0, 1); t < Date.UTC(2026, 0, 1); t += 41 * 86_400_000) dates.push(new Date(t).toISOString().slice(0, 10));
 
-describe("ссылки личного отчёта в энциклопедию", () => {
+// builds reports for hundreds of dates: under the gate's load this takes longer than the default 5 s
+describe("ссылки личного отчёта в энциклопедию", { timeout: 30_000 }, () => {
   it("каждая карточка ведёт на статью аркана — в открытом и в закрытом разделе", () => {
     const broken: string[] = [];
     for (const date of dates) {

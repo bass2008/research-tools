@@ -258,7 +258,7 @@ def app_visit(payload: AppVisitIn, request: Request, user: User | None = Depends
 
 
 class VisitTimeIn(BaseModel):
-    seconds: int = Field(ge=0, le=86400, multiple_of=10)
+    seconds: int = Field(ge=0, le=86400)
     install_id: str | None = Field(default=None, pattern=INSTALL_ID)
 
 

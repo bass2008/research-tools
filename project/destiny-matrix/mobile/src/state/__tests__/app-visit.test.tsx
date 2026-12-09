@@ -61,7 +61,7 @@ const pass = async (ms: number) => { await act(async () => { jest.advanceTimersB
 
 afterEach(() => { jest.useRealTimers(); jest.restoreAllMocks(); });
 
-it('counts the time on screen in ten-second ticks, sends it each minute and when the app leaves the screen', async () => {
+it('counts the time on screen in five-second ticks, sends it each minute and when the app leaves the screen', async () => {
   jest.useFakeTimers();
   onScreen();
   mockSession = null;
@@ -76,12 +76,12 @@ it('counts the time on screen in ten-second ticks, sends it each minute and when
   expect(mockApi).toHaveBeenLastCalledWith('/mobile/visit/7/time', expect.any(Function), { method: 'POST', body: { seconds: 60, install_id: INSTALL } });
   await pass(25_000);
   await act(async () => { stateListener?.('background'); });
-  expect(times()).toEqual([['/mobile/visit/7/time', 60], ['/mobile/visit/7/time', 80]]);
+  expect(times()).toEqual([['/mobile/visit/7/time', 60], ['/mobile/visit/7/time', 85]]);
   await pass(5 * 60_000);                                   // off screen: no ticks
   await act(async () => { stateListener?.('active'); });    // back within ten minutes: the same visit goes on
   await pass(60_000);
   expect(visits()).toBe(1);
-  expect(times().at(-1)).toEqual(['/mobile/visit/7/time', 140]);
+  expect(times().at(-1)).toEqual(['/mobile/visit/7/time', 145]);
   await act(async () => { stateListener?.('background'); });
   await pass(11 * 60_000);
   mockApi.mockImplementation(async path => path === '/mobile/visit' ? { ok: true, visit_id: 8 } : { ok: true });
@@ -90,6 +90,19 @@ it('counts the time on screen in ten-second ticks, sends it each minute and when
   await pass(60_000);
   expect(visits()).toBe(2);
   expect(times().at(-1)).toEqual(['/mobile/visit/8/time', 60]);
+});
+
+it('keeps a launch of a few seconds: five seconds on screen are sent when the app leaves it', async () => {
+  jest.useFakeTimers();
+  onScreen();
+  mockSession = null;
+  mockInstall = INSTALL;
+  mockApi.mockImplementation(async path => path === '/mobile/visit' ? { ok: true, visit_id: 7 } : { ok: true });
+  await render(<AppVisit />);
+  await act(async () => { await Promise.resolve(); });
+  await pass(7_000);
+  await act(async () => { stateListener?.('background'); });
+  expect(times()).toEqual([['/mobile/visit/7/time', 5]]);
 });
 
 it('starts a new visit when the server has lost the old one and waits a minute after any other failure', async () => {

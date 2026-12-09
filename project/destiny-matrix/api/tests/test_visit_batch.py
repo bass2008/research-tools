@@ -107,10 +107,10 @@ def test_launch_ids_continue_after_the_largest_row_and_a_restart_continues_the_l
     # a release: memory is gone, the app still holds its id
     app_launches.forget()
     clock[0] = T0 + 200
-    assert on_screen(client, first, 600).json()["duration_seconds"] == 210, "время больше прошедшего с запуска"
+    assert on_screen(client, first, 600).json()["duration_seconds"] == 205, "время больше прошедшего с запуска"
     assert on_screen(client, first, 180, install=OTHER).status_code == 404
     app_launches.flush(maker)
-    assert {v.id: v.duration_seconds for v in table(db, AppVisit)} == {41: 30, 42: 210, 43: 0}
+    assert {v.id: v.duration_seconds for v in table(db, AppVisit)} == {41: 30, 42: 205, 43: 0}
     assert launch(client) == 44
 
 

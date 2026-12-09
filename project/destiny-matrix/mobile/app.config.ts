@@ -44,6 +44,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   return {
     ...config,
     name: 'Arcana Sense', slug: 'arcana-sense', scheme: 'arcanasense',
+    // RuStore wants the store title to match the label under the icon (docs/mobile-rustore.md «Карточка приложения»)
+    locales: { ru: { android: { app_name: 'Arcana Sense: матрица судьбы' } }, en: { android: { app_name: 'Arcana Sense: Destiny Matrix' } } },
     version, runtimeVersion: version,
     updates: { url: `${base.replace(/\/+$/, '')}/api/mobile/updates/manifest`, enabled: true, checkAutomatically: 'ON_LOAD',
       fallbackToCacheTimeout: 0, codeSigningCertificate: './certs/certificate.pem',

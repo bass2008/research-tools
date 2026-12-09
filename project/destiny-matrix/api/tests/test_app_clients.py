@@ -165,11 +165,11 @@ def test_a_visit_counts_its_time_on_screen_and_a_group_sums_it(client, auth, db,
                            headers=at(KZ))
 
     first = visit()
-    assert time(first, 600).json()["duration_seconds"] == 10      # no more than the time since the visit began
+    assert time(first, 600).json()["duration_seconds"] == 5       # no more than the time since the visit began
     clock[0] += 300
     assert time(first, 120).json()["duration_seconds"] == 120
     assert time(first, 60).json()["duration_seconds"] == 120      # a late, smaller count changes nothing
-    assert time(first, 125).status_code == 422                     # ten-second ticks only
+    assert time(first, 123).json()["duration_seconds"] == 123     # any whole number, whatever the app's tick
     assert time(first, 130, install=other).status_code == 404      # another phone's visit
     second = visit()
     clock[0] += 60
@@ -177,9 +177,9 @@ def test_a_visit_counts_its_time_on_screen_and_a_group_sums_it(client, auth, db,
 
     admin = auth(settings.admins[0])
     every = client.get("/api/admin/app-visits?grouped=false", headers=admin).json()["items"]
-    assert sorted(i["duration_seconds"] for i in every) == [50, 120]
+    assert sorted(i["duration_seconds"] for i in every) == [50, 123]
     group = client.get("/api/admin/app-visits", headers=admin).json()["items"]
-    assert [g["duration_seconds"] for g in group] == [170]
+    assert [g["duration_seconds"] for g in group] == [173]
 
 
 def test_a_visit_keeps_the_language_of_the_app_and_the_admin_sees_it_beside_the_country(client, auth, db):

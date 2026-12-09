@@ -100,8 +100,8 @@ def time_on_screen(db: Session, visit_id: int, seconds: int, *, install_id: str 
         if visit is None or not (visit.install_id and visit.install_id == install_id
                                  or not visit.install_id and user_id is not None and visit.user_id == user_id):
             return None
-        # no more than the time since the launch, a tick of slack for the clocks
-        elapsed = int(stamp - visit.seen) // 10 * 10 + 10
+        # no more than the time since the launch, plus a five-second tick: the app starts counting before the launch arrives
+        elapsed = int(stamp - visit.seen) + 5
         visit.duration = max(visit.duration, min(seconds, elapsed))
         visit.touched = max(visit.touched, stamp)
         return visit.duration
