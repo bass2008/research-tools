@@ -13,8 +13,12 @@ STORE="${1:-}" PRE=0
 case "${2:-}" in --prerelease) PRE=1 ;; "") ;; *) echo "неизвестный ключ ${2}: только --prerelease" >&2; exit 2 ;; esac
 case "$STORE" in rustore|google) ;; *) echo "магазин: rustore или google" >&2; exit 2 ;; esac
 : "${ARCANA_MOBILE_VERSION:?нужна версия магазина X.Y.0}" "${ARCANA_MOBILE_VERSION_CODE:?нужен versionCode — общий счётчик магазинов}"
-# the third number is the JS update's: 1.1.0 with update 2 shows as 1.1.2, so a store build is always X.Y.0
-[[ "$ARCANA_MOBILE_VERSION" =~ ^[0-9]+\.[0-9]+\.0$ ]] || { echo "версия магазина — X.Y.0 (новая сборка поднимает среднее число): $ARCANA_MOBILE_VERSION" >&2; exit 2; }
+# the third number is the JS update's: 1.1.0 with update 2 shows as 1.1.2, so a store build is X.Y.0; the fix of a store
+# release found broken may go out as X.Y.1 with ARCANA_MOBILE_FIX=1 (owner's decision 09.12.2026)
+if [[ ! "$ARCANA_MOBILE_VERSION" =~ ^[0-9]+\.[0-9]+\.0$ ]]; then
+  [[ "$ARCANA_MOBILE_VERSION" =~ ^[0-9]+\.[0-9]+\.[1-9][0-9]*$ && "${ARCANA_MOBILE_FIX:-}" = 1 ]] \
+    || { echo "версия магазина — X.Y.0 (новая сборка поднимает среднее число); исправление сломанной — X.Y.1 с ARCANA_MOBILE_FIX=1: $ARCANA_MOBILE_VERSION" >&2; exit 2; }
+fi
 if [ "$PRE" = 0 ] && [ -n "$(git status --porcelain -- . ../web/lib ../engine)" ]; then
   echo "есть незакоммиченные правки — релиз в магазин только из коммита (на телефон: --prerelease)" >&2; exit 1
 fi
