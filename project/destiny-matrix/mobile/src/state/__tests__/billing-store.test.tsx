@@ -14,6 +14,9 @@ const mockIap = { initConnection: jest.fn(async () => true), endConnection: jest
   purchaseUpdatedListener: jest.fn(() => ({ remove: jest.fn() })), purchaseErrorListener: jest.fn(() => ({ remove: jest.fn() })),
   getStorefront: jest.fn(async () => 'de'), fetchProducts: jest.fn(async () => []), getAvailablePurchases: jest.fn(async () => []) };
 jest.mock('expo-iap', () => mockIap);
+const mockReport = jest.fn();
+jest.mock('../../native/errors', () => ({ reportError: (...a: unknown[]) => mockReport(...a) }));
+jest.mock('../../native/updates', () => ({ versionLabel: () => '1.1.1' }));
 
 function Probe() { const b = useBilling(); return <><Text testID="channel">{b.channel}</Text><Text testID="error">{b.error}</Text></>; }
 beforeEach(() => {
@@ -63,13 +66,39 @@ it('the App Store build asks for the App Store and reaches StoreKit when the ser
   expect(mockApi).not.toHaveBeenCalledWith('/mobile/billing/status', expect.any(Function));
 });
 
-it('the Google Play build ignores an App Store answer', async () => {
+const alerts = () => mockApi.mock.calls.filter(([path]) => path === '/mobile/billing/unavailable');
+
+it('the Google build with Google Play off on the server fails loudly: no T-Bank, Hawk and the admin are told once', async () => {
+  mockApi.mockImplementation(async path => path === '/mobile/billing/status' ? { provider: null, products: [], subscriptions: [] } : { items: [] });
+  await render(<BillingProvider><Offer /></BillingProvider>);
+  await waitFor(() => expect(screen.getByTestId('channel')).toHaveTextContent('broken'));
+  await act(async () => { await new Promise(done => setTimeout(done, 50)); });
+  expect(screen.getByTestId('can-buy')).toHaveTextContent('true');
+  expect(alerts()).toHaveLength(1);
+  expect(alerts()[0][2]).toEqual({ method: 'POST', body: { store: 'google', reason: 'server_off', country: null, app_version: '1.1.1' } });
+  expect(mockReport).toHaveBeenCalledWith(expect.objectContaining({ message: 'ArcanaBillingBroken server_off' }), 'billing_broken');
+});
+
+it('the Google Play build ignores an App Store answer: it does not sell and says why', async () => {
   mockApi.mockImplementation(async path => path === '/mobile/billing/status'
     ? { provider: 'app_store', products: [{ product_id: 'single', type: 'in-app' }], subscriptions: [] } : { items: [] });
   await render(<BillingProvider><Offer /></BillingProvider>);
-  await waitFor(() => expect(mockApi).toHaveBeenCalledWith('/mobile/billing/status', expect.any(Function)));
-  await act(async () => { await new Promise(done => setTimeout(done, 50)); });
-  expect(reachedGooglePlay()).toBe(false);
+  await waitFor(() => expect(screen.getByTestId('channel')).toHaveTextContent('broken'));
+  expect(mockIap.fetchProducts).not.toHaveBeenCalled();
+  await waitFor(() => expect(alerts()).toHaveLength(1));
+  expect((alerts()[0][2] as { body: { reason: string } }).body.reason).toBe('server_off');
+});
+
+it('a developer build with the test store in Russia pays through T-Bank and tells nobody', async () => {
+  mockBuild.local = true;
+  const store = jest.requireMock<{ getItemAsync: jest.Mock }>('expo-secure-store');
+  store.getItemAsync.mockImplementationOnce(async () => 'RU');
+  mockApi.mockImplementation(async path => path === '/mobile/billing/status'
+    ? { provider: 'mock', products: [{ product_id: 'single', type: 'in-app' }], subscriptions: [] } : { items: [] });
+  await render(<BillingProvider><Offer /></BillingProvider>);
+  await waitFor(() => expect(screen.getByTestId('channel')).toHaveTextContent('tbank'));
+  expect(alerts()).toHaveLength(0);
+  mockBuild.local = false;
 });
 
 const mockPush = jest.fn();

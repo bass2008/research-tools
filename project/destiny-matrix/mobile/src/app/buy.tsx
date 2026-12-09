@@ -18,6 +18,7 @@ import { isIndividualTerms, isTariffs, type TariffItem } from '../native/contrac
 import { Page, RemoteStatus, fonts } from '../components/ui';
 import { LuxCard } from '../components/lux/Surfaces';
 import { LuxButton } from '../components/lux/LuxButton';
+import { PaymentDown } from '../components/PaymentDown';
 import { lux } from '../components/lux/palette';
 import { Kick } from '../components/today/parts';
 import { themed } from '../theme/scheme';
@@ -79,6 +80,8 @@ export default function Buy() {
   const year = terms.data?.default_year || defaultYearFor(moscowDay());
   // T-Bank: the site's /pay itself, one to one; its «Купить» goes through the app's payment. A guest sees the prices too:
   // the site's form inside the window asks a guest to sign in to the app instead of taking mail and password (PayForm)
+  if (billing.channel === 'pending') return <Page newReading={false}><RemoteStatus loading reload={billing.retry} /></Page>;
+  if (billing.channel === 'broken') return <PaymentDown />;
   if (billing.channel === 'tbank') return <WebPage path={everything ? '/pay?for=all' : '/pay'} />;
   if (billing.channel === 'none') return <Page newReading={false}><LuxCard style={s.card}><Text testID="buy-unavailable" style={s.feature}>
     {t('Покупки в этой версии приложения недоступны.', 'Purchases are not available in this version of the app.')}</Text></LuxCard></Page>;

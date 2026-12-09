@@ -6,6 +6,7 @@ import { config } from '../native/config';
 import { isRecord, record } from '../native/http';
 import { purchaseHaptic } from '../native/haptics';
 import { useRemote } from './useRemote';
+import { versionLabel } from '../native/updates';
 import { isTariffs } from '../native/contracts';
 import { forLocale as plansForLocale } from '@/lib/payPlans';
 import type { Tariff } from '@/lib/tariffs';
@@ -14,6 +15,10 @@ import type { StorePrices } from '@/lib/storePrices';
 import { router, type Href } from 'expo-router';
 
 export type ProductId = 'single' | 'pair' | 'month';
+export const PAYMENT_DOWN = {
+  ru: 'Google Play сейчас не принимает оплату. Мы уже получили сигнал и чиним — попробуйте через час. Ваши разборы и покупки на месте.',
+  en: 'Google Play is not taking payments right now. We have been alerted and are fixing it — please try again in an hour. Your readings and purchases are safe.',
+};
 type MockState = 'purchased' | 'pending' | 'canceled' | 'refunded' | 'renewed' | 'grace' | 'hold' | 'expired';
 export interface Receipt { order_id: string; reading_id: number | null; state: string; access: boolean; expires_at: string | null; auto_renewing: boolean; finalized: boolean;
   product_id?: string }
@@ -29,13 +34,26 @@ export const isStatus = (v: unknown): v is Status => record(v) && (v.provider ==
 export function purchaseAllowed(country: string | null, available: boolean, store: 'google' | 'rustore' | 'apple' = 'google') {
   return available && !!country && /^[A-Z]{2,3}$/.test(country) && (store === 'apple' || !['RU', 'RUS'].includes(country));
 }
-// A buyer always has a way to pay (docs/mobile-requirements.md «Схема по регионам»): the store where its rules
-// apply and it sells this product, T-Bank everywhere else; only the App Store build may offer nothing (rule 3.1.1)
-export function paymentChannel(store: 'google' | 'rustore' | 'apple', country: string | null, sells: boolean): 'google' | 'apple' | 'tbank' | 'none' {
-  if (purchaseAllowed(country, sells, store)) return store === 'apple' ? 'apple' : 'google';
-  return store === 'apple' ? 'none' : 'tbank';
+export type Channel = 'google' | 'apple' | 'tbank' | 'none' | 'pending' | 'broken';
+export type BrokenReason = 'server_off' | 'billing_error' | 'no_country' | 'no_products';
+// docs/mobile-requirements.md «Схема по регионам»: RuStore sells through T-Bank; the Google build through T-Bank only for
+// Google Play's Russian profile, where Google takes no payments; anywhere else Google Play or, when it cannot sell,
+// a loud failure, never T-Bank as a fallback; the App Store build through the App Store or nothing (rule 3.1.1)
+export function paymentChannel(store: 'google' | 'rustore' | 'apple', country: string | null, sells: boolean, settled = true): Channel {
+  if (store === 'apple') return purchaseAllowed(country, sells, store) ? 'apple' : 'none';
+  if (store === 'rustore') return 'tbank';
+  if (!settled) return 'pending';
+  if (country && ['RU', 'RUS'].includes(country)) return 'tbank';
+  return purchaseAllowed(country, sells, store) ? 'google' : 'broken';
 }
-// the store sells only what it has fetched: a store that returned no products at all falls back to T-Bank, not to nothing
+// why the Google build cannot sell, our side first: the server's switch, then Google Play itself
+export function brokenReason(provider: Status['provider'] | undefined, failed: boolean, country: string | null, products: number): BrokenReason {
+  if (provider !== 'google_play' && provider !== 'mock') return 'server_off';
+  if (failed) return 'billing_error';
+  if (!country) return 'no_country';
+  return products > 0 ? 'billing_error' : 'no_products';
+}
+// the store sells only what it has fetched: a store that returned no products sells nothing
 export const storeSells = (provider: Status['provider'] | undefined, connected: boolean, products: number, local: boolean) =>
   connected && !!provider && (provider === 'mock' ? local : products > 0);
 // The store's own price labels: during the sale the subscription is sold by its sale offer (`offer` of the server's
@@ -53,9 +71,7 @@ export const STORE_PRODUCT = /^(single|pair|month|single_ny|pair_ny|individual_[
 const individualOrder = (sku: string | undefined) => !!sku?.startsWith('individual_');
 interface BillingState {
   status: Status | null; country: string | null; canPurchase: boolean; products: ProductOrSubscription[];
-  // Google Play Billing where its rules allow it, the site's T-Bank checkout everywhere else; the App Store build
-  // sells through the App Store only and never offers T-Bank (docs/mobile-apple.md «Оплата»)
-  channel: 'google' | 'apple' | 'tbank' | 'none'; canBuy: boolean;
+  channel: Channel; canBuy: boolean; reason: BrokenReason | null; retry: () => void;
   price: (product: ProductId) => string | null; error: string; busy: boolean; receipt: Receipt | null;
   // the regular price beside a New Year sale price: T-Bank's, and the store's subscription beside its sale offer; the
   // discount in per cent is T-Bank's only
@@ -79,6 +95,9 @@ export function BillingProvider({ children }: { children: ReactNode }) {
   const [products, setProducts] = useState<ProductOrSubscription[]>([]), [error, setError] = useState('');
   const [busy, setBusy] = useState(false), [receipt, setReceipt] = useState<Receipt | null>(null);
   const [connected, setConnected] = useState(false);
+  // the Google build's store check has ended, and whether it threw; `attempt` runs it again (PaymentDown «Проверить снова»)
+  const [settled, setSettled] = useState(false), [failed, setFailed] = useState(false), [attempt, setAttempt] = useState(0);
+  const reported = useRef(new Set<string>());
   const sdk = useRef<typeof import('expo-iap') | null>(null);
   const priced = useRef<StorePrices>({});
   const celebrated = useRef(new Set<string>());
@@ -115,16 +134,20 @@ export function BillingProvider({ children }: { children: ReactNode }) {
       await Promise.resolve();
       if (!live) return;
       setReceipt(null); setCountry(null); setProducts([]); setConnected(false); setError(''); setBusy(false);
+      setSettled(false); setFailed(false);
       const state = await latest.current.api(`/mobile/billing/status${storeQuery}`, isStatus);
       if (!live) return; setStatus(state);
       if (state.provider === 'mock' && config.local) {
         const chosen = await SecureStore.getItemAsync('arcana.mock-country');
-        if (live) { setCountry(chosen ?? 'RU'); setConnected(true); }
+        if (live) { setCountry(chosen ?? 'RU'); setConnected(true); setSettled(true); }
         if (latest.current.session) await restore();
         return;
       }
       // the RuStore build sells through T-Bank only (docs/mobile-rustore.md); each store's billing is its build's alone
-      if (state.provider !== native || config.store === 'rustore') return;
+      if (config.store === 'rustore') return;
+      // the App Store build reaches StoreKit only to sell; the Google build always asks Google Play for its country:
+      // with the server's Google Play off a Russian profile still pays through T-Bank, any other gets the failure
+      if (apple && state.provider !== native) return;
       module = await import('expo-iap');
       await module.initConnection();
       if (!live) { await module.endConnection(); return; }
@@ -140,15 +163,27 @@ export function BillingProvider({ children }: { children: ReactNode }) {
       });
       failed = module.purchaseErrorListener(e => { if (live) { setBusy(false); setError(e.code === 'user-cancelled' ? latest.current.t('Покупка отменена', 'Purchase canceled') : latest.current.t('Покупка не завершена. Попробуйте ещё раз.', 'Purchase did not complete. Try again.')); } });
       const storefront = await module.getStorefront();
-      const fetched = await module.fetchProducts({ skus: state.products.map(p => p.sku ?? p.product_id), type: 'all' });
-      if (live) { setCountry(storefront.toUpperCase()); setProducts(fetched ?? []); setConnected(true); }
-      if (latest.current.session) await restore();
-    })().catch(e => { if (live) { setError(e.message); setConnected(false); } });
+      const skus = state.provider === native ? state.products.map(p => p.sku ?? p.product_id) : [];
+      const fetched = skus.length ? await module.fetchProducts({ skus, type: 'all' }) : [];
+      if (live) { setCountry(storefront ? storefront.toUpperCase() : null); setProducts(fetched ?? []); setConnected(true); setSettled(true); }
+      if (latest.current.session && state.provider === native) await restore();
+    })().catch(e => { if (live) { setError(e.message); setConnected(false); setFailed(true); setSettled(true); } });
     return () => { live = false; purchased?.remove(); failed?.remove(); sdk.current = null; if (module) void module.endConnection(); };
-  }, [app.ready, app.base, app.session?.user.id, app.session?.token, app.session?.deletion, refresh, restore, accept, apple, native, storeQuery]);
+  }, [app.ready, app.base, app.session?.user.id, app.session?.token, app.session?.deletion, refresh, restore, accept, apple, native, storeQuery, attempt]);
   const sells = storeSells(status?.provider, connected, products.length, config.local);
   const canPurchase = !app.session?.deletion && purchaseAllowed(country, sells, config.store);
-  const channel = paymentChannel(config.store, country, sells && !app.session?.deletion);
+  const channel: Channel = app.session?.deletion ? 'none' : paymentChannel(config.store, country, sells, settled);
+  const reason = channel === 'broken' ? brokenReason(status?.provider, failed, country, products.length) : null;
+  // a failure is loud: Hawk and a letter to the admin (api /mobile/billing/unavailable), once a reason per launch;
+  // a developer's build stays quiet
+  useEffect(() => {
+    if (!reason || config.local || reported.current.has(reason)) return;
+    reported.current.add(reason);
+    // loaded here: Sentry's module is not for every screen that reads the billing state
+    try { (require('../native/errors') as typeof import('../native/errors')).reportError(new Error(`ArcanaBillingBroken ${reason}`), 'billing_broken'); } catch { /* the letter below still goes */ }
+    void latest.current.api('/mobile/billing/unavailable', isRecord, { method: 'POST',
+      body: { store: config.store, reason, country, app_version: versionLabel() } }).catch(() => {});
+  }, [reason, country]);
   const personal = useRemote(channel === 'tbank' ? '/tariffs' : null, isTariffs);
   const pair = useRemote(channel === 'tbank' ? '/tariffs?product=pair' : null, isTariffs);
   const tariff = (id: ProductId) => [...(personal.data?.items ?? []), ...(pair.data?.items ?? [])].find(x => x.id === id);
@@ -201,6 +236,7 @@ export function BillingProvider({ children }: { children: ReactNode }) {
     } catch (e) { setBusy(false); throw e; }
   };
   const purchaseOrder: BillingState['purchaseOrder'] = async order => {
+    if (channel === 'broken') throw new Error(app.t(PAYMENT_DOWN.ru, PAYMENT_DOWN.en));
     if ((channel !== 'google' && channel !== 'apple') || !app.session) throw new Error(app.t('Покупка сейчас недоступна', 'Purchases are currently unavailable'));
     setBusy(true); setError(''); setReceipt(null);
     try {
@@ -241,7 +277,8 @@ export function BillingProvider({ children }: { children: ReactNode }) {
     }
     return Object.fromEntries(skus.filter(sku => sku in priced.current).map(sku => [sku, priced.current[sku]]));
   };
-  return <Context.Provider value={{ status, country, canPurchase, channel, canBuy: !app.session?.deletion && channel !== 'none', products, price, regular, discount, error, busy, receipt, purchase, purchaseOrder, storePrices, restore, refresh,
+  return <Context.Provider value={{ status, country, canPurchase, channel, reason, retry: () => setAttempt(n => n + 1),
+    canBuy: !app.session?.deletion && channel !== 'none', products, price, regular, discount, error, busy, receipt, purchase, purchaseOrder, storePrices, restore, refresh,
     setMockCountry: async value => { if (!config.local || status?.provider !== 'mock') return; await SecureStore.setItemAsync('arcana.mock-country', value); setCountry(value); },
     simulate: async state => { if (!config.local || status?.provider !== 'mock' || !receipt) return;
       accept(await app.api('/mobile/billing/mock', isReceipt, { method: 'POST', body: { order_id: receipt.order_id, state } })); await refresh(); },

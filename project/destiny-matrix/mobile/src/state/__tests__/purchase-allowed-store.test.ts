@@ -1,5 +1,5 @@
 import { expect, it } from '@jest/globals';
-import { paymentChannel, purchaseAllowed, storeLabels, storeSells } from '../Billing';
+import { brokenReason, paymentChannel, purchaseAllowed, storeLabels, storeSells } from '../Billing';
 
 it('Google Play does not sell in Russia; the App Store, the only way an iPhone app may sell, does', () => {
   expect(purchaseAllowed('RU', true)).toBe(false);
@@ -10,15 +10,27 @@ it('Google Play does not sell in Russia; the App Store, the only way an iPhone a
   expect(purchaseAllowed(null, true, 'apple')).toBe(false);
 });
 
-it('the Google and RuStore builds always offer a way to pay: Google Play outside Russia where it sells, T-Bank otherwise', () => {
+it('RuStore pays through T-Bank; the Google build through T-Bank only for a Russian Google Play profile, never as a fallback', () => {
   expect(paymentChannel('google', 'DE', true)).toBe('google');
   expect(paymentChannel('google', 'RU', true)).toBe('tbank');
-  // Google Play off on the server, its products missing, the country unknown: never nothing
-  expect(paymentChannel('google', 'DE', false)).toBe('tbank');
-  expect(paymentChannel('google', null, true)).toBe('tbank');
+  expect(paymentChannel('google', 'RU', false)).toBe('tbank');
+  // Google Play off on the server, its products missing, the country unknown: a loud failure, not the bank
+  expect(paymentChannel('google', 'DE', false)).toBe('broken');
+  expect(paymentChannel('google', 'NL', false)).toBe('broken');
+  expect(paymentChannel('google', null, true)).toBe('broken');
+  expect(paymentChannel('google', null, false, false)).toBe('pending');
   expect(paymentChannel('rustore', null, false)).toBe('tbank');
+  expect(paymentChannel('rustore', null, false, false)).toBe('tbank');
   expect(paymentChannel('apple', 'RU', true)).toBe('apple');
   expect(paymentChannel('apple', 'DE', false)).toBe('none');
+});
+
+it('a failure names our side first: the server switch, then Google Play, the country, the products', () => {
+  expect(brokenReason(null, true, null, 0)).toBe('server_off');
+  expect(brokenReason('app_store', false, 'NL', 0)).toBe('server_off');
+  expect(brokenReason('google_play', true, null, 0)).toBe('billing_error');
+  expect(brokenReason('google_play', false, null, 3)).toBe('no_country');
+  expect(brokenReason('google_play', false, 'NL', 0)).toBe('no_products');
 });
 
 it('the store sells only once connected and only the products it has fetched; the test store only in a local build', () => {

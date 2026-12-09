@@ -37,8 +37,8 @@ App Store — [mobile-apple.md](mobile-apple.md).
 | 3 | сборка AAB | есть с 02.12.2026: `ARCANA_MOBILE_VERSION=1.0.0 ARCANA_MOBILE_VERSION_CODE=2 mobile/scripts/store-build.sh google` → `Samba/apk/arcana-sense-google-1.0.0.aab`, подписан ключом загрузки, ошибки — в Hawk «acrana-sense mobile google». Пре-релизная сборка пройдена целиком; релизная — из коммита | код |
 | 4 | товары и цены в валютах | нет; создаются после первой загрузки сборки с разрешением `BILLING`. Скрипт готов: `python -m app.play_console` («Товары в консоли»), запуск с записью — по команде владельца | ключ и запуск — владелец, состав — мы |
 | 5 | живая проверка покупок: license tester, проверка сервером, `consume`, подписка, RTDN | код есть, проверен только на моке | код + владелец |
-| 6 | сервисный аккаунт Google Play Developer API, тема Pub/Sub для RTDN | нет | владелец или мы с доступом к `gcloud` |
-| 7 | вход через Google: Android-клиент OAuth с SHA-1 ключа подписи Google Play | нет, есть только клиент отладочного ключа ([google-sign-in.md](google-sign-in.md)) | мы |
+| 6 | сервисный аккаунт Google Play Developer API, тема Pub/Sub для RTDN | сервисный аккаунт `arcana-sense-sp` есть (`~/.config/arcana/google-play-service-account.json`), на сервер — «Включение на сервере» ниже; RTDN нет | владелец или мы с доступом к `gcloud` |
+| 7 | вход через Google: Android-клиент OAuth с SHA-1 ключа подписи Google Play | есть с 09.12.2026, вход проверен на сборке Google 1.1.0 ([google-sign-in.md](google-sign-in.md)) | мы |
 | 8 | оплата индивидуального разбора через Google вне России | код есть 01.12.2026, проверен на моке (эмулятор); API, сайт и приложение — по воздуху, на прод — релизом | — |
 | 10 | закрытый тест: 12 человек × 14 дней | нет | владелец |
 | 11 | декларации App content | нет | владелец, тексты — мы |
@@ -362,6 +362,24 @@ App Store — владелец как физлицо (платёжный про�
   году снимали именно за метаданные, потом вернули — **не подтверждено** Google, это заявление
   компании.
 - Медицинских и финансовых обещаний нет; политика уже говорит, что сервис таких услуг не оказывает.
+
+## Включение на сервере
+
+Сервер продаёт через Google Play, когда в его окружении `GOOGLE_PLAY_ENABLED=1` и ключ сервисного аккаунта: на
+машине разработки путём (`GOOGLE_PLAY_CREDENTIALS`), на сервере — самим JSON в `GOOGLE_PLAY_SERVICE_ACCOUNT`, как
+`FCM_SERVICE_ACCOUNT`. Ключ на тест и прод кладёт каждый релиз (`compose/scripts/sync-google-play-keys.sh` из
+`release-test.sh` и `release-prod.sh`) из `~/.config/arcana/google-play.env`:
+
+```
+GOOGLE_PLAY_ENABLED=1
+GOOGLE_PLAY_SERVICE_ACCOUNT='<JSON ключа одной строкой>'
+```
+
+Файла нет — релиз снимает обе строки, и Google Play на сервере выключен. Тогда сборка Google вне России не продаёт и
+показывает «Оплата сломалась. Уже чиним», админам приходит письмо (mobile-requirements.md, «Схема по регионам»).
+Файл из ключа: `python3 -c 'import json,sys; print("GOOGLE_PLAY_ENABLED=1"); print("GOOGLE_PLAY_SERVICE_ACCOUNT=\x27" +
+json.dumps(json.load(open(sys.argv[1]))) + "\x27")' ~/.config/arcana/google-play-service-account.json >
+~/.config/arcana/google-play.env`, права 600.
 
 ## Проверка покупок
 

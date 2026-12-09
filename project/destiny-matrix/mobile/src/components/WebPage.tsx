@@ -45,7 +45,9 @@ export function paymentRoute(back: string): string {
 // a stack screen keeps the page above the system navigation, as Page does; in a tab the tab bar owns that edge
 export function WebPage({ path, bottomInset = true }: { path: string; bottomInset?: boolean }) {
   const { base, locale, session, t } = useApp();
-  const billing = useBilling(), google = billing.channel === 'google';
+  // the Google build's window is Google Play's unless Google Play's Russian profile pays through T-Bank: a failed or
+  // pending store never turns it into the bank's
+  const billing = useBilling(), google = config.store === 'google' ? billing.channel !== 'tbank' : billing.channel === 'google';
   const { purchaseOrder, storePrices } = billing;
   const bottom = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
   const navigate = useNavigate();

@@ -66,6 +66,7 @@ ssh -o StrictHostKeyChecking=accept-new "$SSH_USER@$IP" "cd /srv/arcana \
   && sed -i '/^SITE_LANG=/d;/^ALL_FREE_WITHOUT_PAYMENT=/d' .env \
   && printf 'SITE_LANG=ru\nALL_FREE_WITHOUT_PAYMENT=0\n' >> .env"
 scripts/sync-push-keys.sh "$SSH_USER@$IP" .env
+scripts/sync-google-play-keys.sh "$SSH_USER@$IP" .env
 scripts/sync-robokassa-keys.sh "$SSH_USER@$IP" .env "${ROBOKASSA_ENV:-$HOME/.config/arcana/robokassa.env}"
 scripts/sync-app-updates.sh "$SSH_USER@$IP"
 

@@ -23,7 +23,7 @@ from .security import create_mail_login_token
 log = logging.getLogger("arcana.notifications")
 ADMIN_TYPE = "admin_payment_succeeded"
 # admin-only notes: no sign-in link in the letter, never delivered to a non-admin
-ADMIN_TYPES = {ADMIN_TYPE, "admin_app_update_failing"}
+ADMIN_TYPES = {ADMIN_TYPE, "admin_app_update_failing", "admin_store_billing_unavailable"}
 TEST_TYPE = "test"
 
 
@@ -176,6 +176,24 @@ def render(notification: Notification, locale: str, *, email: bool = False,
         if d.get("error"):
             body += f"\n{d['error']}"
         href, action = "/admin?tab=mobile", "Roll back" if en else "Откатить"
+    elif kind == "admin_store_billing_unavailable":
+        reasons = {
+            "server_off": ("Google Play is off on the server", "на сервере выключен Google Play"),
+            "billing_error": ("Google Play on the phone did not answer", "Google Play на телефоне не ответил"),
+            "no_country": ("Google Play did not name the country", "Google Play не назвал страну"),
+            "no_products": ("Google Play returned no products", "Google Play не отдал товары"),
+        }
+        why = reasons.get(str(d.get("reason")), (str(d.get("reason")), str(d.get("reason"))))[0 if en else 1]
+        title = "In-app payments are down" if en else "Оплата в приложении не работает"
+        where = f"country {d.get('country') or '—'}, app {d.get('app_version') or '—'}" if en else \
+            f"страна {d.get('country') or '—'}, приложение {d.get('app_version') or '—'}"
+        times = ("first failure" if en else "первый сбой") if d.get("first") else \
+            (f"{d.get('count')} failures in the last hour" if en else f"сбоев за последний час: {d.get('count')}")
+        body = (f"Google Play build: {why}. Buyers see «Payments are down», T-Bank is not offered. {where}; {times}."
+                if en else
+                f"Сборка Google: {why}. Покупатели видят «Оплата сломалась», Т-Банк не предлагается. {where}; {times}.")
+        body += f"\n{d.get('site_origin', '')}"
+        href, action = "/admin?tab=mobile", "Open admin" if en else "Открыть админку"
     else:
         raise ValueError("Unknown business notification type")
     return {"title": title, "text": body, "action": {"label": action, "href": href}}

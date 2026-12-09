@@ -7,7 +7,6 @@ import pytest
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from google.auth import crypt, jwt
-from google.oauth2 import id_token
 from sqlalchemy import func, select
 
 from app import account_deletion, audit, geo, google_sign_in as google, mail
@@ -18,6 +17,7 @@ from conftest import signup
 
 AUDIENCE = "123-arcana.apps.googleusercontent.com"
 RECORD = audit.record
+REAL_DOWNLOAD = google._download_certs
 
 
 @pytest.fixture(scope="module")
@@ -40,10 +40,12 @@ def isolated_google(monkeypatch, keys):
     monkeypatch.setattr(mail, "send", lambda *args, **kwargs: True)
     # Exercise Google's real signature/audience/expiry verifier; only the public-key
     # download is replaced, so these tests make no network calls or console changes.
-    monkeypatch.setattr(id_token, "_fetch_certs", lambda *args, **kwargs: {"test-key": keys[1]})
+    monkeypatch.setattr(google, "_download_certs", lambda url: ({"test-key": keys[1]}, 3600))
     google._rates.clear()
+    google.forget_certs()
     yield
     google._rates.clear()
+    google.forget_certs()
 
 
 def issued(client):
@@ -123,14 +125,17 @@ def test_rejects_bad_signature_and_unbounded_request(client, keys):
 
 
 def test_google_transport_failure_is_sanitized_and_retryable(client, keys, monkeypatch):
-    from google.auth.exceptions import TransportError
+    import requests
     item = issued(client)
-    def unavailable(*args, **kwargs):
-        raise TransportError("secret-provider-credential")
-    monkeypatch.setattr(id_token, "_fetch_certs", unavailable)
+    calls = []
+    def unavailable(url):
+        calls.append(url)
+        raise requests.ReadTimeout("secret-provider-credential")
+    monkeypatch.setattr(google, "_download_certs", unavailable)
     response = client.post("/api/auth/google", json=payload(keys, item))
     assert response.status_code == 503 and "secret-provider" not in response.text
-    monkeypatch.setattr(id_token, "_fetch_certs", lambda *args, **kwargs: {"test-key": keys[1]})
+    assert len(calls) == google.CERTS_TRIES
+    monkeypatch.setattr(google, "_download_certs", lambda url: ({"test-key": keys[1]}, 3600))
     assert client.post("/api/auth/google", json=payload(keys, item)).status_code == 200
 
 
@@ -312,7 +317,7 @@ def test_verifier_uses_rotated_google_keys_without_accepting_retired_key(client,
     item = issued(client)
     data = payload(rotated, item)
     assert client.post("/api/auth/google", json=data).status_code == 401
-    monkeypatch.setattr(id_token, "_fetch_certs", lambda *args, **kwargs: {"rotated-key": public})
+    monkeypatch.setattr(google, "_download_certs", lambda url: ({"rotated-key": public}, 3600))
     assert client.post("/api/auth/google", json=data).status_code == 200
     assert client.post("/api/auth/google", json=payload(keys, issued(client))).status_code == 401
 
@@ -552,3 +557,126 @@ def test_a_refusal_inside_the_write_reaches_the_journal_at_once(client, db, keys
     assert refused.status_code == 409 and time.monotonic() - started < 2
     row = db.scalars(select(SecurityAudit).order_by(SecurityAudit.id.desc())).first()
     assert (row.action, row.outcome, row.email) == ("google_login", "failed", "owner@gmail.com")
+
+
+def other_signer(kid):
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    private = key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+                                serialization.NoEncryption())
+    public = key.public_key().public_bytes(serialization.Encoding.PEM,
+                                           serialization.PublicFormat.SubjectPublicKeyInfo).decode()
+    return crypt.RSASigner.from_string(private, key_id=kid), public
+
+
+def downloads(monkeypatch, keys, answers):
+    """Each download takes the next answer: an exception is raised, a pair is (keys, max-age); then Google's keys."""
+    calls = []
+    def download(url):
+        calls.append(url)
+        answer = answers.pop(0) if answers else ({"test-key": keys[1]}, 3600)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+    monkeypatch.setattr(google, "_download_certs", download)
+    return calls
+
+
+def frozen(monkeypatch, start=1_800_000_000.0):
+    clock = [start]
+    monkeypatch.setattr(google, "_clock", lambda: clock[0])
+    return clock
+
+
+def sign_in(client, signer):
+    return client.post("/api/auth/google", json=payload(signer, issued(client))).status_code
+
+
+def test_google_keys_are_downloaded_once_and_held_for_googles_max_age(client, keys, monkeypatch):
+    clock = frozen(monkeypatch)
+    calls = downloads(monkeypatch, keys, [({"test-key": keys[1]}, 600)])
+    assert [sign_in(client, keys) for _ in range(3)] == [200, 200, 200]
+    assert len(calls) == 1
+    clock[0] += 599
+    assert sign_in(client, keys) == 200 and len(calls) == 1
+    clock[0] += 2
+    assert sign_in(client, keys) == 200 and len(calls) == 2
+
+
+def test_a_flaky_google_is_asked_again_before_a_sign_in_fails(client, keys, monkeypatch):
+    import requests
+    calls = downloads(monkeypatch, keys, [requests.ReadTimeout("x"), requests.ConnectionError("y")])
+    assert sign_in(client, keys) == 200
+    assert len(calls) == google.CERTS_TRIES
+
+
+def test_when_google_stops_answering_the_keys_already_held_still_sign_in(client, keys, monkeypatch):
+    import requests
+    clock = frozen(monkeypatch)
+    calls = downloads(monkeypatch, keys, [({"test-key": keys[1]}, 60)] + [requests.ReadTimeout("x")] * google.CERTS_TRIES)
+    assert sign_in(client, keys) == 200
+    clock[0] += 3600
+    assert sign_in(client, keys) == 200
+    assert len(calls) == 1 + google.CERTS_TRIES
+
+
+def test_a_token_of_an_unknown_key_refreshes_the_keys_at_most_once_a_minute(client, keys, monkeypatch):
+    clock = frozen(monkeypatch)
+    calls = downloads(monkeypatch, keys, [])
+    assert sign_in(client, keys) == 200 and len(calls) == 1
+    stranger = other_signer("unknown-key")
+    assert [sign_in(client, stranger) for _ in range(5)] == [401] * 5
+    assert len(calls) == 2
+    clock[0] += google.CERTS_MIN_AGE + 1
+    assert sign_in(client, stranger) == 401 and len(calls) == 3
+    # the keys held are still good for their own tokens
+    assert sign_in(client, keys) == 200 and len(calls) == 3
+
+
+def test_a_key_google_adds_is_picked_up_within_the_max_age(client, keys, monkeypatch):
+    frozen(monkeypatch)
+    added = other_signer("added-key")
+    calls = downloads(monkeypatch, keys, [({"test-key": keys[1]}, 3600), ({"test-key": keys[1], "added-key": added[1]}, 3600)])
+    assert sign_in(client, keys) == 200
+    assert sign_in(client, added) == 200
+    assert sign_in(client, keys) == 200
+    assert len(calls) == 2
+
+
+@pytest.mark.parametrize("age, held", [(5, google.CERTS_MIN_AGE), (3600, 3600), (10 ** 7, google.CERTS_MAX_AGE)])
+def test_googles_max_age_is_kept_within_bounds(keys, monkeypatch, age, held):
+    frozen(monkeypatch, 1000.0)
+    monkeypatch.setattr(google, "_download_certs", lambda url: ({"test-key": keys[1]}, age))
+    assert google.google_certs(None) == {"test-key": keys[1]}
+    assert google._certs["until"] == 1000.0 + held
+
+
+def test_the_download_reads_googles_cache_header_and_refuses_an_empty_answer(monkeypatch):
+    import requests
+
+    class Answer:
+        def __init__(self, body, headers):
+            self.body, self.headers = body, headers
+        def raise_for_status(self):
+            pass
+        def json(self):
+            return self.body
+
+    seen = {}
+    def get(url, timeout):
+        seen.update(url=url, timeout=timeout)
+        return Answer({"k": "pem"}, {"Cache-Control": "public, max-age=19914, must-revalidate, no-transform"})
+    monkeypatch.setattr(requests, "get", get)
+    assert REAL_DOWNLOAD("https://example.test/certs") == ({"k": "pem"}, 19914)
+    assert seen == {"url": "https://example.test/certs", "timeout": google.CERTS_TIMEOUT}
+    monkeypatch.setattr(requests, "get", lambda url, timeout: Answer({"k": "pem"}, {}))
+    assert REAL_DOWNLOAD("u") == ({"k": "pem"}, google.CERTS_DEFAULT_AGE)
+    monkeypatch.setattr(requests, "get", lambda url, timeout: Answer({}, {}))
+    with pytest.raises(ValueError):
+        REAL_DOWNLOAD("u")
+
+
+def test_a_malformed_credential_is_refused_before_google_is_asked(client, keys, monkeypatch):
+    calls = downloads(monkeypatch, keys, [])
+    item = issued(client)
+    assert client.post("/api/auth/google", json={"challenge": item["challenge"], "credential": "AAAAAAAA.BBBBBBBB.CCCCCCCC"}).status_code == 401
+    assert calls == []

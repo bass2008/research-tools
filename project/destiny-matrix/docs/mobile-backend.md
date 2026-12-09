@@ -51,6 +51,8 @@ GOOGLE_PLAY_MOCK=1 MOCK_PAYMENTS=1 ./compose/scripts/run-python.sh
 ```text
 GOOGLE_PLAY_ENABLED=1
 GOOGLE_PLAY_CREDENTIALS=/absolute/path/to/service-account.json
+# или сам JSON ключа (так на сервере, docs/mobile-google.md «Включение на сервере»)
+# GOOGLE_PLAY_SERVICE_ACCOUNT='{...}'
 GOOGLE_PLAY_PACKAGE=com.arcanasense.app
 GOOGLE_PLAY_RTDN_AUDIENCE=https://<public-host>/api/mobile/billing/rtdn
 GOOGLE_PLAY_RTDN_EMAIL=<push-service-account-email>

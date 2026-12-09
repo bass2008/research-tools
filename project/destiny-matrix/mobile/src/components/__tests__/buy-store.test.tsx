@@ -15,8 +15,10 @@ jest.mock('expo-router', () => ({ router: { push: jest.fn() }, useLocalSearchPar
 jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn(async () => ({})) }));
 jest.mock('../../state/AppState', () => ({ useApp: () => ({ locale: 'en', base: 'https://arcana-sense.com', session: null, t: (_ru: string, en: string) => en }) }));
 jest.mock('../../state/Me', () => ({ useMe: () => ({ me: { birth: '1993-03-31', sex: 'f' } }) }));
-jest.mock('../../state/Billing', () => ({ useBilling: () => ({ canPurchase: true, channel: 'google',
-  price: (id: string) => id === 'month' ? '€5.00' : '€3.00', regular: (id: string) => id === 'month' ? '€8.00' : null }) }));
+const mockBilling: Record<string, unknown> = { canPurchase: true, channel: 'google', retry: jest.fn(),
+  price: (id: string) => id === 'month' ? '€5.00' : '€3.00', regular: (id: string) => id === 'month' ? '€8.00' : null };
+jest.mock('../../state/Billing', () => ({ useBilling: () => mockBilling,
+  PAYMENT_DOWN: { ru: 'Google Play сейчас не принимает оплату.', en: 'Google Play is not taking payments right now.' } }));
 jest.mock('../../state/unread', () => ({ useUnread: () => 0 }));
 jest.mock('../../state/useRemote', () => ({ useRemote: (path: string | null) => ({ data: path ? TARIFFS[path] : undefined, loading: false, offline: false, reload: () => {} }) }));
 jest.mock('../AppLink', () => ({ useNavigate: () => async () => {} }));
@@ -39,4 +41,16 @@ it('the sale offer of the store subscription names its first period and the rene
   await render(<PurchaseOffer sku="month" price="€5.00" regular="€8.00" busy={false} onPress={async () => {}} />);
   expect(screen.getByText(/€5\.00 for the first 3 months, then renews automatically at €8\.00 every 3 months/)).toBeTruthy();
   expect(screen.getByTestId('purchase-was-month')).toBeTruthy();
+});
+
+it('outside Russia a Google Play that cannot sell takes the whole screen: no bank page, no roubles, no prices', async () => {
+  Object.assign(mockBilling, { channel: 'broken', canPurchase: false });
+  try {
+    await render(<Buy />);
+    expect(screen.getByTestId('payment-down')).toBeTruthy();
+    expect(screen.getByText('Payments are down. We are fixing it')).toBeTruthy();
+    expect(screen.getByTestId('payment-down-retry')).toBeTruthy();
+    expect(screen.queryByTestId('buy-single')).toBeNull();
+    expect(shown().join(' ')).not.toMatch(/₽/);
+  } finally { Object.assign(mockBilling, { channel: 'google', canPurchase: true }); }
 });

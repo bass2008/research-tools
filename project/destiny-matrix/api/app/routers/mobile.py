@@ -14,7 +14,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..app_version import version_label
-from .. import account_deletion, account_operations, app_launches, app_updates, audit, geo, store_billing
+from .. import account_deletion, account_operations, app_launches, app_updates, audit, billing_alerts, geo, store_billing
 from ..db import begin_write, get_db
 from ..deps import current_user, ghost_session, optional_user, writable_user
 from ..http_errors import LocalizedHTTPException, error
@@ -94,6 +94,19 @@ def billing_status(store: BillingStore = "google", user: User | None = Depends(o
                                             **({"offer": offer} if (offer := store_billing.selling_offer(db, sku, store)) else {})}
             for sku in store_billing.PRODUCTS] if mode else [],
             "subscriptions": [store_billing.result(db, row) for row in receipts]}
+
+
+class BillingDownIn(BaseModel):
+    store: Literal["google"]
+    reason: Literal["server_off", "billing_error", "no_country", "no_products"]
+    country: str | None = Field(default=None, pattern=r"^[A-Z]{2,3}$")
+    app_version: str | None = Field(default=None, max_length=32)
+
+
+@router.post("/billing/unavailable")
+def billing_unavailable(payload: BillingDownIn, db: Session = Depends(get_db)) -> dict:
+    return {"ok": True, "emailed": billing_alerts.report(db, payload.store, payload.reason, payload.country,
+                                                         payload.app_version)}
 
 
 @router.post("/billing/orders", dependencies=[Depends(no_ghost)])

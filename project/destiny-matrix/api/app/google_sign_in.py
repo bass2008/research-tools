@@ -154,23 +154,73 @@ class Identity:
     authoritative: bool
 
 
-def verify(credential: str, audience: str, nonce_hash: str) -> Identity:
-    from google.auth.exceptions import TransportError
-    from google.auth.transport.requests import Request as GoogleRequest
-    from google.oauth2 import id_token
+# Google's public keys for ID tokens: from the production server googleapis.com answered unreliably (8 of 20
+# requests timed out, 09.12.2026), so the keys are held for Google's Cache-Control max-age, a download is tried
+# CERTS_TRIES times, a token of a key not held refreshes them at most once a minute (Google rotates keys), and when
+# Google does not answer the keys already held still verify: rotated keys overlap (docs/google-sign-in.md)
+CERTS_TRIES = 3
+CERTS_TIMEOUT = 5
+CERTS_MIN_AGE, CERTS_DEFAULT_AGE, CERTS_MAX_AGE = 60, 3600, 86_400
+_certs_lock = threading.Lock()
+_certs: dict = {"keys": None, "until": 0.0, "forced": 0.0}
+_clock = time.time
+
+
+def _download_certs(url: str) -> tuple[dict, int]:
     import requests
+    response = requests.get(url, timeout=CERTS_TIMEOUT)
+    response.raise_for_status()
+    keys = response.json()
+    if not isinstance(keys, dict) or not keys:
+        raise ValueError("Google returned no keys")
+    found = re.search(r"max-age=(\d+)", response.headers.get("Cache-Control", ""))
+    return keys, int(found.group(1)) if found else CERTS_DEFAULT_AGE
+
+
+def google_certs(kid: str | None) -> dict:
+    from google.auth.exceptions import TransportError
+    now = _clock()
+    with _certs_lock:
+        held, until, forced = _certs["keys"], _certs["until"], _certs["forced"]
+        fresh = held is not None and now < until
+        if fresh and kid is not None and kid not in held:
+            if now - forced < CERTS_MIN_AGE:
+                return held
+            _certs["forced"] = now
+        elif fresh:
+            return held
+    for _ in range(CERTS_TRIES):
+        try:
+            keys, age = _download_certs(settings.google_certs_url)
+        except Exception:
+            continue
+        with _certs_lock:
+            _certs.update(keys=keys, until=now + min(max(age, CERTS_MIN_AGE), CERTS_MAX_AGE))
+        return keys
+    if held is not None:
+        return held
+    raise TransportError("Google keys are unavailable")
+
+
+def forget_certs() -> None:
+    with _certs_lock:
+        _certs.update(keys=None, until=0.0, forced=0.0)
+
+
+def verify(credential: str, audience: str, nonce_hash: str) -> Identity:
+    from google.auth import jwt as google_jwt
+    from google.auth.exceptions import TransportError
 
     try:
-        with requests.Session() as session:
-            transport = GoogleRequest(session=session)
-
-            def bounded_request(*args, **kwargs):
-                kwargs["timeout"] = 10
-                return transport(*args, **kwargs)
-
-            claims = id_token.verify_token(credential, bounded_request, audience, certs_url=settings.google_certs_url)
+        kid = google_jwt.decode_header(credential).get("kid")
+    except Exception:
+        raise _invalid() from None
+    try:
+        certs = google_certs(kid if isinstance(kid, str) else None)
     except TransportError:
         raise error(503, "Google не отвечает. Попробуйте позже.", "Google is unavailable. Please try later.") from None
+    try:
+        claims = google_jwt.decode(credential, certs=certs, audience=audience)
     except Exception:
         # Google/library exceptions may contain token claims: never expose their messages.
         raise _invalid() from None

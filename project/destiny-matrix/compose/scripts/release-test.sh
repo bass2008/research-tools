@@ -67,6 +67,7 @@ rm -rf "$MAPS"
 
 echo "== запуск на $IP"
 scripts/sync-push-keys.sh "$SSH_USER@$IP" .env.test
+scripts/sync-google-play-keys.sh "$SSH_USER@$IP" .env.test
 scripts/sync-robokassa-keys.sh "$SSH_USER@$IP" .env.test "${ROBOKASSA_ENV:-$HOME/.config/arcana/robokassa-test.env}"
 scp -q -o StrictHostKeyChecking=accept-new docker-compose.test.yml "$SSH_USER@$IP:/srv/arcana/docker-compose.test.yml"
 scp -q -o StrictHostKeyChecking=accept-new ../infra/prune-images.sh "$SSH_USER@$IP:/usr/local/bin/arcana-prune-images"

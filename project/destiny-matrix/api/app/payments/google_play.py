@@ -41,7 +41,7 @@ class State:
 
 
 def enabled() -> bool:
-    return bool(settings.google_play_enabled and settings.google_play_credentials)
+    return bool(settings.google_play_enabled and (settings.google_play_service_account or settings.google_play_credentials))
 
 
 def mock_enabled() -> bool:
@@ -49,10 +49,13 @@ def mock_enabled() -> bool:
 
 
 @lru_cache(maxsize=2)
-def _credentials(path: str):
+def _credentials(source: str):
+    # a path (the developer's machine, play_console) or the key's JSON itself (a server's .env)
     from google.oauth2 import service_account
-    return service_account.Credentials.from_service_account_file(
-        path, scopes=["https://www.googleapis.com/auth/androidpublisher"])
+    scopes = ["https://www.googleapis.com/auth/androidpublisher"]
+    if source.lstrip().startswith("{"):
+        return service_account.Credentials.from_service_account_info(json.loads(source), scopes=scopes)
+    return service_account.Credentials.from_service_account_file(source, scopes=scopes)
 
 
 def request(method: str, path: str, body: dict | None = None) -> dict:
@@ -60,7 +63,7 @@ def request(method: str, path: str, body: dict | None = None) -> dict:
         raise PlayError("Google Play is not configured")
     try:
         from google.auth.transport.requests import Request
-        credential = _credentials(settings.google_play_credentials)
+        credential = _credentials(settings.google_play_service_account or settings.google_play_credentials)
         if not credential.valid:
             credential.refresh(Request())
         url = ("https://androidpublisher.googleapis.com/androidpublisher/v3/applications/"

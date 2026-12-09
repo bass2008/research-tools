@@ -58,6 +58,8 @@ class Settings(BaseSettings):
     google_play_enabled: bool = False
     google_play_package: str = "com.arcanasense.app"
     google_play_credentials: str = ""
+    # the service account's JSON itself, as FCM_SERVICE_ACCOUNT: the release puts it into the server's .env
+    google_play_service_account: str = ""
     google_play_rtdn_audience: str = ""
     google_play_rtdn_email: str = ""
     # App Store: StoreKit 2 transactions signed by Apple. Sandbox ones are accepted too: App Review buys in the sandbox
@@ -308,6 +310,7 @@ SENSITIVE_SETTINGS = frozenset({
     "robokassa_password2",
     "robokassa_password3",
     "google_play_credentials",
+    "google_play_service_account",
     "apns_key",
     "vk_id_service_token",
     "vk_id_android_service_token",
