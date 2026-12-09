@@ -24,6 +24,8 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    // corpus tests read every article: on a busy machine the release's run takes them past 5 s (09.12.2026, three times)
+    testTimeout: 30_000,
     // `middleware.ts` Next требует в корне проекта, поэтому его тест лежит рядом с ним.
     include: ["lib/**/*.test.ts", "app/**/*.test.ts", "components/**/*.test.tsx", "*.test.ts"],
   },
