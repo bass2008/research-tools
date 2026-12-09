@@ -98,6 +98,18 @@ export function BillingProvider({ children }: { children: ReactNode }) {
   // the Google build's store check has ended, and whether it threw; `attempt` runs it again (PaymentDown «Проверить снова»)
   const [settled, setSettled] = useState(false), [failed, setFailed] = useState(false), [attempt, setAttempt] = useState(0);
   const reported = useRef(new Set<string>());
+  // a failure is loud: Hawk and a letter to the admin (api /mobile/billing/unavailable), once a reason per launch,
+  // sent by the check itself so every check that fails is told; a developer's build stays quiet
+  const signal = useCallback((reason: BrokenReason, country: string | null) => {
+    if (config.local || reported.current.has(reason)) return;
+    reported.current.add(reason);
+    // loaded here: Sentry's module is not for every screen that reads the billing state
+    try { (require('../native/errors') as typeof import('../native/errors')).reportError(new Error(`ArcanaBillingBroken ${reason}`), 'billing_broken'); } catch { /* the letter below still goes */ }
+    void latest.current.api('/mobile/billing/unavailable', isRecord, { method: 'POST',
+      body: { store: config.store, reason, country, app_version: versionLabel() } })
+      // not delivered (no network): «Проверить снова» checks again and sends it again
+      .catch(() => { reported.current.delete(reason); });
+  }, []);
   const sdk = useRef<typeof import('expo-iap') | null>(null);
   const priced = useRef<StorePrices>({});
   const celebrated = useRef(new Set<string>());
@@ -130,12 +142,14 @@ export function BillingProvider({ children }: { children: ReactNode }) {
     if (!app.ready || app.session?.deletion) return;
     let live = true; let purchased: { remove: () => void } | undefined, failed: { remove: () => void } | undefined;
     let module: typeof import('expo-iap') | undefined;
+    let answered: Status | undefined;
     void (async () => {
       await Promise.resolve();
       if (!live) return;
       setReceipt(null); setCountry(null); setProducts([]); setConnected(false); setError(''); setBusy(false);
       setSettled(false); setFailed(false);
       const state = await latest.current.api(`/mobile/billing/status${storeQuery}`, isStatus);
+      answered = state;
       if (!live) return; setStatus(state);
       if (state.provider === 'mock' && config.local) {
         const chosen = await SecureStore.getItemAsync('arcana.mock-country');
@@ -165,25 +179,23 @@ export function BillingProvider({ children }: { children: ReactNode }) {
       const storefront = await module.getStorefront();
       const skus = state.provider === native ? state.products.map(p => p.sku ?? p.product_id) : [];
       const fetched = skus.length ? await module.fetchProducts({ skus, type: 'all' }) : [];
-      if (live) { setCountry(storefront ? storefront.toUpperCase() : null); setProducts(fetched ?? []); setConnected(true); setSettled(true); }
+      const found = storefront ? storefront.toUpperCase() : null;
+      if (live) { setCountry(found); setProducts(fetched ?? []); setConnected(true); setSettled(true); }
+      if (live && !apple && paymentChannel(config.store, found, storeSells(state.provider, true, fetched?.length ?? 0, config.local)) === 'broken')
+        signal(brokenReason(state.provider, false, found, fetched?.length ?? 0), found);
       if (latest.current.session && state.provider === native) await restore();
-    })().catch(e => { if (live) { setError(e.message); setConnected(false); setFailed(true); setSettled(true); } });
+    })().catch(e => {
+      if (!live) return;
+      setError(e.message); setConnected(false); setFailed(true); setSettled(true);
+      // our own server did not answer: nothing to tell it, the screen still says payments are down
+      if (answered && !apple && config.store === 'google') signal(brokenReason(answered.provider, true, null, 0), null);
+    });
     return () => { live = false; purchased?.remove(); failed?.remove(); sdk.current = null; if (module) void module.endConnection(); };
-  }, [app.ready, app.base, app.session?.user.id, app.session?.token, app.session?.deletion, refresh, restore, accept, apple, native, storeQuery, attempt]);
+  }, [app.ready, app.base, app.session?.user.id, app.session?.token, app.session?.deletion, refresh, restore, accept, apple, native, storeQuery, attempt, signal]);
   const sells = storeSells(status?.provider, connected, products.length, config.local);
   const canPurchase = !app.session?.deletion && purchaseAllowed(country, sells, config.store);
   const channel: Channel = app.session?.deletion ? 'none' : paymentChannel(config.store, country, sells, settled);
   const reason = channel === 'broken' ? brokenReason(status?.provider, failed, country, products.length) : null;
-  // a failure is loud: Hawk and a letter to the admin (api /mobile/billing/unavailable), once a reason per launch;
-  // a developer's build stays quiet
-  useEffect(() => {
-    if (!reason || config.local || reported.current.has(reason)) return;
-    reported.current.add(reason);
-    // loaded here: Sentry's module is not for every screen that reads the billing state
-    try { (require('../native/errors') as typeof import('../native/errors')).reportError(new Error(`ArcanaBillingBroken ${reason}`), 'billing_broken'); } catch { /* the letter below still goes */ }
-    void latest.current.api('/mobile/billing/unavailable', isRecord, { method: 'POST',
-      body: { store: config.store, reason, country, app_version: versionLabel() } }).catch(() => {});
-  }, [reason, country]);
   const personal = useRemote(channel === 'tbank' ? '/tariffs' : null, isTariffs);
   const pair = useRemote(channel === 'tbank' ? '/tariffs?product=pair' : null, isTariffs);
   const tariff = (id: ProductId) => [...(personal.data?.items ?? []), ...(pair.data?.items ?? [])].find(x => x.id === id);

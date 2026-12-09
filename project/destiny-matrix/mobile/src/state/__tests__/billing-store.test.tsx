@@ -89,6 +89,25 @@ it('the Google Play build ignores an App Store answer: it does not sell and says
   expect((alerts()[0][2] as { body: { reason: string } }).body.reason).toBe('server_off');
 });
 
+function Retry() { const b = useBilling(); return <><Text testID="channel">{b.channel}</Text><Text testID="retry" onPress={b.retry}>retry</Text></>; }
+
+it('a signal that did not get through goes again when the buyer checks again', async () => {
+  let offline = true;
+  mockApi.mockImplementation(async path => {
+    if (path === '/mobile/billing/status') return { provider: null, products: [], subscriptions: [] };
+    if (path === '/mobile/billing/unavailable' && offline) throw new Error('Network request failed');
+    return { ok: true };
+  });
+  await render(<BillingProvider><Retry /></BillingProvider>);
+  await waitFor(() => expect(alerts()).toHaveLength(1));
+  offline = false;
+  await act(async () => { screen.getByTestId('retry').props.onPress(); });
+  await waitFor(() => expect(alerts()).toHaveLength(2));
+  await act(async () => { screen.getByTestId('retry').props.onPress(); });
+  await act(async () => { await new Promise(done => setTimeout(done, 50)); });
+  expect(alerts()).toHaveLength(2);
+});
+
 it('a developer build with the test store in Russia pays through T-Bank and tells nobody', async () => {
   mockBuild.local = true;
   const store = jest.requireMock<{ getItemAsync: jest.Mock }>('expo-secure-store');
