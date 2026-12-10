@@ -54,7 +54,7 @@ async function readModel() {
     SecureStore.getItemAsync('arcana.locale'), SecureStore.getItemAsync('arcana.me'),
   ]);
   let birth: string | undefined;
-  try { birth = raw ? JSON.parse(raw).birth : undefined; } catch { /* A damaged date must not hide today's theme. */ }
+  try { birth = raw ? JSON.parse(raw).birth : undefined; } catch { /* quiet: A damaged date must not hide today's theme. */ }
   return widgetModel(new Date(), locale === 'en' ? 'en' : 'ru', birth);
 }
 

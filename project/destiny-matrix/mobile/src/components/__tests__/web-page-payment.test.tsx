@@ -6,7 +6,7 @@ import { STORE_PRICES_EVENT, STORE_PRICES_REQUEST } from '@/lib/storePrices';
 import { WebPage, inWindow, paymentRoute } from '../WebPage';
 
 const mockPush = jest.fn();
-type WebProps = { applicationNameForUserAgent?: string; onMessage: (e: unknown) => void; onShouldStartLoadWithRequest: (r: { url: string; isTopFrame?: boolean }) => boolean; source: { uri: string } };
+type WebProps = { applicationNameForUserAgent?: string; onError?: (e: unknown) => void; onHttpError?: (e: unknown) => void; onMessage: (e: unknown) => void; onShouldStartLoadWithRequest: (r: { url: string; isTopFrame?: boolean }) => boolean; source: { uri: string } };
 const mockWeb: { props?: WebProps } = {};
 jest.mock('react-native-webview', () => {
   const React = jest.requireActual<typeof import('react')>('react');
@@ -30,6 +30,8 @@ const mockBilling = { channel: 'tbank', purchaseOrder: jest.fn(async (_order: un
   storePrices: jest.fn(async (_skus: string[]) => ({ individual_1990: { price: 26, currency: 'EUR', display: '€26.00' } })) };
 jest.mock('../../state/Billing', () => ({ useBilling: () => mockBilling }));
 const mockTrack = jest.fn();
+const mockReport = jest.fn();
+jest.mock('../../native/errors', () => ({ reportError: (...a: unknown[]) => mockReport(...a) }));
 jest.mock('../../native/analytics', () => ({ track: (...a: unknown[]) => mockTrack(...a) }));
 
 const BANK = 'https://pay.linksecurepayment.com/7WEI4nyz';
@@ -178,4 +180,13 @@ it('prices the landing with the store: the page asks, the app puts the store\'s 
   expect(mockBilling.storePrices).toHaveBeenCalledWith(['individual_1990']);
   expect(mockInjected.join('')).toContain('"display":"€26.00"');
   expect(mockInjected.join('')).toContain(STORE_PRICES_EVENT);
+});
+
+it('a page that did not load is reported with its code: the site inside never started its own reports', async () => {
+  await render(<WebPage path="/pay" />);
+  await act(async () => { mockWeb.props!.onError?.({ nativeEvent: { code: -2, description: 'net::ERR_NAME_NOT_RESOLVED', url: 'https://x/ru/pay?birth=1988-07-12' } }); });
+  await act(async () => { mockWeb.props!.onHttpError?.({ nativeEvent: { statusCode: 502, url: 'https://x/ru/pay' } }); });
+  await act(async () => { mockWeb.props!.onHttpError?.({ nativeEvent: { statusCode: 404, url: 'https://x/ru/pay' } }); });
+  expect(mockReport.mock.calls.map(([e, code]) => `${(e as Error).message} | ${code}`)).toEqual(
+    ['ArcanaWebPageFailed -2 | web_page', 'ArcanaWebPageHttp 502 | web_page']);
 });

@@ -25,7 +25,7 @@ import { useLetterWait } from '../native/useLetterWait';
 import { useGoogleAvailable } from '../native/useGoogleAvailable';
 
 export function AuthForm({ mode }: { mode: 'login' | 'register' | 'forgot' | 'reset' }) {
-  const { t, api, authenticate, locale } = useApp();
+  const { t, api, authenticate, locale, expired } = useApp();
   const { design } = useDesign();
   const google = useGoogleAvailable(mode === 'login' || mode === 'register');
   const params = useLocalSearchParams<{ token?: string; returnTo?: string }>();
@@ -63,6 +63,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' | 'forgot' | 're
       <Ornament light />
     </NightSurface>
     <Reveal><LuxCard style={{ gap: 18 }}>
+    {expired && mode === 'login' && !sentTo && <View testID="session-expired"><Body>{t('Вход истёк — войдите снова. Покупки на месте.', 'Your sign-in expired — please sign in again. Your purchases are kept.')}</Body></View>}
     {sentTo ? <View testID="signup-sent" style={{ gap: 12 }}>
       <Text accessibilityRole="header" style={{ fontFamily: fonts.bold, fontSize: 20, lineHeight: 26, color: lux.ink }}>{D.auth.signupSentTitle[locale]}</Text>
       <Body>{D.auth.signupSentLead[locale]} <Text style={{ fontFamily: fonts.bold }}>{sentTo}</Text>.</Body>

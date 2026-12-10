@@ -7,18 +7,30 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import logging
+import time
 from dataclasses import dataclass
 from functools import lru_cache
 from urllib.parse import quote
-from urllib.error import HTTPError
-from urllib.request import Request as UrlRequest, urlopen
 
 from ..config import settings
 from ..models import as_utc, utcnow
 
 
+log = logging.getLogger("arcana.google_play")
+
+# From the server 1 TCP connect to Google in 20 stalled for 12+ s (10.12.2026): a short connect wait and a fresh
+# connection answer in a fraction of a second, waiting it out overran the app's 20 s
+CONNECT = 3
+READ = 15
+TRIES = 3
+SLOW = 5.0
+
+
 class PlayError(Exception):
-    pass
+    def __init__(self, message: str, waited: float | None = None):
+        super().__init__(message)
+        self.waited = waited
 
 
 @dataclass(frozen=True)
@@ -30,6 +42,8 @@ class State:
     auto_renewing: bool = False
     finalized: bool = False
     linked_token: str | None = None
+    # a license tester's purchase: Google charges nothing
+    test: bool = False
     # Google's order of this purchase (Orders API) and what the buyer paid in it: minor units, currency, tax
     order_id: str | None = None
     paid: tuple[int, str, int | None] | None = None
@@ -58,29 +72,63 @@ def _credentials(source: str):
     return service_account.Credentials.from_service_account_file(source, scopes=scopes)
 
 
+@lru_cache(maxsize=1)
+def _session():
+    import requests
+    from requests.adapters import HTTPAdapter
+    from urllib3.util.retry import Retry
+    session = requests.Session()
+    # only a connection that never opened is retried: a request Google has received is never sent twice
+    session.mount("https://", HTTPAdapter(max_retries=Retry(total=TRIES - 1, connect=TRIES - 1, read=0, status=0,
+                                                            other=0, redirect=0, backoff_factor=0, raise_on_status=False)))
+    return session
+
+
+def _auth_request():
+    from google.auth.transport.requests import Request
+
+    class Bounded(Request):
+        def __call__(self, url, method="GET", body=None, headers=None, timeout=None, **kwargs):
+            return super().__call__(url, method=method, body=body, headers=headers, timeout=(CONNECT, READ), **kwargs)
+    return Bounded(_session())
+
+
 def request(method: str, path: str, body: dict | None = None) -> dict:
     if not enabled():
         raise PlayError("Google Play is not configured")
+    started = time.monotonic()
+    # the purchase token is in the path: what is logged stops before it
+    place = f"{method} {path.split('/tokens/', 1)[0].split('?', 1)[0]}"
     try:
-        from google.auth.transport.requests import Request
         credential = _credentials(settings.google_play_service_account or settings.google_play_credentials)
         if not credential.valid:
-            credential.refresh(Request())
+            credential.refresh(_auth_request())
+    except Exception as exc:
+        # a revoked or broken service-account key: a retry never helps, so it must not read as «could not be reached»
+        from ..signals import describe
+        raise PlayError(f"Google Play key refused: {describe(exc)}", time.monotonic() - started) from exc
+    try:
         url = ("https://androidpublisher.googleapis.com/androidpublisher/v3/applications/"
                + quote(settings.google_play_package, safe="") + "/" + path)
-        # urllib does not emit HTTP-client INFO logs containing the token-bearing URL.
-        payload = json.dumps(body).encode() if body is not None else None
-        query = UrlRequest(url, data=payload, method=method, headers={
-            "Authorization": f"Bearer {credential.token}", "Content-Type": "application/json"})
-        with urlopen(query, timeout=20) as response:
-            content = response.read()
-        return json.loads(content) if content else {}
-    except HTTPError as exc:
-        raise PlayError(f"Google Play returned HTTP {exc.code}") from None
-    except PlayError:
-        raise
+        response = _session().request(method, url, json=body, timeout=(CONNECT, READ),
+                                      headers={"Authorization": f"Bearer {credential.token}"})
     except Exception as exc:
-        raise PlayError("Google Play could not be reached or its response was invalid") from exc
+        waited = time.monotonic() - started
+        raise PlayError(f"Google Play could not be reached ({place}): {type(exc).__name__}", waited) from exc
+    waited = time.monotonic() - started
+    if waited >= SLOW:
+        log.warning("Google Play ответил за %.1f с: %s %s", waited, place, response.status_code)
+    if response.status_code >= 400:
+        try:
+            problem = response.json().get("error", {})
+            detail = f"{problem.get('status', '')} {str(problem.get('message', ''))[:160]}".strip()
+        except Exception:  # quiet: the status is the failure; a body that is not JSON only loses the detail
+            detail = ""
+        raise PlayError(f"Google Play returned HTTP {response.status_code} ({place}){': ' + detail if detail else ''}", waited)
+    try:
+        return response.json() if response.content else {}
+    except ValueError as exc:
+        raise PlayError(f"Google Play returned an invalid response ({place})", waited) from exc
 
 
 def _date(value: str | None) -> dt.datetime | None:
@@ -99,7 +147,8 @@ def verify(product_id: str, token: str) -> State:
                 raise PlayError("Unrecognized purchase state")
             return State(state, data.get("obfuscatedExternalAccountId", ""),
                          data.get("obfuscatedExternalProfileId", ""),
-                         finalized=data.get("consumptionState") == 1, order_id=data.get("orderId"))
+                         finalized=data.get("consumptionState") == 1, order_id=data.get("orderId"),
+                         test=data.get("purchaseType") == 0)
         data = request("GET", f"purchases/subscriptionsv2/tokens/{safe_token}")
         lines = [line for line in data.get("lineItems", []) if line.get("productId") == product_id]
         if len(lines) != 1:
@@ -118,7 +167,8 @@ def verify(product_id: str, token: str) -> State:
                      ids.get("obfuscatedExternalProfileId", ""), expires_at=expiry,
                      auto_renewing=bool(line.get("autoRenewingPlan", {}).get("autoRenewEnabled")),
                      finalized=data.get("acknowledgementState") == "ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED",
-                     linked_token=data.get("linkedPurchaseToken"), order_id=data.get("latestOrderId"))
+                     linked_token=data.get("linkedPurchaseToken"), order_id=data.get("latestOrderId"),
+                     test="testPurchase" in data)
     except (KeyError, ValueError, TypeError) as exc:
         raise PlayError("Invalid Google Play response") from exc
 
@@ -170,9 +220,8 @@ def authenticate_push(authorization: str | None) -> None:
     if not authorization or not authorization.startswith("Bearer "):
         raise PlayError("Missing push identity")
     try:
-        from google.auth.transport.requests import Request
         from google.oauth2 import id_token
-        claims = id_token.verify_oauth2_token(authorization[7:], Request(), settings.google_play_rtdn_audience)
+        claims = id_token.verify_oauth2_token(authorization[7:], _auth_request(), settings.google_play_rtdn_audience)
         if claims.get("email") != settings.google_play_rtdn_email or claims.get("email_verified") is not True:
             raise ValueError("Wrong push identity")
     except Exception as exc:

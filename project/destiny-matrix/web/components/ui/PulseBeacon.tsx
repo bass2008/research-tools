@@ -24,7 +24,7 @@ function wasActive(): boolean {
   try {
     active = sessionStorage.getItem(ACTIVE_KEY) === "1";
   } catch {
-    /* without storage the flag lives until the next full load */
+    /* quiet: without storage the flag lives until the next full load */
   }
   return active;
 }
@@ -37,7 +37,7 @@ function newId(): string {
       return crypto.randomUUID();
     }
   } catch {
-    /* ниже запасной вариант */
+    /* quiet: ниже запасной вариант */
   }
   return `v-${Math.random().toString(36).slice(2)}-${Date.now().toString(36)}`;
 }
@@ -55,7 +55,7 @@ function visitorId(): string {
     sessionStorage.removeItem(VISITOR_KEY);
     return visitor;
   } catch {
-    /* приватный режим без localStorage — остаётся анонимный запасной идентификатор документа */
+    /* quiet: приватный режим без localStorage — остаётся анонимный запасной идентификатор документа */
   }
   return fresh;
 }
@@ -67,7 +67,7 @@ function tabId(): string {
     if (kept) return kept;
     sessionStorage.setItem(TAB_KEY, fresh);
   } catch {
-    /* хранилище недоступно — вкладка всё равно получит идентификатор до следующего рендера */
+    /* quiet: хранилище недоступно — вкладка всё равно получит идентификатор до следующего рендера */
   }
   return fresh;
 }
@@ -92,7 +92,7 @@ export default function PulseBeacon() {
         // страница никогда не переходит в состояние «сеть успокоилась»
         .then((answer) => answer.text())
         .catch(() => {
-          /* счётчик присутствия — не повод показывать человеку ошибку */
+          /* quiet: счётчик присутствия — не повод показывать человеку ошибку */
         });
     };
     const wake = () => {
@@ -102,7 +102,7 @@ export default function PulseBeacon() {
       try {
         sessionStorage.setItem(ACTIVE_KEY, "1");
       } catch {
-        /* see wasActive */
+        /* quiet: see wasActive */
       }
       beat();
     };

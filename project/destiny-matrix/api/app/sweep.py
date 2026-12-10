@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import time
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -81,6 +82,7 @@ def run(db: Session | None = None) -> PaymentSweep | None:
             was = payment.status
             record = {"payment": payment.id, "external_id": payment.external_id,
                       "email": payment.user.email, "was": was, "provider_kind": payments.kind(payment.provider)}
+            asked = time.monotonic()
             try:
                 update = provider.state(payment.external_id)
                 apply_update(session, payment, update)
@@ -96,6 +98,10 @@ def run(db: Session | None = None) -> PaymentSweep | None:
                     changed += 1
             except payments.PaymentError as exc:
                 record["error"] = str(exc)[:200]
+                # a paid order whose notice was lost opens only from here: the bank not answering it must be heard
+                from . import signals
+                signals.failure(f"{payment.provider}.state", f"досверка платежа {payment.id}: {exc}",
+                                waited=time.monotonic() - asked, alert=True)
             entries.append(record)
 
         job.checked = len(entries)
@@ -112,11 +118,20 @@ def run(db: Session | None = None) -> PaymentSweep | None:
 
 
 def main() -> None:
-    job = run()
+    # the cron log had no time on its lines: when a failure happened could not be told
+    from . import logs
+    logs.setup()
+    stamp = lambda: dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M:%S")  # noqa: E731
+    try:
+        job = run()
+    except Exception as exc:
+        from . import signals
+        signals.failure("sweep", f"досверка упала: {signals.describe(exc)}", alert=True, exc=exc)
+        raise
     if job is None:
-        print("досверять нечего: незакрытых платежей нет")
+        print(f"{stamp()} досверять нечего: незакрытых платежей нет")
         return
-    print(f"прогон {job.id}: проверено {job.checked}, изменилось {job.changed}, "
+    print(f"{stamp()} прогон {job.id}: проверено {job.checked}, изменилось {job.changed}, "
           f"{job.seconds()} c")
     for entry in job.entries():
         line = f"  платёж {entry['payment']} ({entry['email']}): {entry['was']}"

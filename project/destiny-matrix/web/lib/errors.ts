@@ -128,7 +128,7 @@ function writeStored(items: Item[]): void {
     if (items.length) store.setItem(STORE_KEY, JSON.stringify(items.slice(-QUEUE_LIMIT)));
     else store.removeItem(STORE_KEY);
   } catch {
-    /* full or blocked storage: the queue stays in memory */
+    /* quiet: full or blocked storage: the queue stays in memory */
   }
 }
 
@@ -210,6 +210,17 @@ export function reportFormCheck(form: string, rule: string): void {
     tags: { kind: "form", form, rule },
     extra: { page: typeof location === "undefined" ? undefined : location.pathname },
     fingerprint: ["form", form, rule],
+  });
+}
+
+// a third-party script the page needs (Google sign-in): its failure is no request to /api, netwatch never sees it
+export function reportScriptFailure(script: string): void {
+  if (typeof window === "undefined") return;
+  captured("ScriptLoadError", `${script} did not load`, {
+    level: "warning",
+    tags: { kind: "script", script },
+    extra: { page: location.pathname, ...networkState() },
+    fingerprint: ["script", script],
   });
 }
 

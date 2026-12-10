@@ -45,7 +45,7 @@ export function VersionGate() {
       <Text style={s.buttonText}>{t('Обновить', 'Update')}</Text></Pressable>}
   </View>;
   if (!versionBelow(version, known.latest) || dismissed === known.latest) return null;
-  const close = () => { setDismissed(known.latest); try { SecureStore.setItem(KEY, known.latest); } catch { /* shown again next launch */ } };
+  const close = () => { setDismissed(known.latest); try { SecureStore.setItem(KEY, known.latest); } catch { /* quiet: shown again next launch */ } };
   return <View testID="update-banner" style={s.banner}>
     <Text style={s.bannerText}>{t('Есть новая версия приложения', 'A new version of the app is out')}</Text>
     {!!known.url && <Pressable testID="update-banner-open" accessibilityRole="button" onPress={open} style={s.small}>

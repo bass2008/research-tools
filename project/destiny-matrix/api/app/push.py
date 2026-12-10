@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import http.client
 import json
 import logging
 import threading
@@ -52,11 +53,18 @@ def _rolled_back(db: Session) -> None:
     db.info.pop(KEY, None)
 
 
+def _refused(service: str, reason: str, *, alert: bool = False) -> None:
+    # a push that did not go: a broken key refuses every phone and goes to the admin, a single refusal to Hawk
+    from . import signals
+    signals.failure("push", f"{service}: {reason}", alert=alert)
+
+
 def start(ids: list[int]) -> None:
     threading.Thread(target=deliver, args=(ids,), daemon=True, name="push").start()
 
 
 def _post(url: str, bearer: str, message: dict) -> tuple[int, str]:
+    started = time.monotonic()
     body = json.dumps({"message": message}, ensure_ascii=False).encode()
     req = urllib.request.Request(url, data=body, method="POST",
                                  headers={"Authorization": f"Bearer {bearer}", "Content-Type": "application/json"})
@@ -65,8 +73,9 @@ def _post(url: str, bearer: str, message: dict) -> tuple[int, str]:
             return res.status, ""
     except urllib.error.HTTPError as e:
         return e.code, e.read()[:1000].decode(errors="replace")
-    except (urllib.error.URLError, TimeoutError) as e:
-        return 0, str(e)
+    except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException) as e:
+        # a dropped connection (RemoteDisconnected) is no reason to lose the rest of the batch
+        return 0, f"{type(e).__name__}: {e} (ждали {time.monotonic() - started:.1f} с)"
 
 
 def rustore(project: str, key: str, token: str, title: str, text: str, link: str) -> str:
@@ -79,7 +88,8 @@ def rustore(project: str, key: str, token: str, title: str, text: str, link: str
     # NOT_FOUND: the token expired or was deleted on the phone; INVALID_ARGUMENT about the token: never valid
     if status == 404 or status == 400 and "token" in detail.lower():
         return GONE
-    log.warning("RuStore Push %s: %s", status, detail[:300])
+    # 401/403: the project's key is refused, so every phone of it is: the admin must hear
+    _refused("rustore", f"{status}: {detail[:300]}", alert=status in (401, 403))
     return FAILED
 
 
@@ -111,7 +121,7 @@ def fcm(project: str, token: str, delivery_id: int, title: str, text: str, link:
     try:
         bearer = _fcm_bearer()
     except Exception as e:
-        log.warning("FCM: нет доступа по сервисному аккаунту: %s", e)
+        _refused("fcm", f"нет доступа по сервисному аккаунту: {e}", alert=True)
         return FAILED
     # data only: the app draws the notification and its tap (modules/arcana-push, src/fcm/.../ArcanaPushService.kt)
     status, detail = _post(FCM_URL.format(project=project), bearer, {
@@ -124,7 +134,7 @@ def fcm(project: str, token: str, delivery_id: int, title: str, text: str, link:
     if ("UNREGISTERED" in detail or "SENDER_ID_MISMATCH" in detail
             or status == 400 and "registration token" in detail.lower()):
         return GONE
-    log.warning("FCM %s: %s", status, detail[:300])
+    _refused("fcm", f"{status}: {detail[:300]}")
     return FAILED
 
 
@@ -148,7 +158,7 @@ def apns(environment: str, token: str, delivery_id: int, title: str, text: str, 
     try:
         bearer = _apns_bearer()
     except Exception as e:
-        log.warning("APNs: ключ не читается: %s", e)
+        _refused("apns", f"ключ не читается: {e}", alert=True)
         return FAILED
     # modules/arcana-push/ios: iOS draws the alert itself, the tap opens the link
     body = {"aps": {"alert": {"title": title, "body": text}, "sound": "default"}, "link": link, "id": str(delivery_id)}
@@ -158,7 +168,7 @@ def apns(environment: str, token: str, delivery_id: int, title: str, text: str, 
         with httpx.Client(http2=True, timeout=10) as client:
             res = client.post(f"{APNS_URL[environment]}/3/device/{token}", json=body, headers=headers)
     except httpx.HTTPError as e:
-        log.warning("APNs: %s", e)
+        _refused("apns", str(e))
         return FAILED
     if res.status_code == 200:
         return SENT
@@ -169,7 +179,7 @@ def apns(environment: str, token: str, delivery_id: int, title: str, text: str, 
     # Unregistered: the app was removed; BadDeviceToken: never valid or of the other environment
     if res.status_code == 410 or reason in {"BadDeviceToken", "Unregistered", "DeviceTokenNotForTopic"}:
         return GONE
-    log.warning("APNs %s: %s", res.status_code, reason)
+    _refused("apns", f"{res.status_code}: {reason}")
     return FAILED
 
 
@@ -191,9 +201,14 @@ def deliver(ids: list[int]) -> int:
             title, text = shown["title"], shown["text"][:1000]
             # the tap opens the cabinet's notifications, as the bell does (mobile/src/app/+native-intent.tsx)
             link = f"arcanasense:///{token.locale}/account?tab=notifications"
-            result = (rustore(token.project, key, token.token, title, text, link) if key
-                      else apns(token.project, token.token, delivery.id, title, text, link) if token.provider == "apns"
-                      else fcm(token.project, token.token, delivery.id, title, text, link))
+            try:
+                result = (rustore(token.project, key, token.token, title, text, link) if key
+                          else apns(token.project, token.token, delivery.id, title, text, link) if token.provider == "apns"
+                          else fcm(token.project, token.token, delivery.id, title, text, link))
+            except Exception as exc:                # noqa: BLE001 — one phone must not cost the others their push
+                from . import signals
+                signals.failure("push", f"{token.provider}: {signals.describe(exc)}", exc=exc)
+                continue
             if result == SENT:
                 sent += 1
             elif result == GONE:

@@ -31,7 +31,7 @@ export function NewYearProvider({ initial, children }: { initial: Flags | null; 
       .then((body: Partial<Flags> | null) => {
         if (alive && body) setFlags({ design: body.design === true, sale: body.sale === true });
       })
-      .catch(() => {});
+      .catch(() => { /*quiet:  quiet: netwatch reports the request; the regular design stays */ });
     return () => { alive = false; };
   }, []);
   useEffect(() => {

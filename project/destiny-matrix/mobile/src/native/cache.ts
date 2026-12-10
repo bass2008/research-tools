@@ -51,7 +51,7 @@ export async function readCache<T>(key: string, guard: Guard<T>, userId?: number
       const entry = JSON.parse(await f.text()) as Entry;
       if (usable(entry, key, userId) && guard(entry.value)) return entry.value;
       f.delete();
-    } catch { /* A corrupted cache is a miss, never an authorization source. */ }
+    } catch { /* quiet: A corrupted cache is a miss, never an authorization source. */ }
   }
   return null;
 }
@@ -65,7 +65,7 @@ export async function writeCache(key: string, value: unknown, grant?: Grant, epo
     // Logout while a write was in flight cannot recreate another account's cache.
     if (grant && epoch !== generation && f.exists) f.delete();
     schedulePrune(!!grant);
-  } catch { /* No space or inaccessible storage: reading still works online. */ }
+  } catch { /* quiet: No space or inaccessible storage: reading still works online. */ }
 }
 
 // Listing and stat-ing every cached file is synchronous in the File API: it held the JS thread for ~70 ms after each
@@ -83,11 +83,11 @@ function schedulePrune(privateData: boolean) {
         .filter(({ info }) => info.exists && !info.isDirectory)
         .sort((a, b) => (b.info.exists ? b.info.modificationTime : 0) - (a.info.exists ? a.info.modificationTime : 0));
       await Promise.all(files.slice(100).map(({ uri }) => deleteAsync(uri, { idempotent: true })));
-    })().catch(() => { /* Pruning is best effort. */ });
+    })().catch(() => { /* quiet: Pruning is best effort. */ });
   }, 2500);
 }
 export function dropCache(key: string) {
-  for (const priv of [true, false]) { try { const f = file(key, priv); if (f.exists) f.delete(); } catch {} }
+  for (const priv of [true, false]) { try { const f = file(key, priv); if (f.exists) f.delete(); } catch { /* quiet: removal of a cache file */ } }
 }
 export function clearPrivateCache() {
   generation++;
@@ -111,6 +111,6 @@ export function revokePrivateAccess(userId: number, readingId: number | null) {
         const pdf = new File(entry.value.uri); if (pdf.exists) pdf.delete();
       }
       f.delete();
-    } catch { /* Corrupt entries are rejected by readCache. */ }
+    } catch { /* quiet: Corrupt entries are rejected by readCache. */ }
   }
 }

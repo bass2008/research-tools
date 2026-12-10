@@ -1,5 +1,6 @@
 import { GoogleOneTapSignIn, isErrorWithCode, statusCodes } from 'react-native-nitro-google-signin';
 import { record } from './http';
+import { report } from './report';
 
 export interface GoogleChallenge { challenge: string; nonce: string; client_id: string }
 export const isGoogleChallenge = (value: unknown): value is GoogleChallenge => record(value) &&
@@ -13,7 +14,7 @@ export class NativeGoogleError extends Error {
 
 /** Clear only this app's SDK session, never the Google account on the device. */
 export async function clearGoogleSession(): Promise<void> {
-  try { await GoogleOneTapSignIn.signOut(); } catch { /* Arcana owns its separate session. */ }
+  try { await GoogleOneTapSignIn.signOut(); } catch { /* quiet: Arcana owns its separate session. */ }
 }
 
 /** Called exclusively after the user presses the branded Google button. */
@@ -29,6 +30,8 @@ export async function requestGoogleCredential(challenge: GoogleChallenge): Promi
     return result.data.idToken;
   } catch (error) {
     if (isErrorWithCode(error) && error.code === statusCodes.SIGN_IN_CANCELLED) return null;
+    // the server sees only the challenge: without this a broken sign-in looks like a person who changed their mind
+    report('GoogleSignInFailed', isErrorWithCode(error) ? String(error.code) : error instanceof NativeGoogleError ? 'bad_result' : 'unknown', 'google_sign_in');
     throw new NativeGoogleError(isErrorWithCode(error) && error.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE ? 'unavailable' : 'failed');
   } finally { await clearGoogleSession(); }
 }

@@ -23,7 +23,7 @@ export function storedMode(): Mode {
 }
 
 export function storeMode(mode: Mode): void {
-  try { localStorage.setItem(MODE_KEY, mode); } catch { /* the choice still applies to this visit */ }
+  try { localStorage.setItem(MODE_KEY, mode); } catch { /* quiet: the choice still applies to this visit */ }
 }
 
 async function load<T>(url: string): Promise<T | null> {

@@ -29,9 +29,9 @@ export default function DeleteAccount() {
     let disposed = false;
     void (async () => {
       try {
-        const pending = await api.accountDeletion().catch(() => null);
+        const pending = await api.accountDeletion().catch(() => /* quiet: the request reports itself (netwatch) */ null);
         if (pending && !disposed) { setDeletion(pending.deletion); setEmail(pending.user.email); setHasPassword(pending.user.has_password !== false); return; }
-        const me = await api.me().catch(() => null);
+        const me = await api.me().catch(() => /* quiet: the request reports itself (netwatch) */ null);
         if (me && !disposed) { setEmail(me.user.email); setHasPassword(me.user.has_password !== false); setVia(passwordlessVia(me)); setSignedIn(true); }
       } finally { if (!disposed) setLoading(false); }
     })();

@@ -34,7 +34,7 @@ export default function LanguageLink({ plain = false, className = "language-swit
               return;
             }
             document.cookie = `${LOCALE_COOKIE}=${next}; Path=/; Max-Age=31536000; SameSite=Lax${location.protocol === "https:" ? "; Secure" : ""}`;
-            try { localStorage.setItem(LOCALE_COOKIE, next); } catch { /* Cookies also work without storage. */ }
+            try { localStorage.setItem(LOCALE_COOKIE, next); } catch { /* quiet: Cookies also work without storage. */ }
             startTransition(() => {
               const url = new URL(location.href);
               url.searchParams.delete("lang");

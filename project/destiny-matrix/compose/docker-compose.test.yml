@@ -16,6 +16,12 @@ x-site-profiles: &site-profiles >-
 # Поднимается отдельным проектом: docker compose -p arcana-test -f docker-compose.test.yml up -d
 name: arcana-test
 
+# journald keeps the containers' output across releases: json-file logs went away with each recreated container
+x-logging: &logging
+  driver: journald
+  options:
+    tag: "{{.Name}}"
+
 services:
   # Сервисы нейтральны к языку. В общей сети печати используются уникальные алиасы test-*,
   # чтобы общий browser не спутал API и страницы основного и тестового сайтов.
@@ -25,6 +31,8 @@ services:
       - path: .env.test
         required: false
     environment:
+      ERRORS_DSN: "https://2b986c64c7244861bce43cf134de904ce48478df61314f51a3d77ebfc19001d2@k1.hawk.so/0"
+      ERRORS_ENVIRONMENT: api-test
       APP_ENV: prod
       # Язык API по умолчанию и единый режим доступа заданы явно для обоих доменов.
       SITE_LANG: ru
@@ -63,6 +71,7 @@ services:
       timeout: 5s
       retries: 4
       start_period: 10s
+    logging: *logging
     restart: unless-stopped
 
   web:
@@ -96,6 +105,7 @@ services:
       timeout: 5s
       retries: 4
       start_period: 10s
+    logging: *logging
     restart: unless-stopped
 
 

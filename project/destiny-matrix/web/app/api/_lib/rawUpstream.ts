@@ -1,4 +1,5 @@
 import { requestSiteHeaders } from "@/lib/siteProfile.server";
+import { upstreamFailure } from "./failures";
 import { trustedClientIp, upstreamUrl } from "./upstream";
 
 // byte for byte, with chosen headers: the app checks the signature of the update manifest over its exact body
@@ -11,10 +12,12 @@ export async function rawForward(req: Request, path: string, ask: string[], answ
   const ip = trustedClientIp(req);
   if (ip) headers["X-Real-IP"] = ip;
   let res: Response;
+  const started = Date.now();
   try {
     // a redirect (an update file in the bucket) goes to the app as it is, not downloaded here
     res = await fetch(upstreamUrl(path), { headers, cache: "no-store", redirect: "manual" });
-  } catch {
+  } catch (error) {
+    upstreamFailure("raw", "GET", path, started, error);
     return new Response(null, { status: 502 });
   }
   const out = new Headers();

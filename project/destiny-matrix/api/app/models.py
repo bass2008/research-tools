@@ -590,6 +590,8 @@ class Payment(Base):
         if isinstance(tariff.get("name"), str):
             tariff["display_name"] = display_name(tariff.get("id", ""), tariff["name"])
         return {"id": self.id, "amount": self.amount, "tariff": tariff,
+                # a store charges in the buyer's currency; a license tester's purchase charges nothing
+                "currency": (self.purchase.currency if self.purchase else None) or "RUB", "test": bool(tariff.get("test")),
                 "purchase_id": self.purchase_id,
                 "reading_id": self.reading_id, "matrix_id": self.reading_id,
                 "external_id": self.external_id,

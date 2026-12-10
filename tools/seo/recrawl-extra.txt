@@ -5,164 +5,164 @@
 
 # --- переименованный адрес: СТАРЫЙ. Обзор хвоста пары стал шапкой раздела хвостов пары и отдаёт 301;
 #     без отправки робот держит прежний путь в индексе месяцами.
-/karmic-compatibility
+/karmic-compatibility  # переобход 11.12.2026: принят
 
 # --- новая шапка раздела «Кармические хвосты пары»: статья о хвосте пары и список 97 хвостов
-/encyclopedia/compatibility/tails
+/encyclopedia/compatibility/tails  # переобход 11.12.2026: принят
 
 # --- новые статьи хвостов пары: 97
-/encyclopedia/compatibility/tails/12-10-16
-/encyclopedia/compatibility/tails/12-10-7
-/encyclopedia/compatibility/tails/12-13-10
-/encyclopedia/compatibility/tails/12-13-19
-/encyclopedia/compatibility/tails/12-16-13
-/encyclopedia/compatibility/tails/12-16-22
-/encyclopedia/compatibility/tails/12-16-4
-/encyclopedia/compatibility/tails/12-19-16
-/encyclopedia/compatibility/tails/12-19-7
-/encyclopedia/compatibility/tails/12-22-10
-/encyclopedia/compatibility/tails/12-4-10
-/encyclopedia/compatibility/tails/12-4-19
-/encyclopedia/compatibility/tails/12-7-13
-/encyclopedia/compatibility/tails/12-7-22
-/encyclopedia/compatibility/tails/12-7-4
-/encyclopedia/compatibility/tails/15-11-14
-/encyclopedia/compatibility/tails/15-11-5
-/encyclopedia/compatibility/tails/15-14-8
-/encyclopedia/compatibility/tails/15-17-11
-/encyclopedia/compatibility/tails/15-17-20
-/encyclopedia/compatibility/tails/15-20-5
-/encyclopedia/compatibility/tails/15-5-17
-/encyclopedia/compatibility/tails/15-5-8
-/encyclopedia/compatibility/tails/15-8-11
-/encyclopedia/compatibility/tails/15-8-20
-/encyclopedia/compatibility/tails/18-12-12
-/encyclopedia/compatibility/tails/18-12-21
-/encyclopedia/compatibility/tails/18-12-3
-/encyclopedia/compatibility/tails/18-15-6
-/encyclopedia/compatibility/tails/18-18-18
-/encyclopedia/compatibility/tails/18-18-9
-/encyclopedia/compatibility/tails/18-21-21
-/encyclopedia/compatibility/tails/18-21-3
-/encyclopedia/compatibility/tails/18-3-12
-/encyclopedia/compatibility/tails/18-3-3
-/encyclopedia/compatibility/tails/18-6-15
-/encyclopedia/compatibility/tails/18-6-6
-/encyclopedia/compatibility/tails/18-9-18
-/encyclopedia/compatibility/tails/18-9-9
-/encyclopedia/compatibility/tails/21-10-16
-/encyclopedia/compatibility/tails/21-10-7
-/encyclopedia/compatibility/tails/21-13-10
-/encyclopedia/compatibility/tails/21-16-22
-/encyclopedia/compatibility/tails/21-16-4
-/encyclopedia/compatibility/tails/21-19-16
-/encyclopedia/compatibility/tails/21-19-7
-/encyclopedia/compatibility/tails/21-22-10
-/encyclopedia/compatibility/tails/21-22-19
-/encyclopedia/compatibility/tails/21-4-10
-/encyclopedia/compatibility/tails/21-4-19
-/encyclopedia/compatibility/tails/21-7-13
-/encyclopedia/compatibility/tails/21-7-22
-/encyclopedia/compatibility/tails/21-7-4
-/encyclopedia/compatibility/tails/3-10-16
-/encyclopedia/compatibility/tails/3-10-7
-/encyclopedia/compatibility/tails/3-13-10
-/encyclopedia/compatibility/tails/3-13-19
-/encyclopedia/compatibility/tails/3-16-13
-/encyclopedia/compatibility/tails/3-16-22
-/encyclopedia/compatibility/tails/3-16-4
-/encyclopedia/compatibility/tails/3-19-16
-/encyclopedia/compatibility/tails/3-19-7
-/encyclopedia/compatibility/tails/3-22-10
-/encyclopedia/compatibility/tails/3-22-19
-/encyclopedia/compatibility/tails/3-4-10
-/encyclopedia/compatibility/tails/3-7-13
-/encyclopedia/compatibility/tails/3-7-22
-/encyclopedia/compatibility/tails/3-7-4
-/encyclopedia/compatibility/tails/6-11-14
-/encyclopedia/compatibility/tails/6-11-5
-/encyclopedia/compatibility/tails/6-14-17
-/encyclopedia/compatibility/tails/6-14-8
-/encyclopedia/compatibility/tails/6-17-11
-/encyclopedia/compatibility/tails/6-17-20
-/encyclopedia/compatibility/tails/6-20-14
-/encyclopedia/compatibility/tails/6-20-5
-/encyclopedia/compatibility/tails/6-5-17
-/encyclopedia/compatibility/tails/6-5-8
-/encyclopedia/compatibility/tails/6-8-11
-/encyclopedia/compatibility/tails/6-8-20
-/encyclopedia/compatibility/tails/9-12-12
-/encyclopedia/compatibility/tails/9-12-21
-/encyclopedia/compatibility/tails/9-12-3
-/encyclopedia/compatibility/tails/9-15-15
-/encyclopedia/compatibility/tails/9-15-6
-/encyclopedia/compatibility/tails/9-18-18
-/encyclopedia/compatibility/tails/9-18-9
-/encyclopedia/compatibility/tails/9-21-12
-/encyclopedia/compatibility/tails/9-21-21
-/encyclopedia/compatibility/tails/9-21-3
-/encyclopedia/compatibility/tails/9-3-12
-/encyclopedia/compatibility/tails/9-3-21
-/encyclopedia/compatibility/tails/9-3-3
-/encyclopedia/compatibility/tails/9-6-15
-/encyclopedia/compatibility/tails/9-6-6
-/encyclopedia/compatibility/tails/9-9-18
-/encyclopedia/compatibility/tails/9-9-9
+/encyclopedia/compatibility/tails/12-10-16  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/12-10-7  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/12-13-10  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/12-13-19  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/12-16-13  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/12-16-22  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/12-16-4  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/12-19-16  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/12-19-7  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/12-22-10  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/12-4-10  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/12-4-19  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/12-7-13  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/12-7-22  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/12-7-4  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/15-11-14  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/15-11-5  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/15-14-8  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/15-17-11  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/15-17-20  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/15-20-5  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/15-5-17  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/15-5-8  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/15-8-11  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/15-8-20  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/18-12-12  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/18-12-21  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/18-12-3  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/18-15-6  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/18-18-18  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/18-18-9  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/18-21-21  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/18-21-3  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/18-3-12  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/18-3-3  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/18-6-15  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/18-6-6  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/18-9-18  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/18-9-9  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/21-10-16  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/21-10-7  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/21-13-10  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/21-16-22  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/21-16-4  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/21-19-16  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/21-19-7  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/21-22-10  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/21-22-19  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/21-4-10  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/21-4-19  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/21-7-13  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/21-7-22  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/21-7-4  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/3-10-16  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/3-10-7  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/3-13-10  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/3-13-19  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/3-16-13  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/3-16-22  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/3-16-4  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/3-19-16  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/3-19-7  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/3-22-10  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/3-22-19  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/3-4-10  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/3-7-13  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/3-7-22  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/3-7-4  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/6-11-14  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/6-11-5  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/6-14-17  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/6-14-8  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/6-17-11  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/6-17-20  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/6-20-14  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/6-20-5  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/6-5-17  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/6-5-8  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/6-8-11  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/6-8-20  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/9-12-12  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/9-12-21  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/9-12-3  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/9-15-15  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/9-15-6  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/9-18-18  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/9-18-9  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/9-21-12  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/9-21-21  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/9-21-3  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/9-3-12  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/9-3-21  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/9-3-3  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/9-6-15  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/9-6-6  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/9-9-18  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/tails/9-9-9  # переобход 11.12.2026: принят
 
 # --- личные хвосты: раздел о совместимости сжат до ссылки на статью пары, у 13 новые описания; 26
-/encyclopedia/karmic-tail/12-16-4
-/encyclopedia/karmic-tail/12-19-7
-/encyclopedia/karmic-tail/15-20-5
-/encyclopedia/karmic-tail/15-5-8
-/encyclopedia/karmic-tail/15-8-11
-/encyclopedia/karmic-tail/18-3-12
-/encyclopedia/karmic-tail/18-6-15
-/encyclopedia/karmic-tail/18-6-6
-/encyclopedia/karmic-tail/18-9-9
-/encyclopedia/karmic-tail/21-10-16
-/encyclopedia/karmic-tail/21-10-7
-/encyclopedia/karmic-tail/21-4-10
-/encyclopedia/karmic-tail/21-7-13
-/encyclopedia/karmic-tail/3-13-10
-/encyclopedia/karmic-tail/3-22-19
-/encyclopedia/karmic-tail/3-7-22
-/encyclopedia/karmic-tail/6-14-8
-/encyclopedia/karmic-tail/6-17-11
-/encyclopedia/karmic-tail/6-20-14
-/encyclopedia/karmic-tail/6-5-17
-/encyclopedia/karmic-tail/6-8-20
-/encyclopedia/karmic-tail/9-12-3
-/encyclopedia/karmic-tail/9-15-6
-/encyclopedia/karmic-tail/9-18-9
-/encyclopedia/karmic-tail/9-3-21
-/encyclopedia/karmic-tail/9-9-18
+/encyclopedia/karmic-tail/12-16-4  # переобход 11.12.2026: принят
+/encyclopedia/karmic-tail/12-19-7  # переобход 11.12.2026: принят
+/encyclopedia/karmic-tail/15-20-5  # переобход 11.12.2026: принят
+/encyclopedia/karmic-tail/15-5-8  # переобход 11.12.2026: принят
+/encyclopedia/karmic-tail/15-8-11  # переобход 11.12.2026: принят
+/encyclopedia/karmic-tail/18-3-12  # переобход 11.12.2026: принят
+/encyclopedia/karmic-tail/18-6-15  # переобход 11.12.2026: принят
+/encyclopedia/karmic-tail/18-6-6  # переобход 11.12.2026: принят
+/encyclopedia/karmic-tail/18-9-9  # переобход 11.12.2026: принят
+/encyclopedia/karmic-tail/21-10-16  # переобход 11.12.2026: принят
+/encyclopedia/karmic-tail/21-10-7  # переобход 11.12.2026: принят
+/encyclopedia/karmic-tail/21-4-10  # переобход 11.12.2026: принят
+/encyclopedia/karmic-tail/21-7-13  # переобход 11.12.2026: принят
+/encyclopedia/karmic-tail/3-13-10  # переобход 11.12.2026: принят
+/encyclopedia/karmic-tail/3-22-19  # переобход 11.12.2026: принят
+/encyclopedia/karmic-tail/3-7-22  # переобход 11.12.2026: принят
+/encyclopedia/karmic-tail/6-14-8  # переобход 11.12.2026: принят
+/encyclopedia/karmic-tail/6-17-11  # переобход 11.12.2026: принят
+/encyclopedia/karmic-tail/6-20-14  # переобход 11.12.2026: принят
+/encyclopedia/karmic-tail/6-5-17  # переобход 11.12.2026: принят
+/encyclopedia/karmic-tail/6-8-20  # переобход 11.12.2026: принят
+/encyclopedia/karmic-tail/9-12-3  # переобход 11.12.2026: принят
+/encyclopedia/karmic-tail/9-15-6  # переобход 11.12.2026: принят
+/encyclopedia/karmic-tail/9-18-9  # переобход 11.12.2026: принят
+/encyclopedia/karmic-tail/9-3-21  # переобход 11.12.2026: принят
+/encyclopedia/karmic-tail/9-9-18  # переобход 11.12.2026: принят
 
 # --- не отправлено после релиза 25.10.2026 (c547c203): журнал переобхода заканчивается 06.10.
 #     Калькулятор пары и раздел «Арканы в совместимости» вышли тем релизом; теперь на них ссылки на хвосты пары.
-/compatibility
-/compatibility-center
-/business-compatibility
-/encyclopedia/compatibility
-/encyclopedia/compatibility/2
-/encyclopedia/compatibility/3
-/encyclopedia/compatibility/4
-/encyclopedia/compatibility/5
-/encyclopedia/compatibility/6
-/encyclopedia/compatibility/7
-/encyclopedia/compatibility/8
-/encyclopedia/compatibility/9
-/encyclopedia/compatibility/10
-/encyclopedia/compatibility/11
-/encyclopedia/compatibility/12
-/encyclopedia/compatibility/13
-/encyclopedia/compatibility/14
-/encyclopedia/compatibility/15
-/encyclopedia/compatibility/16
-/encyclopedia/compatibility/17
-/encyclopedia/compatibility/18
-/encyclopedia/compatibility/19
-/encyclopedia/compatibility/20
-/encyclopedia/compatibility/21
+/compatibility  # переобход 11.12.2026: принят
+/compatibility-center  # переобход 11.12.2026: принят
+/business-compatibility  # переобход 11.12.2026: принят
+/encyclopedia/compatibility  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/2  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/3  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/4  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/5  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/6  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/7  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/8  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/9  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/10  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/11  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/12  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/13  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/14  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/15  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/16  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/17  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/18  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/19  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/20  # переобход 11.12.2026: принят
+/encyclopedia/compatibility/21  # переобход 11.12.2026: принят
 /encyclopedia/compatibility/22
 
 # --- второй день: шапки разделов и арканы, переписанные релизом 25.10 (разделы совместимости сокращены)
@@ -232,7 +232,7 @@
 /ru/encyclopedia/arcanum/21
 /ru/encyclopedia/arcanum/8
 /ru/encyclopedia/arcanum/6
-/ru/encyclopedia/arcanum/10
+/ru/encyclopedia/arcanum/10  # переобход 11.12.2026: принят
 /ru/encyclopedia/arcanum/7
 /ru/encyclopedia/arcanum/4
 /ru/individual

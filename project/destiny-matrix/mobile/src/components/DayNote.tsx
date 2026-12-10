@@ -40,7 +40,7 @@ export function DayNote({ birth, date, arcanum }: { birth: string; date: string;
   useFocusEffect(useCallback(() => () => { flush(); input.current?.blur(); }, [flush]));
   const value = draft ?? saved;
   const prompt = t('Что сегодня откликнулось?', 'What resonated today?');
-  if (!ready) return error ? <Pressable accessibilityRole="button" onPress={() => { void journal.load().catch(() => {}); }}>
+  if (!ready) return error ? <Pressable accessibilityRole="button" onPress={() => { void journal.load().catch(() => { /* quiet: the journal shows its own error */ }); }}>
     <Text accessibilityRole="alert" style={s.message}>
       {t('Не удалось открыть заметку. Нажмите, чтобы повторить.', 'Could not open your note. Tap to retry.')}
     </Text>
@@ -69,7 +69,7 @@ export function DayNote({ birth, date, arcanum }: { birth: string; date: string;
       onBlur={() => { flush(); setEditing(false); }} />}
     {error === 'write' && <Pressable accessibilityRole="button" onPress={() => {
       if (pending.current !== null) flush();
-      else void journal.visit(date, arcanum).catch(() => {});
+      else void journal.visit(date, arcanum).catch(() => { /* quiet: a note kept on the phone only */ });
     }}>
       <Text accessibilityRole="alert" style={s.message}>
         {t('Не удалось сохранить. Нажмите, чтобы повторить.', 'Could not save. Tap to retry.')}

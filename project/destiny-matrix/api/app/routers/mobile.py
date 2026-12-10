@@ -14,7 +14,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..app_version import version_label
-from .. import account_deletion, account_operations, app_launches, app_updates, audit, billing_alerts, geo, store_billing
+from .. import account_deletion, account_operations, app_launches, app_updates, audit, geo, signals, store_billing
 from ..db import begin_write, get_db
 from ..deps import current_user, ghost_session, optional_user, writable_user
 from ..http_errors import LocalizedHTTPException, error
@@ -75,6 +75,18 @@ def unavailable(exc: google.PlayError):
                  "Unable to verify the Google Play purchase. Please try again later.")
 
 
+def _store_failure(kind: str, exc: Exception, *, conflicts: bool = True) -> None:
+    # a purchase the store charged for and we did not grant: the admin hears of it with the reason
+    if isinstance(exc, google.PlayError):
+        signals.failure(kind, str(exc), waited=exc.waited, alert=True)
+    elif isinstance(exc, apple.StoreError):
+        signals.failure(kind, str(exc), alert=exc.retryable)
+    elif isinstance(exc, LocalizedHTTPException):
+        signals.failure(kind, f"HTTP {exc.status_code}: {exc.detail}", alert=exc.status_code >= 500 or (conflicts and exc.status_code == 409))
+    else:
+        signals.failure(kind, signals.describe(exc), alert=True, exc=exc)
+
+
 def rejected(exc: apple.StoreError):
     if exc.retryable:
         return error(502, "Не удалось проверить покупку в App Store. Повторите позже.",
@@ -104,9 +116,11 @@ class BillingDownIn(BaseModel):
 
 
 @router.post("/billing/unavailable")
-def billing_unavailable(payload: BillingDownIn, db: Session = Depends(get_db)) -> dict:
-    return {"ok": True, "emailed": billing_alerts.report(db, payload.store, payload.reason, payload.country,
-                                                         payload.app_version)}
+def billing_unavailable(payload: BillingDownIn) -> dict:
+    why = signals.BILLING_REASONS[payload.reason][1]
+    text = (f"сборка {payload.store}: {why}. Покупатели видят «Оплата сломалась», Т-Банк не предлагается. "
+            f"Страна {payload.country or '—'}, приложение {payload.app_version or '—'}")
+    return {"ok": True, "emailed": signals.failure(f"store.billing_unavailable.{payload.reason}", text, alert=True)}
 
 
 @router.post("/billing/orders", dependencies=[Depends(no_ghost)])
@@ -121,9 +135,15 @@ def verify(payload: ReceiptIn, user: User = Depends(current_user), db: Session =
             return store_billing.verify_apple(db, payload.purchase_token, payload.product_id, user.id, payload.order_id)
         return store_billing.verify(db, payload.purchase_token, payload.product_id, user.id, payload.order_id)
     except google.PlayError as exc:
+        _store_failure("google_play.verify", exc)
         raise unavailable(exc) from exc
     except apple.StoreError as exc:
+        _store_failure("app_store.verify", exc)
         raise rejected(exc) from exc
+    except LocalizedHTTPException as exc:
+        if exc.status_code >= 409:
+            _store_failure("app_store.verify" if payload.store == "apple" else "google_play.verify", exc)
+        raise
 
 
 @router.post("/billing/mock", dependencies=[Depends(no_ghost)])
@@ -140,9 +160,10 @@ def restore_purchases(payload: RestoreIn, user: User = Depends(current_user), db
         for item in payload.purchases:
             try:
                 results.append(store_billing.verify_apple(db, item.purchase_token, item.product_id, uid))
-            except Exception:
+            except Exception as exc:
                 db.rollback()
                 failed += 1
+                _store_failure("app_store.verify", exc, conflicts=False)
         return {"items": results, "failed": failed}
     receipts = {row.token: row.order.product_id for row in db.scalars(select(StorePurchase).join(StoreOrder).where(
         StoreOrder.user_id == uid, StoreOrder.provider != "app_store"))}
@@ -152,9 +173,11 @@ def restore_purchases(payload: RestoreIn, user: User = Depends(current_user), db
     for token, sku in receipts.items():
         try:
             results.append(store_billing.verify(db, token, sku, uid))
-        except Exception:
+        except Exception as exc:
             db.rollback()
             failed += 1
+            # the phone's store account may hold another Arcana account's purchase: that conflict is expected here
+            _store_failure("google_play.restore", exc, conflicts=False)
     return {"items": results, "failed": failed}
 
 
@@ -163,6 +186,8 @@ def rtdn(request: Request, payload: dict, db: Session = Depends(get_db)) -> dict
     try:
         google.authenticate_push(request.headers.get("authorization"))
     except google.PlayError as exc:
+        cause = f" ← {signals.describe(exc.__cause__)}" if exc.__cause__ else ""
+        signals.failure("google_play.rtdn", f"{exc}{cause}")
         raise error(401, "Недействительный отправитель.", "Invalid sender.") from exc
     try:
         message = payload["message"]
@@ -186,7 +211,12 @@ def rtdn(request: Request, payload: dict, db: Session = Depends(get_db)) -> dict
             if body.get("voidedPurchaseNotification"):
                 store_billing.reconcile_voided(db)
         except google.PlayError as exc:
+            _store_failure("google_play.rtdn", exc)
             raise unavailable(exc) from exc
+        except LocalizedHTTPException as exc:
+            # our own refusal of Google's notice changes no rights: the admin hears of it as of the same refusal in verify
+            _store_failure("google_play.rtdn", exc)
+            raise
     elif not body.get("testNotification"):
         raise error(400, "Неизвестное уведомление.", "Unknown notification.")
     db.add(StoreNotification(message_id=message_id))
@@ -203,7 +233,11 @@ def app_store_notification(payload: AppStoreNoticeIn, db: Session = Depends(get_
     try:
         return store_billing.notify_apple(db, payload.signedPayload)
     except apple.StoreError as exc:
+        signals.failure("app_store.notification", str(exc), alert=exc.retryable)
         raise rejected(exc) from exc
+    except LocalizedHTTPException as exc:
+        _store_failure("app_store.notification", exc)
+        raise
 
 
 @router.post("/account/delete", dependencies=[Depends(no_ghost)])

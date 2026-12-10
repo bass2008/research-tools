@@ -25,7 +25,7 @@ export async function heldWait(): Promise<{ wait?: string }> {
 
 export async function keepWait(out: NextResponse): Promise<NextResponse> {
   if (!out.ok) return out;
-  const data: unknown = await out.clone().json().catch(() => null);
+  const data: unknown = await out.clone().json().catch(() => /* quiet: the answer passes on as it is */ null);
   if (!data || typeof data !== "object" || typeof (data as { wait?: unknown }).wait !== "string") return out;
   const { wait, ...rest } = data as Record<string, unknown> & { wait: string };
   const sent = json(rest, out.status);
@@ -38,7 +38,7 @@ export async function letterWait(req: Request): Promise<NextResponse> {
   const wait = (await cookies()).get(WAIT_COOKIE)?.value;
   if (!wait) return jsonError(D.auth.vkErrInvalid, await requestLocale(req), 400);
   const out = await forward("/auth/wait", { source: req, method: "POST", capture: true, body: { wait } });
-  const data: unknown = out.ok ? await out.clone().json().catch(() => null) : null;
+  const data: unknown = out.ok ? await out.clone().json().catch(() => /* quiet: the answer passes on as it is */ null) : null;
   if (!out.ok || (data as { authenticated?: unknown } | null)?.authenticated === true) waitCookie(out, "", 0);
   return out;
 }

@@ -1,6 +1,6 @@
 import { useCallback, useContext } from 'react';
 import { useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeArea } from '../../components/safeArea';
 import { individualAt } from '@/lib/individualReading';
 import { WebPage } from '../../components/WebPage';
 import { TabBarSlot } from '../../components/tabBarSlot';
@@ -25,10 +25,10 @@ export default function Individual() {
   const signedIn = !!session && !session.deletion;
   const mine = useRemote(signedIn && !query && !landing ? '/individual-readings?page=1&page_size=100' : null, isIndividualPage, { private: true });
   const rows = [...(mine.data?.items ?? [])].sort((a, b) => individualAt(b) - individualAt(a));
-  if (landing || query || !signedIn || (mine.data && !rows.length)) return <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: '#f1ebdf' }}>
+  if (landing || query || !signedIn || (mine.data && !rows.length)) return <SafeArea edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: '#f1ebdf' }}>
     {topBar}
     <WebPage bottomInset={false} path={`/individual${query ? `?${query}` : ''}`} />
-  </SafeAreaView>;
+  </SafeArea>;
   return <Page tab>
     <TabHeading luxury title={t('Ваши разборы', 'Your readings')} eyebrow={t('Индивидуальные разборы', 'Individual readings')} />
     <RemoteStatus {...mine} />

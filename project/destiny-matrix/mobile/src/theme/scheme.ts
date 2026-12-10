@@ -21,7 +21,7 @@ export const getScheme = () => current;
 export function setScheme(next: Scheme) {
   if (next === current) return;
   current = next;
-  try { SecureStore.setItem(KEY, next); } catch { /* the choice still applies until restart */ }
+  try { SecureStore.setItem(KEY, next); } catch { /* quiet: the choice still applies until restart */ }
   listeners.forEach(listener => listener());
 }
 

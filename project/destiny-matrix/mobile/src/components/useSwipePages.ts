@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
+import { selectionHaptic } from '../native/haptics';
 import { Animated, PanResponder } from 'react-native';
-import * as Haptics from 'expo-haptics';
 
 // `fade`: the page fades out as it leaves while the next chapter is already being built (~80 ms); the arriving chapter
 // calls `settle` and slides in. The text that came back to its place and stood there while the next chapter was built
@@ -13,7 +13,7 @@ export function useSwipePages(onNext?: () => void, onPrevious?: () => void, fade
     onPanResponderRelease: (_, g) => {
       const go = g.dx < -80 ? onNext : g.dx > 80 ? onPrevious : undefined;
       if (!go) return Animated.spring(shift, { toValue: 0, useNativeDriver: true, bounciness: 6 }).start();
-      void Promise.resolve().then(() => Haptics.selectionAsync()).catch(() => {});
+      selectionHaptic();
       if (!fade) {
         Animated.timing(shift, { toValue: g.dx < 0 ? -60 : 60, duration: 120, useNativeDriver: true }).start(() => {
           shift.setValue(0);

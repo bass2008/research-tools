@@ -26,7 +26,7 @@ import { forLocale as localizedPublicSpec, type PositionArticles, type PositionT
 import type { PointLinks } from "@/lib/pointLinks";
 import { forLocale as localizedTariffs } from "@/lib/tariffs";
 import { useBirth } from "@/lib/useBirth";
-import { useFullSections } from "@/lib/useFullSections";
+import { useFullSectionsState } from "@/lib/useFullSections";
 import { useLockedPreview, withPreview } from "@/lib/useLockedPreview";
 import Link from "@/components/ui/LocalizedLink";
 import { useRouter } from "next/navigation";
@@ -88,7 +88,7 @@ export default function ReportView({ locale: requestedLocale, ...localeProps }: 
   // на витрине без оплаты и подписчику сервер досылает толкования всех разделов по слагу карты
   const mode = useOfferMode();
   const open = mode !== "sell";
-  const full = useFullSections(matrix, open);
+  const { sections: full, failed: fullFailed, retry: retryFull } = useFullSectionsState(matrix, open);
   const preview = useLockedPreview(matrix, !open);
   const router = useRouter();
   const navigationSite = useSite();
@@ -112,6 +112,12 @@ export default function ReportView({ locale: requestedLocale, ...localeProps }: 
         <Link href="/">{D.nav.home[L]}</Link> <span>/</span> <span>{D.nav.myReading[L]}</span>
       </p>
       <h1>{D.unlockBox.readingTitle[L]}</h1>
+      {fullFailed ? (
+        <p className="err" role="alert" data-testid="full-sections-failed">
+          {L === "en" ? "The full reading did not load. " : "Полный разбор не загрузился. "}
+          <button type="button" className="btn ghost sm" onClick={retryFull}>{L === "en" ? "Try again" : "Повторить"}</button>
+        </p>
+      ) : null}
       <SaveReadingSummary birth={matrix.birth} sex={matrix.sex}
         opened={sections.filter(s => !s.locked).length} total={sections.length} savedId={currentSaved?.id} />
       <p className="dim">

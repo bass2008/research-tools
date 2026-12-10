@@ -15,7 +15,7 @@ export function Prefetch() {
   useEffect(() => {
     if (!app.ready || !userId) return;
     let live = true;
-    const quiet = <T,>(job: Promise<T>) => job.catch(() => null);
+    const quiet = <T,>(job: Promise<T>) => job.catch(() => /* quiet: prefetch is optional */ null);
     void (async () => {
       const [readings, individual] = await Promise.all([
         quiet(warm(app, '/readings', isReadingList, { private: true })),

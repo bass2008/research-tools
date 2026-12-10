@@ -1,4 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react';
+import { ShownError, report } from '../native/report';
 import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import { File } from 'expo-file-system';
@@ -302,9 +303,22 @@ function SaveActions({ row }: { row: IndividualReading }) {
     if (!['http:', 'https:'].includes(url.protocol)) throw new Error('Invalid PDF URL');
     const dir = privateDir(); dir.create({ idempotent: true, intermediates: true });
     const output = new File(dir, `individual-${id}-${locale}.pdf`);
-    // the PDF address is signed: the account token never goes to a storage host
-    await File.downloadFileAsync(url.href, output, { idempotent: true,
-      headers: connection.basic && url.origin === base ? { Authorization: `Basic ${connection.basic}` } : undefined });
+    // the PDF address is signed: the account token never goes to a storage host. Storage is fetched past native/http.ts,
+    // so its failures are reported here, and the person reads a plain text instead of a Java exception
+    try {
+      await File.downloadFileAsync(url.href, output, { idempotent: true,
+        headers: connection.basic && url.origin === base ? { Authorization: `Basic ${connection.basic}` } : undefined });
+    } catch {
+      report('PdfFailed', 'individual_download', 'pdf');
+      throw new ShownError(t('Не удалось скачать PDF. Повторите.', 'The PDF could not be downloaded. Try again.'));
+    }
+    const handle = output.open();
+    let pdfHead = '';
+    try { pdfHead = String.fromCharCode(...handle.readBytesSync(5)); } finally { handle.close(); }
+    if (pdfHead !== '%PDF-') {
+      report('PdfFailed', 'individual_not_pdf', 'pdf');
+      throw new ShownError(t('Некорректный PDF', 'Invalid PDF'));
+    }
     if (await output.canPreview()) await output.preview({ mimeType: 'application/pdf' });
     else await Sharing.shareAsync(output.uri, { mimeType: 'application/pdf' });
   }

@@ -26,7 +26,7 @@ const SCROLL_KEY = "today.scroll";
 // The widget is drawn after the page has loaded, too late for the browser to bring «Назад» back to
 // the same place: the page keeps it and returns there itself.
 function keepScroll(mode: Mode, pick: unknown) {
-  try { sessionStorage.setItem(SCROLL_KEY, JSON.stringify({ path: location.pathname, mode, y: window.scrollY, pick })); } catch { /* the place is lost, nothing else */ }
+  try { sessionStorage.setItem(SCROLL_KEY, JSON.stringify({ path: location.pathname, mode, y: window.scrollY, pick })); } catch { /* quiet: the place is lost, nothing else */ }
 }
 
 // «Назад» brings back the place and what was chosen there: the day, the person

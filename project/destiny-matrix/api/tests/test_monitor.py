@@ -16,7 +16,7 @@ import pytest
 from sqlalchemy import select, update
 from sqlalchemy.orm import sessionmaker
 
-from app import monitor, presence, site_visits
+from app import errors, monitor, presence, site_visits
 from app.config import settings
 from app.models import ErrorLog, Payment, SiteVisit, User
 
@@ -241,7 +241,8 @@ def test_failures_are_written_without_personal_data(client, db, journal):
     row = db.scalars(select(ErrorLog)).one()
     assert row.status == 500 and row.path == "/api/boom" and row.method == "GET"
     assert "сломалось внутри" in row.message
-    assert row.trace and len(row.trace) <= 800
+    # the tail keeps the failing line of our code, not only the framework's middleware
+    assert row.trace and len(row.trace) <= errors.TRACE_TAIL and "in boom" in row.trace
     assert monitor.errors(db, 10) == 1
 
 

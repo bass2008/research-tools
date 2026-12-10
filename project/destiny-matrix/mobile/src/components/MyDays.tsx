@@ -1,5 +1,5 @@
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeArea } from './safeArea';
 import { LinearGradient } from 'expo-linear-gradient';
 import { forLocale as arcanaForLocale } from '@/lib/arcana';
 import { useApp } from '../state/AppState';
@@ -20,7 +20,7 @@ export function MyDays({ birth }: { birth: string }) {
   const navigate = useNavigate();
   const catalog = arcanaForLocale(locale);
   return <LinearGradient colors={[c('#fffaf0'), c('#eee6d6'), c('#e3d4b8')]} locations={[0, 0.5, 1]} style={s.fill}>
-    <SafeAreaView edges={['left', 'right', 'bottom']} style={s.fill}>
+    <SafeArea edges={['left', 'right', 'bottom']} style={s.fill}>
       <FlatList testID="my-days-list" data={pastDays(days, dateKey)} keyExtractor={day => day.date}
         contentContainerStyle={s.page} ItemSeparatorComponent={() => <View style={s.separator} />}
         ListHeaderComponent={<View style={s.header}>
@@ -29,7 +29,7 @@ export function MyDays({ birth }: { birth: string }) {
         </View>}
         ListEmptyComponent={<View style={s.empty}>
           <Ornament />
-          {error === 'read' ? <Pressable accessibilityRole="button" onPress={() => { void journal.load().catch(() => {}); }}>
+          {error === 'read' ? <Pressable accessibilityRole="button" onPress={() => { void journal.load().catch(() => { /* quiet: the journal shows its own error */ }); }}>
             <Text accessibilityRole="alert" style={s.emptyText}>
               {t('Не удалось открыть дни. Нажмите, чтобы повторить.', 'Could not open your days. Tap to retry.')}
             </Text>
@@ -58,7 +58,7 @@ export function MyDays({ birth }: { birth: string }) {
             </LuxCard>
           </Pressable>;
         }} />
-    </SafeAreaView>
+    </SafeArea>
   </LinearGradient>;
 }
 

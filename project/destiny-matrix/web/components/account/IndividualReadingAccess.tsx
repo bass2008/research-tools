@@ -42,7 +42,7 @@ export default function IndividualReadingAccess({ id, children }: { id: string; 
       if (fragment) sessionStorage.setItem(key, fragment);
       else token = sessionStorage.getItem(key) ?? "";
       if (fragment) history.replaceState(null, "", window.location.pathname + window.location.search);
-    } catch { /* The original fragment remains usable when session storage is unavailable. */ }
+    } catch { /* quiet: The original fragment remains usable when session storage is unavailable. */ }
     forLocale(L).api.individualArticle(Number(id), token).then(value => {
       if (!live) return;
       if (value.public_id) router.replace(publicPath(`/matrix/individual/${value.public_id}`, L));

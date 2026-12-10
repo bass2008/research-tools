@@ -9,12 +9,13 @@ from __future__ import annotations
 
 import logging
 import smtplib
+import time
 from email.message import EmailMessage
 
 import boto3
 from botocore.config import Config
 
-from . import mail_archive
+from . import mail_archive, signals
 from .i18n import say, current_locale
 from .config import settings
 
@@ -57,8 +58,11 @@ def send(to: str, subject: str, body: str) -> bool:
         log.warning("письмо не отправлено (почта не настроена): %s → %s", subject, to)
         if settings.mock_payments or settings.mail_to_log:   # на стенде письма читают из лога
             log.warning("%s", body)
+        else:
+            signals.failure("mail", f"почта не настроена: «{subject}» не ушло", alert=True)
         mail_archive.save(msg, "unsent")
         return False
+    started = time.monotonic()
     try:
         if settings.postbox_key_id and settings.postbox_secret:
             _by_api(msg)
@@ -67,7 +71,7 @@ def send(to: str, subject: str, body: str) -> bool:
         ok = True
     except Exception as exc:                      # noqa: BLE001
         # платёж и регистрация не должны падать из-за почты
-        log.warning("письмо не ушло (%s → %s): %s", subject, to, exc)
+        signals.failure("mail", f"«{subject}»: {signals.describe(exc)}", waited=time.monotonic() - started, alert=True)
         ok = False
     mail_archive.save(msg, "sent" if ok else "failed")
     return ok

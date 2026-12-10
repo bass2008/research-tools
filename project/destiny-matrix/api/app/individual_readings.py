@@ -13,7 +13,7 @@ from pydantic import BaseModel, ConfigDict, Discriminator, Field, HttpUrl, Tag
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import grants, notifications, products, reports
+from . import grants, notifications, products, reports, signals
 from .config import settings
 from .http_errors import error
 from .models import IndividualReading, User, iso, utcnow
@@ -345,6 +345,7 @@ def _printed(key: str, query: str, locale: str, filename: str) -> dict:
     try:
         _print_once(key, query, locale)
     except Exception as exc:                       # noqa: BLE001
+        signals.failure("individual.pdf", signals.describe(exc), alert=True, exc=exc)
         raise error(502, "Не удалось напечатать PDF. Попробуйте ещё раз.", "Unable to print the PDF. Please try again.") from exc
     return {"url": reports.link(key, filename)}
 

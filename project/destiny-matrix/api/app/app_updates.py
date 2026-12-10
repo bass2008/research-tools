@@ -81,12 +81,21 @@ def load_file(key: str) -> bytes | None:
     if settings.app_updates_store == "s3":
         try:
             return _s3().get_object(Bucket=settings.s3_updates_bucket, Key=key)["Body"].read()
-        except Exception:
+        except Exception as exc:
+            # «no such file» and «storage did not answer» both end the update on the phone: only the second is a failure
+            if not _missing(exc):
+                from . import signals
+                signals.failure("app_updates.storage", f"{key}: {signals.describe(exc)}", alert=True)
             return None
     return read_file(key)
 
 
 _SIZES: dict[str, int] = {}
+
+
+def _missing(exc: Exception) -> bool:
+    response = getattr(exc, "response", None) or {}
+    return isinstance(exc, FileNotFoundError) or str(response.get("Error", {}).get("Code", "")) in ("404", "NoSuchKey", "NotFound")
 
 
 # a file is named by its content, so its size never changes: one look per process; a failed look is not remembered
@@ -100,7 +109,10 @@ def file_size(key: str) -> int | None:
                 if not (KEY.match(key) and path.is_file()):
                     return None
                 _SIZES[key] = path.stat().st_size
-        except Exception:
+        except Exception as exc:
+            if not _missing(exc):
+                from . import signals
+                signals.failure("app_updates.storage", f"{key}: {signals.describe(exc)}", alert=True)
             return None
     return _SIZES[key]
 

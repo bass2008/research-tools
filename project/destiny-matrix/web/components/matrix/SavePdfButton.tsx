@@ -80,7 +80,7 @@ export default function SavePdfButton({ locale: requestedLocale, ...localeProps 
           ready: res.items.some((job) => (job.reading_id ?? job.matrix_id) === readingId && job.locale === L && job.status === "done") });
       })
       .catch(() => {
-        /* состояние печати — подсказка, без неё кнопка работает как раньше */
+        /* quiet: состояние печати — подсказка, без неё кнопка работает как раньше */
       });
     return () => {
       alive = false;

@@ -212,6 +212,20 @@ it('shows a couple already in the account as that saved couple, with no detour t
   mockSession = null; mockReadings = [];
 });
 
+it('a paid couple opened by its dates offers its PDF and share link, as when opened from the account', async () => {
+  mockSession = { user: { id: 1 } };
+  mockReadings = [{ id: 18, product: 'pair', title: '', unlocked: true, access_until: null,
+    inputs: { a: { birth: '1990-03-21' }, b: { birth: '1987-06-14' } } }];
+  await render(<PairReading dates={{ a: '1987-06-14', b: '1990-03-21' }} />);
+  expect(screen.getByTestId('reading-pdf')).toBeTruthy();
+  expect(screen.getByTestId('reading-share')).toBeTruthy();
+  mockReadings = [{ id: 19, product: 'pair', title: '', unlocked: false, access_until: null,
+    inputs: { a: { birth: '1990-03-21' }, b: { birth: '1987-06-14' } } }];
+  await render(<PairReading dates={{ a: '1987-06-14', b: '1990-03-21' }} />);
+  expect(screen.queryByTestId('reading-pdf')).toBeNull();
+  mockSession = null; mockReadings = [];
+});
+
 it('reads one couple chapter on its own screen: its number, a closed chapter on offer, the next one', async () => {
   const { router } = jest.requireMock<{ router: { setParams: jest.Mock } }>('expo-router');
   await render(<PairChapterReader dates={{ a: '1987-06-14', b: '1990-03-21' }} chapter="pair-chakras" />);

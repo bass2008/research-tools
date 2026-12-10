@@ -1,26 +1,29 @@
 """Журнал пятисоток.
 
 Раньше их не было видно нигде, кроме вывода контейнера: ни счётчика для тревоги, ни истории.
-Персональных данных здесь нет намеренно — только метод, путь и голова трассировки; тела запросов
-и адреса почты не записываются.
+Персональных данных здесь нет намеренно — только метод, путь, причина и хвост трассировки; тела
+запросов и адреса почты не записываются.
 """
 from __future__ import annotations
 
 import datetime as dt
 import logging
+import time
 import traceback
 
 from fastapi import Request
 from fastapi.responses import JSONResponse
 from sqlalchemy import delete, select
 
+from . import signals
 from .i18n import say
 from .db import SessionLocal
 from .models import ErrorLog, utcnow
 
 log = logging.getLogger("errors")
 
-TRACE_HEAD = 800       # головы трассировки хватает, чтобы понять место; хвост базе не нужен
+TRACE_TAIL = 2000      # the tail holds the failing line of our code; the head is only the framework's middleware
+SLOW = 5.0
 KEEP_DAYS = 7
 KEEP_ROWS = 500
 
@@ -30,7 +33,7 @@ def remember(method: str, path: str, status: int, message: str, trace: str | Non
         with SessionLocal() as db:
             db.add(ErrorLog(method=method[:8], path=path[:200], status=status,
                             message=(message or "")[:300],
-                            trace=trace[:TRACE_HEAD] if trace else None))
+                            trace=trace[-TRACE_TAIL:] if trace else None))
             _trim(db)
             db.commit()
     except Exception as exc:                       # noqa: BLE001 — журнал не имеет права ломать ответ
@@ -55,12 +58,25 @@ def trim() -> int:
 
 async def watch(request: Request, call_next):
     """Ловим и необработанные исключения, и честно возвращённые 5xx."""
+    method, path = request.method, request.url.path
+    token = signals.track_request(method, path)
+    started = time.monotonic()
     try:
         answer = await call_next(request)
     except Exception as exc:                       # noqa: BLE001 — записываем и отдаём 500
-        remember(request.method, request.url.path, 500, f"{type(exc).__name__}: {exc}",
-                 traceback.format_exc())
+        earlier = signals.request_reasons(token)
+        log.error("необработанная ошибка %s %s\n%s", method, path, signals.trace(exc))
+        reason = signals.describe(exc)
+        remember(method, path, 500, "; ".join([*earlier, reason]), signals.trace(exc))
+        signals.report_unhandled(f"{method} {path}: {reason}")
         return JSONResponse({"detail": say("error.internal")}, status_code=500)
-    if answer.status_code >= 500:
-        remember(request.method, request.url.path, answer.status_code, "ответ сервера", None)
+    reasons = signals.request_reasons(token)
+    waited = time.monotonic() - started
+    if reasons:
+        remember(method, path, answer.status_code, "; ".join(reasons), None)
+    elif answer.status_code >= 500:
+        signals.failure(f"http.{answer.status_code}", f"{method} {path}: ответ без названной причины")
+        remember(method, path, answer.status_code, "ответ сервера без причины", None)
+    if waited >= SLOW:
+        log.warning("медленный ответ %s %s %s: %.1f с", method, path, answer.status_code, waited)
     return answer

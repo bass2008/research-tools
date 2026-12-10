@@ -17,7 +17,7 @@ export function useTodayCorpus(locale: string) {
     let live = true;
     let request = corpora.get(locale);
     if (!request) {
-      request = api(`/today?lang=${locale}`, isCorpus, { anonymous: true }).catch(() => null);
+      request = api(`/today?lang=${locale}`, isCorpus, { anonymous: true }).catch(() => /* quiet: the request reports itself; the screen falls back to the bundled texts */ null);
       corpora.set(locale, request);
     }
     void request.then(value => { if (!value) corpora.delete(locale); if (live) setData(value); });

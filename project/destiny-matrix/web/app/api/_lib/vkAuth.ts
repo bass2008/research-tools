@@ -92,7 +92,7 @@ export async function vkCallback(req: Request): Promise<NextResponse> {
   }
   const reply = await forward("/auth/vk", { source: req, method: "POST",
     body: { challenge: flow.challenge, state, code, device_id: device } });
-  const data = await reply.json().catch(() => null) as { token?: unknown; deletion?: unknown; code?: unknown; ticket?: unknown; vk_birth?: unknown } | null;
+  const data = await reply.json().catch(() => /* quiet: the status decides; the body only adds the code */ null) as { token?: unknown; deletion?: unknown; code?: unknown; ticket?: unknown; vk_birth?: unknown } | null;
   if (reply.ok && typeof data?.token === "string" && data.token) {
     // VK gave a birth date and «Моя дата» is empty: the step offering it comes before the destination
     const out = go(data.deletion ? flow.deletion : data.vk_birth ? vkDataStep(flow.back, flow.from) : flow.back);

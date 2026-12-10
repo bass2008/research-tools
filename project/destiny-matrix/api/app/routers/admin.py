@@ -6,7 +6,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, Query, Request, status
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select, or_
+from sqlalchemy import case, func, select, or_
 from sqlalchemy.orm import Session
 
 from .. import access, app_updates, app_visits as mobile_visits, audit, grants, monitor, notifications, offers, printing, products, readings
@@ -46,10 +46,13 @@ def reading_preview(reading_id: int, _: User = Depends(admin_user), db: Session 
 def _row(db: Session, user: User) -> dict:
     rights = access.active_rights(db, user)
     # Payments, not purchases: an individual order adds free purchases for its automatic readings.
+    # roubles only and no license testers' purchases: a store's euro cents are not kopecks
+    roubles = case((func.coalesce(Purchase.currency, "RUB") == "RUB", Payment.amount), else_=0)
     paid = db.execute(
-        select(func.count(Payment.id), func.coalesce(func.sum(Payment.amount), 0))
-        .where(Payment.user_id == user.id, Payment.paid_at.is_not(None),
-               Payment.refunded_at.is_(None))
+        select(func.count(Payment.id), func.coalesce(func.sum(roubles), 0))
+        .join(Purchase, Purchase.id == Payment.purchase_id)
+        .where(Payment.user_id == user.id, Payment.paid_at.is_not(None), Payment.refunded_at.is_(None),
+               func.coalesce(func.json_extract(Purchase.offer_body, "$.test"), 0) == 0)
     ).one()
     summary = access.summary(db, user)
     seen = site_visits.last_seen(db, user.id)
@@ -131,7 +134,12 @@ def payments(page: int = 1, page_size: int = 10,
         .order_by(Payment.id.desc())
     ).all()
     # the summary covers every payment, the rows only the page
-    paid = [payment for payment, _email in rows if payment.state() == "paid"]
+    paid = [payment for payment, _email in rows if payment.state() == "paid" and not payment.body().get("test")]
+    roubles = [payment for payment in paid if (payment.purchase.currency or "RUB") == "RUB"]
+    foreign: dict[str, int] = {}
+    for payment in paid:
+        if payment not in roubles:
+            foreign[payment.purchase.currency] = foreign.get(payment.purchase.currency, 0) + payment.amount
     shown = rows[(page - 1) * page_size:page * page_size]
     ids = {payment.reading_id for payment, _email in shown if payment.reading_id}
     found = {r.id: r.item() for r in db.scalars(select(Reading).where(Reading.id.in_(ids)))} if ids else {}
@@ -140,7 +148,10 @@ def payments(page: int = 1, page_size: int = 10,
                        "matrix": found.get(payment.reading_id)}
                       for payment, email in shown],
             "total": len(rows), "page": page, "page_size": page_size,
-            "paid_count": len(paid), "paid_amount": sum(payment.amount for payment in paid)}
+            # kopecks and euro cents do not add up: roubles in the total, other currencies beside it, tests not at all
+            "paid_count": len(paid), "paid_amount": sum(payment.amount for payment in roubles),
+            "paid_foreign": [{"currency": c, "amount": a} for c, a in sorted(foreign.items())],
+            "test_count": sum(1 for payment, _email in rows if payment.body().get("test"))}
 
 
 @router.get("/payments/{payment_id}/refund-preview")

@@ -12,11 +12,11 @@ export function readLocalPeople(): Person[] {
 }
 
 export function writeLocalPeople(list: Person[]): void {
-  try { localStorage.setItem(KEY, JSON.stringify(cleanPeople(list.filter((p) => !p.saved)))); } catch { /* private mode: the list lives for this visit */ }
+  try { localStorage.setItem(KEY, JSON.stringify(cleanPeople(list.filter((p) => !p.saved)))); } catch { /* quiet: private mode: the list lives for this visit */ }
 }
 
 function clearLocalPeople(): void {
-  try { localStorage.removeItem(KEY); } catch { /* nothing stored */ }
+  try { localStorage.removeItem(KEY); } catch { /* quiet: nothing stored */ }
 }
 
 async function fetchPeople(): Promise<Person[] | null> {

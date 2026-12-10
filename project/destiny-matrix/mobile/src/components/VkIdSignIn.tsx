@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { DeviceStorageError } from '../native/report';
 import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -55,7 +56,7 @@ export function VkIdSignIn({ disabled, run, onAuthenticated, next }: VkIdSignInP
           birth: text(cause.data.birth), sex: text(cause.data.sex), next } } as never);
         return;
       }
-      setError(cause instanceof ApiError ? cause.message
+      setError(cause instanceof ApiError || cause instanceof DeviceStorageError ? cause.message
         : t('Не получилось войти через VK ID. Попробуйте ещё раз.', 'VK ID sign-in did not work. Please try again.'));
     }
   };

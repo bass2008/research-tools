@@ -1,6 +1,8 @@
 import { useRef, useState, type ReactNode } from 'react';
+import { ApiError } from '../../native/http';
+import { ShownError, report } from '../../native/report';
+import { lightHaptic } from '../../native/haptics';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { fonts } from '../ui';
@@ -31,8 +33,11 @@ export function LuxButton({ title, onPress, testID, disabled, tone = 'teal', shi
           if (pending.current) return;
           pending.current = true;
           setBusy(true); setError('');
-          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-          void Promise.resolve().then(onPress).catch(e => setError(e instanceof Error ? e.message : String(e)))
+          lightHaptic();
+          void Promise.resolve().then(onPress).catch(e => {
+            if (!(e instanceof ApiError) && !(e instanceof ShownError)) report('ActionFailed', testID ?? 'lux-button', 'action');
+            setError(e instanceof Error ? e.message : String(e));
+          })
             .finally(() => { pending.current = false; setBusy(false); });
         }} style={[s.button, (disabled || busy) && { opacity: 0.55 }]}>
         <LinearGradient colors={buttonFill(gold, tone === 'siteGold')}

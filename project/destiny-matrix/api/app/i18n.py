@@ -364,6 +364,10 @@ def say_for(key: str, product: str | None = None, **values: object) -> str:
     return say(specific if specific in PHRASES else key, **values)
 
 
+def is_validation(error: ValueError) -> bool:
+    return str(error) in {PHRASES[key]["ru"] for key in ("matrix.future_birth", "matrix.early_birth", "matrix.invalid_sex")}
+
+
 def validation_message(error: ValueError) -> str:
     """Translate the engine's public validation failures without changing its contract."""
     message = str(error)

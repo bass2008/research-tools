@@ -36,7 +36,7 @@ export function ReminderProvider({ children }: { children: ReactNode }) {
     };
     void refresh().catch(() => { if (live) setReady(false); });
     const subscription = AppState.addEventListener('change', value => {
-      if (value === 'active') void refresh().catch(() => {});
+      if (value === 'active') void refresh().catch(() => { /* quiet: the first refresh shows the failure */ });
     });
     return () => { live = false; subscription.remove(); };
   }, [locale, appReady, meReady, myBirth, dateKey]);

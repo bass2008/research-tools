@@ -32,7 +32,7 @@ const placed = () => saved;
 const onMove = (listener: () => void) => { moved.add(listener); return () => { moved.delete(listener); }; };
 function save(place: Place) {
   saved = place;
-  try { SecureStore.setItem(KEY, JSON.stringify(place)); } catch { /* the place still holds until restart */ }
+  try { SecureStore.setItem(KEY, JSON.stringify(place)); } catch { /* quiet: the place still holds until restart */ }
   moved.forEach(listener => listener());
 }
 

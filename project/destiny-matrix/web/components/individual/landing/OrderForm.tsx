@@ -122,7 +122,7 @@ export default function OrderForm({ cart, baseYear, total, amount, was, provider
     if (!shape.readings.length) return;
     let live = true;
     const timer = setTimeout(() => {
-      void localizedApi(L).api.individualQuote(JSON.parse(shapeKey)).then((q) => { if (live) setQuoted({ key: shapeKey, q }); }).catch(() => undefined);
+      void localizedApi(L).api.individualQuote(JSON.parse(shapeKey)).then((q) => { if (live) setQuoted({ key: shapeKey, q }); }).catch(() => /* quiet: netwatch reports the request; the table's price stays */ undefined);
     }, 250);
     return () => { live = false; clearTimeout(timer); };
   }, [shapeKey, L, session.status]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -216,7 +216,7 @@ export default function OrderForm({ cart, baseYear, total, amount, was, provider
     } catch (err) {
       // the server counted another sum than the button showed (signed in at payment, a price changed): show it, charge nothing
       if (err instanceof ApiError && err.code === "price_changed") {
-        const now = await localizedApi(L).api.individualQuote(shape).catch(() => null);
+        const now = await localizedApi(L).api.individualQuote(shape).catch(() => /* quiet: a failed repeat shows the server's own refusal below */ null);
         if (now) { setQuoted({ key: shapeKey, q: now }); setRepriced(now.total < amount ? "lower" : "higher"); }
         else setError((l) => err.messageFor(l));
       }

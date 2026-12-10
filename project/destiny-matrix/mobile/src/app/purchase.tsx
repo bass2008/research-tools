@@ -16,7 +16,8 @@ import { Text, View } from 'react-native';
 import { Icon } from '../components/BrandArt';
 import { OfferIntro, PurchaseOffer } from '../components/PurchaseOffer';
 import { PurchaseComplete, PurchaseNotice } from '../components/PurchaseFeedback';
-import { record } from '../native/http';
+import { ApiError, record } from '../native/http';
+import { failureCode, report, reportedByRequest } from '../native/report';
 import { Entrance } from '../components/Entrance';
 import { authHref, purchaseReturn } from '../native/authReturn';
 import { chapterHref } from '../native/personalReading';
@@ -36,6 +37,7 @@ export default function Purchase() {
     {t('Покупки в этой версии приложения недоступны.', 'Purchases are not available in this version of the app.')}</Body></View></Card></Page></>;
   if (billing.channel === 'pending') return <>{title}<Page newReading={false}><RemoteStatus loading reload={billing.retry} /></Page></>;
   if (billing.channel === 'broken') return <>{title}<PaymentDown /></>;
+  if (billing.channel === 'offline') return <>{title}<Page newReading={false}><RemoteStatus loading={false} error={billing.error} reload={billing.retry} /></Page></>;
   if (billing.channel === 'tbank') return <>{title}<SiteCheckout key={JSON.stringify([site, product, id, birth, sex, a, b, an, bn])} site={site} id={id} product={product} birth={birth} sex={sex} a={a} b={b} an={an} bn={bn} /></>;
   return <>{title}<Checkout key={JSON.stringify([product, id, birth, sex, a, b, an, bn, chapter])} id={id} product={product} birth={birth} sex={sex} a={a} b={b} an={an} bn={bn} chapter={chapter} /></>;
 }
@@ -156,7 +158,10 @@ function Checkout({ id, product, birth, sex, a, b, an, bn, chapter }: CheckoutPa
     if (purchaseLock.current || busy || !session || session.deletion) return;
     purchaseLock.current = true; setIssue(null); setRestoreState('running');
     try { await billing.restore(); reading.reload(); setRestoreState('done'); }
-    catch (error) { setRestoreState('idle'); setIssue({ restore: true, message: error instanceof Error ? error.message : t('Не удалось проверить покупки.', 'Purchases could not be checked.') }); }
+    catch (error) {
+      // the same codes as at launch: «unchecked» is our server, «store» the phone's store
+      if (!reportedByRequest(error)) report('BillingRestoreFailed', failureCode(error), 'billing_restorefailed');
+      setRestoreState('idle'); setIssue({ restore: true, message: error instanceof Error ? error.message : t('Не удалось проверить покупки.', 'Purchases could not be checked.') }); }
     finally { purchaseLock.current = false; }
   }, [busy, billing, reading, session, t]);
   const buyReading = () => handlePurchase(product === 'pair' ? 'pair' : 'single');

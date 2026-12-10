@@ -3,6 +3,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import re
+import time
 import uuid
 
 from fastapi import APIRouter, Depends, Request, status
@@ -11,7 +12,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..i18n import say, say_for, current_locale, using_locale
-from .. import access, audit, individual_orders, mail, newyear, offers, payments, printing, products, readings, sites, notifications
+from .. import access, audit, individual_orders, mail, newyear, offers, payments, printing, products, readings, signals, sites, notifications
 from ..http_errors import LocalizedHTTPException, error
 from ..config import settings
 from ..db import get_db
@@ -98,8 +99,11 @@ def offer_confirmation(db: Session, user: User) -> None:
     audit.record("register", "success", email=user.email)
     try:
         account_operations.request_email(db, user, None)
-    except Exception:                              # noqa: BLE001
+    except Exception as exc:                       # noqa: BLE001
         db.rollback()
+        # its own refusals (the mailer down — signalled by mail itself, a cooldown) are no new failure
+        if not isinstance(exc, LocalizedHTTPException):
+            signals.failure("mail.confirmation", signals.describe(exc), alert=True, exc=exc)
     else:
         audit.record("email_verify", "pending", email=user.email)
 
@@ -246,7 +250,7 @@ def apply(db: Session, payment: Payment, update: payments.Update) -> Payment:
     return payment
 
 
-def _admin_paid(db: Session, payment: Payment, purchase: Purchase) -> list[int]:
+def _admin_paid(db: Session, payment: Payment, purchase: Purchase, *, test: bool = False) -> list[int]:
     body = purchase.body()
     with using_locale(body.get("locale", "ru")), sites.using_site(sites.payment_site(payment)):
         return notifications.emit(db, notifications.ADMIN_TYPE, f"payment:{payment.id}",
@@ -256,7 +260,7 @@ def _admin_paid(db: Session, payment: Payment, purchase: Purchase) -> list[int]:
              # a store charges in the buyer's currency: beside it the order's own price in roubles and the tax
              "store": body.get("channel"), "list_price": body.get("price"), "tax": body.get("tax"),
              "external_id": payment.external_id, "purchase_id": purchase.id,
-             "order_id": payment.order_id, "paid_at": iso(payment.paid_at)}, notifications.admin_ids(db))
+             "order_id": payment.order_id, "paid_at": iso(payment.paid_at), "test": test}, notifications.admin_ids(db))
 
 
 def _provider_of(payment: Payment) -> payments.Provider:
@@ -310,10 +314,13 @@ def _reusable(db: Session, purchase: Purchase, provider: payments.Provider) -> P
         # страницу уже отклонённого платежа и вылетал на «Платёж не прошёл», не увидев формы: у нас
         # статус оставался NEW, потому что уведомление на отказ не приходит, а страница отказа
         # сверку не делала. Заплатить другой картой было нельзя целых полчаса.
+        asked = time.monotonic()
         try:
             apply(db, row, provider.state(row.external_id))
-        except payments.PaymentError:
-            continue                               # провайдер не ответил — старый счёт не предлагаем
+        except payments.PaymentError as exc:
+            # провайдер не ответил — старый счёт не предлагаем и остальные не спрашиваем: каждый вопрос ждёт до 20 с
+            signals.failure(f"{provider.name}.state", f"проверка прежнего счёта: {exc}", waited=time.monotonic() - asked, alert=True)
+            break
         except AlreadyGranted:
             db.rollback()
             continue                               # разбор уже открыт: доплачивать нечего
@@ -364,10 +371,12 @@ def begin_attempt(db: Session, purchase: Purchase, user: User, provider: payment
         urls = PaymentUrls(success=f"{site.origin}/{current_locale()}/pay/done?{query}",
                            fail=f"{site.origin}/{current_locale()}/pay/fail?{query}",
                            notification=connection.notification_url)
+    asked = time.monotonic()
     try:
         started = provider.start(order, purchase.amount, purchase.body()["name"], user.email, urls=urls)
     except payments.PaymentError as exc:
         db.rollback()
+        signals.failure(f"{connection.provider}.start", str(exc), waited=time.monotonic() - asked, alert=True)
         raise LocalizedHTTPException(status.HTTP_502_BAD_GATEWAY, detail=exc.public_message) from exc
 
     payment.external_id = started.external_id
@@ -446,6 +455,9 @@ async def notification_body(request: Request) -> dict:
     except ValueError:
         body = None
     if not isinstance(body, dict):
+        # refused before the webhook log line: without this the bank's unreadable notice left only a 422 in nginx
+        signals.failure("payments.notification", f"{request.path_params.get('provider_name', '?')}: тело не разобрано "
+                        f"({raw[:80]!r})", alert=True)
         raise error(status.HTTP_422_UNPROCESSABLE_ENTITY, "Тело уведомления не разобрано", "The notification body is unreadable")
     return body
 
@@ -570,9 +582,11 @@ def _refresh(db: Session, payment: Payment) -> None:
     provider = payments.for_payment(payment)
     if (provider is not None and provider.enabled()
             and sites.payment_connection(payment) in sites.current().payments):
+        asked = time.monotonic()
         try:
             apply(db, payment, provider.state(payment.external_id))
         except payments.PaymentError as exc:
+            signals.failure(f"{payment.provider}.state", str(exc), waited=time.monotonic() - asked, alert=True)
             raise LocalizedHTTPException(status.HTTP_502_BAD_GATEWAY, detail=exc.public_message) from exc
         except AlreadyGranted:
             # Доступ у человека есть, спрашивал он именно про него: это не ошибка, а ответ.

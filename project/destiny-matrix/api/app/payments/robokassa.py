@@ -153,7 +153,13 @@ class Robokassa:
         head = _b64(json.dumps({"alg": "HS256", "typ": "JWT"}, separators=(",", ":")).encode())
         body = _b64(json.dumps({"OpKey": op_key}, separators=(",", ":")).encode())
         mac = hmac.new(settings.robokassa_password3.encode(), f"{head}.{body}".encode(), hashlib.sha256).digest()
-        answer = json.loads(self._call(settings.robokassa_refund_url, json.dumps(f"{head}.{body}.{_b64(mac)}"), "Refund"))
+        raw = self._call(settings.robokassa_refund_url, json.dumps(f"{head}.{body}.{_b64(mac)}"), "Refund")
+        try:
+            answer = json.loads(raw)
+        except ValueError:
+            answer = None
+        if not isinstance(answer, dict):
+            raise PaymentError(f"Refund: Робокасса ответила не JSON ({str(raw)[:80]!r})", key="pay.gateway_unavailable")
         if not answer.get("success"):
             raise PaymentError(f"Refund: {answer.get('message')}", key="pay.gateway_rejected",
                                code=answer.get("message") or "—")

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { DeviceStorageError } from '../native/report';
 import { Pressable, Text, View } from 'react-native';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { D } from '@/lib/i18n';
@@ -53,7 +54,7 @@ export default function VkData() {
   const leave = () => router.dismissTo(next as Href);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (!ticket && !date) leave(); }, []);
-  const fail = (cause: unknown) => { setError(cause instanceof ApiError ? cause.message : D.auth.vkErrFailed[locale]); setBusy(false); };
+  const fail = (cause: unknown) => { setError(cause instanceof ApiError || cause instanceof DeviceStorageError ? cause.message : D.auth.vkErrFailed[locale]); setBusy(false); };
   const keep = () => { if (date && (save || create)) applyDate({ date, save, create, then: leave, fail }); else leave(); };
   if (!ticket && !date) return null;
   const chosen = ticket ? (vkEmail && useVk ? vkEmail : email.trim()) : '';
@@ -70,7 +71,7 @@ export default function VkData() {
       if (reply.deletion) { router.dismissTo('/settings'); return; }
       keep();
     } catch (cause) {
-      setError(cause instanceof ApiError ? cause.message : D.auth.vkErrFailed[locale]);
+      setError(cause instanceof ApiError || cause instanceof DeviceStorageError ? cause.message : D.auth.vkErrFailed[locale]);
       setBusy(false);
     }
   };

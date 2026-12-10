@@ -30,7 +30,7 @@ export function ReadingNavigation(props: NavigationProps) {
   useEffect(() => {
     let live = true;
     const change = AccessibilityInfo.addEventListener('reduceMotionChanged', setReducedMotion);
-    void AccessibilityInfo.isReduceMotionEnabled().then(value => { if (live) setReducedMotion(value); }).catch(() => {});
+    void AccessibilityInfo.isReduceMotionEnabled().then(value => { if (live) setReducedMotion(value); }).catch(() => { /* quiet: motion stays on by default */ });
     return () => { live = false; change.remove(); };
   }, []);
   return <>

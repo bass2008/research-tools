@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { GoogleLogo } from './GoogleLogo';
 import { useApp } from '../state/AppState';
+import { DeviceStorageError } from '../native/report';
 import { usePalette } from '../state/Design';
 import { ApiError, record } from '../native/http';
 import { isSession, type Session } from '../native/contracts';
@@ -46,7 +47,7 @@ export function GoogleSignIn({ disabled, run, onAuthenticated, forgotHref, onLet
     return generation.current;
   };
   const live = (attempt: number) => mounted.current && generation.current === attempt;
-  const message = (cause: unknown) => cause instanceof ApiError ? cause.message : cause instanceof NativeGoogleError && cause.reason === 'unavailable'
+  const message = (cause: unknown) => cause instanceof ApiError || cause instanceof DeviceStorageError ? cause.message : cause instanceof NativeGoogleError && cause.reason === 'unavailable'
     ? t('Для входа Google нужны сервисы Google Play. Можно войти по почте и паролю.', 'Google Sign-In needs Google Play services. You can use email and password instead.')
     : t('Не удалось войти через Google. Повторите или войдите по почте и паролю.', 'Google Sign-In could not be completed. Try again or use email and password.');
   const exchange = async (current: Proof, attempt: number, currentPassword?: string) => {

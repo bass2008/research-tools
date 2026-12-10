@@ -53,7 +53,7 @@ export function MatrixMap({ points, highlight = [], year = false, variant = 'per
   useEffect(() => {
     let live = true;
     const listener = AccessibilityInfo.addEventListener('reduceMotionChanged', setReducedMotion);
-    void AccessibilityInfo.isReduceMotionEnabled().then(value => { if (live) setReducedMotion(value); }).catch(() => {});
+    void AccessibilityInfo.isReduceMotionEnabled().then(value => { if (live) setReducedMotion(value); }).catch(() => { /* quiet: motion stays on by default */ });
     return () => { live = false; listener.remove(); };
   }, []);
   // The chart comes in once. A chart already drawn (a tab the pager mounted ahead, a focus coming back) never
@@ -76,7 +76,9 @@ export function MatrixMap({ points, highlight = [], year = false, variant = 'per
     animation.start();
     return () => animation.stop();
   }, [selected, reducedMotion, pulse, luxury]);
-  const [width, setWidth] = useState(350);
+  // until measured the chart is drawn at 350 and hidden: a miniature a third of that wide showed one oversized frame
+  const [measured, setWidth] = useState<number | null>(null);
+  const width = measured ?? 350;
   // The library draws the chart as one bitmap of the view's size: 1100 px a side, 5 MB, on a 1440p phone. With every
   // chart, dial and card the tabs passed the GPU cache and each frame of a swipe uploaded them again (150 ms frames).
   // Drawn at up to 720 px and scaled up, it looks the same at 3.5× and takes half the memory.
@@ -108,7 +110,7 @@ export function MatrixMap({ points, highlight = [], year = false, variant = 'per
   })() : null;
   return <View style={chart.wrap} onLayout={event => { if (event.nativeEvent.layout.width > 0) setWidth(event.nativeEvent.layout.width); }}>
     <Animated.View style={{ opacity: reveal, transform: [{ scale: reveal.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }] }}>
-    <View style={{ width: '100%', aspectRatio: 1 }}>
+    <View style={{ width: '100%', aspectRatio: 1, opacity: measured === null ? 0 : 1 }}>
     <Svg testID="matrix-chart" viewBox="0 0 620 620" width={width * sharpness} height={width * sharpness}
       style={sharpness < 1 ? { transform: [{ scale: 1 / sharpness }], transformOrigin: 'top left' } : undefined}
       accessibilityLabel={year ? t('Матрица года', 'Year matrix') : t('Схема матрицы', 'Matrix chart')}>

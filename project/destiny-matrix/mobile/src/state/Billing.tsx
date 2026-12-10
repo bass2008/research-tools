@@ -3,8 +3,10 @@ import * as SecureStore from 'expo-secure-store';
 import type { ProductOrSubscription, Purchase } from 'expo-iap';
 import { useApp } from './AppState';
 import { config } from '../native/config';
-import { isRecord, record } from '../native/http';
+import { ApiError, isRecord, record } from '../native/http';
 import { purchaseHaptic } from '../native/haptics';
+import { loadIap } from '../native/iap';
+import { ShownError, failureCode, report, reportedByRequest } from '../native/report';
 import { useRemote } from './useRemote';
 import { versionLabel } from '../native/updates';
 import { isTariffs } from '../native/contracts';
@@ -15,6 +17,13 @@ import type { StorePrices } from '@/lib/storePrices';
 import { router, type Href } from 'expo-router';
 
 export type ProductId = 'single' | 'pair' | 'month';
+// a purchase that stopped: Hawk gets its fixed name and a code, never the person's data (native/errors.ts cleanEvent)
+class BillingStop extends ShownError { constructor(message: string, public code: string) { super(message); } }
+const stopCode = failureCode;
+const reportBilling = (name: string, code: string, error?: unknown) => { if (!reportedByRequest(error)) report(`Billing${name}`, code, `billing_${name.toLowerCase()}`); };
+// Google may be slow to answer our server (api/app/payments/google_play.py): its own waits stay under this
+const STORE_CHECK_MS = 60000;
+
 export const PAYMENT_DOWN = {
   ru: 'Google Play сейчас не принимает оплату. Мы уже получили сигнал и чиним — попробуйте через час. Ваши разборы и покупки на месте.',
   en: 'Google Play is not taking payments right now. We have been alerted and are fixing it — please try again in an hour. Your readings and purchases are safe.',
@@ -34,7 +43,8 @@ export const isStatus = (v: unknown): v is Status => record(v) && (v.provider ==
 export function purchaseAllowed(country: string | null, available: boolean, store: 'google' | 'rustore' | 'apple' = 'google') {
   return available && !!country && /^[A-Z]{2,3}$/.test(country) && (store === 'apple' || !['RU', 'RUS'].includes(country));
 }
-export type Channel = 'google' | 'apple' | 'tbank' | 'none' | 'pending' | 'broken';
+// offline: our own server did not answer the billing status — no store is broken, the screen offers to try again
+export type Channel = 'google' | 'apple' | 'tbank' | 'none' | 'pending' | 'broken' | 'offline';
 export type BrokenReason = 'server_off' | 'billing_error' | 'no_country' | 'no_products';
 // docs/mobile-requirements.md «Схема по регионам»: RuStore sells through T-Bank; the Google build through T-Bank only for
 // Google Play's Russian profile, where Google takes no payments; anywhere else Google Play or, when it cannot sell,
@@ -97,6 +107,7 @@ export function BillingProvider({ children }: { children: ReactNode }) {
   const [connected, setConnected] = useState(false);
   // the Google build's store check has ended, and whether it threw; `attempt` runs it again (PaymentDown «Проверить снова»)
   const [settled, setSettled] = useState(false), [failed, setFailed] = useState(false), [attempt, setAttempt] = useState(0);
+  const [unreached, setUnreached] = useState(false);
   const reported = useRef(new Set<string>());
   // a failure is loud: Hawk and a letter to the admin (api /mobile/billing/unavailable), once a reason per launch,
   // sent by the check itself so every check that fails is told; a developer's build stays quiet
@@ -104,7 +115,7 @@ export function BillingProvider({ children }: { children: ReactNode }) {
     if (config.local || reported.current.has(reason)) return;
     reported.current.add(reason);
     // loaded here: Sentry's module is not for every screen that reads the billing state
-    try { (require('../native/errors') as typeof import('../native/errors')).reportError(new Error(`ArcanaBillingBroken ${reason}`), 'billing_broken'); } catch { /* the letter below still goes */ }
+    try { (require('../native/errors') as typeof import('../native/errors')).reportError(new Error(`ArcanaBillingBroken ${reason}`), 'billing_broken'); } catch { /* quiet: the letter below still goes */ }
     void latest.current.api('/mobile/billing/unavailable', isRecord, { method: 'POST',
       body: { store: config.store, reason, country, app_version: versionLabel() } })
       // not delivered (no network): «Проверить снова» checks again and sends it again
@@ -130,10 +141,10 @@ export function BillingProvider({ children }: { children: ReactNode }) {
   const restore = useCallback(async () => {
     if (!latest.current.session || latest.current.session.deletion) return;
     const purchases = sdk.current ? await sdk.current.getAvailablePurchases() : [];
-    const result = await latest.current.api('/mobile/billing/restore', isRecord, { method: 'POST', body: { ...(apple ? { store: 'apple' } : {}), purchases: purchases
+    const result = await latest.current.api('/mobile/billing/restore', isRecord, { method: 'POST', timeout: STORE_CHECK_MS, body: { ...(apple ? { store: 'apple' } : {}), purchases: purchases
       .filter(p => p.purchaseToken && STORE_PRODUCT.test(p.productId))
       .map(p => ({ purchase_token: p.purchaseToken, product_id: p.productId, ...(apple ? { store: 'apple' } : {}) })) } });
-    if (result.failed) throw new Error(latest.current.t('Не все покупки удалось проверить. Повторите позже.', 'Some purchases could not be checked. Try again later.'));
+    if (result.failed) throw new BillingStop(latest.current.t('Не все покупки удалось проверить. Повторите позже.', 'Some purchases could not be checked. Try again later.'), 'unchecked');
     if (Array.isArray(result.items)) for (const value of result.items) if (isReceipt(value) && !value.access && !['pending', 'canceled'].includes(value.state)) latest.current.invalidateAccess(value.reading_id);
     latest.current.invalidateAccess();
     await refresh();
@@ -147,14 +158,14 @@ export function BillingProvider({ children }: { children: ReactNode }) {
       await Promise.resolve();
       if (!live) return;
       setReceipt(null); setCountry(null); setProducts([]); setConnected(false); setError(''); setBusy(false);
-      setSettled(false); setFailed(false);
+      setSettled(false); setFailed(false); setUnreached(false);
       const state = await latest.current.api(`/mobile/billing/status${storeQuery}`, isStatus);
       answered = state;
       if (!live) return; setStatus(state);
       if (state.provider === 'mock' && config.local) {
         const chosen = await SecureStore.getItemAsync('arcana.mock-country');
         if (live) { setCountry(chosen ?? 'RU'); setConnected(true); setSettled(true); }
-        if (latest.current.session) await restore();
+        if (latest.current.session) await restore().catch(e => reportBilling('RestoreFailed', stopCode(e), e));
         return;
       }
       // the RuStore build sells through T-Bank only (docs/mobile-rustore.md); each store's billing is its build's alone
@@ -162,20 +173,23 @@ export function BillingProvider({ children }: { children: ReactNode }) {
       // the App Store build reaches StoreKit only to sell; the Google build always asks Google Play for its country:
       // with the server's Google Play off a Russian profile still pays through T-Bank, any other gets the failure
       if (apple && state.provider !== native) return;
-      module = await import('expo-iap');
+      module = await loadIap();
       await module.initConnection();
       if (!live) { await module.endConnection(); return; }
       sdk.current = module;
       purchased = module.purchaseUpdatedListener((p: Purchase) => {
         if (!p.purchaseToken || !latest.current.session) return;
-        void latest.current.api('/mobile/billing/verify', isReceipt, { method: 'POST', body: { product_id: p.productId, purchase_token: p.purchaseToken, ...(apple ? { store: 'apple' } : {}) } })
+        void latest.current.api('/mobile/billing/verify', isReceipt, { method: 'POST', timeout: STORE_CHECK_MS, body: { product_id: p.productId, purchase_token: p.purchaseToken, ...(apple ? { store: 'apple' } : {}) } })
           // Apple has no server-side finish: the transaction is finished once the server has recorded it, or StoreKit
           // offers it again on the next launch
           .then(async value => { if (apple) await module?.finishTransaction({ purchase: p, isConsumable: p.productId !== 'month' }); return value; })
           .then(value => { if (live) { accept(value); void refresh(); } })
-          .catch(e => { if (live) setError(e.message); }).finally(() => { if (live) setBusy(false); });
+          .catch(e => { reportBilling('VerifyFailed', stopCode(e), e); if (live) setError(e.message); }).finally(() => { if (live) setBusy(false); });
       });
-      failed = module.purchaseErrorListener(e => { if (live) { setBusy(false); setError(e.code === 'user-cancelled' ? latest.current.t('Покупка отменена', 'Purchase canceled') : latest.current.t('Покупка не завершена. Попробуйте ещё раз.', 'Purchase did not complete. Try again.')); } });
+      failed = module.purchaseErrorListener(e => {
+        if (e.code !== 'user-cancelled') reportBilling('PurchaseError', String(e.code ?? 'unknown'));
+        if (live) { setBusy(false); setError(e.code === 'user-cancelled' ? latest.current.t('Покупка отменена', 'Purchase canceled') : latest.current.t('Покупка не завершена. Попробуйте ещё раз.', 'Purchase did not complete. Try again.')); }
+      });
       const storefront = await module.getStorefront();
       const skus = state.provider === native ? state.products.map(p => p.sku ?? p.product_id) : [];
       const fetched = skus.length ? await module.fetchProducts({ skus, type: 'all' }) : [];
@@ -183,18 +197,21 @@ export function BillingProvider({ children }: { children: ReactNode }) {
       if (live) { setCountry(found); setProducts(fetched ?? []); setConnected(true); setSettled(true); }
       if (live && !apple && paymentChannel(config.store, found, storeSells(state.provider, true, fetched?.length ?? 0, config.local)) === 'broken')
         signal(brokenReason(state.provider, false, found, fetched?.length ?? 0), found);
-      if (latest.current.session && state.provider === native) await restore();
+      // a purchase the server could not check is no broken Google Play: the store answered, the screen sells as usual
+      if (latest.current.session && state.provider === native) await restore().catch(e => reportBilling('RestoreFailed', stopCode(e), e));
     })().catch(e => {
       if (!live) return;
       setError(e.message); setConnected(false); setFailed(true); setSettled(true);
-      // our own server did not answer: nothing to tell it, the screen still says payments are down
+      if (!answered && config.store !== 'rustore') setUnreached(true);
+      // the store failed after our server answered: payments are down and the admin hears of it;
+      // our server itself not answering is «offline» above, with no store to blame
       if (answered && !apple && config.store === 'google') signal(brokenReason(answered.provider, true, null, 0), null);
     });
     return () => { live = false; purchased?.remove(); failed?.remove(); sdk.current = null; if (module) void module.endConnection(); };
   }, [app.ready, app.base, app.session?.user.id, app.session?.token, app.session?.deletion, refresh, restore, accept, apple, native, storeQuery, attempt, signal]);
   const sells = storeSells(status?.provider, connected, products.length, config.local);
   const canPurchase = !app.session?.deletion && purchaseAllowed(country, sells, config.store);
-  const channel: Channel = app.session?.deletion ? 'none' : paymentChannel(config.store, country, sells, settled);
+  const channel: Channel = app.session?.deletion ? 'none' : unreached ? 'offline' : paymentChannel(config.store, country, sells, settled);
   const reason = channel === 'broken' ? brokenReason(status?.provider, failed, country, products.length) : null;
   const personal = useRemote(channel === 'tbank' ? '/tariffs' : null, isTariffs);
   const pair = useRemote(channel === 'tbank' ? '/tariffs?product=pair' : null, isTariffs);
@@ -221,15 +238,15 @@ export function BillingProvider({ children }: { children: ReactNode }) {
     setBusy(true); setError(''); setReceipt(null);
     try {
       const order = await app.api('/mobile/billing/orders', isRecord, { method: 'POST', body: { product_id: id, ...target, ...(apple ? { store: 'apple' } : {}) } });
-      if (typeof order.order_id !== 'string' || typeof order.obfuscated_account_id !== 'string' || typeof order.obfuscated_profile_id !== 'string') throw new Error('Unsupported order response');
+      if (typeof order.order_id !== 'string' || typeof order.obfuscated_account_id !== 'string' || typeof order.obfuscated_profile_id !== 'string') throw new BillingStop('Unsupported order response', 'order_format');
       if (status?.provider === 'mock' && config.local) {
         accept(await app.api('/mobile/billing/mock', isReceipt, { method: 'POST', body: { order_id: order.order_id, state: mockState } }));
         await refresh(); setBusy(false); return;
       }
-      if (!sdk.current) throw new Error(apple ? app.t('App Store недоступен', 'App Store unavailable') : app.t('Google Play недоступен', 'Google Play unavailable'));
+      if (!sdk.current) throw new BillingStop(apple ? app.t('App Store недоступен', 'App Store unavailable') : app.t('Google Play недоступен', 'Google Play unavailable'), 'no_store');
       if (apple) {
         // appAccountToken ties the signed transaction to this order (api/app/payments/app_store.py)
-        if (typeof order.app_account_token !== 'string') throw new Error('Unsupported order response');
+        if (typeof order.app_account_token !== 'string') throw new BillingStop('Unsupported order response', 'order_format');
         const request = { apple: { sku: id, appAccountToken: order.app_account_token } };
         await (id === 'month' ? sdk.current.requestPurchase({ type: 'subs', request }) : sdk.current.requestPurchase({ type: 'in-app', request }));
         return;
@@ -241,11 +258,11 @@ export function BillingProvider({ children }: { children: ReactNode }) {
       if (id === 'month') {
         const sale = typeof order.offer === 'string' ? order.offer : null;
         const offer = product?.subscriptionOffers?.find(o => o.offerTokenAndroid && o.basePlanIdAndroid === 'quarterly' && (sale ? o.id === sale : o.id !== 'newyear'));
-        if (!offer?.offerTokenAndroid) throw new Error(app.t('Подписка на 3 месяца недоступна', 'The 3-month subscription is unavailable'));
+        if (!offer?.offerTokenAndroid) throw new BillingStop(app.t('Подписка на 3 месяца недоступна', 'The 3-month subscription is unavailable'), 'no_offer');
         await sdk.current.requestPurchase({ type: 'subs', request: { google: { ...google, subscriptionOffers: [{ sku, offerToken: offer.offerTokenAndroid }] } } });
       } else await sdk.current.requestPurchase({ type: 'in-app', request: { google } });
       // Entitlement and acknowledgement/consumption are handled by our server, after verification.
-    } catch (e) { setBusy(false); throw e; }
+    } catch (e) { setBusy(false); reportBilling('StartFailed', stopCode(e), e); throw e; }
   };
   const purchaseOrder: BillingState['purchaseOrder'] = async order => {
     if (channel === 'broken') throw new Error(app.t(PAYMENT_DOWN.ru, PAYMENT_DOWN.en));
@@ -256,18 +273,18 @@ export function BillingProvider({ children }: { children: ReactNode }) {
         accept(await app.api('/mobile/billing/mock', isReceipt, { method: 'POST', body: { order_id: order.order_id, state: 'purchased' } }));
         setBusy(false); return;
       }
-      if (!sdk.current) throw new Error(apple ? app.t('App Store недоступен', 'App Store unavailable') : app.t('Google Play недоступен', 'Google Play unavailable'));
+      if (!sdk.current) throw new BillingStop(apple ? app.t('App Store недоступен', 'App Store unavailable') : app.t('Google Play недоступен', 'Google Play unavailable'), 'no_store');
       // a product the app has not shown yet: the store sells only what it has described
       if (!products.some(p => p.id === order.product_id)) await sdk.current.fetchProducts({ skus: [order.product_id], type: 'in-app' });
       if (apple) {
         // appAccountToken ties the signed transaction to this order (api/app/payments/app_store.py)
-        if (!order.app_account_token) throw new Error('Unsupported order response');
+        if (!order.app_account_token) throw new BillingStop('Unsupported order response', 'order_format');
         await sdk.current.requestPurchase({ type: 'in-app', request: { apple: { sku: order.product_id, appAccountToken: order.app_account_token } } });
         return;
       }
       await sdk.current.requestPurchase({ type: 'in-app', request: { google: { skus: [order.product_id],
         obfuscatedAccountId: order.obfuscated_account_id, obfuscatedProfileId: order.obfuscated_profile_id } } });
-    } catch (e) { setBusy(false); throw e; }
+    } catch (e) { setBusy(false); reportBilling('StartFailed', stopCode(e), e); throw e; }
   };
   const storePrices: BillingState['storePrices'] = async skus => {
     // the automatic reading and the subscription are already priced for the purchase screen: the landing names them

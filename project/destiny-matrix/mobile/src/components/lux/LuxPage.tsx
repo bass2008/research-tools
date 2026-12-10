@@ -1,6 +1,6 @@
 import { useContext, type ReactNode, type Ref } from 'react';
 import { KeyboardAvoidingView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeArea } from '../safeArea';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { ScrollMotion } from './motion';
@@ -15,7 +15,7 @@ export function LuxPage({ children, scrollRef, newReading = true }: { children: 
   const topBar = useContext(TabBarSlot);
   const onScroll = useAnimatedScrollHandler(event => { scroll.value = event.contentOffset.y; });
   return <LinearGradient colors={[c('#fffaf0'), c('#eee6d6'), c('#e3d4b8')]} locations={[0, 0.5, 1]} style={s.fill}>
-    <SafeAreaView style={s.fill} edges={['top', 'left', 'right']}>
+    <SafeArea style={s.fill} edges={['top', 'left', 'right']}>
       {topBar}
       <KeyboardAvoidingView style={s.fill} behavior="padding">
         <ScrollMotion.Provider value={scroll}>
@@ -29,7 +29,7 @@ export function LuxPage({ children, scrollRef, newReading = true }: { children: 
           </View>
         </ScrollMotion.Provider>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </SafeArea>
   </LinearGradient>;
 }
 

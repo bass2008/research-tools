@@ -28,7 +28,7 @@ export async function ping(base: string): Promise<boolean> {
   try {
     const response = await fetch(`${base}/api/health/ping`, { credentials: 'omit', signal: abort.signal,
       headers: { Accept: 'application/json', 'X-Arcana-Client': 'mobile', ...(basic ? { Authorization: `Basic ${basic}` } : {}) } });
-    const data: unknown = await response.json().catch(() => null);
+    const data: unknown = await response.json().catch(() => /* quiet: the developer's stand list */ null);
     return response.ok && !!data && typeof data === 'object' && (data as { ok?: unknown }).ok === true;
   } catch {
     return false;
@@ -42,7 +42,7 @@ const listeners = new Set<() => void>();
 export const getDevPanel = () => open;
 export function toggleDevPanel() {
   open = !open;
-  try { SecureStore.setItem(KEY, open ? '1' : '0'); } catch { /* still applies until restart */ }
+  try { SecureStore.setItem(KEY, open ? '1' : '0'); } catch { /* quiet: still applies until restart */ }
   listeners.forEach(listener => listener());
 }
 const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };

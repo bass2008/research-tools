@@ -12,17 +12,21 @@ export function scrub(text: string) {
     .replace(/\b(?:\d{1,2}[.\-/]\d{1,2}[.\-/](?:19|20)\d{2}|(?:19|20)\d{2}-\d{1,2}-\d{1,2})\b/g, '[date]')
     .replace(/\b(?:eyJ[\w.-]+|[A-Za-z0-9_-]{40,})\b/g, '[token]');
 }
+// our own texts: a fixed name and up to four fixed words (a reason code, a method, a path template, a status);
+// a word is a code, a path template without digits or a short number: a date never fits any of them
+const OURS = /^Arcana[A-Z][A-Za-z]+(?: (?:[a-z_][a-z0-9_-]{0,59}|\/[a-z_:\/-]{0,59}|-?\d{1,4})){0,4}$/;
+const CODE = /^[a-z0-9_.-]{1,40}$/;
 /** An allowlist avoids SDK upgrades silently adding request bodies, routes or user context. */
 export function cleanEvent(event: ErrorEvent): ErrorEvent {
   return {
     type: event.type,
     event_id: event.event_id, timestamp: event.timestamp, level: event.level, platform: event.platform,
     release: releaseName(), environment: config.local ? 'mobile-local' : 'mobile',
-    tags: { app: 'arcana-mobile' },
+    tags: { app: 'arcana-mobile', ...(typeof event.tags?.code === 'string' && CODE.test(event.tags.code) ? { code: event.tags.code } : {}) },
     exception: { values: event.exception?.values?.map(value => ({ type: ['Error', 'TypeError', 'RangeError', 'ReferenceError', 'SyntaxError', 'URIError', 'AggregateError'].includes(value.type ?? '') ? value.type : 'Error',
       // Arbitrary exception messages may contain names or reading text that regexes cannot identify.
       // our own fixed texts (the delivery probe, update failures) carry no personal data
-      value: value.value === 'ArcanaMobileDeliveryProbe' || /^Arcana(Update|Exit)[A-Za-z]+$/.test(value.value ?? '') ? value.value : 'Unexpected application error',
+      value: value.value === 'ArcanaMobileDeliveryProbe' || OURS.test(value.value ?? '') ? value.value : 'Unexpected application error',
       mechanism: value.mechanism && { type: value.mechanism.type, handled: value.mechanism.handled },
       stacktrace: value.stacktrace && { frames: value.stacktrace.frames?.map(frame => ({
         filename: frame.filename && scrub(frame.filename), function: frame.function && scrub(frame.function),
@@ -47,7 +51,7 @@ export function startErrorReports() {
     maxBreadcrumbs: 0, tracesSampleRate: 0, profilesSampleRate: 0, replaysSessionSampleRate: 0, replaysOnErrorSampleRate: 0,
     beforeBreadcrumb: () => null, beforeSend: cleanEvent,
   });
-  void reportLastExit().catch(() => {});
+  void reportLastExit().catch(() => { /* quiet: the reporter itself */ });
 }
 
 // Android's ApplicationExitInfo reasons worth a report; Java crashes and ANRs Sentry catches itself
@@ -59,7 +63,7 @@ const isStamp = (v: unknown): v is number => typeof v === 'number' && Number.isF
 export async function reportLastExit() {
   if (!config.errorsDsn) return;
   const exit = lastExit();
-  const seen = await readDeviceData('last-exit', isStamp).catch(() => null);
+  const seen = await readDeviceData('last-exit', isStamp).catch(() => /* quiet: the reporter itself */ null);
   // a fresh install has no history yet: its first failure must still be news
   if (!exit) { if (seen === null) await writeDeviceData('last-exit', 0); return; }
   if (seen !== null && exit.timestamp <= seen) return;
@@ -74,7 +78,7 @@ export async function reportLastExit() {
 const reported = new Map<string, number>();
 export function reportError(error: Error, code = 'unexpected') {
   if (!config.errorsDsn) return;
-  const key = `${code}:${error.name}`;
+  const key = `${code}:${error.message}`;
   if (Date.now() - (reported.get(key) ?? 0) < 60000) return;
   reported.set(key, Date.now());
   Sentry.captureException(error, { tags: { code } });

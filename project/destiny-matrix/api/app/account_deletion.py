@@ -14,7 +14,7 @@ from fastapi.security import HTTPAuthorizationCredentials
 from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
-from . import account_operations, audit, mail, store_billing, sites
+from . import account_operations, audit, mail, signals, store_billing, sites
 from .config import settings
 from .db import begin_write, get_db
 from .deps import bearer
@@ -215,8 +215,8 @@ def sweep(db: Session) -> dict:
     for uid in ids:
         try:
             result["purged"] += int(purge(db, uid))
-        except Exception:
+        except Exception as exc:
             db.rollback()
             result["failed"] += 1
-            log.warning("Account cleanup will be retried, id=%s", uid)
+            signals.failure("account_deletion.purge", f"аккаунт {uid}: {signals.describe(exc)}", alert=True, exc=exc)
     return result

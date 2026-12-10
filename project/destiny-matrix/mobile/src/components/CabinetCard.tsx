@@ -81,7 +81,7 @@ export function ReadingCard({ row, reload, me }: { row: ReadingItem; reload: () 
   const a = isRecord(row.inputs.a) && typeof row.inputs.a.birth === 'string' ? row.inputs.a.birth : null;
   const b = isRecord(row.inputs.b) && typeof row.inputs.b.birth === 'string' ? row.inputs.b.birth : null;
   let dates = '';
-  try { dates = pair ? (a && b ? `${label(a)} + ${label(b)}` : '') : row.birth ? label(row.birth) : ''; } catch { /* a broken historical date keeps its link */ }
+  try { dates = pair ? (a && b ? `${label(a)} + ${label(b)}` : '') : row.birth ? label(row.birth) : ''; } catch { /* quiet: a broken historical date keeps its link */ }
   let trio: Trio | null = null;
   try { trio = readingTrio({ birth: row.birth, ...row.inputs }); } catch { trio = null; }
   const navigation = useNavigation();

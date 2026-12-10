@@ -31,7 +31,7 @@ export function useLetterWait(L: Locale, active: boolean, onSignedIn: (reply: Au
         if (!waitGoesOn(cause)) {
           stopped = true;
           // the key is spent: another tab of this browser took the letter's session first, and it is ours too (T2)
-          const me = await api.me().catch(() => null);
+          const me = await api.me().catch(() => /* quiet: the request reports itself (netwatch) */ null);
           if (me) await done.current({ authenticated: true, user: me.user });
           return;
         }

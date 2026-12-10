@@ -58,7 +58,7 @@ export function track(goal: Goal, params?: GoalParams): void {
   try {
     if (id && window.ym) window.ym(id, "reachGoal", goal, payload);
   } catch {
-    /* счётчик не должен ломать страницу */
+    /* quiet: счётчик не должен ломать страницу */
   }
   (window.dataLayer = window.dataLayer ?? []).push(
     payload ? { event: goal, ...payload } : { event: goal },
@@ -94,7 +94,7 @@ export function alive(seconds: number): void {
   try {
     if (id && window.ym) window.ym(id, "params", { alive: seconds });
   } catch {
-    /* см. выше */
+    /* quiet: см. выше */
   }
 }
 
@@ -104,6 +104,6 @@ export function notBounce(): void {
   try {
     if (id && window.ym) window.ym(id, "notBounce");
   } catch {
-    /* см. выше */
+    /* quiet: см. выше */
   }
 }

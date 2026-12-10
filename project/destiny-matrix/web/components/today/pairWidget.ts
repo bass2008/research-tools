@@ -639,7 +639,7 @@ type RenderOptions = { keepScroll?: boolean; focus?: string; scrollTo?: string }
     let ta = document.createElement('textarea');
     ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
     document.body.appendChild(ta); ta.select();
-    let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+    let ok = false; try { ok = document.execCommand('copy'); } catch { /*quiet:  quiet: the copy falls back to the prompt below */ }
     document.body.removeChild(ta);
     return ok;
   }

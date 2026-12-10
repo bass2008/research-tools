@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
+import { selectionHaptic } from '../../native/haptics';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
-import * as Haptics from 'expo-haptics';
 import { readDeviceData, writeDeviceData } from '../../native/cache';
 import { useApp } from '../../state/AppState';
 import { fonts } from '../ui';
@@ -19,7 +19,7 @@ export function useTodayMode() {
   useEffect(() => {
     if (remembered) return;
     let live = true;
-    void readDeviceData(KEY, isMode).catch(() => null).then(value => {
+    void readDeviceData(KEY, isMode).catch(() => /* quiet: the default tab */ null).then(value => {
       remembered = remembered ?? value ?? 'personal';
       if (live) setMode(remembered);
     });
@@ -28,7 +28,7 @@ export function useTodayMode() {
   const choose = useCallback((next: TodayMode) => {
     remembered = next;
     setMode(next);
-    void writeDeviceData(KEY, next).catch(() => {});
+    void writeDeviceData(KEY, next).catch(() => { /* quiet: a tab choice kept on the phone */ });
   }, []);
   return [mode, choose] as const;
 }
@@ -53,7 +53,7 @@ export function ModeTabs({ value, onChange }: { value: TodayMode | null; onChang
     {tabs.map(tab => {
       const active = tab.mode === value;
       return <Pressable key={tab.mode} testID={`today-mode-${tab.mode}`} accessibilityRole="tab" accessibilityState={{ selected: active }}
-        onPress={() => { if (!active) { void Haptics.selectionAsync().catch(() => {}); onChange(tab.mode); } }}
+        onPress={() => { if (!active) { selectionHaptic(); onChange(tab.mode); } }}
         style={({ pressed }) => [s.tab, pressed && { opacity: 0.65 }]}>
         <ModeIcon mode={tab.mode} active={active} />
         <Text style={[s.label, active && { color: lux.ink }]}>{tab.label}</Text>

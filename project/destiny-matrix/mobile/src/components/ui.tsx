@@ -1,13 +1,15 @@
 import { TabBarSlot } from './tabBarSlot';
+import { lightHaptic } from '../native/haptics';
+import { ApiError } from '../native/http';
+import { ShownError, report } from '../native/report';
 import { useContext, useState, type ReactNode, type Ref } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance, type ScrollViewProps, type TextInputProps, type StyleProp, type ViewStyle } from 'react-native';
 import { HeaderHeightContext } from 'expo-router/react-navigation';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeArea } from './safeArea';
 import { useApp } from '../state/AppState';
 import { NewReadingWish } from './NewReadingFab';
 import { useNavigate } from './AppLink';
 import { DesignSurface, useDesign, usePalette, type DesignScene } from '../state/Design';
-import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import { LuxSkeleton, Shimmer } from './lux/Shimmer';
 import { buttonFill, buttonInk } from './lux/palette';
@@ -57,7 +59,7 @@ export function Page({ title, children, tab = false, scrollRef, onScroll, onCont
   // The tab bar owns its bottom inset. Stack pages must keep their whole viewport above system navigation.
   return <DesignSurface kind="canvas">
     <LinearGradient colors={[c('#fffaf0'), design.background, c('#e3d4b8')]} locations={[0, 0.55, 1]} style={{ flex: 1 }}>
-    <SafeAreaView testID={scene ? `design-ready-atelier-${scene}-${locale}` : undefined} style={{ flex: 1 }}
+    <SafeArea testID={scene ? `design-ready-atelier-${scene}-${locale}` : undefined} style={{ flex: 1 }}
       edges={tab ? ['top', 'left', 'right'] : bottomInset ? ['left', 'right', 'bottom'] : ['left', 'right']}>
     <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding" keyboardVerticalOffset={headerHeight}>
     {tab && topBar}
@@ -74,7 +76,7 @@ export function Page({ title, children, tab = false, scrollRef, onScroll, onCont
     </ScrollMotion.Provider>
     {footer}
     </KeyboardAvoidingView>
-  </SafeAreaView></LinearGradient></DesignSurface>;
+  </SafeArea></LinearGradient></DesignSurface>;
 }
 export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const { design } = useDesign();
@@ -104,8 +106,13 @@ export function Action({ title, onPress, testID, disabled, secondary = false, to
   return <View style={{ gap: 8 }}><Pressable accessibilityRole="button" accessibilityLabel={title} testID={testID} disabled={disabled || busy}
     accessibilityState={{ disabled: disabled || busy, busy }} onPress={() => {
       setError(''); setBusy(true);
-      if (!plain) void Promise.resolve().then(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)).catch(() => {});
-      void Promise.resolve().then(onPress).catch(e => setError(e instanceof Error ? e.message : String(e))).finally(() => setBusy(false));
+      if (!plain) lightHaptic();
+      void Promise.resolve().then(onPress).catch(e => {
+        // the server's own words (ApiError) are already reported by native/http.ts; anything else here (files, storage, a
+        // native module, our own bug) reached nobody: the button's id names the place
+        if (!(e instanceof ApiError) && !(e instanceof ShownError)) report('ActionFailed', testID ?? 'button', 'action');
+        setError(e instanceof Error ? e.message : String(e));
+      }).finally(() => setBusy(false));
     }} style={({ pressed }) => [actionStyles.frame, night ? actionStyles.night : secondary ? actionStyles.secondary : actionStyles.raised,
       (disabled || busy) && { opacity: 0.55 }, pressed && { transform: [{ scale: 0.97 }], opacity: 0.9 }]}>
       {!plain && <LinearGradient pointerEvents="none" colors={buttonFill(gold)}

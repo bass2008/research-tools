@@ -80,7 +80,7 @@ export default function Metrika() {
     try {
       window.ym?.(id, "hit", window.location.href, { referer: new URL(from, window.location.origin).href });
     } catch {
-      /* счётчик не должен ломать переход */
+      /* quiet: счётчик не должен ломать переход */
     }
   }, [id, path]);
 

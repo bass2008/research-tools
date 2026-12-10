@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { selectionHaptic } from '../../native/haptics';
 import { BackHandler, Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
-import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { computePair } from '@/lib/pair/engine';
 import { PAIR_NAME_MAX } from '@/lib/pair/inputs';
@@ -136,7 +136,7 @@ function CompatibilityScreen({ initial, autoSave }: { initial: { a: string; b: s
         {close.map(person => {
           const active = isoDate(b) === person.birth;
           return <Pressable key={person.id} testID={`partner-b-close-${person.id}`} accessibilityRole="button" accessibilityState={{ selected: active }}
-            onPress={() => { void Haptics.selectionAsync().catch(() => {}); Keyboard.dismiss(); setB(person.birth); if (!/^\d/.test(person.name)) setNames(n => ({ ...n, b: person.name })); }}
+            onPress={() => { selectionHaptic(); Keyboard.dismiss(); setB(person.birth); if (!/^\d/.test(person.name)) setNames(n => ({ ...n, b: person.name })); }}
             style={({ pressed }) => [s.pill, active && s.pillActive, pressed && { opacity: 0.7 }]}>
             <Text numberOfLines={1} style={[s.pillText, active && { color: lux.cream }]}>{person.name}</Text>
           </Pressable>;

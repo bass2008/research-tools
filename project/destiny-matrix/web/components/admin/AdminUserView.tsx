@@ -18,7 +18,7 @@ const ACCESS: Record<string, string> = {
 };
 
 export default function AdminUserView({ id }: { id: number }) {
-  const { L, t, api, when, money, paymentTargetLabel, counted, birthLabel, providerLabel } = useAdminLocale();
+  const { L, t, api, when, money, price, paymentTargetLabel, counted, birthLabel, providerLabel } = useAdminLocale();
   const { holdingLines } = localizedHoldings(L);
   const [card, setCard] = useState<AdminUserCard | null>(null);
   const [error, setError] = useAdminMessage();
@@ -171,7 +171,7 @@ export default function AdminUserView({ id }: { id: number }) {
                   <tr key={p.id}>
                     <td className="small">{when(p.paid_at ?? p.created_at)}</td>
                     <td>{p.tariff.display_name ?? p.tariff.name ?? "—"}</td>
-                    <td className="num">{money(p.amount)} ₽</td>
+                    <td className="num">{price(p)}{p.test ? <span className="dim small"> · {t("тест")}</span> : null}</td>
                     <td>{p.state === "refunded"
                         ? t("возвращён")
                         : p.state === "paid"

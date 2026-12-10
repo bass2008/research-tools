@@ -145,8 +145,8 @@ def extra_urls() -> list[str]:
         return []
     out = []
     for line in EXTRA.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if line and not line.startswith("#") and line not in out:
+        line = line.split("#", 1)[0].strip()
+        if line and line not in out:
             out.append(line)
     return out
 
@@ -220,8 +220,7 @@ def cmd_send(args) -> int:
     done = set() if args.again else journal()
     queue = [r for r in build_queue(args.sitemap, args.seen) if r[1] not in done]
     if args.only:
-        wanted = {l.strip() for l in args.only.read_text(encoding="utf-8").splitlines()
-                  if l.strip() and not l.startswith("#")}
+        wanted = {l.split("#", 1)[0].strip() for l in args.only.read_text(encoding="utf-8").splitlines()} - {""}
         queue = [r for r in queue if r[1] in wanted]
     if args.priority:
         wanted = set(args.priority.split(","))

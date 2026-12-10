@@ -49,7 +49,7 @@ export default function AdminPulse() {
         .errors()
         .then((e) => alive && setErrors(e.items))
         .catch(() => {
-          /* журнал ошибок — дополнение, без него панель работает */
+          /* quiet: журнал ошибок — дополнение, без него панель работает */
         });
     };
     load();

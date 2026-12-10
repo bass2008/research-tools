@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { router, type Href } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { pointsOf } from '@/lib/pair/engine';
@@ -7,6 +7,7 @@ import { useApp } from '../state/AppState';
 import { usePersonalReport } from '../state/usePersonalReport';
 import { useReadingProgress } from '../state/useReadingProgress';
 import { chapterHref, type ReportParams } from '../native/personalReading';
+import { isReading } from '../native/contracts';
 import { Body, Page, RemoteStatus, fonts } from './ui';
 import { AppLink } from './AppLink';
 import { PersonalChart } from './PersonalChart';
@@ -22,12 +23,23 @@ import { useWhyRender } from '../perf/PerformanceLogger';
 
 export function PersonalReport({ params, tab = false, other = false }: { params: ReportParams; tab?: boolean; other?: boolean }) {
   useWhyRender('PersonalReport', { params, tab, other });
-  const { session, t } = useApp();
+  const { session, t, api } = useApp();
   const { calculation, sections, remote, saved, rights, readerKey, engine, id } = usePersonalReport(params);
   const { readKeys } = useReadingProgress(readerKey);
   const openChapter = (key: string) => router.push(chapterHref(params, key) as Href);
   const initialHref = params.chapter ? chapterHref(params, params.chapter) : null;
   const Screen = tab ? LuxPage : Page;
+  // the PDF and share of a matrix not in the account save it first, without leaving the screen
+  const [made, setMade] = useState<{ key: string; id: number } | null>(null);
+  const dateKey = calculation ? `${calculation.birth}:${calculation.sex}` : '';
+  const madeId = made?.key === dateKey ? made.id : undefined;
+  const saveForActions = async () => {
+    const row = await api('/readings', isReading, { method: 'POST',
+      body: { product: 'personal', inputs: { birth: calculation!.birth, sex: calculation!.sex }, title: '' } });
+    setMade({ key: dateKey, id: row.id });
+    return row.id;
+  };
+  const fresh = !id && !!calculation && !params.slug;
   useEffect(() => {
     if (initialHref) router.push(initialHref as Href);
   }, [initialHref]);
@@ -50,8 +62,10 @@ export function PersonalReport({ params, tab = false, other = false }: { params:
       dates={calculation.birth ? [engine.birthLabel(calculation.birth)] : []} points={pointsOf(calculation)}
       subtitle={saved.data?.row.unlocked || rights.unlimited ? t('Полный разбор', 'Full reading') : t('Знакомство с собой', 'Getting to know yourself')} />}
     {/* as on the site: saving, the PDF and sharing sit right under the chart */}
-    {!id && calculation && !params.slug && <SaveMatrix birth={calculation.birth} sex={calculation.sex} />}
-    {saved.data && <ReadingActions id={saved.data.row.id} unlocked={!!saved.data.row.unlocked} until={saved.data.row.access_until} />}
+    {fresh && madeId === undefined && <SaveMatrix birth={calculation.birth} sex={calculation.sex} />}
+    {/* one element for a saved matrix and a new one: a save made by the PDF button keeps the button's own wait */}
+    {(saved.data || fresh) && <ReadingActions id={saved.data?.row.id ?? madeId} save={saveForActions}
+      unlocked={saved.data ? !!saved.data.row.unlocked : rights.unlimited} until={saved.data?.row.access_until ?? rights.until ?? null} />}
     {params.id && !session ? <AppLink testID="report-auth"
       href={authHref('login', `/report?${new URLSearchParams({ id: params.id })}`)}
       label={t('Войти, чтобы открыть разбор', 'Sign in to open your reading')} />

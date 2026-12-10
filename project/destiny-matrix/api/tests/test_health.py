@@ -14,7 +14,8 @@ def test_health_reports_dead_db(client, db_engine):
 
     r = client.get("/api/health")
     event.remove(db_engine, "connect", boom)
-    assert r.status_code == 200
+    # the container's healthcheck reads only the status: a dead database must not look healthy
+    assert r.status_code == 503
     assert r.json()["db"] is False
 
 

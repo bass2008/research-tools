@@ -66,7 +66,7 @@ export default function TariffsProvider({ locale: requestedLocale, ...localeProp
         }
       })
       .catch(() => {
-        /* цена не пришла: показываем «уточняется», а не число из кода */
+        /* quiet: цена не пришла: показываем «уточняется», а не число из кода */
       });
     return () => {
       alive = false;

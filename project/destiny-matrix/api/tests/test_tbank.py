@@ -599,6 +599,37 @@ def test_sweep_writes_down_provider_errors(client, db, bank, monkeypatch):
     assert "банк недоступен" in job.entries()[0]["error"]
 
 
+def test_a_bank_that_does_not_answer_the_sweep_is_heard(client, db, bank, journal, auth, monkeypatch):
+    import json as _json
+    from app import signals, sweep
+    from app.config import settings
+    from app.models import ErrorLog, Notification
+
+    auth(settings.admins[0])
+    start(client, "lost-again@example.ru")
+    monkeypatch.setattr(payments.PROVIDERS["tbank"], "state",
+                        lambda _id: (_ for _ in ()).throw(payments.PaymentError("GetState: банк недоступен (timed out)")))
+    sweep.run(db)
+    signals.drain()
+    db.expire_all()
+    assert any(r.path == "tbank.state" and "банк недоступен" in r.message for r in db.scalars(select(ErrorLog)))
+    kinds = [_json.loads(n.data)["kind"] for n in db.scalars(select(Notification).where(Notification.type == signals.TYPE))]
+    assert "tbank.state" in kinds
+
+
+def test_a_crashed_sweep_is_heard(db, journal, auth, monkeypatch):
+    import pytest as _pytest
+    from app import signals, sweep
+    from app.models import ErrorLog
+
+    monkeypatch.setattr(sweep, "run", lambda: (_ for _ in ()).throw(RuntimeError("database is locked")))
+    with _pytest.raises(RuntimeError):
+        sweep.main()
+    signals.drain()
+    db.expire_all()
+    assert any(r.path == "sweep" and "database is locked" in r.message for r in db.scalars(select(ErrorLog)))
+
+
 def test_sweep_ignores_old_and_settled_payments(client, db, bank):
     import datetime as dt
 

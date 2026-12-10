@@ -9,7 +9,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from . import audit, errors, geo, newyear, offers, payments, presence, products, site_visits, sites, store, visit_batch
+from . import audit, errors, geo, logs, newyear, offers, payments, presence, products, signals, site_visits, sites, store, visit_batch
 from .client import client_kind
 from .config import settings
 from .db import get_db
@@ -19,10 +19,11 @@ from .http_errors import LocalizedHTTPException, message_translations
 from .routers import ROUTERS
 from .schemas import PulseIn
 from .startup import startup
-from .i18n import current_locale, negotiate_locale, using_locale, validation_message, say
+from .i18n import current_locale, is_validation, negotiate_locale, using_locale, validation_message, say
 
 
 def create_app() -> FastAPI:
+    logs.setup()
     settings.check()
     sites.profiles()
     # Локальное хранилище чистится ровно здесь, при поднятии приложения: ленивая чистка при первой
@@ -119,12 +120,16 @@ def create_app() -> FastAPI:
 
     @app.exception_handler(LocalizedHTTPException)
     def localized_error(_request: Request, exc: LocalizedHTTPException) -> JSONResponse:
+        signals.answered(exc.status_code, exc.detail, exc.__cause__)
         return JSONResponse({"detail": exc.detail, "messages": exc.messages, **({"code": exc.code} if exc.code else {})},
                             status_code=exc.status_code, headers=exc.headers)
 
     @app.exception_handler(ValueError)
-    def value_error(_request: Request, exc: ValueError) -> JSONResponse:
+    def value_error(request: Request, exc: ValueError) -> JSONResponse:
         # движок валидирует дату сам: будущее и до 1900 года — это 400, а не 500
+        if not is_validation(exc):
+            # any other ValueError is our code failing, not the visitor's date: it must not pass as a quiet 400
+            signals.failure("server.value_error", f"{request.method} {request.url.path}: {signals.describe(exc)}", exc=exc)
         messages = message_translations(lambda: validation_message(exc))
         return JSONResponse({"detail": messages[current_locale()], "messages": messages}, status_code=400)
 

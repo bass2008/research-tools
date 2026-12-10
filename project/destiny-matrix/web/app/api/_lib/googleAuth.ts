@@ -58,7 +58,7 @@ export async function googleLink(req: Request, action: "challenge" | "link" | "u
   }
   if (action === "challenge") return forward("/auth/google/link/challenge", { source: req, method: "POST", body: {}, auth: true });
   if (!/^application\/json(?:\s*;|$)/i.test(req.headers.get("content-type") ?? "")) return json({ detail: "JSON required" }, 415);
-  const body: unknown = await req.json().catch(() => null);
+  const body: unknown = await req.json().catch(() => /* quiet: a body that is not JSON is refused below */ null);
   const { credential, challenge } = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
   if (typeof credential !== "string" || !credential.trim() || credential.length > 16_384
     || typeof challenge !== "string" || !challenge.trim() || challenge.length > 2048)
@@ -144,7 +144,7 @@ function leave(target: string): NextResponse {
 
 export async function googleCallback(req: Request): Promise<NextResponse> {
   if (req.method === "POST") {
-    const form = await req.formData().catch(() => null);
+    const form = await req.formData().catch(() => /* quiet: a form that does not parse is refused below */ null);
     const field = (name: string, limit: number) => {
       const value = form?.get(name);
       return typeof value === "string" && value.length <= limit ? value : undefined;
@@ -171,6 +171,6 @@ export async function googleCallback(req: Request): Promise<NextResponse> {
   const reply = await forward("/auth/google/link", { source: req, method: "POST", auth: true,
     body: { credential: answer.id_token, challenge: flow.challenge } });
   if (reply.ok) return go(flow.back);
-  const data = await reply.json().catch(() => null) as { code?: unknown } | null;
+  const data = await reply.json().catch(() => /* quiet: the status decides; the body only adds the code */ null) as { code?: unknown } | null;
   return go(withError(flow.back, typeof data?.code === "string" && /^google_[a-z_]{1,40}$/.test(data.code) ? data.code : "google_failed"));
 }

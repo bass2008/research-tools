@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
+import { selectionHaptic } from '../native/haptics';
 import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
-import * as Haptics from 'expo-haptics';
 import type { SectionOut } from '@/lib/publicSpec';
 import { useApp } from '../state/AppState';
 import { addDays, dayOf, isEvening, keyOf, monthNumber, parseBirth, periodOf, yearOf } from '@/lib/today/model';
@@ -48,7 +48,7 @@ function MyDayContent({ birth, points, dateKey, sections = [], onChapter, onSele
   useFocusEffect(useCallback(() => {
     const visit = () => {
       if (todayArcanum && AppState.currentState === 'active') {
-        void journal.visit(dateKey, todayArcanum).catch(() => {});
+        void journal.visit(dateKey, todayArcanum).catch(() => { /* quiet: a note kept on the phone only */ });
       }
     };
     visit();
@@ -56,7 +56,7 @@ function MyDayContent({ birth, points, dateKey, sections = [], onChapter, onSele
     return () => state.remove();
   }, [journal, dateKey, todayArcanum]));
   const select = useCallback((index: number) => {
-    void Haptics.selectionAsync().catch(() => {});
+    selectionHaptic();
     const next = Math.max(0, Math.min(6, index));
     setSelected(next); onSelect?.(next);
   }, [onSelect]);

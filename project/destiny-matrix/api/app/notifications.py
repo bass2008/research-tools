@@ -23,7 +23,7 @@ from .security import create_mail_login_token
 log = logging.getLogger("arcana.notifications")
 ADMIN_TYPE = "admin_payment_succeeded"
 # admin-only notes: no sign-in link in the letter, never delivered to a non-admin
-ADMIN_TYPES = {ADMIN_TYPE, "admin_app_update_failing", "admin_store_billing_unavailable"}
+ADMIN_TYPES = {ADMIN_TYPE, "admin_app_update_failing", "admin_store_billing_unavailable", "admin_service_failure"}
 TEST_TYPE = "test"
 
 
@@ -161,6 +161,9 @@ def render(notification: Notification, locale: str, *, email: bool = False,
             amount += f" ({'tax' if en else 'налог'} {d['tax']/100:.2f})"
         if store and d.get("list_price") and d.get("currency") != "RUB":
             amount += f" · {'order price' if en else 'цена заказа'} {d['list_price'] // 100} ₽"
+        if d.get("test"):
+            title += " (test)" if en else " (тестовая)"
+            amount += " · test purchase, nothing charged" if en else " · тестовая покупка, деньги не списаны"
         body = f"{d.get('offer_name', '')} · {amount}\n{d.get('buyer_email', '')}\n" + (
             f"Payment {d.get('payment_id')} · Order {d.get('purchase_id')}" if en else
             f"Платёж {d.get('payment_id')} · Заказ {d.get('purchase_id')}")
@@ -177,12 +180,8 @@ def render(notification: Notification, locale: str, *, email: bool = False,
             body += f"\n{d['error']}"
         href, action = "/admin?tab=mobile", "Roll back" if en else "Откатить"
     elif kind == "admin_store_billing_unavailable":
-        reasons = {
-            "server_off": ("Google Play is off on the server", "на сервере выключен Google Play"),
-            "billing_error": ("Google Play on the phone did not answer", "Google Play на телефоне не ответил"),
-            "no_country": ("Google Play did not name the country", "Google Play не назвал страну"),
-            "no_products": ("Google Play returned no products", "Google Play не отдал товары"),
-        }
+        # letters of 09.12.2026, before the payment alarm moved into signals.py (admin_service_failure)
+        from .signals import BILLING_REASONS as reasons
         why = reasons.get(str(d.get("reason")), (str(d.get("reason")), str(d.get("reason"))))[0 if en else 1]
         title = "In-app payments are down" if en else "Оплата в приложении не работает"
         where = f"country {d.get('country') or '—'}, app {d.get('app_version') or '—'}" if en else \
@@ -194,6 +193,14 @@ def render(notification: Notification, locale: str, *, email: bool = False,
                 f"Сборка Google: {why}. Покупатели видят «Оплата сломалась», Т-Банк не предлагается. {where}; {times}.")
         body += f"\n{d.get('site_origin', '')}"
         href, action = "/admin?tab=mobile", "Open admin" if en else "Открыть админку"
+    elif kind == "admin_service_failure":
+        from . import signals
+        title = f"{'Failure' if en else 'Сбой'}: {signals.label(str(d.get('kind')), en)}"
+        times = ("first failure" if en else "первый сбой") if d.get("first") else \
+            (f"{d.get('count')} failures in the last hour" if en else f"сбоев за последний час: {d.get('count')}")
+        waited = f"; {'waited' if en else 'ждали'} {d['waited']} {'s' if en else 'с'}" if d.get("waited") is not None else ""
+        body = f"{d.get('reason', '')}{waited}\n{d.get('kind')} · {times}\n{d.get('site_origin', '')}"
+        href, action = "/admin", "Open admin" if en else "Открыть админку"
     else:
         raise ValueError("Unknown business notification type")
     return {"title": title, "text": body, "action": {"label": action, "href": href}}
@@ -240,10 +247,11 @@ def deliver_emails(db: Session, ids: list[int]) -> int:
             delivery.email_status = "sent" if ok else "failed"
             failed += int(not ok)
             db.commit()
-        except Exception:
+        except Exception as exc:
             db.rollback()
             failed += 1
-            log.exception("Ошибка письма delivery_id=%s", did)
+            from . import signals
+            signals.failure("notifications.email", f"доставка {did}: {signals.describe(exc)}", alert=True, exc=exc)
             try:
                 delivery = db.get(NotificationDelivery, did)
                 if delivery:
@@ -326,8 +334,9 @@ def start() -> threading.Thread:
             try:
                 with SessionLocal() as db:
                     log.info("проверка окончаний подписок: %s", check_expirations(db))
-            except Exception:                      # noqa: BLE001
-                log.exception("проверка окончаний подписок упала")
+            except Exception as exc:               # noqa: BLE001
+                from . import signals
+                signals.failure("notifications.expirations", signals.describe(exc), alert=True, exc=exc)
 
     thread = threading.Thread(target=loop, name="notifications", daemon=True)
     thread.start()

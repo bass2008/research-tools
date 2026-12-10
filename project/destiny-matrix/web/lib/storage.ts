@@ -32,7 +32,7 @@ function announce(v: StoredBirth | null): void {
     document.documentElement.toggleAttribute("data-birth", !!v);
     window.dispatchEvent(new CustomEvent(BIRTH_EVENT, { detail: v }));
   } catch {
-    /* сервер или старый браузер — синхронизировать нечего */
+    /* quiet: сервер или старый браузер — синхронизировать нечего */
   }
 }
 
@@ -45,7 +45,7 @@ export function saveBirth(v: StoredBirth): void {
     // Нужна и между страницами: форма в энциклопедии сохраняет дату, затем открывает главную.
     sessionStorage.setItem(CALCULATION_REQUEST_KEY, JSON.stringify(v));
   } catch {
-    /* приватный режим: дата остаётся в памяти вкладки */
+    /* quiet: приватный режим: дата остаётся в памяти вкладки */
   }
   announce(v);
 }
@@ -59,14 +59,14 @@ export function alignBirth(v: StoredBirth, share = true): void {
   try {
     localStorage.setItem(BIRTH_KEY, JSON.stringify(v));
   } catch {
-    /* приватный режим: дата остаётся в памяти вкладки */
+    /* quiet: приватный режим: дата остаётся в памяти вкладки */
   }
   // Отметка `aligned` нужна, чтобы согласование не выглядело как нажатие «Рассчитать»: иначе
   // навигация уводила человека с текущей страницы на главную к открытому разбору.
   try {
     window.dispatchEvent(new CustomEvent(BIRTH_EVENT, { detail: { ...v, aligned: true } }));
   } catch {
-    /* сервер или старый браузер */
+    /* quiet: сервер или старый браузер */
   }
 }
 
@@ -84,7 +84,7 @@ export function takeCalculationRequest(): StoredBirth | null {
       }
     }
   } catch {
-    /* приватный режим: остаётся память модуля */
+    /* quiet: приватный режим: остаётся память модуля */
   }
   const pending = stored ?? calculationRequest;
   calculationRequest = null;
@@ -122,7 +122,7 @@ export function clearBirth(share = false): void {
     sessionStorage.removeItem(BIRTH_KEY);
     sessionStorage.removeItem(CALCULATION_REQUEST_KEY);
   } catch {
-    /* ignore */
+    /* quiet: ignore */
   }
   announce(null);
 }
@@ -134,7 +134,7 @@ export function cachePaid(paid: boolean): void {
     if (paid) localStorage.setItem(TARIFF_CACHE_KEY, "1");
     else localStorage.removeItem(TARIFF_CACHE_KEY);
   } catch {
-    /* ignore */
+    /* quiet: ignore */
   }
 }
 
@@ -148,7 +148,7 @@ export function rememberSigned(signed: boolean): void {
     if (signed) localStorage.setItem(SIGNED_KEY, "1");
     else localStorage.removeItem(SIGNED_KEY);
   } catch {
-    /* ignore */
+    /* quiet: ignore */
   }
   if (signed) document.documentElement.setAttribute("data-signed", "");
   else document.documentElement.removeAttribute("data-signed");
@@ -168,7 +168,7 @@ export function forgetSession(): void {
     localStorage.removeItem(OWNER_KEY);
     for (const key of LEGACY_KEYS) localStorage.removeItem(key);
   } catch {
-    /* ignore */
+    /* quiet: ignore */
   }
 }
 
@@ -224,12 +224,12 @@ export function savePair(v: StoredPair, share = true): void {
   try {
     sessionStorage.setItem(PAIR_KEY, JSON.stringify(v));
   } catch {
-    /* приватный режим: пара остаётся в памяти вкладки */
+    /* quiet: приватный режим: пара остаётся в памяти вкладки */
   }
   try {
     window.dispatchEvent(new CustomEvent(PAIR_EVENT, { detail: v }));
   } catch {
-    /* сервер */
+    /* quiet: сервер */
   }
 }
 
@@ -241,7 +241,7 @@ export function loadPair(): StoredPair | null {
       if (validPair(value)) return value;
     }
   } catch {
-    /* приватный режим */
+    /* quiet: приватный режим */
   }
   return pairMemory;
 }
@@ -256,7 +256,7 @@ export function holdPair(): void {
   try {
     localStorage.setItem(HELD_PAIR_KEY, JSON.stringify({ pair, at: Date.now() }));
   } catch {
-    /* приватный режим */
+    /* quiet: приватный режим */
   }
 }
 
@@ -267,7 +267,7 @@ export function restoreHeldPair(): void {
     const held = raw ? JSON.parse(raw) as { pair?: unknown; at?: number } : null;
     if (held && Date.now() - (held.at ?? 0) < HELD_PAIR_TTL && validPair(held.pair)) savePair(held.pair);
   } catch {
-    /* приватный режим */
+    /* quiet: приватный режим */
   }
 }
 
@@ -291,9 +291,9 @@ function shareChoice(choice: AccountChoice): void {
   if (!wasSigned()) return;
   try {
     void fetch("/api/people", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(toAccount(choice)) })
-      .catch(() => {});
+      .catch(() => { /*quiet:  quiet: netwatch reports the request; the choice stays on this device */ });
   } catch {
-    /* сервер */
+    /* quiet: сервер */
   }
 }
 

@@ -111,6 +111,10 @@ export default function PairCalculator({ example, mine = null, top, lead, sells 
   const unlimited = useOfferMode("pair") !== "sell";
   const router = useRouter();
   const [owned, setOwned] = useState<ReadingItem[]>([]);
+  // the account's pairs did not come: a bought pair would look unbought and offer a second payment
+  const [ownedFailed, setOwnedFailed] = useState(false);
+  // the subscriber's or the owner's full texts did not come: the free ones must not pass for theirs
+  const [unitsFailed, setUnitsFailed] = useState(false);
   const [opening, setOpening] = useState(false);
 
   // Купленную пару и подписку человек открывает отсюда же: иначе кнопка вела бы на оплату,
@@ -120,7 +124,8 @@ export default function PairCalculator({ example, mine = null, top, lead, sells 
       setOwned([]);
       return;
     }
-    localizedApi(L).api.readings("pair").then((res) => setOwned(res.items)).catch(() => setOwned([]));
+    setOwnedFailed(false);
+    localizedApi(L).api.readings("pair").then((res) => setOwned(res.items)).catch(() => { setOwned([]); setOwnedFailed(true); });
   }, [signedIn, L]);
 
   const result: PairResult | null = useMemo(() => {
@@ -150,9 +155,11 @@ export default function PairCalculator({ example, mine = null, top, lead, sells 
     fetch(`/api/pair/units?keys=${encodeURIComponent(fullKeys)}`, { headers: { "Accept-Language": L } })
       .then((res) => (res.ok ? res.json() : null))
       .then((body) => {
-        if (alive && body?.units) setFull({ keys: fullKeys, units: body.units as Record<string, PairUnit | null> });
+        if (!alive) return;
+        if (body?.units) { setFull({ keys: fullKeys, units: body.units as Record<string, PairUnit | null> }); setUnitsFailed(false); }
+        else setUnitsFailed(true);
       })
-      .catch(() => undefined);
+      .catch(() => { if (alive) setUnitsFailed(true); });
     return () => {
       alive = false;
     };
@@ -174,7 +181,7 @@ export default function PairCalculator({ example, mine = null, top, lead, sells 
     if (!renamed) return;
     localizedApi(L).api.saveReading("pair", pair)
       .then((row) => setOwned((rows) => rows.map((r) => (r.id === row.id ? { ...r, inputs: row.inputs } : r))))
-      .catch(() => undefined);
+      .catch(() => /* quiet: netwatch reports the request; the saved name stays as it was */ undefined);
   }, [renamed, L]);
   const serverUnits = mineHere?.unlocked && mineHere.id === openId ? mineHere.units : null;
   const [ownUnits, setOwnUnits] = useState<{ id: number; units: Record<string, PairUnit | null> } | null>(null);
@@ -184,9 +191,11 @@ export default function PairCalculator({ example, mine = null, top, lead, sells 
     fetch(`/api/pair/reading-units?id=${openId}`, { headers: { "Accept-Language": L } })
       .then((res) => (res.ok ? res.json() : null))
       .then((body) => {
-        if (alive && body?.units) setOwnUnits({ id: openId, units: body.units as Record<string, PairUnit | null> });
+        if (!alive) return;
+        if (body?.units) { setOwnUnits({ id: openId, units: body.units as Record<string, PairUnit | null> }); setUnitsFailed(false); }
+        else setUnitsFailed(true);
       })
-      .catch(() => undefined);
+      .catch(() => { if (alive) setUnitsFailed(true); });
     return () => {
       alive = false;
     };
@@ -204,7 +213,7 @@ export default function PairCalculator({ example, mine = null, top, lead, sells 
       .then((body) => {
         if (alive && body?.units) setUnits(body.units as Record<string, PairUnit | null>);
       })
-      .catch(() => undefined);
+      .catch(() => /* quiet: netwatch reports the request; the free preview is the fallback */ undefined);
     return () => {
       alive = false;
     };
@@ -218,7 +227,7 @@ export default function PairCalculator({ example, mine = null, top, lead, sells 
         const offer = (body?.items as Tariff[] | undefined)?.find((t) => t.id === "pair");
         if (alive && offer) { setPrice(localizedTariffs(L).priceLabel(offer)); setPairOffer(offer); }
       })
-      .catch(() => undefined);
+      .catch(() => /* quiet: netwatch reports the request; the price comes with the offer */ undefined);
     return () => {
       alive = false;
     };
@@ -379,6 +388,16 @@ export default function PairCalculator({ example, mine = null, top, lead, sells 
 
   return hero(
     <div id="result">
+      {unitsFailed ? (
+        <p className="err" role="alert" data-testid="pair-units-failed">
+          {L === "en" ? "The full couple reading did not load: reload the page." : "Полный разбор пары не загрузился: обновите страницу."}
+        </p>
+      ) : null}
+      {ownedFailed ? (
+        <p className="err" role="alert" data-testid="pair-owned-failed">
+          {L === "en" ? "Your purchases could not be checked: reload the page before paying." : "Не удалось проверить ваши покупки: обновите страницу перед оплатой."}
+        </p>
+      ) : null}
       <PairReport
       locale={L}
       result={result}
@@ -388,7 +407,7 @@ export default function PairCalculator({ example, mine = null, top, lead, sells 
       units={openUnits ?? fullUnits ?? (isExample ? example.units : mineHere ? mineHere.units : units)}
       mode={openUnits || fullUnits ? "full" : "free"}
       example={isExample}
-      buyHref={isExample || !sells ? undefined : buyHref("pair", savedId)}
+      buyHref={isExample || !sells || ownedFailed ? undefined : buyHref("pair", savedId)}
       open={open}
       pdf={openId && openUnits ? <><SavePdfButton locale={L} readingId={openId} /><ShareButton kind="pair" id={openId} label={pairDates(L, pair.a.birth, pair.b.birth)} /></> : fullUnits ? open : save}
       price={price}

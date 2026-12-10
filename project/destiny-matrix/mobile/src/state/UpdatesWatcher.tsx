@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { report } from '../native/report';
 import { AppState, Platform, StyleSheet, Text, View } from 'react-native';
 import * as Updates from 'expo-updates';
 import { useApp } from './AppState';
@@ -10,24 +11,28 @@ import { fonts } from '../components/ui';
 
 const AGAIN_MS = 10 * 60 * 1000;
 
-const offline = (error: unknown) => /network|timeout|unable to resolve|failed to connect|offline/i.test(String(error));
+const offline = (error: unknown) => /network|unable to resolve|failed to connect|offline/i.test(String(error));
+const updateCode = (error: unknown) => /timeout|timed out/i.test(String(error)) ? 'timeout' : 'error';
 
 // docs/mobile-requirements.md «Версии и обновления»: a JS update downloaded on a launch or a return to the app runs on
 // the next launch; a critical one restarts the app at once with a short notice
 export function UpdatesWatcher() {
   const { t, session } = useApp();
-  const { isUpdatePending, downloadedUpdate } = Updates.useUpdates();
+  const { isUpdatePending, downloadedUpdate, checkError, downloadError } = Updates.useUpdates();
+  // the launch's own check (ON_LOAD) and its download fail here, not in check() below: they used to reach nobody
+  useEffect(() => { if (checkError && !offline(checkError)) report('UpdateCheckFailed', updateCode(checkError), 'update_check'); }, [checkError]);
+  useEffect(() => { if (downloadError && !offline(downloadError)) report('UpdateDownloadFailed', updateCode(downloadError), 'update_download'); }, [downloadError]);
   const account = session && !session.deletion ? String(session.user.id) : null;
   // the update server tells devices apart for the admin's «Устройства»: the account and the model ride along with every
   // update check (Expo-Extra-Params); a marked device gets the test channel on any build
   useEffect(() => {
-    if (Updates.isEnabled) void Updates.setExtraParamAsync('account', account).catch(() => undefined);
+    if (Updates.isEnabled) void Updates.setExtraParamAsync('account', account).catch(() => /* quiet: a device mark for the admin */ undefined);
   }, [account]);
   useEffect(() => {
     const model = String((Platform.constants as { Model?: unknown }).Model ?? '').replace(/[^\x20-\x7e]/g, '').slice(0, 64);
-    if (Updates.isEnabled && model) void Updates.setExtraParamAsync('model', model).catch(() => undefined);
-    if (Updates.isEnabled) void Updates.setExtraParamAsync('build', buildKind()).catch(() => undefined);
-    if (Updates.isEnabled) void deviceId().then(id => id ? Updates.setExtraParamAsync('device', id) : undefined).catch(() => undefined);
+    if (Updates.isEnabled && model) void Updates.setExtraParamAsync('model', model).catch(() => /* quiet: a device mark for the admin */ undefined);
+    if (Updates.isEnabled) void Updates.setExtraParamAsync('build', buildKind()).catch(() => /* quiet: a device mark for the admin */ undefined);
+    if (Updates.isEnabled) void deviceId().then(id => id ? Updates.setExtraParamAsync('device', id) : undefined).catch(() => /* quiet: a device mark for the admin */ undefined);
   }, []);
   const critical = isUpdatePending && isCritical(downloadedUpdate?.manifest);
   const last = useRef(0);
@@ -43,9 +48,7 @@ export function UpdatesWatcher() {
       try {
         const found = await Updates.checkForUpdateAsync();
         if (found.isAvailable) await Updates.fetchUpdateAsync();
-      } catch (error) {
-        if (!offline(error)) reportError(new Error('ArcanaUpdateDownloadFailed'), 'update_download');
-      }
+      } catch { /* quiet: useUpdates above reports the same failure (checkError / downloadError) */ }
     };
     const sub = AppState.addEventListener('change', state => { if (state === 'active') void check(); });
     return () => sub.remove();

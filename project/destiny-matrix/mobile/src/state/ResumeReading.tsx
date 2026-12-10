@@ -23,7 +23,7 @@ export function ResumeReading() {
       try {
         if (state === 'background' && here.current) SecureStore.setItem(KEY, JSON.stringify({ href: here.current, at: Date.now() }));
         else if (state === 'active') void SecureStore.deleteItemAsync(KEY);
-      } catch { /* a lost place is only a convenience */ }
+      } catch { /* quiet: a lost place is only a convenience */ }
     });
     return () => sub.remove();
   }, []);
@@ -33,10 +33,10 @@ export function ResumeReading() {
     restored.current = true;
     let saved: { href?: string; at?: number } | null = null;
     try { saved = JSON.parse(SecureStore.getItem(KEY) ?? 'null'); } catch { saved = null; }
-    void SecureStore.deleteItemAsync(KEY).catch(() => undefined);
+    void SecureStore.deleteItemAsync(KEY).catch(() => /* quiet: the resume place */ undefined);
     if (!saved?.href || !READING.test(saved.href) || Date.now() - (saved.at ?? 0) > FRESH_MS) return;
     const href = saved.href;
-    void Linking.getInitialURL().then(url => { if (!url) router.push(href as Href); }).catch(() => undefined);
+    void Linking.getInitialURL().then(url => { if (!url) router.push(href as Href); }).catch(() => /* quiet: no launch link means no resume */ undefined);
   }, [nav?.key]);
   return null;
 }

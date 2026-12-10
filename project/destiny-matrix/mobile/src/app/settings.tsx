@@ -261,7 +261,7 @@ export default function Settings() {
         Alert.alert(t('Удалить кэш и данные?', 'Clear cache and data?'), t('Приложение выйдет из аккаунта, сотрёт все данные и кэши и закроется. При следующем запуске оно будет как после установки.', 'The app signs out, erases all its data and caches and closes. Next time it starts as if just installed.'), [
           { text: t('Отмена', 'Cancel'), style: 'cancel' },
           { text: t('Удалить и закрыть', 'Clear and close'), style: 'destructive', onPress: () => {
-            void app.logout().catch(() => {}).then(clearAppData).catch(e => Alert.alert(t('Не удалось очистить', 'Unable to clear'), e instanceof Error ? e.message : String(e)));
+            void app.logout().catch(() => { /* quiet: clearAppData right after erases the storage anyway */ }).then(clearAppData).catch(e => Alert.alert(t('Не удалось очистить', 'Unable to clear'), e instanceof Error ? e.message : String(e)));
           } },
         ]);
       }} />}

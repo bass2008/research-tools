@@ -1,3 +1,4 @@
+import { upstreamFailure } from "./failures";
 import { requestSiteHeaders } from "@/lib/siteProfile.server";
 import { clientKind } from "@/lib/inApp";
 import { requestLocale } from "@/lib/i18n/request";
@@ -148,9 +149,11 @@ export async function forward(path: string, opts: ForwardOptions = {}): Promise<
   }
 
   let res: Response;
+  const started = Date.now();
   try {
     res = await fetch(upstreamUrl(path), { method, headers, body: payload, cache: "no-store" });
-  } catch {
+  } catch (error) {
+    upstreamFailure("forward", method, path, started, error);
     return jsonError(D.bffErrors.upstreamDown, L, 502);
   }
 

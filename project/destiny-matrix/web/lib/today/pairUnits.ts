@@ -29,7 +29,7 @@ export function openUnitKeys(me: string, births: string[]): string[] {
     try {
       const p = computePair(me, birth).p as unknown as Points;
       for (const id of FREE) { const key = unitKey(id, p); if (key) out.add(key); }
-    } catch { /* an impossible date has no couple */ }
+    } catch { /* quiet: an impossible date has no couple */ }
   }
   return [...out].sort();
 }

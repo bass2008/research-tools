@@ -1,8 +1,8 @@
 import { useEffect, useState, type ComponentProps } from 'react';
+import { selectionHaptic } from '../native/haptics';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeArea } from './safeArea';
 import * as SecureStore from 'expo-secure-store';
-import * as Haptics from 'expo-haptics';
 import { useIsFocused } from 'expo-router';
 import { forLocale as mapForLocale } from '@/lib/matrixMap';
 import { forLocale as arcanaForLocale } from '@/lib/arcana';
@@ -37,7 +37,7 @@ export function PersonalChart({ points, sections = [], initialPoint, onReadChapt
     let live = true;
     void SecureStore.getItemAsync('arcana.point-tapped').then(value => {
       if (live) setHint(value !== '1');
-    }).catch(() => {});
+    }).catch(() => { /* quiet: a hint flag */ });
     return () => { live = false; };
   }, []);
   const point = mapForLocale(locale).MAP_POINTS.find(p => p.symbol === selected || p.key === selected);
@@ -51,11 +51,11 @@ export function PersonalChart({ points, sections = [], initialPoint, onReadChapt
       points={points} selectedPoint={point?.symbol} showCaption={false} luxury={luxury}
         onSelectPoint={symbol => {
           setSelected(symbol); setOpen(true); setHint(false);
-          void Haptics.selectionAsync().catch(() => {});
-          void SecureStore.setItemAsync('arcana.point-tapped', '1').catch(() => {});
+          selectionHaptic();
+          void SecureStore.setItemAsync('arcana.point-tapped', '1').catch(() => { /* quiet: a hint flag */ });
         }} />
     <FocusedModal visible={open && !!arcanum} transparent animationType={reduced ? 'none' : 'slide'} onRequestClose={() => setOpen(false)}>
-      <SafeAreaView style={s.overlay}>
+      <SafeArea style={s.overlay} edges={['top', 'right', 'bottom', 'left']}>
         <Pressable style={StyleSheet.absoluteFill} accessibilityRole="button"
           accessibilityLabel={t('Закрыть', 'Close')} onPress={() => setOpen(false)} />
         <DesignSurface kind="paper">
@@ -95,7 +95,7 @@ export function PersonalChart({ points, sections = [], initialPoint, onReadChapt
             </ScrollView>
           </View>
         </DesignSurface>
-      </SafeAreaView>
+      </SafeArea>
     </FocusedModal>
   </>;
 }

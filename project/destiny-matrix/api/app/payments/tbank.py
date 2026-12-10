@@ -75,11 +75,18 @@ class Tbank:
                                          headers={"Content-Type": "application/json"})
         try:
             with urllib.request.urlopen(request, timeout=settings.tbank_timeout_seconds) as resp:
-                answer = json.loads(resp.read())
+                raw = resp.read()
         except urllib.error.HTTPError as exc:
             raise PaymentError(f"{method}: банк ответил {exc.code}", key="pay.gateway_http", code=exc.code) from exc
         except OSError as exc:
             raise PaymentError(f"{method}: банк недоступен ({exc})", key="pay.gateway_unavailable") from exc
+        # a proxy page or a broken answer is the bank failing, not a buyer's mistake: it must not fall to the 400 handler
+        try:
+            answer = json.loads(raw)
+        except ValueError:
+            answer = None
+        if not isinstance(answer, dict):
+            raise PaymentError(f"{method}: банк ответил не JSON ({raw[:80]!r})", key="pay.gateway_unavailable")
         if not answer.get("Success"):
             raise PaymentError(f"{method}: {answer.get('Message') or ''} "
                                f"{answer.get('Details') or ''} "

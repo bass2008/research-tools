@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Keyboard, Text, View } from 'react-native';
+import * as Router from 'expo-router';
 import { router } from 'expo-router';
 import type { Sex } from '@/lib/matrix';
 import { D } from '@/lib/i18n';
@@ -12,6 +13,9 @@ import { todayUi } from '@/lib/today/ui';
 import { LuxButton, lux } from './lux';
 import { openTab } from '../native/tabs';
 
+// screens rendered outside a navigator (tests) have none
+const useStackNavigation: () => { setOptions: (options: object) => void } | null = Router.useNavigation ?? (() => null);
+
 // `day`: the first screen of «Today» — as on the site, no sex field and the day opens right here.
 export function MyDateForm({ editing = false, luxury = false, day = false }: { editing?: boolean; luxury?: boolean; day?: boolean }) {
   const { me, saveMe } = useMe();
@@ -20,6 +24,7 @@ export function MyDateForm({ editing = false, luxury = false, day = false }: { e
   const [sex, setSex] = useState<Sex>(me?.sex ?? 'f');
   const [dateError, setDateError] = useState('');
   const Button = luxury ? LuxButton : Action;
+  const navigation = useStackNavigation();
   return <View style={{ gap: 18 }}>
     <DateFields value={birth} onChange={value => { setBirth(value); setDateError(''); }} luxury={luxury} />
     {!!dateError && <Text accessibilityRole="alert" style={styles.error}>{dateError}</Text>}
@@ -40,7 +45,13 @@ export function MyDateForm({ editing = false, luxury = false, day = false }: { e
         const value = check.iso;
         await saveMe({ birth: value, sex });
         Keyboard.dismiss();
-        if (editing && router.canGoBack()) { router.back(); return; }
+        if (editing && router.canGoBack()) {
+          // the slide back showed this screen emptied and the tab coming in from the left, its chart off its place
+          // for a third of a second: after a save the tab is simply there
+          navigation?.setOptions({ animation: 'none' });
+          requestAnimationFrame(() => router.back());
+          return;
+        }
         if (day) return;
         openTab({ pathname: '/matrix', params: { point: '', chapter: '', selection: String(Date.now()) } });
       }} />

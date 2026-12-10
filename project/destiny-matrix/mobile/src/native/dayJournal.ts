@@ -37,7 +37,7 @@ export function createDayJournal(birth: string) {
   };
   const enqueue = (action: () => Promise<void>) => {
     const result = queue.then(action);
-    queue = result.catch(() => {});
+    queue = result.catch(() => { /* quiet: the caller gets the action's own error */ });
     return result;
   };
   const update = (date: string, arcanum: number, note?: string) => enqueue(async () => {

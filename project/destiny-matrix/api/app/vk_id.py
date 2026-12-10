@@ -20,7 +20,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from . import audit, letter_wait, mail, sites
+from . import audit, letter_wait, mail, signals, sites
 from .config import settings
 from .db import begin_write
 from .google_sign_in import _ip_hash, digest, throttle
@@ -293,6 +293,7 @@ def _birth(value: object) -> str | None:
 
 def _post(url: str, form: dict) -> dict:
     step = url.rsplit("/", 1)[-1]
+    started = time.monotonic()
     # VK's front refuses a share of connections at times; a refused connection never reached VK,
     # so it is retried. A timeout after sending is not: the one-time code may already be spent.
     for attempt in range(CONNECT_ATTEMPTS):
@@ -302,10 +303,12 @@ def _post(url: str, form: dict) -> dict:
         except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
             log.warning("vk_id %s: %s, attempt %s", step, type(exc).__name__, attempt + 1)
             if attempt + 1 == CONNECT_ATTEMPTS:
+                signals.failure("vk_id", f"{step}: {type(exc).__name__} после {CONNECT_ATTEMPTS} попыток",
+                                waited=time.monotonic() - started, alert=True)
                 raise _unavailable() from None
             time.sleep(0.3 * (attempt + 1))
         except httpx.HTTPError as exc:
-            log.warning("vk_id %s: %s", step, type(exc).__name__)
+            signals.failure("vk_id", f"{step}: {type(exc).__name__}", waited=time.monotonic() - started, alert=True)
             raise _unavailable() from None
     try:
         body = response.json()
@@ -316,9 +319,15 @@ def _post(url: str, form: dict) -> dict:
         log.warning("vk_id %s: status=%s error=%s", step, response.status_code,
                     body.get("error") if isinstance(body, dict) else "not-json")
     if not isinstance(body, dict):
-        raise _unavailable() if response.status_code >= 500 else _invalid()
+        if response.status_code >= 500:
+            signals.failure("vk_id", f"{step}: VK ответил {response.status_code}", waited=time.monotonic() - started, alert=True)
+            raise _unavailable()
+        raise _invalid()
     if body.get("error"):
-        raise _unavailable() if body["error"] in ("server_error", "temporarily_unavailable", "slow_down") else _invalid()
+        if body["error"] in ("server_error", "temporarily_unavailable", "slow_down"):
+            signals.failure("vk_id", f"{step}: VK ответил {body['error']}", waited=time.monotonic() - started, alert=True)
+            raise _unavailable()
+        raise _invalid()
     if response.status_code != 200:
         raise _invalid()
     return body
@@ -518,7 +527,9 @@ def _provide_email(db: Session, request: Request, payload: EmailIn, seen: dict) 
         if payload.back:
             link += "&back=" + quote(payload.back, safe="")
         from .account_operations import service_mail
-        service_mail(address, "vk_link" if user else "vk_signup", link=link)
+        if not service_mail(address, "vk_link" if user else "vk_signup", link=link) and mail.enabled():
+            raise error(503, "Не удалось отправить письмо. Попробуйте ещё раз через минуту.",
+                    "The email could not be sent. Please try again in a minute.")
         _audit(request, "vk_link" if user else "vk_register", "pending", address)
         return {"ok": True, "verification_sent": True, "email": address, "wait": wait, "new_account": user is None}
     user, response = _open_account(db, address, subject, claims)

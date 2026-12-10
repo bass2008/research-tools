@@ -22,7 +22,7 @@ export default function Header({ locale: requestedLocale, ...localeProps }: ({
     <>
     <header className="site-header">
       {/* client navigation skips inline scripts: the first page marks a known date for the whole visit */}
-      <script dangerouslySetInnerHTML={{ __html: `try{var d=document.documentElement;if(localStorage.getItem("${SIGNED_KEY}"))d.setAttribute("data-signed","");if(localStorage.getItem("${BIRTH_KEY}")||sessionStorage.getItem("${BIRTH_KEY}"))d.setAttribute("data-birth","")}catch(e){}` }} />
+      <script dangerouslySetInnerHTML={{ __html: `try{var d=document.documentElement;if(localStorage.getItem("${SIGNED_KEY}"))d.setAttribute("data-signed","");if(localStorage.getItem("${BIRTH_KEY}")||sessionStorage.getItem("${BIRTH_KEY}"))d.setAttribute("data-birth","")}catch(e){/*quiet:  quiet: storage is optional for the header */}` }} />
       <a className="skip" href="#content">
         {D.nav.skip[L]}
       </a>

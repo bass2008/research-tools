@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
+import { selectionHaptic } from '../../native/haptics';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import * as Haptics from 'expo-haptics';
 import { initialOf, steadyPairs } from '@/lib/today/close';
 import { addDays, chartPoints, dayOf, keyOf, noon, pairLit, type Day } from '@/lib/today/model';
 import { useApp } from '../../state/AppState';
@@ -42,7 +42,7 @@ export function PairWeek({ people, dateKey, chosen }: { people: WeekPerson[]; da
   if (!rows.length) return null;
   const shown = cell ?? (offset === 0 ? { id: rows.find(row => row.person.id === chosen)?.person.id ?? rows[0].person.id, i: 0 } : null);
   const todayKey = keyOf(today);
-  const page = (next: number) => { void Haptics.selectionAsync().catch(() => {}); setOffset(next); setCell(null); };
+  const page = (next: number) => { selectionHaptic(); setOffset(next); setCell(null); };
   const shared = (ri: number, i: number) => rows.some((other, oi) => oi !== ri && other.week[i].n === rows[ri].week[i].n
     && !steady.keys.has(`${Math.min(ri, oi)}-${Math.max(ri, oi)}`));
   return <View testID="pair-week"><LuxCard>

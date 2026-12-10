@@ -10,6 +10,12 @@ x-site-profiles: &site-profiles >-
 # dev-надстройка туда физически не попадает.
 name: arcana
 
+# journald keeps the containers' output across releases: json-file logs went away with each recreated container
+x-logging: &logging
+  driver: journald
+  options:
+    tag: "{{.Name}}"
+
 services:
   api:
     image: ${REGISTRY:-arcana}/api:${TAG:-dev}
@@ -20,6 +26,8 @@ services:
       - path: .env
         required: false
     environment:
+      ERRORS_DSN: "https://fe01a913db274abfa2d89fab40134270ee5062e401454eedb583de12e53e16c9@k1.hawk.so/0"
+      ERRORS_ENVIRONMENT: api
       APP_ENV: ${APP_ENV:-prod}
       MOCK_PAYMENTS: ${MOCK_PAYMENTS:-0}
       # Единые правила доступа для всех языков. Флаг не зависит от домена.
@@ -61,6 +69,7 @@ services:
       timeout: 5s
       retries: 4
       start_period: 10s
+    logging: *logging
     restart: unless-stopped
 
   # Chromium для печати PDF. Отдельный контейнер: повышенные права и 300+ МБ памяти на печать
@@ -90,6 +99,7 @@ services:
       timeout: 5s
       retries: 2
       start_period: 5s
+    logging: *logging
     restart: unless-stopped
 
   web:
@@ -128,6 +138,7 @@ services:
       timeout: 5s
       retries: 4
       start_period: 10s
+    logging: *logging
     restart: unless-stopped
 
 volumes:

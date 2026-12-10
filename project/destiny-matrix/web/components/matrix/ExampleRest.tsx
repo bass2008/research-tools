@@ -22,7 +22,7 @@ export default function ExampleRest() {
         .then((body) => {
           if (alive && body?.sections) setSections(body.sections as SectionOut[]);
         })
-        .catch(() => undefined);
+        .catch(() => /* quiet: netwatch reports the request; the sample keeps its first part */ undefined);
     }, { rootMargin: "0px 0px 1500px 0px" });
     observer.observe(node);
     return () => {

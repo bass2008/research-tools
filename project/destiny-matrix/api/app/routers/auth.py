@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from ..i18n import say, current_locale
 from .. import access, audit, account_operations as operations
-from .. import geo, google_sign_in, letter_wait, site_visits, vk_id
+from .. import geo, google_sign_in, letter_wait, signals, site_visits, vk_id
 from ..google_sign_in import digest
 from ..http_errors import LocalizedHTTPException, error
 from ..client import client_kind
@@ -150,7 +150,11 @@ def register(payload: RegisterIn, request: Request, db: Session = Depends(get_db
         link = f"{mail.link_origin(site.origin)}/{current_locale()}/account/confirm#token={token}&kind=signup"
         if payload.back:
             link += "&back=" + quote(payload.back, safe="")
-        operations.service_mail(payload.email, "signup", link=link)
+        # a stand without mail reads the link from the log
+        if not operations.service_mail(payload.email, "signup", link=link) and mail.enabled():
+            audit.record("register", "failed", email=payload.email, ip=ip)
+            raise error(503, "Не удалось отправить письмо. Попробуйте ещё раз через минуту.",
+                    "The email could not be sent. Please try again in a minute.")
         audit.record("register", "pending", email=payload.email, ip=ip)
         return {"ok": True, "verification_sent": True, "email": payload.email, "wait": wait}
     user = User(email=payload.email, password_hash=hash_password(payload.password), checkout_pending_at=utcnow())
@@ -168,9 +172,12 @@ def register(payload: RegisterIn, request: Request, db: Session = Depends(get_db
     sent = True
     try:
         operations.request_email(db, user, None)
-    except Exception:                              # noqa: BLE001
+    except Exception as exc:                       # noqa: BLE001
         db.rollback()
         sent = False
+        # its own refusals (the mailer down — signalled by mail itself, a cooldown) are no new failure
+        if not isinstance(exc, LocalizedHTTPException):
+            signals.failure("mail.confirmation", signals.describe(exc), alert=True, exc=exc)
     audit.record("register", "success", email=user.email, ip=ip)
     if sent:
         audit.record("email_verify", "pending", email=user.email, ip=ip)

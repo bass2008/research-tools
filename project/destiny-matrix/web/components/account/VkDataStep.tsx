@@ -40,13 +40,13 @@ export default function VkDataStep({ locale: L }: { locale: Locale }) {
     setNext(target);
     setFrom(origin);
     (async () => {
-      const parked = await api.vkPending().catch(() => null);
+      const parked = await api.vkPending().catch(() => /* quiet: the request reports itself (netwatch) */ null);
       if (parked?.pending) {
         setPending(true);
         setOffer({ email: parked.email, birth: parked.birth, sex: parked.sex });
         return;
       }
-      const me = await api.me().catch(() => null);
+      const me = await api.me().catch(() => /* quiet: the request reports itself (netwatch) */ null);
       if (me?.vk?.birth && me.vk.sex) setOffer({ email: null, birth: me.vk.birth, sex: me.vk.sex });
       else window.location.replace(vkDestination(target, origin, L));
     })();

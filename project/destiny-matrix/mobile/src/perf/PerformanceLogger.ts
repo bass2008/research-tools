@@ -31,7 +31,7 @@ export const useRenderLog = () => useSyncExternalStore(subscribe, getRenders, ge
 export function setRenderLog(on: boolean) {
   if (!config.local) return;
   renders = on;
-  try { SecureStore.setItem(KEY, on ? '1' : '0'); } catch { /* still applies until restart */ }
+  try { SecureStore.setItem(KEY, on ? '1' : '0'); } catch { /* quiet: still applies until restart */ }
   listeners.forEach(listener => listener());
   console.log(`PERF renders ${on ? 'on' : 'off'}`);
 }

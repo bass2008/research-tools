@@ -82,6 +82,7 @@ export default function Buy() {
   // the site's form inside the window asks a guest to sign in to the app instead of taking mail and password (PayForm)
   if (billing.channel === 'pending') return <Page newReading={false}><RemoteStatus loading reload={billing.retry} /></Page>;
   if (billing.channel === 'broken') return <PaymentDown />;
+  if (billing.channel === 'offline') return <Page newReading={false}><RemoteStatus loading={false} error={billing.error} reload={billing.retry} /></Page>;
   if (billing.channel === 'tbank') return <WebPage path={everything ? '/pay?for=all' : '/pay'} />;
   if (billing.channel === 'none') return <Page newReading={false}><LuxCard style={s.card}><Text testID="buy-unavailable" style={s.feature}>
     {t('Покупки в этой версии приложения недоступны.', 'Purchases are not available in this version of the app.')}</Text></LuxCard></Page>;

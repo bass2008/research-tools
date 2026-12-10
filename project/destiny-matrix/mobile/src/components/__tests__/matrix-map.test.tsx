@@ -94,3 +94,19 @@ it('does not draw invalid paths for missing, single or coincident points', () =>
   expect(linkPath(['A', 'C'], positions)).toBe('');
   expect(linkPath(['A', 'B'], positions)).toMatch(/^M62\.0,310\.0 Q/);
 });
+
+it('stays hidden until its width is known: a miniature never shows one frame drawn at the default 350', async () => {
+  await render(<MatrixMap points={points} miniature />);
+  type Node = { props: { style?: unknown; onLayout?: unknown }; parent: Node | null };
+  const up = (match: (node: Node) => boolean) => {
+    let node = screen.getByTestId('matrix-chart') as unknown as Node | null;
+    while (node && !match(node)) node = node.parent;
+    return node!;
+  };
+  const styleOf = (node: Node) => Object.assign({}, ...[node.props.style].flat(3).filter(Boolean)) as { aspectRatio?: number; opacity?: number };
+  const box = () => up(node => styleOf(node).aspectRatio === 1);
+  expect(styleOf(box()).opacity).toBe(0);
+  await fireEvent(up(node => typeof node.props.onLayout === 'function') as never, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 120, height: 120 } } });
+  expect(styleOf(box()).opacity).toBe(1);
+  expect(Number(screen.getByTestId('matrix-chart').props.width)).toBe(120);
+});

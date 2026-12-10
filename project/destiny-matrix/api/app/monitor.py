@@ -19,7 +19,7 @@ import urllib.request
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import payments as gateway
+from . import payments as gateway, signals
 from . import printing
 from .config import settings
 from .db import SessionLocal
@@ -199,7 +199,7 @@ def _data_dir() -> str:
 
     try:
         path = make_url(settings.database_url).database
-    except Exception:                              # noqa: BLE001 — путь не важнее работы сборщика
+    except Exception:                              # noqa: BLE001 — quiet: путь не важнее работы сборщика
         return "/"
     folder = os.path.dirname(path or "")
     return folder if folder and os.path.isdir(folder) else "/"
@@ -207,7 +207,8 @@ def _data_dir() -> str:
 
 def errors(db: Session, minutes: int = 10) -> int:
     since = utcnow() - dt.timedelta(minutes=minutes)
-    return db.scalar(select(func.count(ErrorLog.id)).where(ErrorLog.at >= since)) or 0
+    # the log also keeps failures answered with 200 and background ones (status below 500): the alarm counts 5xx
+    return db.scalar(select(func.count(ErrorLog.id)).where(ErrorLog.at >= since, ErrorLog.status >= 500)) or 0
 
 
 def last_errors(db: Session, limit: int = 20) -> list[dict]:
@@ -229,6 +230,36 @@ def print_failures(db: Session, hours: int = 1) -> int:
     since = utcnow() - dt.timedelta(hours=hours)
     return db.scalar(select(func.count(ReportJob.id))
                      .where(ReportJob.status == "failed", ReportJob.created_at >= since)) or 0
+
+
+NGINX_ERROR_LOG = os.path.join(os.path.dirname(NGINX_LOG), "error.log")
+UPSTREAM_LINE = re.compile(r'^(\d{4}/\d{2}/\d{2} \d{2}:\d{2}):\d{2} \[error\] .*upstream.*server: ([^,\s]+)')
+
+
+def gateway_errors(minutes: int = 10, path: str = NGINX_ERROR_LOG) -> int:
+    """Minutes in which nginx could not reach the api or web (its error log: refused, timed out, closed), so neither
+    of them could count it. The access log's 502–504 would also count the api's own answers (a bank or Google failing),
+    already signalled with their cause. Only the live domains: the test contour shares the machine and its log.
+    Minutes, not lines: a release restarts the containers within one or two minutes, an outage lasts longer."""
+    if not os.path.exists(path):
+        return 0
+    # nginx writes its error log in the machine's local time, UTC on the servers
+    edge = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(minutes=minutes)).strftime("%Y/%m/%d %H:%M")
+    try:
+        with open(path, "rb") as f:
+            f.seek(0, os.SEEK_END)
+            back = min(f.tell(), 4 * 2**20)
+            f.seek(-back, os.SEEK_END)
+            lines = f.read().decode("utf-8", "replace").splitlines()[1:]
+    except OSError as exc:
+        log.warning("лог ошибок nginx не прочитан: %s", exc)
+        return 0
+    seen = set()
+    for line in lines:
+        found = UPSTREAM_LINE.match(line)
+        if found and not found.group(2).startswith("test.") and found.group(1) >= edge:
+            seen.add(found.group(1))
+    return len(seen)
 
 
 CRAWLERS_CACHE_SECONDS = 10 * 60
@@ -327,8 +358,10 @@ def snapshot(db: Session, with_crawlers: bool = True) -> dict:
                    "pages": presence.pages()},
         "print": {"active": printing.active(), "waiting": printing.waiting(),
                   "failures_hour": print_failures(db)},
-        "payments": {"stuck": stuck_payments(db)},
-        "errors": {"last10min": errors(db, 10), "hour": errors(db, 60)},
+        # unresolved: still open well past the abandon time, so the sweep did not close them (a left checkout it does)
+        "payments": {"stuck": stuck_payments(db),
+                     "unresolved": stuck_payments(db, settings.payment_abandon_seconds // 60 + 30)},
+        "errors": {"last10min": errors(db, 10), "hour": errors(db, 60), "gateway10min": gateway_errors(10)},
         "crawlers": crawlers() if with_crawlers else None,
         "version": settings.build_commit,
     }
@@ -350,6 +383,8 @@ def numbers(state: dict) -> dict[str, float]:
         "print_failures_hour": state["print"]["failures_hour"],
         "payments_stuck": state["payments"]["stuck"],
         "http_5xx_10min": state["errors"]["last10min"],
+        "gateway_5xx_minutes_10min": state["errors"].get("gateway10min") or 0,
+        "payments_unresolved": state["payments"].get("unresolved") or 0,
     }
 
 
@@ -400,12 +435,45 @@ def push(values: dict[str, float]) -> bool:
     return False
 
 
+ERRORS_ALARM = 5
+GATEWAY_MINUTES_ALARM = 3
+# prod: disk 56 %, memory 1186 of 1967 MB with swap in use (10.12.2026): the alarms sit well above the usual load
+DISK_ALARM = 90
+MEMORY_ALARM = 95
+
+
+def alarms(values: dict[str, float]) -> list[str]:
+    # without Yandex Monitoring nobody watched these numbers: the admin hears of them (signals.py)
+    raised = []
+    if values.get("gateway_5xx_minutes_10min", 0) >= GATEWAY_MINUTES_ALARM:
+        raised.append("server.gateway")
+        signals.failure("server.gateway", f"nginx не достучался до api или web в {int(values['gateway_5xx_minutes_10min'])} разных минутах за 10 минут", alert=True)
+    if values["http_5xx_10min"] >= ERRORS_ALARM:
+        raised.append("server.errors")
+        signals.failure("server.errors", f"{int(values['http_5xx_10min'])} ответов 5xx за 10 минут", alert=True)
+    if max(values.get("disk_percent", 0), values.get("data_disk_percent", 0)) >= DISK_ALARM:
+        raised.append("server.disk")
+        signals.failure("server.disk", f"диск занят на {max(values['disk_percent'], values['data_disk_percent']):.0f}%", alert=True)
+    if values.get("memory_percent", 0) >= MEMORY_ALARM:
+        raised.append("server.memory")
+        signals.failure("server.memory", f"память занята на {values['memory_percent']:.0f}%", alert=True)
+    if values.get("payments_unresolved", 0) > 0:
+        raised.append("server.stuck_payments")
+        signals.failure("server.stuck_payments", f"{int(values['payments_unresolved'])} платежей открыты дольше часа: досверка их не закрыла", alert=True)
+    if values["print_failures_hour"] > 0:
+        raised.append("server.print_failures")
+        signals.failure("server.print_failures", f"{int(values['print_failures_hour'])} сбоев печати за час", alert=True)
+    return raised
+
+
 def collect_and_push() -> bool:
     """Один цикл сбора. Ошибка отправки не должна касаться сайта, поэтому глушится здесь."""
     try:
         with SessionLocal() as db:
             state = snapshot(db, with_crawlers=False)
-        return push(numbers(state))
+        values = numbers(state)
+        alarms(values)
+        return push(values) if settings.monitoring_folder else False
     except Exception as exc:                       # noqa: BLE001 — сторож не имеет права падать
         log.warning("сбор метрик не удался: %s", exc)
         return False
@@ -413,8 +481,10 @@ def collect_and_push() -> bool:
 
 def start() -> threading.Thread | None:
     if not settings.monitoring_folder:
-        log.info("метрики никуда не отправляются: MONITORING_FOLDER не задан")
-        return None
+        if not settings.is_prod:
+            log.info("метрики никуда не отправляются: MONITORING_FOLDER не задан")
+            return None
+        log.warning("метрики в Yandex Monitoring не уходят: MONITORING_FOLDER не задан; тревоги идут админу")
 
     def loop() -> None:
         while True:

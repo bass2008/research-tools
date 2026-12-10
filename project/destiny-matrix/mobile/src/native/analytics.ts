@@ -54,7 +54,7 @@ export function analyticsDeviceId(waitMs = 5000): Promise<string | null> {
 export async function trackPayment(order: string, state: string, kind: string, revenue?: { kopecks: number; currency: string; product: string }) {
   if (!config.appmetricaKey) return;
   const isList = (v: unknown): v is string[] => Array.isArray(v) && v.every(x => typeof x === 'string');
-  const seen = await readDeviceData('analytics-orders', isList).catch(() => null) ?? [];
+  const seen = await readDeviceData('analytics-orders', isList).catch(() => /* quiet: analytics is optional */ null) ?? [];
   const key = `${order}:${state}`;
   if (seen.includes(key)) return;
   await writeDeviceData('analytics-orders', [...seen, key].slice(-50));

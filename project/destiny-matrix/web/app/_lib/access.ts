@@ -8,7 +8,14 @@ import { requestLocale } from "@/lib/i18n/request";
 // разделами, либо без них.
 //
 // Каталог `_lib` приватный: App Router не делает из папок с подчёркиванием маршрутов.
+import { upstreamFailure, upstreamRefused } from "../api/_lib/failures";
 import { sessionToken, upstreamUrl } from "../api/_lib/upstream";
+
+/** The API did not answer (no connection, 5xx, not JSON): this is no «no access», and the caller must not say it is. */
+export class UpstreamDown extends Error {
+  constructor(public path: string, public status: number) { super(`API did not answer ${path}: ${status || "no connection"}`); }
+}
+const down = (res: { status: number }) => res.status === 0 || res.status >= 500;
 
 export interface SavedMatrix {
   id: number;
@@ -61,6 +68,7 @@ const NO_ACCESS: Access = {
 };
 
 async function upstream(path: string, token: string, locale?: Lang): Promise<{ ok: boolean; status: number; body: unknown }> {
+  const started = Date.now();
   try {
     const res = await fetch(upstreamUrl(path), {
       headers: { Accept: "application/json", "Accept-Language": locale ?? await requestLocale(), Authorization: `Bearer ${token}` },
@@ -72,11 +80,14 @@ async function upstream(path: string, token: string, locale?: Lang): Promise<{ o
       try {
         body = JSON.parse(text);
       } catch {
+        upstreamRefused("access", "GET", path, res.status, "не JSON");
         return { ok: false, status: 502, body: null };
       }
     }
+    if (res.status >= 500) upstreamRefused("access", "GET", path, res.status);
     return { ok: res.ok, status: res.status, body };
-  } catch {
+  } catch (error) {
+    upstreamFailure("access", "GET", path, started, error);
     return { ok: false, status: 0, body: null };
   }
 }
@@ -128,6 +139,7 @@ export async function readMatrixCard(id: number): Promise<{ unlocked: boolean; p
   const token = await sessionToken();
   if (!token) return { unlocked: false, plan: null };
   const res = await upstream(`/matrices/${id}`, token);
+  if (down(res)) throw new UpstreamDown("/matrices/:id", res.status);
   const body = (res.ok ? res.body : null) as { unlocked?: unknown; plan?: unknown } | null;
   return { unlocked: body?.unlocked === true, plan: typeof body?.plan === "string" ? body.plan : null };
 }
@@ -147,6 +159,7 @@ export interface PrintPage {
  */
 export async function readPrintPage(id: number, token: string, L: Lang = SITE_LANG): Promise<PrintPage | null> {
   const res = await upstream(`/reports/page/${id}?t=${encodeURIComponent(token)}`, "", L);
+  if (down(res)) throw new UpstreamDown("/reports/page/:id", res.status);
   if (!res.ok || !res.body || typeof res.body !== "object") return null;
   const row = res.body as Record<string, unknown>;
   const birth = String(row.birth ?? "");
@@ -169,6 +182,7 @@ export async function readSavedMatrices(): Promise<SavedMatrix[]> {
   const token = await sessionToken();
   if (!token) return [];
   const res = await upstream("/readings?product=personal", token);
+  if (down(res)) throw new UpstreamDown("/readings", res.status);
   if (!res.ok) return [];
   const items = (res.body as { items?: unknown })?.items;
   if (!Array.isArray(items)) return [];
@@ -235,6 +249,7 @@ export async function readReading(id: number): Promise<ReadingRow | null> {
   const token = await sessionToken();
   if (!token) return null;
   const res = await upstream(`/readings/${id}`, token);
+  if (down(res)) throw new UpstreamDown("/readings/:id", res.status);
   return res.ok ? readingRow(res.body) : null;
 }
 
@@ -243,6 +258,7 @@ export async function readAdminReading(id: number): Promise<(ReadingRow & { owne
   const token = await sessionToken();
   if (!token) return null;
   const res = await upstream(`/admin/readings/${id}`, token);
+  if (down(res)) throw new UpstreamDown("/admin/readings/:id", res.status);
   const row = res.ok ? readingRow(res.body) : null;
   if (!row) return null;
   const { owner } = res.body as { owner: { id: number; email: string } };
@@ -252,11 +268,13 @@ export async function readAdminReading(id: number): Promise<(ReadingRow & { owne
 /** Страница печати разбора любого продукта: пропуск на один разбор, живущий минуту. */
 export async function readPrintReading(id: number, token: string, L: Lang = SITE_LANG): Promise<ReadingRow | null> {
   const res = await upstream(`/reports/page/${id}?t=${encodeURIComponent(token)}`, "", L);
+  if (down(res)) throw new UpstreamDown("/reports/page/:id", res.status);
   return res.ok ? readingRow(res.body) : null;
 }
 
 export async function readPrintIndividual(id: number, token: string, L: Lang = SITE_LANG): Promise<IndividualReading | null> {
   const res = await upstream(`/individual-readings/${id}/print?t=${encodeURIComponent(token)}`, "", L);
+  if (down(res)) throw new UpstreamDown("/individual-readings/:id/print", res.status);
   return res.ok && res.body && typeof res.body === "object" ? res.body as IndividualReading : null;
 }
 
@@ -264,6 +282,8 @@ export async function readPrintIndividual(id: number, token: string, L: Lang = S
 export async function readShared(token: string, L: Lang = SITE_LANG): Promise<(ReadingRow & { shared: "reading" }) | (IndividualReading & { shared: "individual" }) | null> {
   if (!/^[\w.-]{20,1000}$/.test(token)) return null;
   const res = await upstream(`/shared/${encodeURIComponent(token)}`, "", L);
+  // an outage is no «this link does not exist»: the page shows an error with a retry instead of a 404
+  if (down(res)) throw new UpstreamDown("/shared/:token", res.status);
   if (!res.ok || !res.body || typeof res.body !== "object") return null;
   const body = res.body as Record<string, unknown>;
   if (body.shared === "individual") return { ...(body as unknown as IndividualReading), shared: "individual" };
@@ -276,6 +296,7 @@ export async function readReadings(product: string): Promise<ReadingItem[]> {
   const token = await sessionToken();
   if (!token) return [];
   const res = await upstream(`/readings?product=${encodeURIComponent(product)}`, token);
+  if (down(res)) throw new UpstreamDown("/readings", res.status);
   const items = res.ok && res.body && typeof res.body === "object" ? (res.body as { items?: unknown }).items : null;
   return Array.isArray(items) ? (items as ReadingItem[]) : [];
 }

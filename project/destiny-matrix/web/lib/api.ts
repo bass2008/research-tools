@@ -143,6 +143,10 @@ export interface MatrixCard extends MatrixListItem {
 export interface PaymentItem {
   id: number;
   amount: number;
+  /** a store charges in the buyer's currency: amount is in its minor units */
+  currency?: string;
+  /** a license tester's store purchase: nothing was charged */
+  test?: boolean;
   tariff: { id?: string; name?: string; display_name?: string; price?: number; scope?: string[]; period_days?: number | null };
   matrix_id: number | null;
   /** какую дату открыл платёж: номер записи админу ничего не говорит */

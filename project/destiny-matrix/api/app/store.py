@@ -81,7 +81,9 @@ class S3Store:
             code = str(exc.response.get("Error", {}).get("Code", ""))
             status = exc.response.get("ResponseMetadata", {}).get("HTTPStatusCode")
             return not (code in ("404", "NoSuchKey", "NotFound") or status == 404)
-        except Exception:                                   # noqa: BLE001
+        except Exception as exc:                            # noqa: BLE001
+            from . import signals
+            signals.failure("reports.storage", f"проверка файла: {signals.describe(exc)}")
             return True
 
     def link(self, key: str, filename: str | None = None) -> str:

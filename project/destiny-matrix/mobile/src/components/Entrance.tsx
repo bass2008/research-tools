@@ -15,7 +15,7 @@ export function Entrance({ children }: { children: ReactNode }) {
       opacity.setValue(0);
       animation = Animated.timing(opacity, { toValue: 1, duration: 220, useNativeDriver: true, isInteraction: false });
       animation.start();
-    }).catch(() => { /* A missing accessibility response never hides the content. */ });
+    }).catch(() => { /* quiet: A missing accessibility response never hides the content. */ });
     return () => { active = false; animation?.stop(); reduce.remove(); };
   }, [opacity]);
   return <Animated.View style={{ opacity }}>{children}</Animated.View>;

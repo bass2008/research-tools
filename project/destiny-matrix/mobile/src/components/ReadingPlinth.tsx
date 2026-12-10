@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
+import { selectionHaptic } from '../native/haptics';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, type Href } from 'expo-router';
-import * as Haptics from 'expo-haptics';
 import { useApp } from '../state/AppState';
 import { useBilling, type ProductId } from '../state/Billing';
 import { chapterTitle, type ReportParams } from '../native/personalReading';
@@ -55,7 +55,7 @@ export function ReadingPlinth({ sections, readKeys, unlock, onRead, actions }: {
       }, !section.locked && !readKeys.includes(section.key) && { opacity: 0.75 }]} />)}
     </View>
     {next && <Pressable testID="reading-plinth-next" accessibilityRole="button"
-      onPress={() => { void Haptics.selectionAsync().catch(() => {}); onRead(next.key); }}
+      onPress={() => { selectionHaptic(); onRead(next.key); }}
       style={({ pressed }) => [s.next, pressed && { transform: [{ scale: 0.98 }], opacity: 0.85 }]}>
       <View style={{ flex: 1, gap: 1 }}>
         <Text style={s.nextKick}>{lead}</Text>

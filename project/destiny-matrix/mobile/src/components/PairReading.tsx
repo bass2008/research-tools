@@ -363,6 +363,15 @@ export function PairReading({ dates, partnerName, firstName, saveNames, sample =
     const row = await api('/readings', isReading, { method: 'POST', body: { product: 'pair', inputs, title } });
     openTab({ pathname: '/compatibility', params: { id: String(row.id) } });
   };
+  // the PDF and share of a couple not in the account save it first, without leaving the screen
+  const [made, setMade] = useState<{ key: string; id: number } | null>(null);
+  const datesKey = `${dates.a}+${dates.b}`;
+  const madeId = made?.key === datesKey ? made.id : undefined;
+  const saveForActions = async () => {
+    const row = await api('/readings', isReading, { method: 'POST', body: { product: 'pair', inputs, title: '' } });
+    setMade({ key: datesKey, id: row.id });
+    return row.id;
+  };
   const purchaseHref = pairPurchaseHref({ dates, id: here?.id, names: typed });
   // a saved couple recalculated with other typed names takes them, so its reading, PDF and share link agree
   const savedNames = known ? pairNamesKey(known.inputs.a as PairPartner, known.inputs.b as PairPartner) : '';
@@ -370,7 +379,7 @@ export function PairReading({ dates, partnerName, firstName, saveNames, sample =
     && savedNames !== pairNamesKey(inputs.a, inputs.b) ? `${known.id}:${pairNamesKey(inputs.a, inputs.b)}` : '';
   useEffect(() => {
     if (!renamed) return;
-    void api('/readings', isReading, { method: 'POST', body: { product: 'pair', inputs, title: '' } }).then(() => saved.reload()).catch(() => undefined);
+    void api('/readings', isReading, { method: 'POST', body: { product: 'pair', inputs, title: '' } }).then(() => saved.reload()).catch(() => /* quiet: the request reports itself; the name stays as it was */ undefined);
   }, [renamed]); // eslint-disable-line react-hooks/exhaustive-deps
   const saving = useRef(false);
   const [autoError, setAutoError] = useState('');
@@ -386,9 +395,11 @@ export function PairReading({ dates, partnerName, firstName, saveNames, sample =
     <PairSum a={result.a} b={result.b} dates={dates} names={{ a: firstName, b: partnerName }} />
     <ChartCover luxury title={DP.mapTitle[locale]} dates={[matrixForLocale(locale).birthLabel(dates.a), matrixForLocale(locale).birthLabel(dates.b)]}
       points={result.p} variant="pair" />
-    {sample ? null : id ? <ReadingActions id={id} unlocked={unlocked} until={until} />
-      : <SaveCard what="pair" authReturn={`/compatibility?${new URLSearchParams({ ...dates, save: '1' })}`} saved={!!known} busy={saved.loading}
-        error={autoError} onSave={save} />}
+    {!sample && !here && madeId === undefined && <SaveCard what="pair" hideKey={[dates.a, dates.b].sort().join('+')}
+      authReturn={`/compatibility?${new URLSearchParams({ ...dates, save: '1' })}`} saved={!!known} busy={saved.loading}
+      error={autoError} onSave={save} />}
+    {/* one element for a saved couple and a new one: a save made by the PDF button keeps the button's own wait */}
+    {!sample && <ReadingActions id={here?.id ?? madeId} save={saveForActions} unlocked={unlocked} until={until} />}
     <RemoteStatus {...units} />
     <ReadingPlinth sections={chapters} readKeys={readKeys} onRead={openChapter}
       unlock={sample ? undefined : { product: 'pair', href: purchaseHref }} />

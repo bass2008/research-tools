@@ -32,7 +32,7 @@ export function TarotCard({ n, width = 172, dayKey, shine = true }: {
       revealedDays.add(dayKey);
       if (!reduced) flip.value = 0;
       flip.value = reduced ? 1 : withDelay(300, withTiming(1, { duration: 1150 }));
-      void SecureStore.setItemAsync('arcana.card-revealed', dayKey).catch(() => {});
+      void SecureStore.setItemAsync('arcana.card-revealed', dayKey).catch(() => { /* quiet: a reveal flag */ });
     }).catch(() => { if (live) flip.value = 1; });
     return () => { live = false; cancelAnimation(flip); };
   }, [dayKey, reduced, focused, ready, flip]);

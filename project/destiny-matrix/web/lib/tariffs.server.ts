@@ -7,6 +7,8 @@ import { apiUpstream } from "./settings/server";
 import { requestSiteHeaders } from "./siteProfile.server";
 import type { PaymentProvider, Tariff } from "./tariffs";
 import { DEFAULT_PRICES, type Prices } from "./individualPricing";
+import { upstreamFailure, upstreamRefused } from "@/app/api/_lib/failures";
+import type { IndividualTerms } from "@/lib/individualPricing";
 
 export interface Billing {
   items: Tariff[];
@@ -48,19 +50,28 @@ export const getBilling = cache(async (product = "personal"): Promise<Billing> =
   }
 });
 
-/** Prices of individual readings from the database, for the page markup; the seeded ones if the API is silent. */
-export const individualPrices = cache(async (): Promise<Prices> => {
+/** The individual order's terms for a guest, as the page's markup prints them; null — the API did not answer. */
+export const individualTermsSeed = cache(async (): Promise<IndividualTerms | null> => {
+  const started = Date.now();
   try {
     const res = await fetch(`${apiUpstream()}/api/individual-orders/terms`, {
       cache: "no-store",
       headers: { "Accept-Language": await requestLocale(), ...await requestSiteHeaders() },
     });
-    const body = res.ok ? await res.json() : null;
-    return body?.prices ?? DEFAULT_PRICES;
-  } catch {
-    return DEFAULT_PRICES;
+    if (!res.ok) {
+      upstreamRefused("individual-terms", "GET", "/individual-orders/terms", res.status);
+      return null;
+    }
+    const body = await res.json() as IndividualTerms;
+    return body && typeof body === "object" && body.prices ? body : null;
+  } catch (error) {
+    upstreamFailure("individual-terms", "GET", "/individual-orders/terms", started, error);
+    return null;
   }
 });
+
+/** Prices of individual readings from the database, for the page markup; the seeded ones if the API is silent. */
+export const individualPrices = cache(async (): Promise<Prices> => (await individualTermsSeed())?.prices ?? DEFAULT_PRICES);
 
 /** Витрина, в которой продаётся предложение `id`: у каждого продукта своя, подписка — во всех. */
 export async function billingFor(id: string): Promise<Billing> {

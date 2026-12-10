@@ -5,6 +5,8 @@ x-site-profiles: &site-profiles >-
 # база, поэтому сборка из исходников и dev-секреты туда не попадают.
 services:
   api:
+    # Docker Desktop's VM has no journald: locally the logs stay in docker's own files
+    logging: !reset {}
     build:
       context: ..
       dockerfile: compose/api.Dockerfile
@@ -27,6 +29,8 @@ services:
       - path: ${ROBOKASSA_ENV_FILE:-/dev/null}
         required: false
     environment:
+      # the server's failures go to the prod Hawk project only from prod
+      ERRORS_DSN: "${ERRORS_DSN:-}"
       # the stand sees only private addresses: the country comes from the machine's public address
       GEO_LOCAL_PUBLIC: 1
       GEO_LOCAL_COUNTRY: ${GEO_LOCAL_COUNTRY:-}
@@ -53,6 +57,7 @@ services:
       - "127.0.0.1:${API_PORT:-8010}:8010"
 
   browser:
+    logging: !reset {}
     build:
       context: .
       dockerfile: browser.Dockerfile
@@ -62,6 +67,7 @@ services:
         required: false
 
   web:
+    logging: !reset {}
     build:
       context: ../web
       dockerfile: ../compose/web.dev.Dockerfile

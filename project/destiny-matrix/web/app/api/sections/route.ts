@@ -1,4 +1,6 @@
-import { pickMatrix, readAccess, readMatrixUnlocked, readSavedMatrices } from "@/app/_lib/access";
+import { pickMatrix, readAccess, readMatrixUnlocked, readSavedMatrices, UpstreamDown } from "@/app/_lib/access";
+import { jsonError } from "@/app/api/_lib/upstream";
+import { D } from "@/lib/i18n";
 import { ALL_FREE } from "@/lib/access";
 import { forLocale as contentForLocale } from "@/lib/content";
 import { requestLocale } from "@/lib/i18n/request";
@@ -27,6 +29,16 @@ const undated = (matrix: Matrix): Matrix => ({ ...matrix, birth: "" });
  * вместо текста чакр.
  */
 export async function GET(request: Request) {
+  try {
+    return await sections(request);
+  } catch (error) {
+    // the app keeps its copy of a paid reading on a 5xx and wipes it on a 404: an API outage must not read as «not yours»
+    if (error instanceof UpstreamDown) return jsonError(D.bffErrors.upstreamDown, await requestLocale(request), 503);
+    throw error;
+  }
+}
+
+async function sections(request: Request) {
   const locale = await requestLocale(request);
   const { matrixItem } = contentForLocale(locale);
   const { build, withLockedPreview, withPositionArticles } = sectionsForLocale(locale);
@@ -64,7 +76,9 @@ export async function GET(request: Request) {
       { headers: { "Cache-Control": "private, no-store", "Content-Language": locale } },
     );
   }
-  if (!ALL_FREE && !(await readAccess()).unlimited) return new NextResponse("Not found", { status: 404 });
+  const access = ALL_FREE ? null : await readAccess();
+  if (access?.offline) throw new UpstreamDown("/auth/me", 0);
+  if (access && !access.unlimited) return new NextResponse("Not found", { status: 404 });
   const slug = params.get("slug") ?? "";
   const item = matrixItem(slug);
   if (!item) return new NextResponse("Not found", { status: 404 });

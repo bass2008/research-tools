@@ -12,7 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from . import access, individual_orders, newyear, offers, pricing, products, readings, notifications, sites
+from . import access, individual_orders, newyear, offers, pricing, products, readings, notifications, signals, sites
 from .i18n import current_locale, using_locale
 from .config import settings
 from .db import begin_write
@@ -219,19 +219,28 @@ def _record_paid(db: Session, order: StoreOrder, state: google.State | apple.Sta
         payment.amount = purchase.amount
 
 
+def _mark_test(order: StoreOrder, state: google.State | apple.State) -> None:
+    # Google names a license tester's purchase (purchaseType 0): the admin's table and totals must not count it as money
+    body = order.purchase.body()
+    if getattr(state, "test", False) and not body.get("test"):
+        order.purchase.offer_body = json.dumps({**body, "test": True}, ensure_ascii=False)
+
+
 def _google_paid(state: google.State, order: StoreOrder) -> google.State:
     # Google's purchase check carries no amount: the order it names does, asked once per purchase
     if order.provider != "google_play" or not state.access or not state.order_id or order.purchase.body().get("amount_confirmed"):
         return state
     try:
         return replace(state, paid=google.paid(state.order_id))
-    except google.PlayError:
+    except google.PlayError as exc:
+        signals.failure("google_play.amount", str(exc), waited=exc.waited)
         return state
 
 
 def _individual_state(db: Session, receipt: StorePurchase, state: google.State) -> None:
     order = receipt.order
     _record_paid(db, order, state)
+    _mark_test(order, state)
     receipt.state = "refunded" if order.purchase.refunded_at or state.state == "refunded" else state.state
     receipt.expires_at, receipt.auto_renewing, receipt.checked_at = None, False, utcnow()
     receipt.finalized = receipt.finalized or state.finalized
@@ -264,6 +273,7 @@ def apply_state(db: Session, receipt: StorePurchase, state: google.State | apple
         _individual_state(db, receipt, state)
         return []
     _record_paid(db, receipt.order, state)
+    _mark_test(receipt.order, state)
     order, now = receipt.order, utcnow()
     ledger, store = STORES[order.provider]
     user = db.get(User, order.user_id)
@@ -309,14 +319,19 @@ def apply_state(db: Session, receipt: StorePurchase, state: google.State | apple
     if user.deletion_requested_at and order.product_id == "month" and state.auto_renewing and order.provider != "app_store":
         receipt.cancellation_pending = True
     db.flush()
+    ids: list[int] = []
+    if entitled and first_grant:
+        # the admin hears of every paid purchase, as of the bank's (routers/payments.py _admin_paid)
+        from .routers import payments as pay
+        ids += pay._admin_paid(db, payment, order.purchase, test=getattr(state, "test", False))
     if entitled and first_grant and not user.deletion_requested_at:
         body = order.purchase.body()
         site = sites.find(body.get("site_origin"))
         if site:
             with sites.using_site(site), using_locale(body.get("locale", "ru")):
-                return notifications.grant_event(db, user, right, order.purchase.reading, paid=True, payment_id=payment.id,
+                ids += notifications.grant_event(db, user, right, order.purchase.reading, paid=True, payment_id=payment.id,
                     extra={"app_store" if ledger == "app_store" else "google_play": True, "auto_renewing": state.auto_renewing})
-    return []
+    return ids
 
 
 def verify(db: Session, token: str, sku: str, user_id: int | None = None, order_id: str | None = None) -> dict:
@@ -358,9 +373,11 @@ def verify(db: Session, token: str, sku: str, user_id: int | None = None, order_
                 google.finalize(sku, token)
             receipt.finalized = True
             db.commit()
-        except google.PlayError:
+        except google.PlayError as exc:
             # Reconciliation and restore retry; access remains the already committed result.
+            # Google refunds a purchase left unacknowledged for three days: the admin must know
             db.rollback()
+            signals.failure("google_play.finalize", str(exc), waited=exc.waited, alert=True)
     if receipt.cancellation_pending:
         cancel(db, receipt)
     if mail_ids:
@@ -408,6 +425,7 @@ def cancel(db: Session, receipt: StorePurchase) -> bool:
                 google.cancel_renewal(receipt.token)
                 current = google.verify(receipt.order.product_id, receipt.token)
             if current.auto_renewing:
+                signals.failure("google_play.cancel", "Google оставил автопродление включённым", alert=True)
                 return False
             receipt.auto_renewing = False
         else:
@@ -423,8 +441,9 @@ def cancel(db: Session, receipt: StorePurchase) -> bool:
         receipt.cancellation_completed_at = utcnow()
         db.commit()
         return True
-    except google.PlayError:
+    except google.PlayError as exc:
         db.rollback()
+        signals.failure("google_play.cancel", str(exc), waited=exc.waited, alert=True)
         return False
 
 
@@ -432,17 +451,27 @@ def reconcile(db: Session) -> dict:
     if google.enabled():
         try:
             reconcile_voided(db)
-        except google.PlayError:
+        except google.PlayError as exc:
             db.rollback()
+            signals.failure("google_play.reconcile", f"возвраты: {exc}", waited=exc.waited, alert=True)
     rows = [(r.token, r.order.product_id) for r in db.scalars(select(StorePurchase).join(StoreOrder).where(StoreOrder.provider != "app_store"))]
     checked = failed = 0
     for token, sku in rows:
         try:
             verify(db, token, sku)
             checked += 1
-        except Exception:
+        except google.PlayError as exc:
             db.rollback()
             failed += 1
+            signals.failure("google_play.reconcile", str(exc), waited=exc.waited, alert=True)
+        except LocalizedHTTPException as exc:
+            db.rollback()
+            failed += 1
+            signals.failure("google_play.reconcile", f"HTTP {exc.status_code}: {exc.detail}", alert=exc.status_code >= 500)
+        except Exception as exc:
+            db.rollback()
+            failed += 1
+            signals.failure("google_play.reconcile", signals.describe(exc), alert=True, exc=exc)
     return {"checked": checked, "failed": failed}
 
 

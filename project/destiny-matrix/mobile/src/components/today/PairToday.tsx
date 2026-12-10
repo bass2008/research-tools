@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
+import { selectionHaptic } from '../../native/haptics';
 import { Alert, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, type Href } from 'expo-router';
-import * as Haptics from 'expo-haptics';
 import { forLocale as arcanaForLocale } from '@/lib/arcana';
 import { MatrixError } from '@/lib/matrix';
 import { computePair, personalPoints } from '@/lib/pair/engine';
@@ -50,7 +50,7 @@ export function PairToday({ me, dateKey }: { me: string; dateKey: string }) {
   const hide = (item: Close) => {
     if (!item.readingId) return;
     void api(`/readings/${item.readingId}/today`, isHidden, { method: 'POST', body: { shown: false } })
-      .then(() => { reload(); return peopleStore.forget(item.birth, locale); }).catch(() => {});
+      .then(() => { reload(); return peopleStore.forget(item.birth, locale); }).catch(() => { /* quiet: the request reports itself; a refused hide leaves the card */ });
   };
   // picked: the couple dial's two in the order they were tapped; focus: the one tapped last, for the day and the week
   const [picked, setPicked] = useState<string[]>([]);
@@ -90,7 +90,7 @@ export function PairToday({ me, dateKey }: { me: string; dateKey: string }) {
       <TextLink testID="pair-demo-off" title={ui.demo.removeSample} onPress={() => { setDemo(false); setPicked([]); setFocus(null); }} />
     </View>}
     <PairDialCard key={`${a.id}+${b.id}`} me={me} dateKey={dateKey} a={a} b={b} close={close} labels={labels}
-      onChoose={id => { void Haptics.selectionAsync().catch(() => {}); choose(id); }} onHide={hide}
+      onChoose={id => { selectionHaptic(); choose(id); }} onHide={hide}
       onAdd={() => setAdding(true)} onEdit={setEditing} adding={adding} />
     <CloseDay key={`day-${day.id}`} person={day} dateKey={dateKey} />
     <PairOffer a={a} b={b} people={close.length} dateKey={dateKey} />
@@ -130,7 +130,7 @@ function PairDialCard({ me, dateKey, a, b, close, labels, onChoose, onAdd, onEdi
   const unitKey = sphere.kind === 'cards' && sphere.key ? sphere.key(pair.p) : null;
   const unit = free && unitKey ? preview.data?.units[unitKey] : null;
   const lockedTitle = !free && unitKey ? lockedTitles[locale][unitKey] : null;
-  const go = (next: number) => { void Haptics.selectionAsync().catch(() => {}); setIndex((next + 12) % 12); setWhole(false); };
+  const go = (next: number) => { selectionHaptic(); setIndex((next + 12) % 12); setWhole(false); };
   const openReading = () => openCouple(a, b);
   const dial = texts.dial({ first: a.me ? null : a.name, name: b.name, myN: firstDay, theirN: secondDay, index, total: 12, sphere: { id: sphere.id, free },
     cards: (sphere.cards ?? []).map(([key, role]) => ({ key, role, n: pair.p[key], a: pair.a[key], b: pair.b[key] })),
@@ -149,7 +149,7 @@ function PairDialCard({ me, dateKey, a, b, close, labels, onChoose, onAdd, onEdi
           ? Alert.alert(person.name, undefined, [
             { text: todayUi(locale).form.cancel, style: 'cancel' },
             { text: todayUi(locale).people.edit, onPress: () => onEdit(person) },
-            { text: todayUi(locale).people.remove, style: 'destructive', onPress: () => { void peopleStore.remove(person.id, locale).catch(() => {}); } },
+            { text: todayUi(locale).people.remove, style: 'destructive', onPress: () => { void peopleStore.remove(person.id, locale).catch(() => { /* quiet: the list kept on the phone */ }); } },
           ])
           : Alert.alert(todayUi(locale).people.hideAsk(person.name), todayUi(locale).people.hideKeep, [
             { text: todayUi(locale).form.cancel, style: 'cancel' },

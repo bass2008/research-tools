@@ -11,7 +11,8 @@ import { publicUrl } from "@/lib/publicRouting";
 import { forLocale as localizedSchema } from "@/lib/schema";
 import { forLocale as localizedSite } from "@/lib/site";
 import { requestSite } from "@/lib/siteProfile.server";
-import { getBilling, individualPrices } from "@/lib/tariffs.server";
+import { getBilling, individualPrices, individualTermsSeed } from "@/lib/tariffs.server";
+import { IndividualTermsSeed } from "@/components/pay/individualTerms";
 import "./landing.css";
 
 export const dynamic = "force-dynamic";
@@ -33,7 +34,8 @@ export default async function IndividualPage({ searchParams }: { searchParams: S
   const L = await requestLocale();
   const T = D.individualSale;
   const site = await requestSite();
-  const prices = await individualPrices();
+  const seed = await individualTermsSeed();
+  const prices = seed?.prices ?? await individualPrices();
   const { providers, country } = await getBilling();
   const params = await searchParams;
   const one = (key: string) => String((Array.isArray(params[key]) ? params[key]![0] : params[key]) ?? "");
@@ -52,8 +54,10 @@ export default async function IndividualPage({ searchParams }: { searchParams: S
       <JsonLd data={serviceLd} />
       <JsonLd data={faqLd(T.faq[L].map(([q, a]) => ({ q, a })))} />
       <CrumbsLd locale={L} trail={[{ name: D.nav.home[L], path: "/" }, { name: D.nav.individual[L] }]} />
-      <IndividualLanding data={landingData(L)} providers={providers ?? []} country={country} initialCart={initialCart} initialYear={initialYear} preset={preset}
-        serverYear={defaultYearFor({ month: now.getMonth() + 1, year: now.getFullYear() })} />
+      <IndividualTermsSeed terms={seed}>
+        <IndividualLanding data={landingData(L)} providers={providers ?? []} country={country} initialCart={initialCart} initialYear={initialYear} preset={preset}
+          serverYear={defaultYearFor({ month: now.getMonth() + 1, year: now.getFullYear() })} />
+      </IndividualTermsSeed>
     </main>
   );
 }

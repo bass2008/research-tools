@@ -9,6 +9,8 @@ jest.mock('react-native-nitro-google-signin', () => ({
   isErrorWithCode: (error: unknown) => !!error && typeof error === 'object' && 'code' in error,
   statusCodes: { SIGN_IN_CANCELLED: 'SIGN_IN_CANCELLED', PLAY_SERVICES_NOT_AVAILABLE: 'PLAY_SERVICES_NOT_AVAILABLE' },
 }));
+const mockReport = jest.fn();
+jest.mock('../errors', () => ({ reportError: (...a: unknown[]) => mockReport(...a) }));
 const challenge = { challenge: 'c'.repeat(43), nonce: 'n'.repeat(43), client_id: '123-client.apps.googleusercontent.com' };
 beforeEach(() => {
   jest.clearAllMocks(); mockCheck.mockResolvedValue(); mockSignOut.mockResolvedValue();
@@ -52,4 +54,12 @@ it('requires a bounded server challenge, nonce and explicit Google web client ID
   for (const input of [null, {}, { ...challenge, nonce: '' }, { ...challenge, challenge: ['value'] },
     { ...challenge, nonce: 'a'.repeat(44) }, { ...challenge, client_id: 'autoDetect' },
     { ...challenge, client_id: 'https://attacker.invalid' }]) expect(isGoogleChallenge(input)).toBe(false);
+});
+
+it('a failed Google sign-in reaches Hawk with its code, a cancellation does not', async () => {
+  mockPresent.mockRejectedValueOnce({ code: 'DEVELOPER_ERROR', message: 'private native detail' });
+  await expect(requestGoogleCredential(challenge)).rejects.toBeInstanceOf(NativeGoogleError);
+  mockPresent.mockRejectedValueOnce({ code: 'SIGN_IN_CANCELLED', message: 'private native detail' });
+  await requestGoogleCredential(challenge);
+  expect(mockReport.mock.calls.map(([e, code]) => `${(e as Error).message} | ${code}`)).toEqual(['ArcanaGoogleSignInFailed developer_error | google_sign_in']);
 });

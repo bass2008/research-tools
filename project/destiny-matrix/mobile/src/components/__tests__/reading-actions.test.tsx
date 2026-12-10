@@ -230,3 +230,21 @@ it('a locked reading has neither PDF nor sharing', async () => {
   expect(screen.queryByTestId('reading-pdf')).toBeNull();
   expect(screen.queryByTestId('reading-share')).toBeNull();
 });
+
+it('a reading not in the account yet saves itself first, then makes the PDF or the link of the saved one', async () => {
+  const save = jest.fn<() => Promise<number>>().mockResolvedValue(42);
+  await render(<ReadingActions save={save} unlocked until={null} />);
+  await fireEvent.press(screen.getByTestId('reading-pdf'));
+  await finished();
+  expect(save).toHaveBeenCalledTimes(1);
+  expect(mockApi).toHaveBeenCalledWith('/reports/pdf', expect.anything(), expect.objectContaining({ body: { reading_id: 42 } }));
+  mockApi.mockResolvedValue({ token: 'shared' } as never);
+  jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' } as never);
+  await fireEvent.press(screen.getByTestId('reading-share'));
+  await waitFor(() => expect(mockApi).toHaveBeenCalledWith('/readings/42/share', expect.anything(), expect.anything()));
+});
+
+it('a reading neither saved nor saveable offers no PDF or link', async () => {
+  await render(<ReadingActions unlocked until={null} />);
+  expect(screen.queryByTestId('reading-pdf')).toBeNull();
+});

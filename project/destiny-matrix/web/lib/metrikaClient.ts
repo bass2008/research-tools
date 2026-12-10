@@ -21,7 +21,7 @@ export function linkMetrikaClient(counterId: number | null): () => void {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ counter_id: counterId ?? 0, client_id: kept, visitor: visitor() }),
     // an unread body leaves the request open in Chrome until the page goes away
-    }).then((res) => res.text()).catch(() => { /* Аналитика не блокирует работу сайта. Следующая страница повторит отправку. */ });
+    }).then((res) => res.text()).catch(() => { /* quiet: Аналитика не блокирует работу сайта. Следующая страница повторит отправку. */ });
   };
   const send = (clientId: string | null) => {
     if (!active || sentAt !== null) return;

@@ -22,7 +22,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from . import audit, geo, sites
+from . import audit, geo, signals, sites
 from .config import settings
 from .db import begin_write
 from .http_errors import LocalizedHTTPException, error
@@ -159,6 +159,7 @@ class Identity:
 # CERTS_TRIES times, a token of a key not held refreshes them at most once a minute (Google rotates keys), and when
 # Google does not answer the keys already held still verify: rotated keys overlap (docs/google-sign-in.md)
 CERTS_TRIES = 3
+CERTS_CONNECT = 3
 CERTS_TIMEOUT = 5
 CERTS_MIN_AGE, CERTS_DEFAULT_AGE, CERTS_MAX_AGE = 60, 3600, 86_400
 _certs_lock = threading.Lock()
@@ -168,7 +169,7 @@ _clock = time.time
 
 def _download_certs(url: str) -> tuple[dict, int]:
     import requests
-    response = requests.get(url, timeout=CERTS_TIMEOUT)
+    response = requests.get(url, timeout=(CERTS_CONNECT, CERTS_TIMEOUT))
     response.raise_for_status()
     keys = response.json()
     if not isinstance(keys, dict) or not keys:
@@ -189,16 +190,24 @@ def google_certs(kid: str | None) -> dict:
             _certs["forced"] = now
         elif fresh:
             return held
+    started, problems = time.monotonic(), []
     for _ in range(CERTS_TRIES):
         try:
             keys, age = _download_certs(settings.google_certs_url)
-        except Exception:
+        except Exception as exc:
+            problems.append(signals.describe(exc))
             continue
         with _certs_lock:
             _certs.update(keys=keys, until=now + min(max(age, CERTS_MIN_AGE), CERTS_MAX_AGE))
+        if problems:
+            signals.failure("google_sign_in.certs", "; ".join(problems) + " — скачались со следующей попытки",
+                            waited=time.monotonic() - started)
         return keys
+    waited = time.monotonic() - started
     if held is not None:
+        signals.failure("google_sign_in.certs", "; ".join(problems) + " — вход по прежним ключам", waited=waited, alert=True)
         return held
+    signals.failure("google_sign_in.certs", "; ".join(problems), waited=waited, alert=True)
     raise TransportError("Google keys are unavailable")
 
 
@@ -214,16 +223,16 @@ def verify(credential: str, audience: str, nonce_hash: str) -> Identity:
     try:
         kid = google_jwt.decode_header(credential).get("kid")
     except Exception:
-        raise _invalid() from None
+        raise _refused("заголовок токена не читается") from None
     try:
         certs = google_certs(kid if isinstance(kid, str) else None)
     except TransportError:
         raise error(503, "Google не отвечает. Попробуйте позже.", "Google is unavailable. Please try later.") from None
     try:
         claims = google_jwt.decode(credential, certs=certs, audience=audience)
-    except Exception:
-        # Google/library exceptions may contain token claims: never expose their messages.
-        raise _invalid() from None
+    except Exception as exc:
+        # Google/library exceptions may contain token claims: only a fixed name of the reason is written
+        raise _refused(_why_refused(exc)) from None
     now = int(utcnow().timestamp())
     if (not isinstance(claims, dict) or claims.get("aud") != audience
             or claims.get("iss") not in ("accounts.google.com", "https://accounts.google.com")
@@ -231,19 +240,35 @@ def verify(credential: str, audience: str, nonce_hash: str) -> Identity:
             or type(claims.get("exp")) is not int or claims["exp"] <= now
             or type(claims.get("iat")) is not int or claims["iat"] > now + 30
             or claims["exp"] <= claims["iat"]):
-        raise _invalid()
+        raise _refused("поля токена не прошли проверку")
     nonce, subject, address, domain = (claims.get(k) for k in ("nonce", "sub", "email", "hd"))
     if (not isinstance(nonce, str) or len(nonce) > 255 or not hmac.compare_digest(digest(nonce), nonce_hash)
             or not isinstance(subject, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,255}", subject)
             or not isinstance(address, str) or len(address) > 320
             or domain is not None and (not isinstance(domain, str)
                 or not re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?", domain))):
-        raise _invalid()
+        raise _refused("nonce, subject или почта не прошли проверку")
     try:
         address = str(_email.validate_python(address)).strip().lower()
     except ValueError:
-        raise _invalid() from None
+        raise _refused("почта Google не прошла проверку") from None
     return Identity(subject, address, address.endswith("@gmail.com") or bool(domain))
+
+
+def _why_refused(exc: Exception) -> str:
+    text = str(exc).lower()
+    for marker, reason in (("audience", "чужой aud: токен выписан другому клиенту Google"), ("expired", "срок токена истёк"),
+                           ("too early", "токен выписан раньше часов сервера"), ("signature", "подпись не сошлась"),
+                           ("certificate", "ключ токена не найден")):
+        if marker in text:
+            return reason
+    return f"токен не прошёл проверку: {type(exc).__name__}"
+
+
+def _refused(reason: str):
+    # a wrong audience is our configuration and refuses everyone: the admin hears of it; the rest is written
+    signals.failure("google_sign_in.verify", reason, alert=reason.startswith("чужой aud"))
+    return _invalid()
 
 
 # Security journal: own actions, so the admin sees Google apart from password sign-in (as VK ID)
@@ -433,7 +458,9 @@ def _send_letter(db: Session, request: Request, row: GoogleAuthChallenge, identi
     link = f"{mail.link_origin(sites.current().origin)}/{current_locale()}/account/confirm#token={token}&kind=google_link"
     if payload.back:
         link += "&back=" + quote(payload.back, safe="")
-    service_mail(identity.email, "google_link" if user else "google_signup", link=link)
+    if not service_mail(identity.email, "google_link" if user else "google_signup", link=link) and mail.enabled():
+        raise error(503, "Не удалось отправить письмо. Попробуйте ещё раз через минуту.",
+                    "The email could not be sent. Please try again in a minute.")
     _audit(request, "google_link" if user else "google_register", "pending", identity.email)
     return {"ok": True, "verification_sent": True, "email": identity.email, "wait": wait, "new_account": user is None}
 

@@ -36,7 +36,7 @@ const writeDevice = (people: Person[]) => writeDeviceData(KEY, { version: 1, peo
 // signing out empties it
 const ACCOUNT_KEY = 'arcana.people.account.v1';
 const readAccount = () => readDeviceData(ACCOUNT_KEY, isPeople).then(file => file?.people ?? [], () => [] as Person[]);
-const writeAccount = (people: Person[]) => writeDeviceData(ACCOUNT_KEY, { version: 1, people } satisfies PeopleFile).catch(() => {});
+const writeAccount = (people: Person[]) => writeDeviceData(ACCOUNT_KEY, { version: 1, people } satisfies PeopleFile).catch(() => { /* quiet: the list kept on the phone */ });
 
 function load() {
   loading ??= readDevice().then(publish);
@@ -79,7 +79,7 @@ export const people = {
   },
   async refresh() {
     if (!link) return;
-    try { const list = await link.get(); publish(list); void writeAccount(list); } catch { /* offline: the list on screen stays */ }
+    try { const list = await link.get(); publish(list); void writeAccount(list); } catch { /* quiet: offline: the list on screen stays */ }
   },
   async add(name: string, birth: string, lang: Lang) {
     const id = newPersonId();

@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
+import { report, reportedByRequest } from '../native/report';
 import { trackPayment } from '../native/analytics';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useApp } from '../state/AppState';
-import { isRecord } from '../native/http';
+import { ApiError, isRecord } from '../native/http';
 import { Action, Page } from '../components/ui';
 import { AppLink } from '../components/AppLink';
 import { Entrance } from '../components/Entrance';
@@ -34,7 +35,11 @@ export default function Payment() {
       const fresh = item && typeof item.created_at === 'string' && Date.now() - Date.parse(item.created_at) < 3600_000;
       if (fresh && typeof item.order_id === 'string' && item.provider !== 'google_play') setOrderId(item.order_id);
       else setMissing(true);
-    }).catch(e => setError(String(e.message)));
+    }).catch(e => {
+      // the wait ends here too: «Проверяем оплату» used to spin on without a button when this request failed
+      if (!reportedByRequest(e)) report('PaymentLatestFailed', e instanceof ApiError ? `status_${e.status}` : 'error', 'payment');
+      setError(String(e.message)); setWaiting(false);
+    });
   }, [api, latest, orderId, session]);
 
   useEffect(() => {
@@ -59,7 +64,7 @@ export default function Payment() {
     if (!orderId || !result || waiting) return;
     const kind = result.individual ? 'individual' : result.subscription ? 'subscription' : result.product === 'pair' ? 'pair' : 'personal';
     void trackPayment(orderId, result.state, kind, typeof result.amount === 'number'
-      ? { kopecks: result.amount, currency: result.currency ?? 'RUB', product: result.tariff ?? kind } : undefined).catch(() => {});
+      ? { kopecks: result.amount, currency: result.currency ?? 'RUB', product: result.tariff ?? kind } : undefined).catch(() => { /* quiet: analytics is optional */ });
   }, [orderId, result, waiting]);
 
   const again = <Action secondary title={t('Проверить ещё раз', 'Check again')} onPress={() => { setWaiting(true); setError(''); setRound(n => n + 1); }} />;

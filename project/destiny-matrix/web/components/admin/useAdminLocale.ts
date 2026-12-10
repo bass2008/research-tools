@@ -6,12 +6,15 @@ import { forLocale } from "@/lib/adminLocale";
 import { forLocale as matrixForLocale } from "@/lib/matrix";
 import { forLocale as tariffForLocale } from "@/lib/tariffs";
 import { forLocale as targetForLocale } from "@/lib/paytarget";
+import { paymentAmount } from "@/lib/paymentAmount";
 import { useLocale } from "@/components/ui/LocaleProvider";
 
 export function useAdminLocale() {
   const L = useLocale();
+  const money = tariffForLocale(L).money;
   return { L, ...forLocale(L), api: apiForLocale(L).api,
-    money: tariffForLocale(L).money, paymentTargetLabel: targetForLocale(L).paymentTargetLabel,
+    money, price: (p: { amount: number; currency?: string }) => paymentAmount(p.amount, p.currency, money, L),
+    paymentTargetLabel: targetForLocale(L).paymentTargetLabel,
     ...matrixForLocale(L) };
 }
 

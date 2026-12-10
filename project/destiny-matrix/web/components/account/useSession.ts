@@ -164,7 +164,7 @@ function announce(): void {
     channel.postMessage({ from: TAB });
     channel.close();
   } catch {
-    /* старый браузер — остальные вкладки узнают о смене при возврате к ним */
+    /* quiet: старый браузер — остальные вкладки узнают о смене при возврате к ним */
   }
 }
 
@@ -220,7 +220,7 @@ function watchTabs(): void {
       window.location.reload();
     };
   } catch {
-    /* см. announce */
+    /* quiet: см. announce */
   }
 }
 

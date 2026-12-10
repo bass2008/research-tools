@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 from app import mail
+from app.models import ErrorLog
+from sqlalchemy import select
 from app.security import hash_password, password_fingerprint
 from conftest import signup
 
@@ -50,11 +52,14 @@ def test_register_sends_letter(client, monkeypatch):
     assert "1234" not in body                    # пароль в переписке не пересылаем
 
 
-def test_register_survives_broken_smtp(client, monkeypatch):
+def test_register_says_the_letter_did_not_go(client, db, journal, monkeypatch):
+    # the account appears only from the letter's link: «letter sent» without a letter left the person waiting
     monkeypatch.setattr(mail, "enabled", lambda: True)
     monkeypatch.setattr(mail.smtplib, "SMTP", lambda *_a, **_k: (_ for _ in ()).throw(RuntimeError("smtp")))
-    assert client.post("/api/auth/register",
-                       json={"email": "broken@example.ru", "password": "1234"}).status_code == 200
+    answer = client.post("/api/auth/register", json={"email": "broken@example.ru", "password": "1234"})
+    assert answer.status_code == 503 and "письмо" in answer.json()["detail"].lower()
+    row = db.scalars(select(ErrorLog)).one()
+    assert "mail" in row.message and "RuntimeError: smtp" in row.message and "broken@example.ru" not in row.message
 
 
 def test_payment_survives_broken_smtp(client, monkeypatch):

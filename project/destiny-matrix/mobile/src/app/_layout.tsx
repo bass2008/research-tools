@@ -75,13 +75,14 @@ function ScreenEvents() {
 }
 
 function Navigation() {
-  const { ready, storageError, t, locale, localeChosen } = useApp();
+  const { ready, storageError, retryStorage, t, locale, localeChosen } = useApp();
   const { design } = useDesign();
   const { ready: meReady } = useMe();
   // A new scheme remounts every screen: their style sheets are rebuilt from the other palette.
   const scheme = useScheme();
   if (!ready || !meReady) return <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: 24, backgroundColor: design.background }}><BrandLogo /><ActivityIndicator color={design.accent} /></View>;
-  if (storageError) return <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 24, backgroundColor: colors.bg }}><BrandLogo /><Card><Text accessibilityRole="alert" style={{ fontFamily: fonts.body, fontSize: 15, lineHeight: 24, color: colors.error }}>{storageError}</Text></Card></View>;
+  if (storageError) return <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 24, backgroundColor: colors.bg }}><BrandLogo /><Card><Text accessibilityRole="alert" style={{ fontFamily: fonts.body, fontSize: 15, lineHeight: 24, color: colors.error }}>{storageError}</Text>
+    <Action secondary testID="storage-retry" title="Повторить / Try again" onPress={retryStorage} /></Card></View>;
   const titles: Record<string, string> = {
     settings: t('Настройки', 'Settings'), 'my-date': t('Моя дата', 'My birth date'), 'my-days': t('Мои дни', 'My days'),
     calculate: t('Новая матрица', 'New chart'), year: t('Год', 'Year'),

@@ -22,3 +22,15 @@ it('does not send arbitrary names or reading text embedded in an exception', () 
   const event = cleanEvent({ type: undefined, exception: { values: [{ type: 'Custom name', value: 'Иван Петров — частный текст разбора' }] } });
   expect(event.exception?.values?.[0]).toMatchObject({ type: 'Error', value: 'Unexpected application error' });
 });
+it('keeps our own fixed names with their reason, and only a safe code tag', () => {
+  const ours = (value: string, code?: string) => cleanEvent({ type: undefined, tags: code ? { code } : {},
+    exception: { values: [{ type: 'Error', value }] } } as ErrorEvent);
+  expect(ours('ArcanaBillingBroken billing_error', 'billing_broken').exception?.values?.[0].value).toBe('ArcanaBillingBroken billing_error');
+  expect(ours('ArcanaBillingBroken billing_error', 'billing_broken').tags).toEqual({ app: 'arcana-mobile', code: 'billing_broken' });
+  expect(ours('ArcanaRequestServer post /mobile/billing/verify 502').exception?.values?.[0].value).toBe('ArcanaRequestServer post /mobile/billing/verify 502');
+  expect(ours('ArcanaRequestNetwork get /readings/Иван').exception?.values?.[0].value).toBe('Unexpected application error');
+  expect(ours('ArcanaBillingBroken user@example.org').exception?.values?.[0].value).toBe('Unexpected application error');
+  expect(ours('ArcanaBillingStartFailed 1987-06-14').exception?.values?.[0].value).toBe('Unexpected application error');
+  expect(ours('ArcanaWebPageFailed -2').exception?.values?.[0].value).toBe('ArcanaWebPageFailed -2');
+  expect(ours('ArcanaUpdateFailed', 'Иван Петров').tags).toEqual({ app: 'arcana-mobile' });
+});

@@ -24,7 +24,7 @@ export function useLockedPreview(matrix: Matrix | null, enabled: boolean): Secti
       .then((body) => {
         if (alive && body?.sections) setLoaded({ slug, locale: L, sections: body.sections as SectionOut[] });
       })
-      .catch(() => undefined);
+      .catch(() => /* quiet: netwatch reports the request; the free sections stay */ undefined);
     return () => {
       alive = false;
     };

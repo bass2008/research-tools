@@ -46,6 +46,37 @@ def site_context(monkeypatch):
         yield
 
 
+@pytest.fixture
+def journal(monkeypatch, db_engine):
+    """Журнал ошибок и тревоги админу пишут через свой SessionLocal — направляем его в тестовую базу."""
+    from sqlalchemy.orm import sessionmaker
+    from app import errors
+
+    monkeypatch.setattr(errors, "SessionLocal", sessionmaker(bind=db_engine, autoflush=False, expire_on_commit=False))
+    return errors
+
+
+_sandbox_engine = None
+
+
+@pytest.fixture(autouse=True)
+def signals_sandbox(monkeypatch):
+    """Журнал ошибок и тревоги админу пишут своим SessionLocal: в тестах — в базу в памяти, а не в базу
+    локального стенда. Фоновый поток тревоги тест дожидается, чтобы тот не пережил свой тест."""
+    global _sandbox_engine
+    from sqlalchemy.pool import StaticPool
+    from app import errors, signals
+
+    if _sandbox_engine is None:
+        _sandbox_engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+        Base.metadata.create_all(_sandbox_engine)
+    monkeypatch.setattr(errors, "SessionLocal", sessionmaker(bind=_sandbox_engine, autoflush=False, expire_on_commit=False))
+    signals.forget()
+    yield
+    signals.drain()
+    signals.forget()
+
+
 @pytest.fixture(autouse=True)
 def no_warmup(monkeypatch):
     """Прогрев печати после оплаты в контрактных тестах выключен: браузера здесь нет, а фоновый

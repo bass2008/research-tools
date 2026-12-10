@@ -51,7 +51,7 @@ export default function AdminView({ deployedAt }: { deployedAt: string }) {
 }
 
 function AdminData({ deployedAt }: { deployedAt: string }) {
-  const { L, t, api, when, money, paymentTargetLabel, counted, providerLabel } = useAdminLocale();
+  const { L, t, api, when, money, price, paymentTargetLabel, counted, providerLabel } = useAdminLocale();
   const { holdingLines } = localizedHoldings(L);
 /** Что у пользователя открыто — одной строкой, из той же сводки прав, что и кабинет. */
 function accessLine(u: AdminUser): string {
@@ -73,7 +73,8 @@ function accessLine(u: AdminUser): string {
   const [paymentsTotal, setPaymentsTotal] = useState(0);
   const [paymentsPage, setPaymentsPage] = useState(1);
   const [paymentsSize, setPaymentsSize] = useState(10);
-  const [paidSummary, setPaidSummary] = useState({ count: 0, amount: 0 });
+  const [paidSummary, setPaidSummary] = useState<{ count: number; amount: number; foreign: { currency: string; amount: number }[]; tests: number }>(
+    { count: 0, amount: 0, foreign: [], tests: 0 });
   const [jobs, setJobs] = useState<AdminReportJob[] | null>(null);
   const [jobsTotal, setJobsTotal] = useState(0);
   const [jobsRunning, setJobsRunning] = useState(0);
@@ -102,7 +103,7 @@ function accessLine(u: AdminUser): string {
   const reloadUsers = () => {
     void api.admin.users(usersPage, usersSize, usersSort, usersOrder)
       .then((u) => { setUsers(u.items); setUsersTotal(u.total); })
-      .catch(() => undefined);
+      .catch(() => /* quiet: the admin's list stays as it was; netwatch reports the request */ undefined);
   };
 
   // Готовый файл живёт в хранилище и сам не обновляется: если в нём оказалось не то, заменить
@@ -137,9 +138,9 @@ function accessLine(u: AdminUser): string {
   // Возврат необратим и трогает деньги, поэтому спрашиваем подтверждение и называем платёж целиком:
   // у покупателя с двумя оплатами сумма и почта совпадают, и по ним строки не различить.
   const refund = async (p: AdminPayment) => {
-    const preview = await api.admin.refundPreview(p.id).catch(() => null);
+    const preview = await api.admin.refundPreview(p.id).catch(() => /* quiet: the confirmation asks without the preview */ null);
     const ok = window.confirm(
-      t("Вернуть {0} ₽ покупателю {1}?\n", money(p.amount), p.email) +
+      t("Вернуть {0} покупателю {1}?\n", price(p), p.email) +
         t("Платёж {0}, {1}.\n", p.external_id, paymentTargetLabel(p)) +
         (preview ? `${preview.outcome}\n` : "") +
         t("Покупателю уйдёт письмо. Отменить возврат нельзя."),
@@ -177,10 +178,11 @@ function accessLine(u: AdminUser): string {
 
   // Списки грузятся по отдельности: раньше один Promise.all ронял весь экран целиком, и отказ
   // второстепенной сводки уносил с собой состояние сервера, людей и платежи.
-  function showPayments(p: { items: AdminPayment[]; total: number; paid_count: number; paid_amount: number }) {
+  function showPayments(p: { items: AdminPayment[]; total: number; paid_count: number; paid_amount: number;
+    paid_foreign?: { currency: string; amount: number }[]; test_count?: number }) {
     setPayments(p.items);
     setPaymentsTotal(p.total);
-    setPaidSummary({ count: p.paid_count, amount: p.paid_amount });
+    setPaidSummary({ count: p.paid_count, amount: p.paid_amount, foreign: p.paid_foreign ?? [], tests: p.test_count ?? 0 });
   }
 
   // Отказ в доступе — это не «часть данных не пришла»: посторонний не должен видеть ни одной
@@ -300,8 +302,9 @@ function accessLine(u: AdminUser): string {
             <div className="cap">
               {users ? t("{0} всего", counted(usersTotal, "человек", "человека", "человек")) : t("загружаем…")}
               {payments
-                ? t(" · оплачено {0} ₽ за ", money(paidSummary.amount)) +
+                ? t(" · оплачено {0} за ", [price({ amount: paidSummary.amount }), ...paidSummary.foreign.map(price)].join(" + ")) +
                   `${counted(paidSummary.count, "платёж", "платежа", "платежей")}` +
+                  (paidSummary.tests ? t(" · тестовых {0}", paidSummary.tests) : "") +
                   t(" · всего {0}", counted(paymentsTotal, "заявка", "заявки", "заявок"))
                 : ""}
             </div>
@@ -419,7 +422,7 @@ function accessLine(u: AdminUser): string {
                           <Link href={`/admin/users/${p.user_id}`}><ShortEmail email={p.email} /></Link>
                         </td>
                         <td>{p.tariff.display_name ?? p.tariff.name ?? "—"}</td>
-                        <td className="num">{money(p.amount)} ₽</td>
+                        <td className="num">{price(p)}{p.test ? <span className="dim small" data-testid="admin-payment-test"> · {t("тест")}</span> : null}</td>
                         {/* состояние ещё и атрибутом: по тексту проверять ненадёжно — «не оплачен»
                             содержит «оплачен» как подстроку */}
                         <td data-paid={p.state === "paid" ? "1" : "0"}>

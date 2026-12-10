@@ -1,0 +1,2 @@
+# Сторож контейнеров снаружи: упавший или нездоровый контейнер сам о себе не скажет (cron/arcana-watch.sh).
+*/5 * * * * root /usr/local/bin/arcana-watch >> /var/log/arcana-watch.log 2>&1

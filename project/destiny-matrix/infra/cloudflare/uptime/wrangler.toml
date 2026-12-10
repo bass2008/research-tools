@@ -1,0 +1,14 @@
+# The check from outside: the monitor lives inside the api and the watchdog on the same machine, so a dead machine,
+# network or nginx is seen by neither. Cloudflare's nodes are elsewhere (docs/error-handling.md).
+name = "arcana-uptime"
+main = "worker.js"
+compatibility_date = "2026-12-10"
+account_id = "04db91244d8beed7741e3d47759db9fb"
+workers_dev = false
+
+[triggers]
+crons = ["* * * * *"]
+
+[vars]
+TARGETS = "https://arcana-sense.ru/api/health,https://arcana-sense.com/api/health"
+ERRORS_DSN = "https://fe01a913db274abfa2d89fab40134270ee5062e401454eedb583de12e53e16c9@k1.hawk.so/0"

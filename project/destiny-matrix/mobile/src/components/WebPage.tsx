@@ -1,4 +1,5 @@
 import { useCallback, useContext, useRef, useState } from 'react';
+import { report } from '../native/report';
 import { ActivityIndicator, Alert, BackHandler, Linking, StyleSheet, View } from 'react-native';
 import { WebView, type WebViewMessageEvent, type WebViewNavigation } from 'react-native-webview';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
@@ -111,7 +112,8 @@ export function WebPage({ path, bottomInset = true }: { path: string; bottomInse
       // the landing shows the store's prices of its order totals: they go into the page, which redraws on the event
       void storePrices(skus as string[]).then(prices => web.current?.injectJavaScript(`window.__arcanaStorePrices=Object.assign(`
         + `window.__arcanaStorePrices||{},${JSON.stringify(prices)});window.dispatchEvent(new Event('${STORE_PRICES_EVENT}'));true;`))
-        .catch(() => undefined);
+        // without them the Google build's individual order page shows no store prices
+        .catch(() => report('StorePricesFailed', 'individual', 'store_prices'));
       return;
     }
     if (type === STORE_ORDER_MESSAGE) {
@@ -156,6 +158,8 @@ export function WebPage({ path, bottomInset = true }: { path: string; bottomInse
       onNavigationStateChange={moved}
       onMessage={message}
       onLoadEnd={() => setLoaded(true)}
+      onError={event => reportPage('Failed', String(event.nativeEvent.code))}
+      onHttpError={event => { if (event.nativeEvent.statusCode >= 500) reportPage('Http', String(event.nativeEvent.statusCode)); }}
       renderError={() => <View style={s.error}><RemoteStatus loading={false} error={offlineText(locale)} reload={() => web.current?.reload()} /></View>} />
     {!loaded && <View style={s.cover}><ActivityIndicator color={colors.teal} size="large" /></View>}
   </View>;
@@ -166,3 +170,11 @@ const s = StyleSheet.create({
   cover: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', backgroundColor: '#eef2f4' },
   error: { ...StyleSheet.absoluteFill, justifyContent: 'center', padding: 16, backgroundColor: '#eef2f4' },
 });
+
+// the page did not load, so the site's own Hawk never started: the app tells it (payments in RuStore go through here)
+function reportPage(kind: 'Failed' | 'Http', code: string) {
+  try {
+    (require('../native/errors') as typeof import('../native/errors')).reportError(
+      new Error(`ArcanaWebPage${kind} ${code.replace(/[^0-9a-z_-]/gi, '_').toLowerCase().slice(0, 20)}`), 'web_page');
+  } catch { /* quiet: the screen still offers a reload */ }
+}

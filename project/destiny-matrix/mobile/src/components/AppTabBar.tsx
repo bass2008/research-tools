@@ -1,8 +1,8 @@
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { selectionHaptic } from '../native/haptics';
 import { Animated, Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
-import * as Haptics from 'expo-haptics';
 import { useApp } from '../state/AppState';
 import { useDesign } from '../state/Design';
 import { refreshUnread } from '../state/unread';
@@ -50,7 +50,7 @@ export function AppTabBar({ active, onSelect, position }: {
       return <Pressable key={name} testID={IDS[name]} accessibilityRole="tab" accessibilityState={{ selected: focused }} accessibilityLabel={titles[name]}
         style={s.button} onPress={() => {
           refreshUnread();
-          void Promise.resolve().then(() => Haptics.selectionAsync()).catch(() => {});
+          selectionHaptic();
           onSelect(name);
         }}>
         <View style={s.icon}>

@@ -244,6 +244,9 @@ class Settings(BaseSettings):
     monitoring_folder: str = ""
     monitoring_interval_seconds: int = Field(default=60, ge=15, le=600)
     build_commit: str = "—"
+    # Hawk project of the server's own failures (signals.py); empty — failures stay in the log and the admin
+    errors_dsn: str = ""
+    errors_environment: str = "api"
 
 
     @field_validator("database_url")

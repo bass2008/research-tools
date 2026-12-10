@@ -3,6 +3,7 @@ import re
 import time
 from concurrent.futures import ThreadPoolExecutor
 
+import requests
 import pytest
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
@@ -667,7 +668,7 @@ def test_the_download_reads_googles_cache_header_and_refuses_an_empty_answer(mon
         return Answer({"k": "pem"}, {"Cache-Control": "public, max-age=19914, must-revalidate, no-transform"})
     monkeypatch.setattr(requests, "get", get)
     assert REAL_DOWNLOAD("https://example.test/certs") == ({"k": "pem"}, 19914)
-    assert seen == {"url": "https://example.test/certs", "timeout": google.CERTS_TIMEOUT}
+    assert seen == {"url": "https://example.test/certs", "timeout": (google.CERTS_CONNECT, google.CERTS_TIMEOUT)}
     monkeypatch.setattr(requests, "get", lambda url, timeout: Answer({"k": "pem"}, {}))
     assert REAL_DOWNLOAD("u") == ({"k": "pem"}, google.CERTS_DEFAULT_AGE)
     monkeypatch.setattr(requests, "get", lambda url, timeout: Answer({}, {}))
@@ -680,3 +681,35 @@ def test_a_malformed_credential_is_refused_before_google_is_asked(client, keys, 
     item = issued(client)
     assert client.post("/api/auth/google", json={"challenge": item["challenge"], "credential": "AAAAAAAA.BBBBBBBB.CCCCCCCC"}).status_code == 401
     assert calls == []
+
+
+def test_google_sign_in_keys_failure_keeps_the_reason_and_the_wait(client, keys, auth, db, journal, monkeypatch):
+    from test_signals import alerts, rows
+    auth(settings.admins[0])
+    item = issued(client)
+    monkeypatch.setattr(google, "_download_certs", lambda _url: (_ for _ in ()).throw(
+        requests.ConnectTimeout("connect timeout=3")))
+    assert client.post("/api/auth/google", json=payload(keys, item)).status_code == 503
+    message = rows(db)[-1].message
+    assert "google_sign_in.certs" in message and message.count("ConnectTimeout") == google.CERTS_TRIES
+    assert "ждали" in message
+    assert alerts(db, "google_sign_in.certs")
+
+
+def test_a_token_for_another_google_client_is_written_and_the_admin_hears(client, keys, auth, db, journal):
+    from test_signals import alerts, rows
+    auth(settings.admins[0])
+    item = issued(client)
+    assert client.post("/api/auth/google", json=payload(keys, item, aud="999-android.apps.googleusercontent.com")).status_code == 401
+    assert "google_sign_in.verify: чужой aud" in rows(db)[-1].message
+    assert alerts(db, "google_sign_in.verify")
+
+
+def test_an_expired_token_is_written_without_an_alarm(client, keys, auth, db, journal):
+    from test_signals import alerts, rows
+    auth(settings.admins[0])
+    item = issued(client)
+    old = int(utcnow().timestamp()) - 7200
+    assert client.post("/api/auth/google", json=payload(keys, item, iat=old, exp=old + 60)).status_code == 401
+    assert "google_sign_in.verify" in rows(db)[-1].message
+    assert not alerts(db, "google_sign_in.verify")
