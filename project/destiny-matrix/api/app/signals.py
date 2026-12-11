@@ -19,6 +19,7 @@ log = logging.getLogger("arcana.signals")
 TYPE = "admin_service_failure"
 EVERY = 3600
 HAWK_REPEAT = 60
+JOB_PATIENCE = 30 * 60
 
 # what the admin reads in the letter: the kind names the place, the reason says what happened
 KINDS = {
@@ -144,6 +145,49 @@ def failure(kind: str, reason: str, *, waited: float | None = None, alert: bool 
     return _alert(kind, text, waited) if alert else False
 
 
+def job_outcome(kind: str, failed: str | None, *, asked: bool = True) -> bool:
+    # a check the sweep repeats every 5 minutes mends itself after a network blip: the admin hears of it once it has
+    # failed for JOB_PATIENCE, and once more when it passes again. Each failure is already logged (failure, no alert).
+    # asked=False: there was nothing to ask (no open payment left), so no recovery either: the state is just dropped,
+    # or a blip a week later would read as a week-long outage
+    try:
+        since, alerted = _job_mark(kind, failed is not None)
+    except Exception as exc:                       # noqa: BLE001 — quiet: the failures themselves are logged and in Hawk
+        log.warning("состояние проверки %s не записано: %s", kind, describe(exc))
+        return False
+    if failed is None:
+        if alerted and asked:
+            _spawn(_send_alert, kind, f"снова проходит, не проходила {int((_clock() - since) // 60)} мин", None, 0, False,
+                   int(_clock()), True)
+        return False
+    if _clock() - since < JOB_PATIENCE:
+        return False
+    return _alert(kind, f"не проходит {int((_clock() - since) // 60)} мин: {scrub(failed)}", None)
+
+
+def _job_mark(kind: str, failed: bool) -> tuple[float, bool]:
+    from . import errors
+    from .models import JobHealth, as_utc
+    now = _clock()
+    with errors.SessionLocal() as db:
+        row = db.get(JobHealth, kind)
+        if not failed:
+            if row is None:
+                return now, False
+            since, alerted = as_utc(row.failing_since).timestamp(), row.alerted
+            db.delete(row)
+            db.commit()
+            return since, alerted
+        if row is None:
+            row = JobHealth(kind=kind, failing_since=dt.datetime.fromtimestamp(now, dt.timezone.utc), alerted=False)
+            db.add(row)
+        since = as_utc(row.failing_since).timestamp()
+        if now - since >= JOB_PATIENCE:
+            row.alerted = True
+        db.commit()
+        return since, row.alerted
+
+
 def report_unhandled(text: str) -> None:
     _hawk("server.unhandled", scrub(text), None)
 
@@ -206,7 +250,8 @@ def _alert(kind: str, text: str, waited: float | None) -> bool:
     return True
 
 
-def _send_alert(kind: str, text: str, waited: float | None, count: int, first: bool, stamp: int) -> None:
+def _send_alert(kind: str, text: str, waited: float | None, count: int, first: bool, stamp: int,
+                recovered: bool = False) -> None:
     from . import errors, notifications
     try:
         try:
@@ -214,21 +259,30 @@ def _send_alert(kind: str, text: str, waited: float | None, count: int, first: b
         except Exception:                          # noqa: BLE001 — quiet: a background job has no site of its own
             where = {"locale": "ru"}
         with errors.SessionLocal() as db:
-            if _alerted_lately(db, kind, stamp):
-                return
-            # each cron run is a new process: the repeats since the last letter are counted in the error log
-            previous = _last_alert(db, kind)
-            if previous is not None:
-                first, count = False, max(count, _failures_since(db, kind, previous))
+            if not recovered:
+                if _alerted_lately(db, kind, stamp):
+                    return
+                # each cron run is a new process: the failures of the last hour are counted in the error log, so the
+                # letter after half an hour of a failing check says six, not «first failure»
+                previous = _last_alert(db, kind)
+                hour_ago = dt.datetime.fromtimestamp(stamp - EVERY, dt.timezone.utc)
+                recent = _failures_since(db, kind, hour_ago if previous is None else max(_as_utc(previous), hour_ago))
+                first, count = first and previous is None and recent <= 1, max(count, recent)
             data = {"kind": kind, "reason": text, "waited": round(waited, 1) if waited is not None else None,
-                    "count": count, "first": first, **where}
-            ids = notifications.emit(db, TYPE, f"{kind}:{stamp}", data, notifications.admin_ids(db))
+                    "count": count, "first": first, "recovered": recovered, **where}
+            # the recovery letter has its own key: the hour between failure letters must not swallow it
+            key = f"{kind}.recovered:{stamp}" if recovered else f"{kind}:{stamp}"
+            ids = notifications.emit(db, TYPE, key, data, notifications.admin_ids(db))
             db.commit()
             # a broken mailer cannot report itself by mail: the admin bell and Hawk carry it
             if kind != "mail":
                 notifications.deliver_emails(db, ids)
     except Exception as exc:                       # noqa: BLE001
         log.error("тревога админу не записана (%s): %s", kind, describe(exc))
+
+
+def _as_utc(value: dt.datetime) -> dt.datetime:
+    return value.replace(tzinfo=dt.timezone.utc) if value.tzinfo is None else value
 
 
 def _last_alert(db, kind: str):

@@ -247,6 +247,9 @@ class Settings(BaseSettings):
     # Hawk project of the server's own failures (signals.py); empty — failures stay in the log and the admin
     errors_dsn: str = ""
     errors_environment: str = "api"
+    # the sweep runs by cron on prod only (infra/apply-cron.sh): elsewhere nobody closes old payments, and an alarm
+    # about them would ring on every test contour
+    sweep_scheduled: bool = False
 
 
     @field_validator("database_url")

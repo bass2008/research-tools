@@ -772,6 +772,16 @@ class PaymentSweep(Base):
                 "error": self.error, "log": self.entries()}
 
 
+class JobHealth(Base):
+    # a background check that repeats (the sweep): a row only while it fails, so the admin hears of it once it has failed
+    # for half an hour and once more when it passes again (signals.job_outcome)
+    __tablename__ = "job_health"
+
+    kind: Mapped[str] = mapped_column(String(60), primary_key=True)
+    failing_since: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    alerted: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+
+
 class ErrorLog(Base):
     """Пятисотки: по ним считается тревога и видно, что именно сломалось. Тела запросов и
     персональных данных здесь нет намеренно — только метод, путь и голова трассировки."""

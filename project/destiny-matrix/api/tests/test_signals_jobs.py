@@ -194,10 +194,14 @@ def test_a_gateway_alarm_reaches_the_admin(db, journal, admin):
 
 
 def test_the_cron_sweep_prints_its_time(capsys, monkeypatch):
-    monkeypatch.setattr(sweep, "run", lambda: None)
+    def run(report):
+        report["google"] = {"enabled": True, "voided": 0, "checked": 1, "failed": 0}
+    monkeypatch.setattr(sweep, "run", run)
     sweep.main()
     line = capsys.readouterr().out.strip()
     assert dt.datetime.strptime(line[:19], "%Y-%m-%d %H:%M:%S") and line.endswith("досверять нечего: незакрытых платежей нет")
+    # the Google part runs every time: «nothing to check» is about the banks only
+    assert "Google: возвратов 0, покупок проверено 1; досверять нечего" in line
 
 
 def test_vk_id_down_tells_the_admin_with_the_wait(db, journal, admin, monkeypatch):
@@ -227,10 +231,17 @@ def test_vk_json_error_tells_the_admin_too(db, journal, admin, monkeypatch):
     assert "temporarily_unavailable" in alert["reason"]
 
 
-def test_a_left_checkout_raises_no_alarm_but_one_the_sweep_did_not_close_does(db, journal, admin):
+def test_a_left_checkout_raises_no_alarm_but_one_the_sweep_did_not_close_does(db, journal, admin, monkeypatch):
+    monkeypatch.setattr(settings, "sweep_scheduled", True)
     calm = {"http_5xx_10min": 0, "payments_stuck": 1, "payments_unresolved": 0, "print_failures_hour": 0}
     assert monitor.alarms(calm) == []
     assert monitor.alarms({**calm, "payments_unresolved": 1}) == ["server.stuck_payments"]
+
+
+def test_stuck_payments_ring_only_where_the_sweep_runs(db, journal, admin, monkeypatch):
+    # the test contour has no cron: its old test payments stay open, and the alarm rang on every release
+    monkeypatch.setattr(settings, "sweep_scheduled", False)
+    assert monitor.alarms({"http_5xx_10min": 0, "payments_stuck": 66, "payments_unresolved": 66, "print_failures_hour": 0}) == []
 
 
 def test_a_push_service_refusal_goes_to_hawk(monkeypatch):
@@ -326,3 +337,112 @@ def test_a_refused_rustore_key_tells_the_admin(db, journal, admin, monkeypatch):
     monkeypatch.setattr(push, "_post", lambda *_a: (401, "unauthorized"))
     push.rustore("project", "key", "token", "t", "x", "link")
     assert alerts(db, "push")
+
+
+def test_the_sweep_asks_google_only_about_purchases_that_can_still_change(db, monkeypatch):
+    from app.models import Purchase, StoreOrder, StorePurchase, User
+    from app.payments import google_play as google
+    from app import store_billing
+    user = User(email="reconcile-buyer@example.ru", password_hash="x")
+    db.add(user)
+    db.flush()
+    made = []
+    for n, (sku, state, finalized) in enumerate([("single", "purchased", True), ("single", "pending", False),
+                                                 ("month", "active", True), ("month", "expired", True),
+                                                 ("pair", "refunded", False)]):
+        purchase = Purchase(user_id=user.id, offer_id="single", offer_body="{}", amount=39000)
+        db.add(purchase)
+        db.flush()
+        order = StoreOrder(id=f"order-{n}", user_id=user.id, purchase_id=purchase.id, product_id=sku,
+                           account_id="a", provider="google_play")
+        db.add(order)
+        db.flush()
+        db.add(StorePurchase(order_id=order.id, token=f"token-{n}", token_hash=f"hash-{n}", state=state, finalized=finalized))
+        made.append(f"token-{n}")
+    db.commit()
+    asked = []
+    monkeypatch.setattr(google, "enabled", lambda: True)
+    monkeypatch.setattr(google, "voided_tokens", lambda: [])
+    monkeypatch.setattr(store_billing, "verify", lambda _db, token, sku, *a, **k: asked.append(token))
+    summary = store_billing.reconcile(db)
+    # a confirmed one-time purchase changes only by a refund, which the voided list catches; a settled one never
+    assert sorted(asked) == ["token-1", "token-2"]
+    assert summary == {"enabled": True, "voided": 0, "checked": 2, "failed": 0}
+
+
+def test_a_check_that_mends_within_half_an_hour_sends_no_letter(db, journal, admin, monkeypatch):
+    clock = [1_000_000.0]
+    monkeypatch.setattr(signals, "_clock", lambda: clock[0])
+    for _ in range(5):
+        assert signals.job_outcome("google_play.reconcile", "Google Play could not be reached") is False
+        clock[0] += 5 * 60
+    signals.job_outcome("google_play.reconcile", None)
+    assert alerts(db, "google_play.reconcile") == []
+    # the next outage counts its half hour from its own start
+    signals.job_outcome("google_play.reconcile", "Google Play could not be reached")
+    clock[0] += 29 * 60
+    assert signals.job_outcome("google_play.reconcile", "Google Play could not be reached") is False
+
+
+def test_nothing_left_to_ask_is_no_recovery_and_no_old_outage(db, journal, admin, monkeypatch):
+    clock = [1_000_000.0]
+    monkeypatch.setattr(signals, "_clock", lambda: clock[0])
+    for _ in range(7):
+        signals.job_outcome("tbank.state", "досверка платежа 5: банк не ответил")
+        clock[0] += 5 * 60
+    assert len(alerts(db, "tbank.state")) == 1
+    # the payment left the sweep's window unanswered: the bank was not asked, so it did not «recover»
+    signals.job_outcome("tbank.state", None, asked=False)
+    assert not [a for a in alerts(db, "tbank.state") if a.get("recovered")]
+    # a single blip a week later is a new outage, not a week-long one
+    clock[0] += 7 * 24 * 3600
+    assert signals.job_outcome("tbank.state", "досверка платежа 9: банк не ответил") is False
+
+
+def test_test_store_purchases_are_reconciled_without_google(db, monkeypatch):
+    from app.payments import google_play as google
+    from app import store_billing
+    from app.models import Purchase, StoreOrder, StorePurchase
+    user = User(email="mock-buyer@example.ru", password_hash="x")
+    db.add(user)
+    db.flush()
+    purchase = Purchase(user_id=user.id, offer_id="single", offer_body="{}", amount=39000)
+    db.add(purchase)
+    db.flush()
+    db.add(StoreOrder(id="mock-order", user_id=user.id, purchase_id=purchase.id, product_id="single", account_id="a",
+                      provider="mock"))
+    db.add(StorePurchase(order_id="mock-order", token="mock-token", token_hash="mock-hash", state="pending", finalized=False))
+    db.commit()
+    asked = []
+    monkeypatch.setattr(google, "enabled", lambda: False)
+    monkeypatch.setattr(store_billing, "verify", lambda _db, token, sku, *a, **k: asked.append(token))
+    assert store_billing.reconcile(db) == {"enabled": False, "voided": None, "checked": 1, "failed": 0}
+    assert asked == ["mock-token"]
+
+
+def test_failures_in_the_last_hour_count_the_last_hour(db, journal, admin, monkeypatch):
+    import datetime as _dt
+    import json as _json
+    from app import errors
+    from app.models import ErrorLog
+    now = utcnow().timestamp()
+    at = lambda seconds_ago: _dt.datetime.fromtimestamp(now - seconds_ago, _dt.timezone.utc)  # noqa: E731
+    with errors.SessionLocal() as sandbox:
+        # yesterday's letter, then a day of failures that are all older than the hour
+        sandbox.add(Notification(type=signals.TYPE, event_key=f"vk_id:{int(now - 20 * 3600)}", created_at=at(20 * 3600),
+                                 data=_json.dumps({"kind": "vk_id", "reason": "old", "count": 1, "first": True})))
+        for hours in range(2, 20):
+            sandbox.add(ErrorLog(method="JOB", path="vk_id", status=0, message="old", at=at(hours * 3600)))
+        sandbox.commit()
+    monkeypatch.setattr(signals, "_clock", lambda: now)
+    signals.failure("vk_id", "token: VK ответил 502", alert=True)
+    fresh = [a for a in alerts(db, "vk_id") if a["reason"] != "old"]
+    assert len(fresh) == 1 and fresh[0]["count"] == 1 and fresh[0]["first"] is False
+
+
+def test_the_recovery_letter_says_the_named_failure_is_over():
+    import json as _json
+    letter = lambda **extra: Notification(type=signals.TYPE, event_key="k", data=_json.dumps(  # noqa: E731
+        {"kind": "google_play.reconcile", "reason": "x", "count": 1, "first": False, **extra}))
+    assert notifications.render(letter(recovered=True), "ru")["title"] == "Сбой прошёл: «Сверка покупок магазина не прошла»"
+    assert notifications.render(letter(), "ru")["title"] == "Сбой: Сверка покупок магазина не прошла"

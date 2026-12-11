@@ -71,6 +71,11 @@ def signals_sandbox(monkeypatch):
         _sandbox_engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
         Base.metadata.create_all(_sandbox_engine)
     monkeypatch.setattr(errors, "SessionLocal", sessionmaker(bind=_sandbox_engine, autoflush=False, expire_on_commit=False))
+    from app.models import JobHealth
+    with errors.SessionLocal() as sandbox:
+        # a failing check of one test must not count towards the next one's half hour
+        sandbox.query(JobHealth).delete()
+        sandbox.commit()
     signals.forget()
     yield
     signals.drain()

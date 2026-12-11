@@ -195,8 +195,12 @@ def render(notification: Notification, locale: str, *, email: bool = False,
         href, action = "/admin?tab=mobile", "Open admin" if en else "Открыть админку"
     elif kind == "admin_service_failure":
         from . import signals
-        title = f"{'Failure' if en else 'Сбой'}: {signals.label(str(d.get('kind')), en)}"
-        times = ("first failure" if en else "первый сбой") if d.get("first") else \
+        name = signals.label(str(d.get('kind')), en)
+        # the label names the failure: a recovery says that failure is over
+        title = (f"Failure over: «{name}»" if en else f"Сбой прошёл: «{name}»") if d.get("recovered") \
+            else f"{'Failure' if en else 'Сбой'}: {name}"
+        times = ("passes again" if en else "снова проходит") if d.get("recovered") else \
+            ("first failure" if en else "первый сбой") if d.get("first") else \
             (f"{d.get('count')} failures in the last hour" if en else f"сбоев за последний час: {d.get('count')}")
         waited = f"; {'waited' if en else 'ждали'} {d['waited']} {'s' if en else 'с'}" if d.get("waited") is not None else ""
         body = f"{d.get('reason', '')}{waited}\n{d.get('kind')} · {times}\n{d.get('site_origin', '')}"

@@ -57,15 +57,26 @@ def _abandoned(payment: Payment, provider) -> bool:
     return age >= settings.payment_abandon_seconds
 
 
-def run(db: Session | None = None) -> PaymentSweep | None:
+def _bank_outcome(asked: set[str], failed: dict[str, str]) -> None:
+    # asked every 5 minutes: a bank that did not answer once is asked again, the admin hears of half an hour of silence
+    from . import signals
+    for name, provider in payments.PROVIDERS.items():
+        if provider.enabled():
+            signals.job_outcome(f"{name}.state", failed.get(name), asked=name in asked)
+
+
+def run(db: Session | None = None, report: dict | None = None) -> PaymentSweep | None:
     own = db is None
     session = db or SessionLocal()
     try:
         from . import store_billing, account_deletion
-        store_billing.reconcile(session)
+        google = store_billing.reconcile(session)
+        if report is not None:
+            report["google"] = google
         account_deletion.sweep(session)
         waiting = pending(session)
         if not waiting:
+            _bank_outcome(set(), {})
             return None
 
         job = PaymentSweep(status="running", started_at=utcnow())
@@ -77,12 +88,15 @@ def run(db: Session | None = None) -> PaymentSweep | None:
 
         entries: list[dict] = []
         changed = 0
+        failed: dict[str, str] = {}
+        asked: set[str] = set()
         for payment in waiting:
             provider = payments.for_payment(payment)
             was = payment.status
             record = {"payment": payment.id, "external_id": payment.external_id,
                       "email": payment.user.email, "was": was, "provider_kind": payments.kind(payment.provider)}
-            asked = time.monotonic()
+            started = time.monotonic()
+            asked.add(payment.provider)
             try:
                 update = provider.state(payment.external_id)
                 apply_update(session, payment, update)
@@ -98,10 +112,10 @@ def run(db: Session | None = None) -> PaymentSweep | None:
                     changed += 1
             except payments.PaymentError as exc:
                 record["error"] = str(exc)[:200]
-                # a paid order whose notice was lost opens only from here: the bank not answering it must be heard
+                # a paid order whose notice was lost opens only from here: a bank silent for half an hour is heard
                 from . import signals
-                signals.failure(f"{payment.provider}.state", f"досверка платежа {payment.id}: {exc}",
-                                waited=time.monotonic() - asked, alert=True)
+                failed[payment.provider] = f"досверка платежа {payment.id}: {exc}"
+                signals.failure(f"{payment.provider}.state", failed[payment.provider], waited=time.monotonic() - started)
             entries.append(record)
 
         job.checked = len(entries)
@@ -111,10 +125,19 @@ def run(db: Session | None = None) -> PaymentSweep | None:
         job.finished_at = utcnow()
         session.commit()
         session.refresh(job)
+        _bank_outcome(asked, failed)
         return job
     finally:
         if own:
             session.close()
+
+
+def _google_line(google: dict) -> str:
+    if not google.get("enabled"):
+        return ""
+    voided = "не узнали" if google["voided"] is None else google["voided"]
+    errors = f", с ошибкой {google['failed']}" if google["failed"] else ""
+    return f"Google: возвратов {voided}, покупок проверено {google['checked']}{errors}; "
 
 
 def main() -> None:
@@ -122,16 +145,18 @@ def main() -> None:
     from . import logs
     logs.setup()
     stamp = lambda: dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M:%S")  # noqa: E731
+    report: dict = {}
     try:
-        job = run()
+        job = run(report=report)
     except Exception as exc:
         from . import signals
         signals.failure("sweep", f"досверка упала: {signals.describe(exc)}", alert=True, exc=exc)
         raise
+    store = _google_line(report.get("google") or {})
     if job is None:
-        print(f"{stamp()} досверять нечего: незакрытых платежей нет")
+        print(f"{stamp()} {store}досверять нечего: незакрытых платежей нет")
         return
-    print(f"{stamp()} прогон {job.id}: проверено {job.checked}, изменилось {job.changed}, "
+    print(f"{stamp()} {store}прогон {job.id}: проверено {job.checked}, изменилось {job.changed}, "
           f"{job.seconds()} c")
     for entry in job.entries():
         line = f"  платёж {entry['payment']} ({entry['email']}): {entry['was']}"

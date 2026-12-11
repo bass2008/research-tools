@@ -457,7 +457,7 @@ def alarms(values: dict[str, float]) -> list[str]:
     if values.get("memory_percent", 0) >= MEMORY_ALARM:
         raised.append("server.memory")
         signals.failure("server.memory", f"память занята на {values['memory_percent']:.0f}%", alert=True)
-    if values.get("payments_unresolved", 0) > 0:
+    if values.get("payments_unresolved", 0) > 0 and settings.sweep_scheduled:
         raised.append("server.stuck_payments")
         signals.failure("server.stuck_payments", f"{int(values['payments_unresolved'])} платежей открыты дольше часа: досверка их не закрыла", alert=True)
     if values["print_failures_hour"] > 0:

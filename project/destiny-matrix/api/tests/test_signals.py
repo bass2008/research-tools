@@ -106,11 +106,32 @@ def test_reconciliation_failures_reach_the_log_and_the_admin(client, auth, admin
 
     monkeypatch.setattr(google, "verify", lambda *_a: (_ for _ in ()).throw(google.PlayError("Google Play returned HTTP 403", 0.2)))
     monkeypatch.setattr(google, "voided_tokens", lambda: (_ for _ in ()).throw(google.PlayError("Google Play returned HTTP 403", 0.1)))
+    clock = [1_000_000.0]
+    monkeypatch.setattr(signals, "_clock", lambda: clock[0])
     sweep.run(db)
     jobs = [r for r in rows(db) if r.method == "JOB"]
     assert {r.path for r in jobs} == {"google_play.reconcile"}
     assert any("возвраты" in r.message for r in jobs) and any("HTTP 403" in r.message for r in jobs)
-    assert alerts(db, "google_play.reconcile")
+    # the sweep asks again in 5 minutes: a blip is logged, not mailed (11.12.2026: two letters about 10-second outages)
+    assert not alerts(db, "google_play.reconcile")
+    for _ in range(5):
+        clock[0] += 5 * 60
+        sweep.run(db)
+    assert not alerts(db, "google_play.reconcile")
+    clock[0] += 5 * 60
+    sweep.run(db)
+    letters = alerts(db, "google_play.reconcile")
+    assert len(letters) == 1 and letters[0]["reason"].startswith("не проходит 30 мин: ")
+    # not «first failure»: the letter counts the hour's failures of the check
+    assert letters[0]["first"] is False and letters[0]["count"] >= 6
+    monkeypatch.setattr(google, "voided_tokens", lambda: [])
+    monkeypatch.setattr(google, "verify", lambda *_a: google.State("purchased", order["obfuscated_account_id"],
+                                                                   order["obfuscated_profile_id"], finalized=True))
+    clock[0] += 5 * 60
+    sweep.run(db)
+    letters = alerts(db, "google_play.reconcile")
+    recovered = [a for a in letters if a.get("recovered")]
+    assert len(letters) == 2 and [a["reason"] for a in recovered] == ["снова проходит, не проходила 35 мин"]
 
 
 def test_an_unacknowledged_google_purchase_tells_the_admin(client, auth, admin, db, journal, monkeypatch):
@@ -298,7 +319,8 @@ def test_a_slow_answer_is_written_with_its_time(client, journal, monkeypatch, ca
     assert any("медленный ответ GET /api/health/ping 200" in r.getMessage() for r in caplog.records)
 
 
-def test_monitor_alarms_reach_the_admin(db, journal, admin):
+def test_monitor_alarms_reach_the_admin(db, journal, admin, monkeypatch):
+    monkeypatch.setattr(settings, "sweep_scheduled", True)
     values = {"http_5xx_10min": 7, "payments_stuck": 1, "payments_unresolved": 1, "print_failures_hour": 2}
     assert monitor.alarms(values) == ["server.errors", "server.stuck_payments", "server.print_failures"]
     assert {a["kind"] for a in alerts(db)} == {"server.errors", "server.stuck_payments", "server.print_failures"}

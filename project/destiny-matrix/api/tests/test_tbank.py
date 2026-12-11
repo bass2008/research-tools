@@ -609,12 +609,22 @@ def test_a_bank_that_does_not_answer_the_sweep_is_heard(client, db, bank, journa
     start(client, "lost-again@example.ru")
     monkeypatch.setattr(payments.PROVIDERS["tbank"], "state",
                         lambda _id: (_ for _ in ()).throw(payments.PaymentError("GetState: банк недоступен (timed out)")))
+    clock = [1_000_000.0]
+    monkeypatch.setattr(signals, "_clock", lambda: clock[0])
+    letters = lambda: [_json.loads(n.data) for n in db.scalars(select(Notification).where(Notification.type == signals.TYPE))
+                       if _json.loads(n.data)["kind"] == "tbank.state"]  # noqa: E731
     sweep.run(db)
     signals.drain()
     db.expire_all()
     assert any(r.path == "tbank.state" and "банк недоступен" in r.message for r in db.scalars(select(ErrorLog)))
-    kinds = [_json.loads(n.data)["kind"] for n in db.scalars(select(Notification).where(Notification.type == signals.TYPE))]
-    assert "tbank.state" in kinds
+    # one silent answer is asked again in 5 minutes: no letter yet
+    assert letters() == []
+    clock[0] += 31 * 60
+    sweep.run(db)
+    signals.drain()
+    db.expire_all()
+    found = letters()
+    assert len(found) == 1 and found[0]["reason"].startswith("не проходит 31 мин: досверка платежа")
 
 
 def test_a_crashed_sweep_is_heard(db, journal, auth, monkeypatch):
@@ -622,7 +632,7 @@ def test_a_crashed_sweep_is_heard(db, journal, auth, monkeypatch):
     from app import signals, sweep
     from app.models import ErrorLog
 
-    monkeypatch.setattr(sweep, "run", lambda: (_ for _ in ()).throw(RuntimeError("database is locked")))
+    monkeypatch.setattr(sweep, "run", lambda **_k: (_ for _ in ()).throw(RuntimeError("database is locked")))
     with _pytest.raises(RuntimeError):
         sweep.main()
     signals.drain()

@@ -8,7 +8,7 @@ import json
 import secrets
 from dataclasses import replace
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -447,14 +447,26 @@ def cancel(db: Session, receipt: StorePurchase) -> bool:
         return False
 
 
+# a purchase in these states changes no more: Google is not asked about it again
+SETTLED_STATES = ("refunded", "expired")
+
+
 def reconcile(db: Session) -> dict:
-    if google.enabled():
+    # every 5 minutes (app.sweep): a blip in the network to Google mends by the next run, so a failure is logged here and
+    # the admin hears of it only after half an hour of failing (signals.job_outcome)
+    enabled, voided, failed_reason = google.enabled(), None, None
+    if enabled:
         try:
-            reconcile_voided(db)
+            voided = reconcile_voided(db)
         except google.PlayError as exc:
             db.rollback()
-            signals.failure("google_play.reconcile", f"возвраты: {exc}", waited=exc.waited, alert=True)
-    rows = [(r.token, r.order.product_id) for r in db.scalars(select(StorePurchase).join(StoreOrder).where(StoreOrder.provider != "app_store"))]
+            failed_reason = f"возвраты: {exc}"
+            signals.failure("google_play.reconcile", failed_reason, waited=exc.waited)
+    # a confirmed one-time purchase changes only by a refund, and the voided list above catches that
+    rows = [(r.token, r.order.product_id) for r in db.scalars(
+        select(StorePurchase).join(StoreOrder).where(
+            StoreOrder.provider != "app_store", StorePurchase.state.not_in(SETTLED_STATES),
+            or_(StorePurchase.finalized.is_(False), StoreOrder.product_id == "month")))]
     checked = failed = 0
     for token, sku in rows:
         try:
@@ -463,16 +475,21 @@ def reconcile(db: Session) -> dict:
         except google.PlayError as exc:
             db.rollback()
             failed += 1
-            signals.failure("google_play.reconcile", str(exc), waited=exc.waited, alert=True)
+            failed_reason = str(exc)
+            signals.failure("google_play.reconcile", failed_reason, waited=exc.waited)
         except LocalizedHTTPException as exc:
             db.rollback()
             failed += 1
-            signals.failure("google_play.reconcile", f"HTTP {exc.status_code}: {exc.detail}", alert=exc.status_code >= 500)
+            if exc.status_code >= 500:
+                failed_reason = f"HTTP {exc.status_code}: {exc.detail}"
+            signals.failure("google_play.reconcile", f"HTTP {exc.status_code}: {exc.detail}")
         except Exception as exc:
             db.rollback()
             failed += 1
+            # our own code failing, not the network: it repeats every run, so the admin hears of it at once
             signals.failure("google_play.reconcile", signals.describe(exc), alert=True, exc=exc)
-    return {"checked": checked, "failed": failed}
+    signals.job_outcome("google_play.reconcile", failed_reason, asked=enabled or bool(rows))
+    return {"enabled": enabled, "voided": voided, "checked": checked, "failed": failed}
 
 
 def reconcile_voided(db: Session) -> int:

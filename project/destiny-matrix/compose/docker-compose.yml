@@ -28,6 +28,8 @@ services:
     environment:
       ERRORS_DSN: "https://fe01a913db274abfa2d89fab40134270ee5062e401454eedb583de12e53e16c9@k1.hawk.so/0"
       ERRORS_ENVIRONMENT: api
+      # the payment sweep runs here by cron (infra/apply-cron.sh): only then are stuck payments an alarm
+      SWEEP_SCHEDULED: "1"
       APP_ENV: ${APP_ENV:-prod}
       MOCK_PAYMENTS: ${MOCK_PAYMENTS:-0}
       # Единые правила доступа для всех языков. Флаг не зависит от домена.
